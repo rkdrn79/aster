@@ -24,6 +24,8 @@ import {
 export type ResearchProjectRoot = {
   /** Canonical (symlink-free) workspace path. */
   path: string
+  /** The path the workspace was registered under, when it differs through a symlinked parent. */
+  registeredPath?: string
   /** The canonical form of an absolute path; throws outside the runtime's allowed roots. */
   authorize: (absolutePath: string) => Promise<string>
 }
@@ -48,7 +50,7 @@ export async function resolveResearchProjectRoot(
         : absolutePath,
       store
     )
-  return { path, authorize }
+  return { path, ...(registeredPath !== path ? { registeredPath } : {}), authorize }
 }
 
 /**

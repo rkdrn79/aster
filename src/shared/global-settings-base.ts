@@ -1,4 +1,5 @@
 import type { ClaudeAccountSwitchSettings } from './claude-account-switch-settings'
+import type { ClaudeTokenSavingGlobalSettings } from './claude-token-saving'
 import type { ExternalConversationSettings } from './external-conversation-settings'
 import type { NativeChatGlobalSettings } from './native-chat-appearance-settings'
 import type { ServerAutoUpdateSettings } from './server-auto-update'
@@ -9,4 +10,5 @@ export type GlobalSettingsBase = NativeChatGlobalSettings &
   WorktreeDeletionPreferences &
   ClaudeAccountSwitchSettings &
   ExternalConversationSettings &
-  ServerAutoUpdateSettings
+  ServerAutoUpdateSettings &
+  ClaudeTokenSavingGlobalSettings

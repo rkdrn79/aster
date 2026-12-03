@@ -1,5 +1,10 @@
 import type { ResearchGpuAgentStatus } from '../../shared/research/research-gpu-agent-status'
-import type { ResearchSlurmActionResult } from '../../shared/research/research-slurm-actions'
+import {
+  buildResearchSubmitWatchCommand,
+  type ResearchSlurmActionResult
+} from '../../shared/research/research-slurm-actions'
+import { CLI_NAME } from '../../shared/product-brand'
+import { RESEARCH_WATCH_END_TURN_NOTE } from '../specs/research-runs'
 import type { CommandHandler } from '../dispatch'
 import {
   getOptionalPositiveIntegerFlag,
@@ -39,7 +44,32 @@ function formatGpuStatus(status: ResearchGpuAgentStatus): string {
 }
 
 function formatSubmitResult(result: ResearchSlurmActionResult): string {
-  return result.ok ? result.message : `Not submitted: ${result.message}`
+  if (!result.ok) {
+    return `Not submitted: ${result.message}`
+  }
+  return result.watchCommand
+    ? `${result.message}\nTo wait for it: ${result.watchCommand}\n${RESEARCH_WATCH_END_TURN_NOTE}`
+    : result.message
+}
+
+/** A runtime older than the hint still gets one, from the flags this command was given. */
+export function withSubmitWatchCommand(
+  result: ResearchSlurmActionResult,
+  server: string
+): ResearchSlurmActionResult {
+  if (!result.ok || !result.jobId || result.watchCommand) {
+    return result
+  }
+  const local = ['local', 'localhost'].includes(server.toLowerCase())
+  return {
+    ...result,
+    watchCommand: buildResearchSubmitWatchCommand({
+      cliName: CLI_NAME,
+      jobId: result.jobId,
+      server: local ? null : server,
+      linkedRun: result.linkedRun?.run ?? null
+    })
+  }
 }
 
 export const RESEARCH_GPU_HANDLERS: Record<string, CommandHandler> = {
@@ -50,8 +80,9 @@ export const RESEARCH_GPU_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, formatGpuStatus)
   },
   'gpu submit': async ({ client, flags, json }) => {
-    const result = await client.call<ResearchSlurmActionResult>('researchGpu.submit', {
-      server: getRequiredStringFlag(flags, 'server'),
+    const server = getRequiredStringFlag(flags, 'server')
+    const response = await client.call<ResearchSlurmActionResult>('researchGpu.submit', {
+      server,
       project: getRequiredStringFlag(flags, 'project'),
       workDir: getRequiredStringFlag(flags, 'workdir'),
       script: getOptionalStringFlag(flags, 'script'),
@@ -66,6 +97,7 @@ export const RESEARCH_GPU_HANDLERS: Record<string, CommandHandler> = {
       runProject: getOptionalStringFlag(flags, 'run-project'),
       dryRun: flags.get('dry-run') === true
     })
+    const result = { ...response, result: withSubmitWatchCommand(response.result, server) }
     printResult(result, json, formatSubmitResult)
     if (!result.result.ok) {
       process.exitCode = 1

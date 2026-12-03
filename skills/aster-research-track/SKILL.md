@@ -29,6 +29,19 @@ instead. If `harness-path` says this Aster CLI has no bundled research harness, 
 runtime predates it: tell the user to update Aster on the desktop and reconnect the host, and do
 not write records by hand meanwhile.
 
+## Token discipline
+
+Every turn re-reads this whole conversation, so each line you pull in is paid for again on every later call. Keep the context small:
+
+- **Wait without polling.** For a harness Run: `aster research watch --run <experiment>/<run-id> --on exit` (add `failed`, `nan` or `stall:<minutes>` as needed). For a plain SLURM job: `aster research watch --job <slurm-job-id> --on exit`. Then end your turn; Aster types the result into this chat when the watch fires. Never loop on `sleep`, `squeue`, `tail -f` or repeated status checks.
+- **Find before you read.** Locate the spot with `rg -n '<pattern>' <path>` (or `grep -n`), then read only that line range. Read a whole file only when it is short and you need all of it.
+- **Read a file once.** Do not read it again unless it changed since (you edited it, or a command rewrote it).
+- **Keep command output short.** Add `| tail -n 40` to long output, prefer `--json` summaries, and use `aster research status --run <experiment>/<run-id>` instead of dumping logs.
+- **Never read Claude transcript files** (the `.jsonl` session logs under `~/.claude/projects/`).
+- **Load guides by section.** `aster skills get <topic>` lists a long guide's sections with their sizes; print only the ones your task needs with `--section "<heading>"`.
+- **Brief subagents narrowly.** Give one goal, the paths or commands it needs, and ask for a short answer (a few lines, a path, a number). They start fresh; do not hand them this conversation's whole job.
+- **Check usage** with `aster research tokens` (`--since all`, `--json`): where this project's tokens went, by kind of cache read, subagent share, job polls and re-reads.
+
 ## This conversation and the Experiment
 
 No command attaches a chat to an Experiment, and none is needed; do not treat its absence as a

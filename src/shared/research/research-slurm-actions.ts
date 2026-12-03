@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { quotePosixShell } from '../shell-argument-quoting'
+import { quotePosixShell, quotePosixShellUnlessPlain } from '../shell-argument-quoting'
 
 const remotePathSchema = z
   .string()
@@ -106,6 +106,23 @@ export type ResearchSlurmActionResult = {
     /** Null when run.json took the job; otherwise why it did not (tracking continues). */
     manifestError: string | null
   }
+  /** `gpu submit`: the watch that wakes the agent when this job ends, instead of polling it. */
+  watchCommand?: string
+}
+
+/** The follow-up `gpu submit` prints: a Run watch for a linked Run, else a plain job watch. */
+export function buildResearchSubmitWatchCommand(input: {
+  cliName: string
+  jobId: string
+  /** `--server` value to repeat; null for the host the CLI runs on. */
+  server: string | null
+  linkedRun: string | null
+}): string {
+  const server = input.server ? ` --server ${quotePosixShellUnlessPlain(input.server)}` : ''
+  const target = input.linkedRun
+    ? `--run ${quotePosixShellUnlessPlain(input.linkedRun)}`
+    : `--job ${quotePosixShellUnlessPlain(input.jobId)}`
+  return `${input.cliName} research watch ${target}${server} --on exit`
 }
 
 /** The exact command run on the host; the dialog previews this same string. */

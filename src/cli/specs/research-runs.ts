@@ -4,6 +4,10 @@ import { CLI_NAME } from '../../shared/product-brand'
 
 const RUN_TARGET_FLAGS = ['run', 'project', 'server']
 
+/** The one thing an agent must do after creating a watch, so the wait costs no tokens. */
+export const RESEARCH_WATCH_END_TURN_NOTE =
+  'End your turn after creating the watch; Aster types the result into this conversation.'
+
 export const RESEARCH_RUN_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['research', 'host', 'prepare'],
@@ -45,33 +49,53 @@ export const RESEARCH_RUN_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['research', 'tokens'],
+    summary: 'Show what Claude Code sessions in a project spent in tokens, and where',
+    usage: `${CLI_NAME} research tokens [--project <path>] [--server <name>] [--since <7d|24h|ISO|all>] [--json]`,
+    allowedFlags: [...GLOBAL_FLAGS, 'project', 'server', 'since'],
+    notes: [
+      'Reads the Claude Code transcripts of sessions started in the project folder, on the host that ran them; --server names a paired Aster server and needs --project.',
+      'Sessions count toward the Runs whose run.json records their session ID; the rest show as (no Run).',
+      '"Where cache reads went" charges each call to the step right before it: a job poll, a file read, a search, an edit, a shell command, a subagent or a message.',
+      '--since defaults to 7d. The first read of a large project can take a while; later reads only parse what was appended.'
+    ],
+    examples: [
+      `${CLI_NAME} research tokens`,
+      `${CLI_NAME} research tokens --server my-cluster --project /scratch/me/my-paper --since all --json`
+    ]
+  },
+  {
     path: ['research', 'watch'],
-    summary: 'Wake this agent when a Run ends, fails, crosses a metric, stalls, or logs a pattern',
-    usage: `${CLI_NAME} research watch --run <experiment>/<run-id> --on <condition>[,<condition>...] [--project <path>] [--server <name>] [--notify self|none] [--message <text>] [--json]`,
-    allowedFlags: [...GLOBAL_FLAGS, ...RUN_TARGET_FLAGS, 'on', 'notify', 'message'],
+    summary: 'Wake this agent when a Run or a SLURM job ends, fails, stalls, or logs a pattern',
+    usage: `${CLI_NAME} research watch (--run <experiment>/<run-id> [--project <path>] | --job <slurm-job-id>) --on <condition>[,<condition>...] [--server <name>] [--notify self|none] [--message <text>] [--json]`,
+    allowedFlags: [...GLOBAL_FLAGS, ...RUN_TARGET_FLAGS, 'job', 'on', 'notify', 'message'],
     repeatableFlags: ['on'],
     notes: [
-      'Conditions: exit (any end), failed, succeeded, nan, stall:<minutes>, metric:<name><op><value> with op < <= > >=, log:<regex>.',
+      RESEARCH_WATCH_END_TURN_NOTE,
+      '--run watches a harness Run: exit (any end), failed, succeeded, nan, stall:<minutes>, metric:<name><op><value> with op < <= > >=, log:<regex>.',
+      '--job watches a plain SLURM job (sbatch or gpu submit): exit, failed, succeeded, started (left PENDING), stall:<minutes> (no new output in its StdOut file) and log:<regex> on that file. --server names the host the job runs on; omit it for this host.',
       'Quote metric and log conditions for the shell. log:<regex> takes the rest of its value, so put it last or in its own --on.',
-      'Each condition fires once. When the Run ends without a terminal condition being asked for, the watch still reports the end and closes.',
-      'Aster checks local Runs every 15 s and SSH Runs every 60 s, and types the evidence into this agent once its turn is over. End your turn after creating the watch instead of polling.',
+      'Each condition fires once. When the Run or job ends without a matching end condition, the watch still reports the end and closes.',
+      'Aster checks every 15 s on this host and every 60 s over SSH, and types the evidence into this agent once its turn is over. Do not poll with sleep, squeue, sacct or tail meanwhile.',
       '--notify none sends only a desktop and phone notification.'
     ],
     examples: [
+      `${CLI_NAME} research watch --job 123456 --on exit`,
+      `${CLI_NAME} research watch --job 123456 --server my-cluster --on failed,stall:30 --on 'log:CUDA out of memory'`,
       `${CLI_NAME} research watch --run lora-r16/seed-42 --on failed,nan,stall:30 --on 'log:OOM|Traceback'`,
       `${CLI_NAME} research watch --run lora-r16/seed-42 --on 'metric:val_loss<0.3,exit' --message 'compare against baseline-r8'`
     ]
   },
   {
     path: ['research', 'watch', 'list'],
-    summary: 'List Run watches, what they wait for, and what fired',
-    usage: `${CLI_NAME} research watch list [--run <experiment>/<run-id>] [--all] [--json]`,
-    allowedFlags: [...GLOBAL_FLAGS, 'run', 'all'],
+    summary: 'List Run and job watches, what they wait for, and what fired',
+    usage: `${CLI_NAME} research watch list [--run <experiment>/<run-id> | --job <slurm-job-id>] [--all] [--json]`,
+    allowedFlags: [...GLOBAL_FLAGS, 'run', 'job', 'all'],
     notes: ['Active watches by default; --all adds finished and cancelled ones from the last week.']
   },
   {
     path: ['research', 'watch', 'cancel'],
-    summary: 'Cancel a Run watch',
+    summary: 'Cancel a Run or job watch',
     usage: `${CLI_NAME} research watch cancel <id> [--json]`,
     allowedFlags: [...GLOBAL_FLAGS, 'id'],
     positionalArgs: ['id'],

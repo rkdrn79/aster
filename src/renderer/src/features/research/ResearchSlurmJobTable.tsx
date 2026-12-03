@@ -5,6 +5,7 @@ import { isPendingSlurmState, isRunningSlurmState } from './research-compute-usa
 import { formatSlurmTimestamp } from './research-compute-format'
 import { isAsterHeldJob } from '../../../../shared/research/research-gpu-budget'
 import { slurmPendingReasonHint } from './research-slurm-summary'
+import { researchJobWatchKey, type ResearchJobWatchLabel } from './use-research-job-watches'
 
 const ASTER_HELD_HINT = {
   text: 'Held until your GPU limits have room',
@@ -42,10 +43,13 @@ export type ResearchSlurmJobActions = {
 
 export function ResearchSlurmJobTable({
   entries,
-  actions
+  actions,
+  watchLabels
 }: {
   entries: readonly ResearchComputeJobEntry[]
   actions: ResearchSlurmJobActions
+  /** Agents' `research watch --job` on a row, by `researchJobWatchKey`. */
+  watchLabels?: ReadonlyMap<string, ResearchJobWatchLabel>
 }): React.JSX.Element {
   return (
     <div className="scrollbar-sleek overflow-x-auto">
@@ -69,6 +73,7 @@ export function ResearchSlurmJobTable({
         <tbody>
           {entries.map((entry) => {
             const { targetId, hostLabel, job, attribution } = entry
+            const watched = watchLabels?.get(researchJobWatchKey(targetId, job.jobId))
             const pending = isPendingSlurmState(job.state)
             const hint = !pending
               ? null
@@ -89,6 +94,14 @@ export function ResearchSlurmJobTable({
                 </td>
                 <td className="px-2 py-2">
                   <SlurmStateBadge state={job.state} blocking={hint?.blocking ?? false} />
+                  {watched ? (
+                    <span
+                      className="block whitespace-nowrap text-muted-foreground"
+                      title={watched.title}
+                    >
+                      {watched.text}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="px-2 py-2 text-right tabular-nums">{job.gpuCount}</td>
                 <td className="max-w-28 truncate px-2 py-2" title={job.partition}>

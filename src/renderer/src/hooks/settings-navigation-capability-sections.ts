@@ -42,7 +42,8 @@ export function buildCapabilitySettingsSections({
         includeAgentAwake: !isWebClient,
         includeAgentRuntime: isLocalWindowsHost,
         includeAgentWorkspaceTrust: !isWebClient,
-        includeCodexTerminalServerIsolation: !isWebClient
+        includeCodexTerminalServerIsolation: !isWebClient,
+        includeClaudeTokenSaving: !isWebClient
       }),
       group: 'capabilities'
     },

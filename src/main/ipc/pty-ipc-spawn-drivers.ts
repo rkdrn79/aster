@@ -36,6 +36,7 @@ export function createPtyIpcSpawnDrivers(ctx: {
       disabledTuiAgents?: TuiAgent[]
       httpProxyUrl?: string
       httpProxyBypassRules?: string
+      claudeTokenSaving?: unknown
     },
     // Why: PR #2662 finding 2 — accept an optional `command` so callers can exercise OMP target resolution (was untested).
     command?: string,

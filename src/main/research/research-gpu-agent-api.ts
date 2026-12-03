@@ -1,9 +1,12 @@
 import type { z } from 'zod'
 import type { ResearchGpuAgentStatus } from '../../shared/research/research-gpu-agent-status'
 import {
+  buildResearchSubmitWatchCommand,
   researchSlurmJobRequestSchema,
   type ResearchSlurmActionResult
 } from '../../shared/research/research-slurm-actions'
+import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host'
+import { CLI_NAME } from '../../shared/product-brand'
 import type {
   ResearchGpuStatusParams,
   ResearchGpuSubmitParams
@@ -105,6 +108,25 @@ export async function readResearchGpuAgentStatus({
   return { servers, note: null }
 }
 
+/** Names the job's watch so the agent sleeps on it rather than polling squeue. */
+function withWatchCommand(
+  result: ResearchSlurmActionResult,
+  target: ResearchGpuServer
+): ResearchSlurmActionResult {
+  if (!result.ok || !result.jobId) {
+    return result
+  }
+  return {
+    ...result,
+    watchCommand: buildResearchSubmitWatchCommand({
+      cliName: CLI_NAME,
+      jobId: result.jobId,
+      server: target.id === LOCAL_EXECUTION_HOST_ID ? null : target.label,
+      linkedRun: result.linkedRun?.run ?? null
+    })
+  }
+}
+
 /** `orca gpu submit`: the dialog's budget-aware sbatch, addressed by host and project names. */
 export async function submitResearchGpuAgentJob(
   params: z.infer<typeof ResearchGpuSubmitParams>
@@ -153,10 +175,13 @@ export async function submitResearchGpuAgentJob(
     runLink ? { outputPath: runLink.logPath, runName: runLink.runName } : undefined
   )
   if (!runLink || !result.ok) {
-    return result
+    return withWatchCommand(result, target)
   }
   if (!result.jobId) {
     return { ...result, message: `${result.message} Output would go to ${runLink.logPath}.` }
   }
-  return linkSubmittedJobToRun(target, runLink, result, result.jobId)
+  return withWatchCommand(
+    await linkSubmittedJobToRun(target, runLink, result, result.jobId),
+    target
+  )
 }

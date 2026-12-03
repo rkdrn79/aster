@@ -40,7 +40,8 @@ function remoteAgentReviewSetup(scope: AgentReviewScope): AgentReviewSetup {
     experiment: scope.experiment,
     ...(scope.name ? { experimentName: scope.name } : {}),
     cli: `$(${CLI_NAME} research harness-path)`,
-    trackSkill: `the output of \`${CLI_NAME} skills get aster-research-track\``,
+    // Why the note: current CLIs print this long guide's contents, not the guide itself.
+    trackSkill: `the output of \`${CLI_NAME} skills get aster-research-track\` (a contents list on current Aster: print the sections you need with --section <heading>)`,
     verifySkill: `the output of \`${CLI_NAME} skills get aster-research-verify\``,
     brief: null,
     briefError: 'it lives on the SSH host'

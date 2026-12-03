@@ -12,6 +12,8 @@ export type ResearchSlurmJobObservation = {
   signal: number | null
   startedAt: string | null
   endedAt: string | null
+  /** sacct's Elapsed, e.g. `01:02:03` or `1-02:03:04`; absent from the queue's reading. */
+  elapsed?: string | null
   /** Why a pending job waits, or what ended it, in SLURM's words. */
   reason: string | null
   source: 'sacct' | 'squeue'
@@ -138,7 +140,7 @@ function parseSacctSection(lines: readonly string[]): Map<string, ResearchSlurmJ
     if (fields.length < SACCT_FIELDS.length) {
       continue
     }
-    const [jobField, rawState, exit, start, end] = fields
+    const [jobField, rawState, exit, start, end, elapsed] = fields
     const [jobId, step] = jobField.trim().split('.', 2)
     if (!SLURM_JOB_ID_PATTERN.test(jobId)) {
       continue
@@ -157,6 +159,7 @@ function parseSacctSection(lines: readonly string[]): Map<string, ResearchSlurmJ
       signal,
       startedAt: value(start),
       endedAt: value(end),
+      elapsed: value(elapsed),
       reason: reasonFor(state, rawState.trim()),
       source: 'sacct'
     })

@@ -29,10 +29,11 @@ export function researchComputeRunsHere(targetId: string): boolean {
   return targetId === LOCAL_EXECUTION_HOST_ID && !process.versions.electron
 }
 
-async function runLocalCommand(
+/** `sh -c` on the machine this runtime runs on, desktop or orcad alike. */
+export async function runResearchLocalShellCommand(
   command: string,
   timeoutMs: number,
-  stdin: string | undefined
+  stdin?: string
 ): Promise<ResearchComputeCommandResult> {
   try {
     const result = await runProcess({
@@ -129,7 +130,7 @@ export async function runResearchComputeCommand(
   stdin?: string
 ): Promise<ResearchComputeCommandResult> {
   if (researchComputeRunsHere(targetId)) {
-    return runLocalCommand(command, timeoutMs, stdin)
+    return runResearchLocalShellCommand(command, timeoutMs, stdin)
   }
   const route = computeTransport(targetId, dial)
   if (!route) {

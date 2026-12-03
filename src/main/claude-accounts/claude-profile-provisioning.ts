@@ -7,6 +7,7 @@ import {
   updateClaudeGlobalConfig
 } from '../claude/claude-folder-trust-file'
 import { getManagedScriptFileName, removeManagedHooks } from '../claude/hook-settings'
+import { applyClaudePollGuardHook } from '../claude/poll-guard-settings'
 import { publishFileWithoutOverwrite } from '../codex-accounts/fs-utils'
 import { CLAUDE_PROFILE_HISTORY_DIRS } from './claude-profile-history'
 import { readClaudeProfileObject, resolveClaudeDefaultHome } from './claude-profile-paths'
@@ -161,10 +162,11 @@ function isAccountBoundState(key: string): boolean {
   )
 }
 
-// Why without Orca's hooks: the profile's own hook install owns those, so differing there alone
-// would recopy, and the install rewrite, the file on every launch.
+// Why without Orca's hooks (status and poll guard): the profile's own hook install owns those, so
+// differing there alone would recopy, and the install rewrite, the file on every launch.
 function settingsWithoutOrcaHooks(value: Record<string, unknown>): string {
-  return JSON.stringify(removeManagedHooks(value, getManagedScriptFileName()).config)
+  const withoutStatus = removeManagedHooks(value, getManagedScriptFileName()).config
+  return JSON.stringify(applyClaudePollGuardHook(withoutStatus, false))
 }
 
 /** The whole file: the default home is the master copy, proxy address and key included. */

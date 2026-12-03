@@ -65,6 +65,7 @@ import {
   ResearchProjectLibraryReadParams
 } from '../research/research-project-library-api'
 import { researchRunLogTailParamsSchema } from '../research/research-records'
+import { ResearchProjectTokenUsageParams } from '../research/research-token-usage-api'
 import {
   AccountsUnsubscribeParams,
   AddClaudeFromConfigDirParams,
@@ -1354,6 +1355,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'researchProject.read': ResearchProjectReadParams,
   'researchProject.runLogTail': ResearchProjectRunLogTailParams,
   'researchProject.runRead': ResearchProjectRunReadParams,
+  'researchProject.tokenUsage': ResearchProjectTokenUsageParams,
   'researchProposals.decide': ResearchProposalsDecideParams,
   'researchProposals.list': ResearchProposalsListParams,
   'researchRun.status': ResearchRunStatusParams,

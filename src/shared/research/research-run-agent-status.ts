@@ -5,15 +5,26 @@ import type {
   ResearchRunManifest
 } from './research-run-manifest'
 import type { ResearchMetricSeriesSummary } from './research-run-metrics'
-import type { ResearchWatchEvent } from './research-run-watch'
+import type { ResearchWatchEvent, ResearchWatchJobState } from './research-run-watch'
 
 /** One watch as `orca research watch list` and the Runs page read it. */
 export type ResearchRunWatchSummary = {
   id: string
+  /** `run` watches a harness Run; `job` a plain SLURM job. */
+  kind: 'run' | 'job'
+  /** `<experiment>/<run-id>`, or `job <id>` for a job watch. */
   run: string
+  /** Set on job watches. */
+  job: {
+    jobId: string
+    name: string | null
+    state: ResearchWatchJobState | null
+    stdoutPath: string | null
+  } | null
   /** SSH target id, or null for this machine. */
   targetId: string | null
   host: string
+  /** The Run's project, or a job's WorkDir (empty when SLURM did not say). */
   projectPath: string
   conditions: string[]
   notify: 'self' | 'none'

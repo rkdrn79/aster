@@ -161,6 +161,10 @@ export function useResearchHarnessExperiment(
       statuses.set(`${run.experiment}/${run.id}`, run)
     }
     for (const watch of current?.watches ?? []) {
+      // A plain-job watch has no Run row; the Compute page shows it on the job.
+      if (watch.kind === 'job') {
+        continue
+      }
       watches.set(watch.run, [...(watches.get(watch.run) ?? []), ...watch.conditions])
     }
     return { statuses, watches, loop: current?.loop ?? null }

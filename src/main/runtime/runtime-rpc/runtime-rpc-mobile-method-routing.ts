@@ -166,6 +166,7 @@ export const EXECUTION_HOST_METHODS = [
   'researchProject.read',
   'researchProject.runLogTail',
   'researchProject.runRead',
+  'researchProject.tokenUsage',
   'researchRun.status',
   'researchRun.watchList',
   // SSH targets belong to the host that holds them; untargeted calls stay the Mac's own, as on the desktop.

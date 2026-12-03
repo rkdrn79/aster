@@ -196,16 +196,16 @@
     {
       "name": "aster-research-loop",
       "sourcePath": "skills/aster-research-loop",
-      "packageDigest": "fc76aa3749ce842fa5394de993d15102524119aed7e01a67037c649b1b9a97ec",
+      "packageDigest": "5c4c08476090e61e81d1f5e7d64da959d75d548e1ced8b288fe387a82740d823",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 8082,
+          "size": 8322,
           "executable": false,
           "classification": "text",
-          "exactSha256": "c8bb3fe4ac5a4dc8045a96af6abe8df1f3d7c7f759a9e0e34c73c90d8cb35b2a",
-          "textNormalizedSha256": "c8bb3fe4ac5a4dc8045a96af6abe8df1f3d7c7f759a9e0e34c73c90d8cb35b2a",
-          "identitySha256": "c8bb3fe4ac5a4dc8045a96af6abe8df1f3d7c7f759a9e0e34c73c90d8cb35b2a"
+          "exactSha256": "c1c241d8dbb6ac00c8278cb0896e3890f83d6716b49795589c2ffb9ed6676dbb",
+          "textNormalizedSha256": "c1c241d8dbb6ac00c8278cb0896e3890f83d6716b49795589c2ffb9ed6676dbb",
+          "identitySha256": "c1c241d8dbb6ac00c8278cb0896e3890f83d6716b49795589c2ffb9ed6676dbb"
         }
       ]
     },
@@ -228,16 +228,16 @@
     {
       "name": "aster-research-track",
       "sourcePath": "skills/aster-research-track",
-      "packageDigest": "8f8a16605670c09681f9cae760d9987e104dfe881deee611aa9124574d22df4c",
+      "packageDigest": "8084088e5374675c8a2a4a8e55b75e8fcf1032d45a45e54d4125d962ac76c6e8",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 149604,
+          "size": 151274,
           "executable": false,
           "classification": "text",
-          "exactSha256": "862aa919e0308555bce4ce513f8648f78b170119accb2af0d519f0c8674393e5",
-          "textNormalizedSha256": "862aa919e0308555bce4ce513f8648f78b170119accb2af0d519f0c8674393e5",
-          "identitySha256": "862aa919e0308555bce4ce513f8648f78b170119accb2af0d519f0c8674393e5"
+          "exactSha256": "a7966604e2c7c7a50813e8b403925a228b0d614258d79938f5606ba76166286b",
+          "textNormalizedSha256": "a7966604e2c7c7a50813e8b403925a228b0d614258d79938f5606ba76166286b",
+          "identitySha256": "a7966604e2c7c7a50813e8b403925a228b0d614258d79938f5606ba76166286b"
         }
       ]
     },

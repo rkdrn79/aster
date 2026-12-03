@@ -4,12 +4,14 @@ import type {
   ResearchRunWatchCreated,
   ResearchRunWatchSummary
 } from '../../shared/research/research-run-agent-status'
+import { parseResearchRunName } from '../../shared/research/research-run-reference'
 import {
-  formatResearchRunName,
-  parseResearchRunName
-} from '../../shared/research/research-run-reference'
-import type { ResearchRunWatch, ResearchWatchOwner } from '../../shared/research/research-run-watch'
+  isResearchJobWatch,
+  type ResearchRunWatch,
+  type ResearchWatch
+} from '../../shared/research/research-run-watch'
 import {
+  assertResearchWatchConditionsFit,
   formatResearchWatchCondition,
   parseResearchWatchConditions
 } from '../../shared/research/research-run-watch-conditions'
@@ -18,71 +20,35 @@ import type {
   ResearchRunWatchListParams,
   ResearchRunWatchParams
 } from '../../shared/rpc-contract/research-run-params'
+import { createResearchJobWatch } from './research-job-watch-api'
 import { readResearchRunFiles } from './research-run-files'
 import { researchRunDir, resolveResearchRun } from './research-run-resolve'
 import { readResearchRunWatches, updateResearchRunWatches } from './research-run-watch-store'
+import { forgetResearchWatchCaches } from './research-run-watch-service'
 import {
-  forgetResearchWatchCaches,
-  researchWatchLastCheckedAt,
-  runResearchRunWatchPass
-} from './research-run-watch-service'
+  researchWatchOwnerFrom,
+  researchWatchOwnerWarnings,
+  saveNewResearchWatch,
+  summarizeResearchRunWatch
+} from './research-watch-records'
 
-const MAX_ACTIVE_WATCHES = 200
-
-function ownerLabel(owner: ResearchWatchOwner | null): string | null {
-  if (!owner) {
-    return null
-  }
-  if (owner.agentSessionId) {
-    return `chat ${owner.agentSessionId}`
-  }
-  return owner.terminalHandle
-    ? `terminal ${owner.terminalHandle}`
-    : owner.paneKey
-      ? `pane ${owner.paneKey}`
-      : null
-}
-
-export function summarizeResearchRunWatch(watch: ResearchRunWatch): ResearchRunWatchSummary {
-  return {
-    id: watch.id,
-    run: formatResearchRunName(watch.run),
-    targetId: watch.run.targetId,
-    host: watch.run.hostLabel ?? (watch.run.targetId ? watch.run.targetId : 'local'),
-    projectPath: watch.run.projectPath,
-    conditions: watch.conditions,
-    notify: watch.notify,
-    owner: ownerLabel(watch.owner),
-    message: watch.message,
-    state: watch.state,
-    createdAt: watch.createdAt,
-    endedAt: watch.endedAt,
-    lastCheckedAt: researchWatchLastCheckedAt(watch.id),
-    lastError: watch.lastError,
-    fired: watch.fired.map(({ condition, implicit, firedAt, evidence, delivery }) => ({
-      condition,
-      implicit,
-      firedAt,
-      evidence,
-      delivery
-    }))
-  }
-}
-
-function ownerFrom(params: z.infer<typeof ResearchRunWatchParams>): ResearchWatchOwner | null {
-  const owner: ResearchWatchOwner = {
-    terminalHandle: params.owner?.terminalHandle ?? null,
-    paneKey: params.owner?.paneKey ?? null,
-    agentSessionId: params.owner?.agentSessionId ?? null
-  }
-  return owner.terminalHandle || owner.paneKey || owner.agentSessionId ? owner : null
-}
+// Why re-exported: Run status and the IPC list read summaries from here.
+export { summarizeResearchRunWatch }
 
 export async function createResearchRunWatch(
   params: z.infer<typeof ResearchRunWatchParams>
 ): Promise<ResearchRunWatchCreated> {
-  const conditions = parseResearchWatchConditions(params.on).map(formatResearchWatchCondition)
-  const { location, hostLabel } = await resolveResearchRun(params)
+  if (Boolean(params.run) === Boolean(params.job)) {
+    throw new Error('Pass exactly one of --run <experiment>/<run-id> or --job <slurm-job-id>.')
+  }
+  if (params.job) {
+    return createResearchJobWatch(params, params.job)
+  }
+  const run = params.run ?? ''
+  const parsed = parseResearchWatchConditions(params.on)
+  assertResearchWatchConditionsFit(parsed, 'run')
+  const conditions = parsed.map(formatResearchWatchCondition)
+  const { location, hostLabel } = await resolveResearchRun({ ...params, run })
   const read = await readResearchRunFiles(location, {
     metricsFrom: 'tail',
     logFrom: 'tail',
@@ -98,13 +64,8 @@ export async function createResearchRunWatch(
     )
   }
   const notify = params.notify ?? 'self'
-  const owner = notify === 'self' ? ownerFrom(params) : null
-  const warnings: string[] = []
-  if (notify === 'self' && !owner) {
-    warnings.push(
-      'This shell has no Aster terminal or chat identity, so no agent will be woken; a desktop notification is still sent.'
-    )
-  }
+  const owner = notify === 'self' ? researchWatchOwnerFrom(params) : null
+  const warnings = researchWatchOwnerWarnings(notify, owner)
   const now = new Date().toISOString()
   const metricsSize = read.read.metrics.stat?.size ?? 0
   const logStat = read.read.log.stat
@@ -136,14 +97,22 @@ export async function createResearchRunWatch(
     runState: null,
     fired: []
   }
-  await updateResearchRunWatches((document) => {
-    if (document.watches.filter((entry) => entry.state === 'active').length >= MAX_ACTIVE_WATCHES) {
-      throw new Error(`There are already ${MAX_ACTIVE_WATCHES} active watches. Cancel some first.`)
-    }
-    return { ...document, watches: [...document.watches, watch] }
-  })
-  void runResearchRunWatchPass()
+  await saveNewResearchWatch(watch)
   return { watch: summarizeResearchRunWatch(watch), warnings }
+}
+
+function matchesListFilter(
+  watch: ResearchWatch,
+  name: { experiment: string; runId: string } | null,
+  jobId: string | undefined
+): boolean {
+  if (isResearchJobWatch(watch)) {
+    return !name && (!jobId || watch.job.jobId === jobId)
+  }
+  return (
+    !jobId &&
+    (!name || (watch.run.experiment === name.experiment && watch.run.runId === name.runId))
+  )
 }
 
 export async function listResearchRunWatches(
@@ -154,10 +123,7 @@ export async function listResearchRunWatches(
   return {
     watches: document.watches
       .filter((watch) => params.all || watch.state === 'active')
-      .filter(
-        (watch) =>
-          !name || (watch.run.experiment === name.experiment && watch.run.runId === name.runId)
-      )
+      .filter((watch) => matchesListFilter(watch, name, params.job?.trim()))
       .map(summarizeResearchRunWatch)
   }
 }
@@ -165,7 +131,7 @@ export async function listResearchRunWatches(
 export async function cancelResearchRunWatch(
   params: z.infer<typeof ResearchRunWatchCancelParams>
 ): Promise<{ watch: ResearchRunWatchSummary }> {
-  const found: { watch: ResearchRunWatch | null } = { watch: null }
+  const found: { watch: ResearchWatch | null } = { watch: null }
   await updateResearchRunWatches((document) => ({
     ...document,
     watches: document.watches.map((watch) => {

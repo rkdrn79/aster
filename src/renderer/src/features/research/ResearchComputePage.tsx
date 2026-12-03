@@ -47,6 +47,7 @@ import { useResearchGpuPolicy } from './use-research-gpu-policy'
 import { computeHostGpuBudgets, projectBudgetNotes } from './research-gpu-budget-view'
 import { localRootsForComputeLink } from './research-compute-local-roots'
 import { ResearchEmptyState, ResearchPageBody, ResearchPageHeader } from './ResearchPageLayout'
+import { ResearchTokenUsageSection } from './ResearchTokenUsageSection'
 
 export function ResearchComputePage(): React.JSX.Element {
   const targetLabels = useAppStore((state) => state.sshTargetLabels)
@@ -335,6 +336,7 @@ export function ResearchComputePage(): React.JSX.Element {
             />
           </div>
         )}
+        <ResearchTokenUsageSection />
       </ResearchPageBody>
       <ResearchComputeLinkDialog
         draft={linkDraft}

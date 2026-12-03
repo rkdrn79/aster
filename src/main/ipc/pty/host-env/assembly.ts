@@ -35,6 +35,7 @@ import { applyManagedDataAccountEnvironment } from '../../../managed-data-accoun
 import { applyOpenCodeStatusPluginEnv, captureOpenCodeSourceConfig } from './opencode-config'
 import { applyCodexRemoteViewerClipboardEnv } from './codex-terminal-clipboard'
 import { CLI_NAME } from '../../../../shared/product-brand'
+import { claudeTokenSavingLaunchEnv } from '../../../../shared/claude-token-saving'
 
 /**
  * Mutates `baseEnv` in place with all host-local PTY env vars and returns it.
@@ -58,6 +59,9 @@ export function buildPtyHostEnv(
     process.env.CLAUDE_CODE_FORCE_TERMINAL_IMAGES === undefined
   ) {
     baseEnv.CLAUDE_CODE_FORCE_TERMINAL_IMAGES = '1'
+  }
+  if (opts.launchAgent === 'claude' && opts.claudeTokenSaving !== undefined) {
+    Object.assign(baseEnv, claudeTokenSavingLaunchEnv(opts.claudeTokenSaving, opts.explicitEnv))
   }
 
   const openCodeConfig = captureOpenCodeSourceConfig(baseEnv, opts.userDataPath)

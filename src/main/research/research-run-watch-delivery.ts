@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { formatResearchRunName } from '../../shared/research/research-run-reference'
-import type {
-  ResearchRunWatch,
-  ResearchWatchEvent,
-  ResearchWatchOwner
+import {
+  isResearchJobWatch,
+  type ResearchJobWatch,
+  type ResearchRunWatch,
+  type ResearchWatch,
+  type ResearchWatchEvent,
+  type ResearchWatchOwner
 } from '../../shared/research/research-run-watch'
 import { describeResearchWatchRunState } from '../../shared/research/research-run-watch-evaluation'
+import { describeResearchJobState } from '../../shared/research/research-job-watch'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/structured-agent-session-registry'
 import type { RuntimeTerminalAgentStatusState } from '../../shared/runtime-terminal-contracts'
 import { sendAgentTurn } from '../runtime/orchestration/send-agent-turn'
@@ -183,7 +187,52 @@ export async function notifyResearchWatchEvent(
     .catch((error: unknown) => console.warn('[research-watch] notification failed', error))
 }
 
+const END_CONDITIONS = new Set(['exit', 'failed', 'succeeded'])
+
+/** Short on purpose: it lands in a long conversation, and the agent can ask for more. */
+function formatJobWatchDelivery(
+  watch: ResearchJobWatch,
+  events: readonly ResearchWatchEvent[]
+): string {
+  const { job } = watch
+  const where = job.hostLabel ? ` on ${job.hostLabel}` : ''
+  const lines = [
+    `[Aster job watch ${watch.id}] SLURM job ${job.jobId}${job.name ? ` (${job.name})` : ''}${where}: ${describeResearchJobState(watch.jobState)}`,
+    ...events.map((event) =>
+      event.implicit
+        ? '- the job ended, so this watch closed'
+        : END_CONDITIONS.has(event.condition)
+          ? `- ${event.condition} fired`
+          : `- ${event.condition} fired: ${event.evidence}`
+    )
+  ]
+  if (watch.logTail.length) {
+    lines.push(`Last log lines${job.stdoutPath ? ` (${job.stdoutPath})` : ''}:`)
+    lines.push(...watch.logTail.map((line) => `  ${line}`))
+  }
+  if (watch.message) {
+    lines.push(`Your note: ${watch.message}`)
+  }
+  return lines.join('\n')
+}
+
+function researchWatchTitle(watch: ResearchWatch, event: ResearchWatchEvent): string {
+  const what = event.implicit ? 'ended' : event.condition
+  return isResearchJobWatch(watch)
+    ? `Job ${watch.job.jobId}${watch.job.name ? ` ${watch.job.name}` : ''}: ${what}`
+    : `Run ${formatResearchRunName(watch.run)}: ${what}`
+}
+
 export function formatResearchWatchDelivery(
+  watch: ResearchWatch,
+  events: readonly ResearchWatchEvent[]
+): string {
+  return isResearchJobWatch(watch)
+    ? formatJobWatchDelivery(watch, events)
+    : formatRunWatchDelivery(watch, events)
+}
+
+function formatRunWatchDelivery(
   watch: ResearchRunWatch,
   events: readonly ResearchWatchEvent[]
 ): string {
@@ -205,11 +254,11 @@ export function formatResearchWatchDelivery(
   return lines.join('\n')
 }
 
-export async function deliverResearchWatchEvents(
+export async function deliverResearchWatchEvents<W extends ResearchWatch>(
   runtime: ResearchWatchRuntime | null,
-  watch: ResearchRunWatch,
+  watch: W,
   now: Date
-): Promise<ResearchRunWatch> {
+): Promise<W> {
   const at = now.toISOString()
   let fired = watch.fired
   if (runtime) {
@@ -218,11 +267,7 @@ export async function deliverResearchWatchEvents(
         if (event.notifiedAt) {
           return event
         }
-        await notifyResearchWatchEvent(
-          runtime,
-          `Run ${formatResearchRunName(watch.run)}: ${event.implicit ? 'ended' : event.condition}`,
-          event.evidence
-        )
+        await notifyResearchWatchEvent(runtime, researchWatchTitle(watch, event), event.evidence)
         return { ...event, notifiedAt: at }
       })
     )
@@ -275,6 +320,6 @@ export async function deliverResearchWatchEvents(
   }
 }
 
-export function researchWatchNeedsDelivery(watch: ResearchRunWatch): boolean {
+export function researchWatchNeedsDelivery(watch: ResearchWatch): boolean {
   return watch.fired.some((event) => !event.notifiedAt || event.delivery.state === 'pending')
 }

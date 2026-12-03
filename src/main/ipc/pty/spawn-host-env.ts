@@ -229,7 +229,9 @@ export async function resolvePtySpawnHostEnv(args: PtySpawnHostEnvArgs): Promise
       networkProxySettings: ptySettings,
       routeBrowserOpensToClient: deps.runtime?.shouldRelayTerminalBrowserOpens?.(),
       deferGitConfigGuardToDaemon:
-        args.provider.supportsGitCredentialGuardHost?.(sessionId) === true
+        args.provider.supportsGitCredentialGuardHost?.(sessionId) === true,
+      ...(ptySettings ? { claudeTokenSaving: ptySettings.claudeTokenSaving ?? {} } : {}),
+      explicitEnv: args.env
     })
     stampWslOrchestrationCompatibilityHost(
       env,

@@ -26,6 +26,8 @@ export type StructuredAgentContextUsage = {
   estimated: boolean
   /** The provider's breakdown; empty for an estimate. */
   categories: readonly AgentSessionContextUsageCategory[]
+  /** Where the provider's last report says it summarizes on its own; absent when it did not say. */
+  autoCompactAtTokens?: number
 }
 
 type ContextFactSource = Pick<AgentJournalRenderItem, 'sequence' | 'body'>
@@ -91,7 +93,10 @@ function summarizeStructuredAgentContextFacts({
       windowTokens: fact.windowTokens,
       percentage: fact.percentage,
       estimated: false,
-      categories: fact.categories
+      categories: fact.categories,
+      ...(fact.autoCompactAtTokens !== undefined
+        ? { autoCompactAtTokens: fact.autoCompactAtTokens }
+        : {})
     }
   }
   // `unknown`, or a kind a newer host writes that this client cannot measure.

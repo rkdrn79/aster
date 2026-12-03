@@ -33,6 +33,7 @@ describe('mobile RPC method routing census', () => {
     'researchProject.runLogTail',
     'researchProject.claimsAudit',
     'researchProject.libraryRead',
+    'researchProject.tokenUsage',
     'researchRun.status',
     'researchRun.watchList',
     'researchDeadlines.read',

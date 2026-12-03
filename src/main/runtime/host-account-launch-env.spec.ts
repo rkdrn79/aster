@@ -5,6 +5,7 @@ import { RuntimeAccountController, type RuntimeAccountServices } from './runtime
 import { withHostAccountLaunchEnv } from './runtime-agent-terminal-startup'
 import { OrcaRuntimeService } from './orca-runtime'
 import { PRODUCT_NAME } from '../../shared/product-brand'
+import { claudeTokenSavingEnv } from '../../shared/claude-token-saving'
 
 export function registerHostAccountLaunchEnvTests(): void {
   const LAUNCH_ENV = HostAccountLaunchEnvParams.parse({
@@ -138,9 +139,34 @@ export function registerHostAccountLaunchEnvTests(): void {
         agentDefaultEnv: { claude: { KEEP: '1', CLAUDE_CONFIG_DIR: '/agent-default' } }
       }
       expect(runtime['structuredAgentLaunchEnv']('claude', settings)).toEqual({
+        ...claudeTokenSavingEnv(undefined),
         KEEP: '1',
         ...LAUNCH_ENV.claude
       })
+    })
+
+    it('gives a structured Claude chat Token saving under its agent Environment setting', () => {
+      const runtime = runtimeWithHostAccounts()
+      const settings = {
+        agentDefaultEnv: { claude: { CLAUDE_CODE_SUBAGENT_MODEL: 'opus' } },
+        claudeTokenSaving: {
+          autoCompactWindow: '200k',
+          subagentModel: 'haiku',
+          commandOutputCap: 'default',
+          blockJobPolling: false
+        } as const
+      }
+      expect(runtime['structuredAgentLaunchEnv']('claude', settings)).toMatchObject({
+        CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000',
+        CLAUDE_CODE_SUBAGENT_MODEL: 'opus',
+        ASTER_POLL_GUARD: '0'
+      })
+      expect(runtime['structuredAgentLaunchEnv']('claude', settings)).not.toHaveProperty(
+        'BASH_MAX_OUTPUT_LENGTH'
+      )
+      expect(runtime['structuredAgentLaunchEnv']('codex', settings)).not.toHaveProperty(
+        'ASTER_POLL_GUARD'
+      )
     })
   })
 

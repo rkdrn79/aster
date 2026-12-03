@@ -44,6 +44,7 @@ import {
   structuredWorkerOwesWork
 } from '../structured-worker-custody'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/tui-agent-launch-defaults'
+import { claudeTokenSavingEnv } from '../../../shared/claude-token-saving'
 import { preModeChatGetsFullAccess } from '../../../shared/agent-chat-permission-mode'
 import { isTuiAgent } from '../../../shared/tui-agent-config'
 import { nativeChatShellEnvironmentPolicy } from '../../../shared/native-chat-shell-environment'
@@ -169,9 +170,10 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends OrcaRuntimeWithWorktr
    *  laid over it, as its own launches here carry. */
   protected structuredAgentLaunchEnv(
     agent: StructuredAgentId,
-    settings: Pick<GlobalSettings, 'agentDefaultEnv'>
+    settings: Pick<GlobalSettings, 'agentDefaultEnv' | 'claudeTokenSaving'>
   ) {
     return {
+      ...(agent === 'claude' ? claudeTokenSavingEnv(settings.claudeTokenSaving) : {}),
       ...resolveTuiAgentLaunchEnv(agent, settings.agentDefaultEnv),
       ...this.accounts.hostLaunchEnvFor(agent)
     }

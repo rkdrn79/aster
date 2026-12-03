@@ -41,7 +41,7 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       `Reads bundled guide metadata locally without contacting the ${PRODUCT_NAME} runtime.`,
       'With --json, prints a topics array of canonical names and one-line descriptions.',
-      `Use \`${CLI_NAME} skills get <name>\` for the compact guide, \`--full\` for its full reference package, or \`${CLI_NAME} skills install\` to install skills.`
+      `Use \`${CLI_NAME} skills get <name>\` for a guide (its contents list when it is long), \`--full\` for the whole guide and its references, or \`${CLI_NAME} skills install\` to install skills.`
     ]
   },
   {
@@ -53,7 +53,8 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['topic'],
     notes: [
       `Reads bundled guide content locally without contacting the ${PRODUCT_NAME} runtime.`,
-      'Prints the compact guide by default. Use --full to print the full guide with bundled references when provided.',
+      'Prints a short guide whole. A longer one (over 20,000 characters) prints its opening and a contents list: each `## ` section with its size and the --section command that prints it.',
+      '--full prints the whole guide, with its bundled references when it has any.',
       'Use --reference <name> to print one bundled reference alone, which is what an action gate in the compact guide needs; --references lists the available names.',
       'A reference name may be given bare (recovery-and-cleanup) or as the guide spells it (references/recovery-and-cleanup.md).',
       'Use --section <heading> to print one `## ` section of the guide, from its heading to the next one (case is ignored; a heading prefix works).',

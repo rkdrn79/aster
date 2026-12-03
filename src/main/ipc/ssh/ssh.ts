@@ -63,6 +63,7 @@ import {
   disposeDesktopBrowserBridge,
   installDesktopBrowserBridge
 } from '../desktop-browser-bridge-wiring'
+import { installClaudeTokenSavingPush } from '../../claude/claude-token-saving-push'
 
 const SSH_IPC_CHANNELS = [
   'ssh:listTargets',
@@ -101,6 +102,7 @@ export function registerSshHandlers(
   setCurrentRuntime(runtime)
   setSshTargetRegistryStore(new SshConnectionStore(store))
   setPersistedStore(store)
+  installClaudeTokenSavingPush(store)
   reconcileManagedOrcadSshTargets(getAppEnvironment().getPath('userData'), store)
   void retainUnretainedOrcadMigrationSources(getAppEnvironment().getPath('userData'), store)
   installOrcadMigrationScrollbackRetention(getAppEnvironment().getPath('userData'), store)

@@ -64,7 +64,8 @@ describe('selectStructuredAgentContextUsage', () => {
       windowTokens: 200_000,
       percentage: 15,
       estimated: false,
-      categories: REPORT.categories
+      categories: REPORT.categories,
+      autoCompactAtTokens: 167_000
     })
   })
 

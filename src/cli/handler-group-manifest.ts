@@ -245,6 +245,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     keys: [
       'research harness-path',
       'research status',
+      'research tokens',
       'research watch',
       'research watch list',
       'research watch cancel'

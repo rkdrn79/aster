@@ -11,6 +11,7 @@ import { MACHINE_NAME_MAX_LENGTH } from '../machine-name'
 import { normalizePRBotAuthorOverrides } from '../pr-bot-author-overrides'
 import { WorktreeVisibilityDefaultsUpdate } from './worktree-visibility-defaults-params'
 import { AGENT_CHAT_PERMISSION_MODES } from '../agent-chat-permission-mode'
+import { normalizeClaudeTokenSaving } from '../claude-token-saving'
 
 export const TaskProviderParam = z.custom<TaskProvider>(isTaskProvider, {
   message: 'Unknown task provider'
@@ -125,7 +126,12 @@ export const SettingsUpdate = z
       .unknown()
       .transform((value) => normalizePRBotAuthorOverrides(value))
       .optional(),
-    nativeChatPermissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).optional()
+    nativeChatPermissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).optional(),
+    // Why: a desktop pushes its Token saving settings so this host's Claude launches match.
+    claudeTokenSaving: z
+      .unknown()
+      .transform((value) => normalizeClaudeTokenSaving(value))
+      .optional()
   })
   .strict()
   .default({})

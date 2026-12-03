@@ -15,6 +15,8 @@ export function researchWatchConditionText(condition: string): string {
       return 'if it fails'
     case 'succeeded':
       return 'when it succeeds'
+    case 'started':
+      return 'when it starts'
     case 'nan':
       return 'on NaN'
     case 'stall':

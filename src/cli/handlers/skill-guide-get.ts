@@ -7,7 +7,8 @@ import {
   type BundledSkillGuide,
   type BundledSkillGuideReference
 } from './bundled-skill-guide-table'
-import { guideSection, guideSectionTitles } from './skill-guide-section'
+import { guideContents, guideSection, guideSectionTitles } from './skill-guide-section'
+import { CLI_NAME } from '../../shared/product-brand'
 
 type GuideSelection = {
   full: boolean
@@ -134,6 +135,28 @@ export const SKILL_GUIDE_GET_HANDLER: Record<string, CommandHandler> = {
               2
             )
           : section
+      )
+      return
+    }
+    // Why: a long guide read whole fills an agent's context; it reads the contents, then sections.
+    const contents = selection.full
+      ? null
+      : guideContents(markdown, `${CLI_NAME} skills get ${guide.name}`)
+    if (contents) {
+      writeStdoutLine(
+        json
+          ? JSON.stringify(
+              {
+                name: guide.name,
+                full: false,
+                chars: markdown.length,
+                sections: contents.sections,
+                markdown: contents.text
+              },
+              null,
+              2
+            )
+          : contents.text
       )
       return
     }

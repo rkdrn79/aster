@@ -21,6 +21,11 @@ import {
 } from './agent-workspace-trust-copy'
 import { getAgentCacheTimerSearchEntries } from './agent-cache-timer-search'
 import {
+  CLAUDE_TOKEN_SAVING_SEARCH_ENTRY_ID,
+  getClaudeTokenSavingCopy,
+  getClaudeTokenSavingSearchKeywords
+} from './claude-token-saving-copy'
+import {
   getCodexTerminalServerIsolationDescription,
   getCodexTerminalServerIsolationSearchKeywords,
   getCodexTerminalServerIsolationTitle
@@ -76,6 +81,7 @@ type AgentsPaneSearchOptions = {
   includeAgentRuntime?: boolean
   includeAgentWorkspaceTrust?: boolean
   includeCodexTerminalServerIsolation?: boolean
+  includeClaudeTokenSaving?: boolean
 }
 
 const AGENT_AWAKE_SEARCH_ENTRY_ID = 'agent-awake'
@@ -169,14 +175,21 @@ const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.agents.search.checks', 'checks')
     ]
   },
-  ...getAgentCacheTimerSearchEntries()
+  ...getAgentCacheTimerSearchEntries(),
+  {
+    title: getClaudeTokenSavingCopy().title,
+    id: CLAUDE_TOKEN_SAVING_SEARCH_ENTRY_ID,
+    description: getClaudeTokenSavingCopy().description,
+    keywords: getClaudeTokenSavingSearchKeywords()
+  }
 ])
 
 export function getAgentsPaneSearchEntries({
   includeAgentAwake = true,
   includeAgentRuntime = true,
   includeAgentWorkspaceTrust = true,
-  includeCodexTerminalServerIsolation = true
+  includeCodexTerminalServerIsolation = true,
+  includeClaudeTokenSaving = true
 }: AgentsPaneSearchOptions = {}) {
   const hiddenIds = new Set<string>()
   if (!includeAgentAwake) {
@@ -190,6 +203,9 @@ export function getAgentsPaneSearchEntries({
   }
   if (!includeCodexTerminalServerIsolation) {
     hiddenIds.add(CODEX_TERMINAL_SERVER_ISOLATION_SEARCH_ENTRY_ID)
+  }
+  if (!includeClaudeTokenSaving) {
+    hiddenIds.add(CLAUDE_TOKEN_SAVING_SEARCH_ENTRY_ID)
   }
   return getAllAgentsPaneSearchEntries().filter(
     (entry) => !('id' in entry) || !hiddenIds.has(entry.id)

@@ -3,6 +3,7 @@ import { getLocalExecutionHostLabel } from '../../../../shared/execution-host'
 import { useAppStore } from '@/store'
 import { AgentAwakeSetting } from './AgentAwakeSetting'
 import { AgentCacheTimerSection } from './AgentCacheTimerSection'
+import { ClaudeTokenSavingSection } from './ClaudeTokenSavingSection'
 import { AgentRuntimeSetting } from './AgentRuntimeSetting'
 import { CodexTerminalServerIsolationSetting } from './CodexTerminalServerIsolationSetting'
 import {
@@ -96,6 +97,10 @@ export function AgentsPane({
         ) : null}
         <AgentCacheTimerSection settings={settings} updateSettings={updateSettings} />
       </section>
+      {/* Why desktop only: this desktop pushes the values to its connected servers. */}
+      {!isPairedWebClientWindow() ? (
+        <ClaudeTokenSavingSection settings={settings} updateSettings={updateSettings} />
+      ) : null}
     </div>
   )
 }

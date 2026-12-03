@@ -16,6 +16,10 @@ export const ResearchRunStatusParams = z.object(runTarget)
 
 export const ResearchRunWatchParams = z.object({
   ...runTarget,
+  /** Exactly one of `run` and `job`. */
+  run: OptionalString,
+  /** A plain SLURM job id instead of a Run; `server` names its host, absent for this one. */
+  job: OptionalString,
   on: z.array(z.string().min(1).max(400)).min(1, 'Missing --on <condition>').max(12),
   notify: z.enum(['self', 'none']).optional(),
   message: z.string().max(1000).optional(),
@@ -31,6 +35,8 @@ export const ResearchRunWatchParams = z.object({
 
 export const ResearchRunWatchListParams = z.object({
   run: OptionalString,
+  /** Only watches on this SLURM job id. */
+  job: OptionalString,
   /** Include finished and cancelled watches from the last week. */
   all: OptionalBoolean
 })

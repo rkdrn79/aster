@@ -52,6 +52,8 @@ import {
   OPENCLAUDE_MANAGED_HOOK_PLAN,
   type ClaudeManagedHookPlan
 } from './claude-managed-hook-events'
+// Why its own entry and script: the poll guard denies, the status hook only reports.
+import * as pollGuard from './poll-guard-settings'
 
 type ClaudeHookServiceOptions = {
   agent: AgentHookInstallStatus['agent']
@@ -105,6 +107,17 @@ export class ClaudeHookService {
       : (this.options.hookPlan ?? OPENCLAUDE_MANAGED_HOOK_PLAN)
   }
 
+  private parseError(configPath: string, where = ''): AgentHookInstallStatus {
+    const detail = `Could not parse ${where}${this.options.displayName} settings.json`
+    return {
+      agent: this.options.agent,
+      state: 'error',
+      configPath,
+      managedHooksPresent: false,
+      detail
+    }
+  }
+
   getStatus(options: ClaudeHookTargetOptions = {}): AgentHookInstallStatus {
     const refused = refuseProfileAtDefaultHome(this.options, options.configDir)
     if (refused) {
@@ -114,13 +127,7 @@ export class ClaudeHookService {
     const scriptPath = getManagedScriptPath(this.options.settings)
     const config = readHooksJson(configPath)
     if (!config) {
-      return {
-        agent: this.options.agent,
-        state: 'error',
-        configPath,
-        managedHooksPresent: false,
-        detail: `Could not parse ${this.options.displayName} settings.json`
-      }
+      return this.parseError(configPath)
     }
 
     // Why: report partial registration instead of a false installed state. Either Windows form
@@ -163,6 +170,7 @@ export class ClaudeHookService {
       getStatusLineScriptPath(this.options.settings),
       getManagedStatusLineScript('local')
     )
+    await pollGuard.refreshScript(this.options.agent)
   }
 
   install(options: ClaudeHookTargetOptions = {}): AgentHookInstallStatus {
@@ -174,13 +182,7 @@ export class ClaudeHookService {
     const scriptPath = getManagedScriptPath(this.options.settings)
     const config = readHooksJson(configPath)
     if (!config) {
-      return {
-        agent: this.options.agent,
-        state: 'error',
-        configPath,
-        managedHooksPresent: false,
-        detail: `Could not parse ${this.options.displayName} settings.json`
-      }
+      return this.parseError(configPath)
     }
 
     const plan = this.managedHookPlan(options)
@@ -197,6 +199,7 @@ export class ClaudeHookService {
     } else {
       writeManagedScript(scriptPath, payload)
     }
+    nextConfig = pollGuard.install(nextConfig, plan, this.options.agent)
     // Why: a profile's statusLine arrives with the settings copy from the default home.
     if (options.configDir === undefined && plan.statusLine === 'install') {
       nextConfig = this.installManagedStatusLine(nextConfig)
@@ -262,27 +265,29 @@ export class ClaudeHookService {
     try {
       const config = await readHooksJsonRemote(sftp, remoteConfigPath)
       if (!config) {
-        return {
-          agent: this.options.agent,
-          state: 'error',
-          configPath: remoteConfigPath,
-          managedHooksPresent: false,
-          detail: `Could not parse remote ${this.options.displayName} settings.json`
-        }
+        return this.parseError(remoteConfigPath, 'remote ')
       }
 
       // Why: settings resolve HOME at runtime while SFTP still targets the discovered remote home.
-      const nextConfig = applyManagedHooks(
+      const plan = this.managedHookPlan(options)
+      let nextConfig = applyManagedHooks(
         config,
         (eventName) =>
           buildManagedCommandHook(getRemoteManagedEventCommand(eventName, remoteScriptPath)),
         remoteScriptFileName,
-        this.managedHookPlan(options)
+        plan
       )
 
       // Why: write scripts before settings to avoid settings pointing to missing scripts.
       // Why: SSH scripts always use POSIX .sh paths, regardless of the local OS.
       await writeManagedScriptRemote(sftp, remoteScriptPath, this.managedScript('posix'))
+      nextConfig = await pollGuard.installRemote(
+        sftp,
+        remoteHome,
+        nextConfig,
+        plan,
+        this.options.agent
+      )
       // Why: no statusline install here — this path serves SSH remotes and WSL guests, whose relay hook
       // listener doesn't route /statusline/claude, and an SSH box's Claude login can be a different
       // account than the locally selected one, so its usage must not feed the local bar (live feed is host-local only).
@@ -310,23 +315,21 @@ export class ClaudeHookService {
     const configPath = getConfigPath(this.options.settings)
     const config = readHooksJson(configPath)
     if (!config) {
-      return {
-        agent: this.options.agent,
-        state: 'error',
-        configPath,
-        managedHooksPresent: false,
-        detail: `Could not parse ${this.options.displayName} settings.json`
-      }
+      return this.parseError(configPath)
     }
     const { config: hooksRemoved, changed: hooksChanged } = removeManagedHooks(
       config,
       getManagedScriptFileName(this.options.settings)
     )
-    const { config: nextConfig, changed: statusLineChanged } = removeManagedStatusLine(
+    const { config: statusLineRemoved, changed: statusLineChanged } = removeManagedStatusLine(
       hooksRemoved,
       getStatusLineScriptFileName(this.options.settings)
     )
-    if (hooksChanged || statusLineChanged) {
+    const guardChanged = pollGuard.present(statusLineRemoved, this.options.agent)
+    const nextConfig = guardChanged
+      ? pollGuard.applyClaudePollGuardHook(statusLineRemoved, false)
+      : statusLineRemoved
+    if (hooksChanged || statusLineChanged || guardChanged) {
       writeHooksJson(configPath, nextConfig)
     }
     if (this.options.agent === 'claude') {

@@ -42,6 +42,7 @@ import { DroidHookService } from '../droid/hook-service'
 import { KimiHookService } from '../kimi/hook-service'
 import { openClaudeHookService } from '../openclaude/hook-service'
 import { createAgentHookMemorySftp as createFakeSftp } from './agent-hook-memory-sftp.test-fixture'
+import { CLAUDE_POLL_GUARD_SCRIPT_FILE_NAME } from '../claude/poll-guard-script'
 
 const REMOTE_HOME = '/home/dev'
 
@@ -227,7 +228,8 @@ describe('managed agent hook timeouts', () => {
       const { sftp, fs } = createFakeSftp()
       await install(sftp)
       for (const [path, content] of fs.files) {
-        if (!path.endsWith('.sh')) {
+        // Why skip the poll guard: it only answers Claude on stdout and never posts anywhere.
+        if (!path.endsWith('.sh') || path.endsWith(CLAUDE_POLL_GUARD_SCRIPT_FILE_NAME)) {
           continue
         }
         expect(content, `${agent} wrapper missing curl transport`).toContain('curl')

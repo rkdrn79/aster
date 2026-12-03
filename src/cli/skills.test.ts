@@ -250,8 +250,7 @@ describe('orca skills CLI', () => {
     expect(String(logSpy.mock.calls[1]?.[0])).toContain(
       'update             Update Aster skills to the version this Aster build ships'
     )
-    expect(String(logSpy.mock.calls[2]?.[0])).toContain('Skills:\n  skills installed')
-    expect(String(logSpy.mock.calls[2]?.[0])).toContain('skills update')
+    expect(String(logSpy.mock.calls[2]?.[0])).toContain('skills             Version-matched')
     expect(runtimeClientConstructorMock).not.toHaveBeenCalled()
   })
 

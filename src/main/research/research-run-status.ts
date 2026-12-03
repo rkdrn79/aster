@@ -12,7 +12,7 @@ import {
   formatResearchRunName,
   type ResearchRunLocation
 } from '../../shared/research/research-run-reference'
-import type { ResearchRunWatch } from '../../shared/research/research-run-watch'
+import { isResearchJobWatch, type ResearchWatch } from '../../shared/research/research-run-watch'
 import type { ResearchSlurmRunLink } from '../../shared/research/research-slurm-run-links'
 import type { ResearchRunStatusParams } from '../../shared/rpc-contract/research-run-params'
 import { readResearchRunFiles } from './research-run-files'
@@ -29,8 +29,9 @@ const STATUS_METRICS_BYTES = 512 * 1024
 const STATUS_LOG_BYTES = 16 * 1024
 const STATUS_LOG_LINES = 30
 
-function sameRun(watch: ResearchRunWatch, location: ResearchRunLocation): boolean {
+function sameRun(watch: ResearchWatch, location: ResearchRunLocation): boolean {
   return (
+    !isResearchJobWatch(watch) &&
     watch.run.targetId === location.targetId &&
     watch.run.projectPath === location.projectPath &&
     watch.run.experiment === location.experiment &&

@@ -279,9 +279,9 @@ describe('terminal close CLI', () => {
 
     const help = String(log.mock.calls[0]?.[0])
     expect(help).toContain(
-      'terminal close            Close one terminal, its whole tab with --tab, or all in a worktree'
+      'terminal           List, read, send to, wait on, split and close terminals'
     )
-    expect(help).not.toContain('terminal stop')
+    expect(help).not.toContain('stop')
   })
 })
 

@@ -3,11 +3,8 @@ import { findCommandSpec, isCommandGroup, matches, supportsBrowserPageFlag } fro
 import { unknownCommandData } from './command-suggestion'
 import { formatCommandScopedFlagHelp } from './command-scoped-flag-help'
 import { FLAG_HELP_TEXT } from './flag-help-text'
-import { ROOT_HELP_TEXT_PRIMARY } from './root-help-text-primary'
-import { ROOT_HELP_TEXT_SECONDARY } from './root-help-text-secondary'
+import { formatRootHelp } from './root-help-index'
 import { CLI_NAME } from '../shared/product-brand'
-
-const ROOT_HELP_TEXT = [ROOT_HELP_TEXT_PRIMARY, ROOT_HELP_TEXT_SECONDARY].join('\n')
 
 export function printHelp(specs: CommandSpec[], commandPath: string[] = []): void {
   const exactSpec = findCommandSpec(specs, commandPath)
@@ -27,7 +24,7 @@ export function printHelp(specs: CommandSpec[], commandPath: string[] = []): voi
     console.log(`Unknown command: ${commandPath.join(' ')}${recovery ? `\n${recovery}` : ''}\n`)
   }
 
-  console.log(ROOT_HELP_TEXT)
+  console.log(formatRootHelp(specs))
 }
 
 export function formatCommandHelp(spec: CommandSpec): string {

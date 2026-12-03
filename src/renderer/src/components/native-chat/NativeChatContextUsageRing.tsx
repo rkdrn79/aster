@@ -180,6 +180,15 @@ export function NativeChatContextUsageRing({
               </span>
             </div>
             <Progress value={filled} aria-label={label} className="mt-2 h-1" />
+            {usage.autoCompactAtTokens !== undefined ? (
+              <p className="mt-2 text-2xs text-muted-foreground">
+                {translate(
+                  'components.native-chat.contextUsage.autoCompactAt',
+                  'Auto-summary at {{tokens}}',
+                  { tokens: formatContextTokenCount(usage.autoCompactAtTokens) }
+                )}
+              </p>
+            ) : null}
             {rows.length > 0 ? (
               <ul className="mt-3 space-y-1 text-xs">
                 {rows.map(({ key, row }) => (

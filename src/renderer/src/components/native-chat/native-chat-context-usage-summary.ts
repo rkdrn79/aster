@@ -9,6 +9,8 @@ export type NativeChatContextUsageSummary = {
   estimated: boolean
   /** Largest first, as a share of the window; empty rows are dropped. */
   rows: readonly { name: string; tokens: number; percentage: number }[]
+  /** Where the provider summarizes on its own, from its last report. */
+  autoCompactAtTokens?: number
 }
 
 function rowPercentage(tokens: number, windowTokens: number): number {
@@ -30,7 +32,10 @@ export function summarizeContextUsage(
         tokens: row.tokens,
         percentage: rowPercentage(row.tokens, usage.windowTokens)
       }))
-      .sort((left, right) => right.tokens - left.tokens)
+      .sort((left, right) => right.tokens - left.tokens),
+    ...(usage.autoCompactAtTokens !== undefined
+      ? { autoCompactAtTokens: usage.autoCompactAtTokens }
+      : {})
   }
 }
 

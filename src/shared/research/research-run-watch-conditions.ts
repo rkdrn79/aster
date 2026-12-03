@@ -4,6 +4,8 @@ export type ResearchWatchCondition =
   | { kind: 'exit' }
   | { kind: 'failed' }
   | { kind: 'succeeded' }
+  /** A plain SLURM job left the queue (running or already over). */
+  | { kind: 'started' }
   | { kind: 'metric'; metric: string; op: ResearchWatchComparison; value: number }
   | { kind: 'nan' }
   | { kind: 'stall'; minutes: number }
@@ -32,7 +34,13 @@ function parseLogCondition(body: string): ResearchWatchCondition {
 function parseOne(text: string): ResearchWatchCondition {
   const condition = text.trim()
   const lower = condition.toLowerCase()
-  if (lower === 'exit' || lower === 'failed' || lower === 'succeeded' || lower === 'nan') {
+  if (
+    lower === 'exit' ||
+    lower === 'failed' ||
+    lower === 'succeeded' ||
+    lower === 'started' ||
+    lower === 'nan'
+  ) {
     return { kind: lower }
   }
   if (lower.startsWith('stall:')) {
@@ -54,7 +62,7 @@ function parseOne(text: string): ResearchWatchCondition {
     return { kind: 'metric', metric: name, op, value: Number(value) }
   }
   throw new Error(
-    `Unknown watch condition "${condition}". Use exit, failed, succeeded, nan, stall:<minutes>, metric:<name><op><value> or log:<regex>.`
+    `Unknown watch condition "${condition}". Use exit, failed, succeeded, started, nan, stall:<minutes>, metric:<name><op><value> or log:<regex>.`
   )
 }
 
@@ -102,4 +110,31 @@ export function formatResearchWatchCondition(condition: ResearchWatchCondition):
     default:
       return condition.kind
   }
+}
+
+/** What a `--job` watch can wait for: there is no metrics file, only the job and its stdout. */
+const JOB_CONDITION_KINDS = new Set<ResearchWatchCondition['kind']>([
+  'exit',
+  'failed',
+  'succeeded',
+  'started',
+  'stall',
+  'log'
+])
+
+export function assertResearchWatchConditionsFit(
+  conditions: readonly ResearchWatchCondition[],
+  target: 'run' | 'job'
+): void {
+  const misfit = conditions.find((condition) =>
+    target === 'job' ? !JOB_CONDITION_KINDS.has(condition.kind) : condition.kind === 'started'
+  )
+  if (!misfit) {
+    return
+  }
+  throw new Error(
+    target === 'job'
+      ? `${formatResearchWatchCondition(misfit)} needs a Run's metrics; a --job watch takes exit, failed, succeeded, started, stall:<minutes> and log:<regex>.`
+      : 'started is for --job watches; a Run watch takes exit, failed, succeeded, nan, stall, metric and log.'
+  )
 }

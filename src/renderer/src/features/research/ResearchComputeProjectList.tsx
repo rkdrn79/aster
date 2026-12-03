@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { RAISED_CARD } from './research-surface-classes'
 import { ResearchGpuProcessTable } from './ResearchGpuProcessTable'
 import { ResearchSlurmJobTable, type ResearchSlurmJobActions } from './ResearchSlurmJobTable'
+import { useResearchJobWatchLabels } from './use-research-job-watches'
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`
@@ -44,6 +45,7 @@ export function ResearchComputeProjectList({
   budgetNotes: ReadonlyMap<string, string[]>
 }): React.JSX.Element {
   const [showOtherWork, setShowOtherWork] = useState(false)
+  const watchLabels = useResearchJobWatchLabels()
   // Why: Compute follows the projects open in Aster; work elsewhere stays one click away.
   const other = usages.find((usage) => usage.projectKey === null)
   const otherCount = (other?.jobs.length ?? 0) + (other?.processes.length ?? 0)
@@ -91,7 +93,11 @@ export function ResearchComputeProjectList({
             ) : null}
           </header>
           {usage.jobs.length ? (
-            <ResearchSlurmJobTable entries={usage.jobs} actions={jobActions} />
+            <ResearchSlurmJobTable
+              entries={usage.jobs}
+              actions={jobActions}
+              watchLabels={watchLabels}
+            />
           ) : null}
           {usage.processes.length ? (
             <div className={usage.jobs.length ? 'pt-2' : undefined}>

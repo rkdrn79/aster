@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import {
+  claudeTokenSavingEnv,
+  claudeTokenSavingLaunchEnv,
+  DEFAULT_CLAUDE_TOKEN_SAVING,
+  normalizeClaudeTokenSaving
+} from './claude-token-saving'
+import { SettingsUpdate } from './rpc-contract/client-settings-params'
+
+describe('claude token saving', () => {
+  it('maps the defaults to the env Claude reads', () => {
+    expect(claudeTokenSavingEnv(DEFAULT_CLAUDE_TOKEN_SAVING)).toEqual({
+      CLAUDE_CODE_AUTO_COMPACT_WINDOW: '300000',
+      CLAUDE_CODE_SUBAGENT_MODEL: 'sonnet',
+      BASH_MAX_OUTPUT_LENGTH: '15000',
+      ASTER_POLL_GUARD: '1'
+    })
+  })
+
+  it('sets nothing Claude decides itself, but always states the poll guard', () => {
+    expect(
+      claudeTokenSavingEnv({
+        autoCompactWindow: 'off',
+        subagentModel: 'same',
+        commandOutputCap: 'default',
+        blockJobPolling: false
+      })
+    ).toEqual({ ASTER_POLL_GUARD: '0' })
+    expect(
+      claudeTokenSavingEnv({ ...DEFAULT_CLAUDE_TOKEN_SAVING, autoCompactWindow: '500k' })
+    ).toMatchObject({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: '500000' })
+    expect(
+      claudeTokenSavingEnv({ ...DEFAULT_CLAUDE_TOKEN_SAVING, subagentModel: 'haiku' })
+    ).toMatchObject({ CLAUDE_CODE_SUBAGENT_MODEL: 'haiku' })
+  })
+
+  it('reads a missing, partial or future value field by field', () => {
+    expect(normalizeClaudeTokenSaving(undefined)).toEqual(DEFAULT_CLAUDE_TOKEN_SAVING)
+    expect(
+      normalizeClaudeTokenSaving({ autoCompactWindow: '2M', blockJobPolling: false, extra: 1 })
+    ).toEqual({ ...DEFAULT_CLAUDE_TOKEN_SAVING, blockJobPolling: false })
+  })
+
+  it("leaves a name the launch's own env sets to that env", () => {
+    expect(
+      claudeTokenSavingLaunchEnv(DEFAULT_CLAUDE_TOKEN_SAVING, { BASH_MAX_OUTPUT_LENGTH: '50000' })
+    ).not.toHaveProperty('BASH_MAX_OUTPUT_LENGTH')
+  })
+
+  it('travels in a settings.update push, normalized', () => {
+    expect(
+      SettingsUpdate.parse({ claudeTokenSaving: { subagentModel: 'haiku', bogus: true } })
+    ).toEqual({ claudeTokenSaving: { ...DEFAULT_CLAUDE_TOKEN_SAVING, subagentModel: 'haiku' } })
+  })
+})

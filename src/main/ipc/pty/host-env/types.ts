@@ -37,6 +37,10 @@ export type BuildPtyHostEnvOptions = {
   routeBrowserOpensToClient?: boolean
   /** Keep indexed Git config off the sparse daemon wire; the daemon appends guard entries after merging its inherited env. */
   deferGitConfigGuardToDaemon?: boolean
+  /** This host's Token saving settings; absent (no settings) adds no Claude token-saving env. */
+  claudeTokenSaving?: unknown
+  /** The env the launch itself named; a name in it keeps its value over Token saving. */
+  explicitEnv?: Readonly<Record<string, string>>
 }
 
 export type CodexHomeLaunchContext = {

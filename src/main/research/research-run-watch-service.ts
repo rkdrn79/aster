@@ -2,13 +2,19 @@ import {
   researchRunManifestSchema,
   type ResearchRunManifest
 } from '../../shared/research/research-run-manifest'
-import type { ResearchRunWatch } from '../../shared/research/research-run-watch'
+import {
+  isResearchJobWatch,
+  type ResearchJobWatch,
+  type ResearchRunWatch,
+  type ResearchWatch
+} from '../../shared/research/research-run-watch'
 import type { ResearchSlurmRunLink } from '../../shared/research/research-slurm-run-links'
 import {
   readResearchRunFiles,
   type ResearchRunFileStat,
   type ResearchRunFilesRead
 } from './research-run-files'
+import { advanceResearchJobWatch, readResearchJobCheck } from './research-job-watch-check'
 import { advanceResearchRunWatch, researchWatchLocation } from './research-run-watch-advance'
 import {
   deliverResearchWatchEvents,
@@ -40,12 +46,12 @@ const remoteRetryAtByWatch = new Map<string, number>()
 const progressAtByWatch = new Map<string, string>()
 
 /** The newer stall clock of the saved watch and this process's unsaved one. */
-function withLiveProgress(watch: ResearchRunWatch): ResearchRunWatch {
+function withLiveProgress<W extends ResearchWatch>(watch: W): W {
   const live = progressAtByWatch.get(watch.id)
   return live && live > watch.lastProgressAt ? { ...watch, lastProgressAt: live } : watch
 }
 
-function worthSaving(next: ResearchRunWatch, saved: ResearchRunWatch): boolean {
+function worthSaving(next: ResearchWatch, saved: ResearchWatch): boolean {
   if (
     JSON.stringify({ ...next, lastProgressAt: '' }) !==
     JSON.stringify({ ...saved, lastProgressAt: '' })
@@ -80,18 +86,50 @@ function manifestFacts(watchId: string, read: ResearchRunFilesRead): ResearchRun
   return parsed
 }
 
-function checkDue(watch: ResearchRunWatch, nowMs: number): boolean {
+/** Where the watched thing lives: an SSH target id, or null for this runtime's host. */
+export function researchWatchTargetId(watch: ResearchWatch): string | null {
+  return isResearchJobWatch(watch) ? watch.job.targetId : watch.run.targetId
+}
+
+/** Active job watches on this host keep a managed orcad from idling out under them. */
+let activeWatchCount = 0
+export function researchWatchesKeepHostBusy(): boolean {
+  return activeWatchCount > 0
+}
+
+function checkDue(watch: ResearchWatch, nowMs: number): boolean {
   if (watch.state !== 'active') {
     return false
   }
-  if (watch.run.targetId === null) {
+  if (researchWatchTargetId(watch) === null) {
     return true
   }
   const lastCheck = lastCheckAtByWatch.get(watch.id) ?? 0
   return nowMs - lastCheck >= REMOTE_CHECK_MS && (remoteRetryAtByWatch.get(watch.id) ?? 0) <= nowMs
 }
 
-async function checkWatch(
+async function checkJobWatch(watch: ResearchJobWatch, now: Date): Promise<ResearchJobWatch> {
+  const result = await readResearchJobCheck(watch)
+  lastCheckAtByWatch.set(watch.id, now.getTime())
+  if (!result.ok) {
+    if (watch.job.targetId !== null) {
+      remoteRetryAtByWatch.set(watch.id, now.getTime() + REMOTE_FAILURE_BACKOFF_MS)
+    }
+    return { ...watch, lastError: result.message.slice(0, 500) }
+  }
+  remoteRetryAtByWatch.delete(watch.id)
+  return advanceResearchJobWatch(watch, result.read, result.maxBytes, now.toISOString())
+}
+
+function checkWatch(
+  watch: ResearchWatch,
+  links: readonly ResearchSlurmRunLink[],
+  now: Date
+): Promise<ResearchWatch> {
+  return isResearchJobWatch(watch) ? checkJobWatch(watch, now) : checkRunWatch(watch, links, now)
+}
+
+async function checkRunWatch(
   watch: ResearchRunWatch,
   links: readonly ResearchSlurmRunLink[],
   now: Date
@@ -149,17 +187,18 @@ export function runResearchRunWatchPass(now?: Date): Promise<void> {
 async function watchPass(now: Date): Promise<void> {
   try {
     const document = await readResearchRunWatches()
+    activeWatchCount = document.watches.filter((watch) => watch.state === 'active').length
     const due = document.watches.filter(
       (watch) => checkDue(watch, now.getTime()) || researchWatchNeedsDelivery(watch)
     )
     if (!due.length && !document.watches.some((watch) => watch.endedAt)) {
       return
     }
-    const links = due.some((watch) => watch.state === 'active')
+    const links = due.some((watch) => watch.state === 'active' && !isResearchJobWatch(watch))
       ? ((await readResearchSlurmRunLinks().catch(() => null))?.links ?? [])
       : []
     const runtime = runtimeGetter()
-    const patches = new Map<string, ResearchRunWatch>()
+    const patches = new Map<string, ResearchWatch>()
     for (const watch of due) {
       const checked = checkDue(watch, now.getTime())
         ? await checkWatch(withLiveProgress(watch), links, now)
@@ -173,7 +212,7 @@ async function watchPass(now: Date): Promise<void> {
       }
     }
     const retainAfter = now.getTime() - ENDED_RETENTION_MS
-    const stale = (watch: ResearchRunWatch): boolean =>
+    const stale = (watch: ResearchWatch): boolean =>
       Boolean(
         watch.endedAt &&
         Date.parse(watch.endedAt) < retainAfter &&

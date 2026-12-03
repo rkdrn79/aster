@@ -483,7 +483,34 @@
       "customPermissions": "Custom arguments",
       "replaceWithPermissionMode": "Replace with {{mode}}",
       "expandAgentSettings": "Expand agent settings",
-      "collapseAgentSettings": "Collapse agent settings"
+      "collapseAgentSettings": "Collapse agent settings",
+      "tokenSaving": {
+        "title": "Token saving",
+        "description": "Applies to every Claude agent Aster starts, on this computer and on connected servers. Agents started after a change use it.",
+        "autoCompactTitle": "Auto-summary point",
+        "autoCompactDescription": "Claude summarizes the conversation once its context reaches this size, so later calls stay smaller. Off keeps Claude's own point, near the model's full window.",
+        "off": "Off",
+        "subagentModelTitle": "Subagent model",
+        "subagentModelDescription": "Model for subagents that do not name their own. Forks keep the main model.",
+        "sameAsMain": "Same as main",
+        "outputCapTitle": "Command output cap",
+        "outputCapDescription": "Most characters of one command's output Claude keeps in its context. Claude's default is 30k.",
+        "claudeDefault": "Claude default",
+        "outputCap15k": "15k characters",
+        "pollGuardTitle": "Block job polling",
+        "pollGuardDescription": "Stops agents from looping on sleep or squeue while a job runs. They set a watch and Aster wakes them when it ends.",
+        "search": {
+          "tokens": "tokens",
+          "context": "context",
+          "compact": "compact",
+          "cost": "cost"
+        },
+        "tokens200k": "200k",
+        "tokens300k": "300k",
+        "tokens500k": "500k",
+        "sonnet": "Sonnet",
+        "haiku": "Haiku"
+      }
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "symlink",
@@ -19494,7 +19521,8 @@
       "contextUsage": {
         "label": "Context {{used}} of {{window}} tokens, {{percent}}% used",
         "title": "Context",
-        "estimated": "Estimated from the last response."
+        "estimated": "Estimated from the last response.",
+        "autoCompactAt": "Auto-summary at {{tokens}}"
       },
       "contextMenu": {
         "copyOrcaSessionId": "Copy Aster Session ID",

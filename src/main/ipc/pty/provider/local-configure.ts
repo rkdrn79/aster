@@ -99,7 +99,9 @@ export function configureLocalPtyProvider(args: {
         terminalInlineImages: ptySettings?.terminalInlineImages,
         disabledTuiAgents: ptySettings?.disabledTuiAgents,
         networkProxySettings: ptySettings,
-        routeBrowserOpensToClient: runtime?.shouldRelayTerminalBrowserOpens?.()
+        routeBrowserOpensToClient: runtime?.shouldRelayTerminalBrowserOpens?.(),
+        ...(ptySettings ? { claudeTokenSaving: ptySettings.claudeTokenSaving ?? {} } : {}),
+        explicitEnv: ctx?.explicitEnv
       })
       // Why: agents need their terminal handle at process start to self-identify in orchestration messages without an extra RPC.
       const requestedHandle = baseEnv.ORCA_TERMINAL_HANDLE

@@ -4,12 +4,15 @@ import type {
   ResearchRunWatchSummary
 } from '../../shared/research/research-run-agent-status'
 import { readInjectedAgentSessionId } from '../../shared/agent-session-caller-env'
+import { describeResearchJobState } from '../../shared/research/research-job-watch'
 import type { CommandHandler } from '../dispatch'
 import { getOptionalStringFlag, getRepeatedStringFlag, getRequiredStringFlag } from '../flags'
 import { printResult } from '../format'
 import { RuntimeClientError } from '../runtime-client'
 import { writeStdoutLine } from '../stdout-line'
 import { resolveBundledResearchHarnessCli } from '../bundled-research-harness'
+import { RESEARCH_WATCH_END_TURN_NOTE } from '../specs/research-runs'
+import { RESEARCH_TOKENS_HANDLERS } from './research-tokens'
 
 function runTargetFlags(flags: Map<string, string | boolean>, cwd: string) {
   return {
@@ -20,9 +23,17 @@ function runTargetFlags(flags: Map<string, string | boolean>, cwd: string) {
   }
 }
 
+function watchedThing(watch: ResearchRunWatchSummary): string {
+  if (watch.kind !== 'job' || !watch.job) {
+    return watch.run
+  }
+  const state = watch.job.state ? `, ${describeResearchJobState(watch.job.state)}` : ''
+  return `SLURM job ${watch.job.jobId}${watch.job.name ? ` ${watch.job.name}` : ''}${state}`
+}
+
 function formatWatch(watch: ResearchRunWatchSummary): string {
   const lines = [
-    `${watch.id}  ${watch.run} (${watch.host})  ${watch.state}  on ${watch.conditions.join(', ')}`,
+    `${watch.id}  ${watchedThing(watch)} (${watch.host})  ${watch.state}  on ${watch.conditions.join(', ')}`,
     `  wakes ${watch.owner ?? 'no agent (desktop notification only)'}${
       watch.message ? ` · note: ${watch.message}` : ''
     }`
@@ -32,7 +43,7 @@ function formatWatch(watch: ResearchRunWatchSummary): string {
   }
   for (const event of watch.fired) {
     lines.push(
-      `  fired ${event.implicit ? 'run ended' : event.condition} at ${event.firedAt}: ${event.evidence} [${event.delivery.state}${
+      `  fired ${event.implicit ? 'ended' : event.condition} at ${event.firedAt}: ${event.evidence} [${event.delivery.state}${
         event.delivery.detail ? `: ${event.delivery.detail}` : ''
       }]`
     )
@@ -42,9 +53,9 @@ function formatWatch(watch: ResearchRunWatchSummary): string {
 
 function formatCreated(created: ResearchRunWatchCreated): string {
   return [
-    `Watching ${created.watch.run} (${created.watch.host}) as ${created.watch.id}: ${created.watch.conditions.join(', ')}.`,
+    `Watching ${watchedThing(created.watch)} (${created.watch.host}) as ${created.watch.id}: ${created.watch.conditions.join(', ')}.`,
     created.watch.owner
-      ? `Aster wakes ${created.watch.owner} with the evidence when a condition fires; you can end your turn now.`
+      ? RESEARCH_WATCH_END_TURN_NOTE
       : 'No agent will be woken; Aster sends a desktop notification when a condition fires.',
     ...created.warnings
   ].join('\n')
@@ -136,6 +147,7 @@ function notifyFlag(flags: Map<string, string | boolean>): 'self' | 'none' | und
 }
 
 export const RESEARCH_RUN_HANDLERS: Record<string, CommandHandler> = {
+  ...RESEARCH_TOKENS_HANDLERS,
   'research harness-path': async ({ json }) => {
     const cli = resolveBundledResearchHarnessCli()
     if (!cli) {
@@ -156,8 +168,23 @@ export const RESEARCH_RUN_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, formatStatus)
   },
   'research watch': async ({ client, flags, json, cwd }) => {
+    const run = getOptionalStringFlag(flags, 'run')
+    const job = getOptionalStringFlag(flags, 'job')
+    if (Boolean(run) === Boolean(job)) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        'Pass exactly one of --run <experiment>/<run-id> or --job <slurm-job-id>.'
+      )
+    }
+    if (job && getOptionalStringFlag(flags, 'project')) {
+      throw new RuntimeClientError('invalid_argument', '--project goes with --run, not --job.')
+    }
     const result = await client.call<ResearchRunWatchCreated>('researchRun.watch', {
-      ...runTargetFlags(flags, cwd),
+      run,
+      job,
+      project: getOptionalStringFlag(flags, 'project'),
+      server: getOptionalStringFlag(flags, 'server'),
+      cwd,
       on: getRepeatedStringFlag(flags, 'on'),
       notify: notifyFlag(flags),
       message: getOptionalStringFlag(flags, 'message'),
@@ -173,7 +200,11 @@ export const RESEARCH_RUN_HANDLERS: Record<string, CommandHandler> = {
   'research watch list': async ({ client, flags, json }) => {
     const result = await client.call<{ watches: ResearchRunWatchSummary[] }>(
       'researchRun.watchList',
-      { run: getOptionalStringFlag(flags, 'run'), all: flags.get('all') === true }
+      {
+        run: getOptionalStringFlag(flags, 'run'),
+        job: getOptionalStringFlag(flags, 'job'),
+        all: flags.get('all') === true
+      }
     )
     printResult(result, json, ({ watches }) =>
       watches.length ? watches.map(formatWatch).join('\n\n') : 'No watches.'

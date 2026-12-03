@@ -6,6 +6,7 @@ import {
   ResearchProjectRunReadParams
 } from '../../../../shared/research/research-project-api'
 import { ResearchProjectClaimsAuditParams } from '../../../../shared/research/research-project-claims-api'
+import { ResearchProjectTokenUsageParams } from '../../../../shared/research/research-token-usage-api'
 import {
   ResearchProjectDownloadArxivPdfParams,
   ResearchProjectLibraryReadParams
@@ -16,6 +17,7 @@ import { readResearchProjectLibrary } from '../../../research/research-project-l
 import { downloadArxivPdfToWorkspace } from '../../../research/research-library-pdf-download'
 import { compileResearchProjectLatex } from '../../../research/research-project-latex-compile'
 import { readResearchProject } from '../../../research/research-project-overview'
+import { readResearchProjectTokenUsage } from '../../../research/research-project-token-usage'
 import {
   readResearchProjectRun,
   readResearchProjectRunLogTail
@@ -61,6 +63,17 @@ export const RESEARCH_PROJECT_METHODS = [
     params: ResearchProjectLibraryReadParams,
     handler: async (params, { runtime }) =>
       readResearchProjectLibrary(await resolveResearchProjectRoot(runtime, params.worktree))
+  }),
+  defineMethod({
+    // Why here: transcripts live in ~/.claude on the host that runs the project's agents.
+    name: 'researchProject.tokenUsage',
+    permission: 'workspace',
+    params: ResearchProjectTokenUsageParams,
+    handler: async (params, { runtime }) =>
+      readResearchProjectTokenUsage(await resolveResearchProjectRoot(runtime, params.worktree), {
+        since: params.since,
+        utcOffsetMinutes: params.utcOffsetMinutes
+      })
   }),
   defineMethod({
     name: 'researchProject.downloadArxivPdf',

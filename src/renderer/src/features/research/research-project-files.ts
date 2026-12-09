@@ -8,7 +8,11 @@ import {
   writeRuntimeFile
 } from '@/runtime/runtime-file-mutation-client'
 import { callRuntimeFileMutation } from '@/runtime/runtime-file-mutation-rpc'
-import { statRuntimeReadTarget } from '@/runtime/runtime-file-range-client'
+import {
+  runtimeFileBlockReader,
+  statRuntimeReadTarget,
+  type RuntimeFileBlockReader
+} from '@/runtime/runtime-file-range-client'
 import {
   getRelativePathInsideWorktree,
   getRemoteFileArgs,
@@ -93,6 +97,14 @@ export function readProjectFile(
   relativePath: string
 ): Promise<RuntimeReadableFileContent> {
   return readRuntimeFileContent(readArgs(owner, relativePath))
+}
+
+/** Ranged reads of one file, over IPC on this Mac or in blocks from the host that holds it. */
+export function projectFileBlockReader(
+  owner: ProjectFileOwner,
+  relativePath: string
+): RuntimeFileBlockReader {
+  return runtimeFileBlockReader(readArgs(owner, relativePath))
 }
 
 /** Changes whenever the file is rewritten, by the app or an agent. */

@@ -9,14 +9,19 @@ const UNREACHABLE_RE =
   /could not connect to the remote orca runtime|remote orca runtime closed the connection|timed out (?:waiting for|while connecting to) the remote orca runtime/i
 
 export function withRuntimeUnreachableHint(
-  environment: Pick<KnownRuntimeEnvironment, 'orcadDeployment'>,
+  environment: Pick<KnownRuntimeEnvironment, 'orcadDeployment'> &
+    Partial<Pick<KnownRuntimeEnvironment, 'connectionDependency' | 'name'>>,
   message: string,
   endpoint: string | null | undefined
 ): string {
   const host = classifyRuntimeEnvironmentHost(environment)
   switch (host.kind) {
     case 'network':
-      return withRemoteRuntimeTailscaleHint(message, endpoint)
+      // Why the route: a server reached through an SSH tunnel fails when SSH drops, not the network.
+      return withRemoteRuntimeTailscaleHint(message, endpoint, {
+        sshTunnel: environment.connectionDependency === 'ssh-tunnel',
+        serverName: environment.name
+      })
     case 'wsl':
       // Why not Tailscale: a WSL host is a distro on this computer, reached over wsl.exe.
       return UNREACHABLE_RE.test(normalizedRemoteRuntimeErrorMessage(message))

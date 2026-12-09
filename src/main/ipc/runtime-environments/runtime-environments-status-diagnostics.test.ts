@@ -359,7 +359,8 @@ describe('registerRuntimeEnvironmentHandlers', () => {
       await expect(getStatus(null, { selector: 'desk' })).resolves.toMatchObject({
         ok: false,
         error: {
-          message: expect.stringContaining('connect both devices to Tailscale'),
+          // Why SSH, not Tailscale: the paired endpoint is loopback, an SSH tunnel's local end.
+          message: expect.stringContaining('The SSH connection to desk dropped'),
           data: { remoteControl: { state: 'reconnecting' } }
         }
       })

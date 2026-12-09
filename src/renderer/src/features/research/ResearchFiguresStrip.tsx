@@ -8,7 +8,9 @@ import type {
 import { figureFilePaths } from '../../../../research-harness/research-figures-model.mjs'
 import { FigureThumbnailImage } from './ResearchFigureListItem'
 import { useFigureListMeta } from './research-figure-list-meta'
-import { plotRunHint, usePlotState } from './research-plot-files'
+import { useNearViewport } from './research-media-url'
+import { plotRunHint } from './research-plot-files'
+import { usePlotListState } from './research-plot-list-state'
 import { setFiguresListMode } from './research-figures-layout-mode'
 import type { FigureSelection } from './research-figures-store'
 import type { ProjectFileOwner } from './research-project-files'
@@ -28,7 +30,8 @@ function StripFigure({
   active: boolean
   onSelect: () => void
 }): React.JSX.Element {
-  const meta = useFigureListMeta(owner, folder, slug, signature)
+  const [thumbnailRef, near] = useNearViewport()
+  const meta = useFigureListMeta(owner, folder, slug, signature, near)
   const title = meta?.title ?? slug
   return (
     <button
@@ -44,6 +47,7 @@ function StripFigure({
     >
       <FigureThumbnailImage
         url={meta?.thumbnail}
+        thumbnailRef={thumbnailRef}
         className={cn('size-10', active && 'border-foreground/30 shadow-raised')}
       />
     </button>
@@ -63,7 +67,9 @@ function StripPlot({
   active: boolean
   onSelect: () => void
 }): React.JSX.Element {
-  const state = usePlotState(owner, plot, signatures)
+  const [thumbnailRef, near] = useNearViewport()
+  // Why the list's state: a preview over 1 MB is not read for a 40 px thumbnail; the icon stays.
+  const state = usePlotListState(owner, plot, signatures, near)
   const hint = state ? plotRunHint(state.run) : null
   const title = hint ? `${plot.slug} · plot · ${hint.toLowerCase()}` : `${plot.slug} · plot`
   return (
@@ -81,6 +87,7 @@ function StripPlot({
       <FigureThumbnailImage
         url={state?.png}
         icon={ChartLine}
+        thumbnailRef={thumbnailRef}
         className={cn('size-10', active && 'border-foreground/30 shadow-raised')}
       />
     </button>

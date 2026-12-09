@@ -1,11 +1,10 @@
 import type { RuntimeRpcResponse } from '../../../shared/runtime-rpc-envelope'
-import type { KnownRuntimeEnvironment } from '../../../shared/runtime-environments'
 import { withRuntimeUnreachableHint } from './runtime-environment-unreachable-hint'
 
 export function withTailscaleHintForResponse<TResult>(
   response: RuntimeRpcResponse<TResult>,
   endpoint: string,
-  environment: Pick<KnownRuntimeEnvironment, 'orcadDeployment'>
+  environment: Parameters<typeof withRuntimeUnreachableHint>[0]
 ): RuntimeRpcResponse<TResult> {
   if (response.ok === true) {
     return response

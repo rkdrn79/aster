@@ -13,8 +13,9 @@ import { getRuntimeEnvironmentStatus } from './runtime-environment-status-probe'
 import { resetSharedControlSupport } from './runtime-environment-shared-control-support'
 
 // Why: prove the wiring, not just the helper — an unreachable endpoint exercises
-// the real WebSocket failure → reject → Tailscale-hint join points the settings
-// probe (returned ok:false) and in-use calls (thrown) actually use.
+// the real WebSocket failure → reject → hint join points the settings probe
+// (returned ok:false) and in-use calls (thrown) actually use. A loopback endpoint
+// is what an SSH tunnel listens on, so it earns the SSH hint, not Tailscale.
 
 vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => [] } }))
 
@@ -47,13 +48,13 @@ afterEach(() => {
 })
 
 describe('Tailscale hint on remote runtime connection failure', () => {
-  it('recommends Tailscale on the settings status probe for a non-tailnet endpoint', async () => {
-    const id = seedEnvironment('lan-host', 'ws://127.0.0.1:9')
+  it('points the settings status probe for a loopback endpoint at the SSH connection', async () => {
+    const id = seedEnvironment('tunnel-host', 'ws://127.0.0.1:9')
     const response = await getRuntimeEnvironmentStatus(userDataPath, id, 1000)
     expect(response.ok).toBe(false)
     if (response.ok === false) {
-      expect(response.error.message).toContain('connect both devices to Tailscale')
-      expect(response.error.message).toContain('https://tailscale.com/download')
+      expect(response.error.message).toContain('The SSH connection to tunnel-host dropped')
+      expect(response.error.message).not.toContain('Tailscale')
     }
   })
 
@@ -68,19 +69,19 @@ describe('Tailscale hint on remote runtime connection failure', () => {
   })
 
   it('augments the thrown error for in-use calls (the toast path)', async () => {
-    const id = seedEnvironment('lan-host', 'ws://127.0.0.1:9')
+    const id = seedEnvironment('tunnel-host', 'ws://127.0.0.1:9')
     await expect(callRuntimeEnvironment(userDataPath, id, 'files.read', {}, 1000)).rejects.toThrow(
-      /connect both devices to Tailscale/
+      /The SSH connection to tunnel-host dropped/
     )
   })
 
   it('augments a subscription that fails to connect initially', async () => {
-    const id = seedEnvironment('lan-host', 'ws://127.0.0.1:9')
+    const id = seedEnvironment('tunnel-host', 'ws://127.0.0.1:9')
     await expect(
       subscribeRuntimeEnvironment(userDataPath, id, 'files.watch', {}, 1000, {
         onEvent: () => {},
         onClose: () => {}
       })
-    ).rejects.toThrow(/connect both devices to Tailscale/)
+    ).rejects.toThrow(/The SSH connection to tunnel-host dropped/)
   })
 })

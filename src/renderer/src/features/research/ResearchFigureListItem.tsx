@@ -107,15 +107,19 @@ function FigureMenuItems({
 export function FigureThumbnailImage({
   url,
   className,
-  icon: Placeholder = Shapes
+  icon: Placeholder = Shapes,
+  thumbnailRef
 }: {
   url: string | null | undefined
   className?: string
   /** Shown while there is no picture (a plot not run yet shows a chart). */
   icon?: typeof Shapes
+  /** Watches the thumbnail's place, so its picture is read only once it nears the viewport. */
+  thumbnailRef?: (element: Element | null) => void
 }): React.JSX.Element {
   return (
     <span
+      ref={thumbnailRef}
       className={cn(
         'flex items-center justify-center overflow-hidden rounded-lg border border-border bg-white transition-[border-color,box-shadow] duration-(--duration-fast)',
         className
@@ -170,6 +174,7 @@ export function ResearchFigureListItem({
   folder,
   slug,
   meta,
+  thumbnailRef,
   active,
   usages,
   exportState,
@@ -183,6 +188,7 @@ export function ResearchFigureListItem({
   folder: string | null
   slug: string
   meta: FigureListMeta | null
+  thumbnailRef?: (element: Element | null) => void
   active: boolean
   /** Manuscript lines that include it. */
   usages: readonly number[]
@@ -221,6 +227,7 @@ export function ResearchFigureListItem({
           >
             <FigureThumbnailImage
               url={meta?.thumbnail}
+              thumbnailRef={thumbnailRef}
               className={cn('h-16 w-full', active && 'border-foreground/25 shadow-raised')}
             />
             <span className="flex min-w-0 flex-col px-0.5">

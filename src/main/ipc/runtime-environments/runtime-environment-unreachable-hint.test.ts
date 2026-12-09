@@ -64,4 +64,47 @@ describe('withRuntimeUnreachableHint', () => {
       `Timed out waiting for the remote ${PRODUCT_NAME} runtime. The ${PRODUCT_NAME} server in the WSL distro Debian isn’t answering; connect it again in Settings → Remote ${PRODUCT_NAME} Servers → WSL hosts.`
     )
   })
+
+  it('points a server reached through an SSH tunnel at the SSH connection, by its name', () => {
+    const message = withRuntimeUnreachableHint(
+      {
+        name: 'VIP',
+        connectionDependency: 'ssh-tunnel',
+        orcadDeployment: {
+          kind: 'ssh' as const,
+          sshTargetId: 't',
+          sshTargetGeneration: 1,
+          localPort: 42000,
+          remotePort: 6768
+        }
+      },
+      UNREACHABLE,
+      'ws://127.0.0.1:42000'
+    )
+    expect(message).toBe(
+      `${UNREACHABLE} The SSH connection to VIP dropped (for example after sleep or a network change). ${PRODUCT_NAME} reconnects by itself; if it stays down, reconnect the host in Settings › SSH hosts.`
+    )
+  })
+
+  it('gives a loopback endpoint the SSH hint and a network one Tailscale', () => {
+    expect(withRuntimeUnreachableHint({ name: 'box' }, UNREACHABLE, 'ws://localhost:1')).toContain(
+      'The SSH connection to box dropped'
+    )
+    expect(
+      withRuntimeUnreachableHint({ name: 'box' }, UNREACHABLE, 'ws://203.0.113.4:6768')
+    ).toContain('connect both devices to Tailscale')
+  })
+
+  it('keeps the WSL hint for a WSL distro on a loopback endpoint', () => {
+    const message = withRuntimeUnreachableHint(
+      {
+        name: 'Ubuntu',
+        orcadDeployment: { kind: 'wsl', distro: 'Ubuntu', localPort: 42000, remotePort: 6768 }
+      },
+      UNREACHABLE,
+      'ws://127.0.0.1:42000'
+    )
+    expect(message).toContain('WSL distro Ubuntu')
+    expect(message).not.toContain('SSH connection')
+  })
 })

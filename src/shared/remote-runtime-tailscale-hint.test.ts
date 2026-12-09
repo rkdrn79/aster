@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isLoopbackEndpoint,
   isTailscaleEndpoint,
   withRemoteRuntimeTailscaleHint
 } from './remote-runtime-tailscale-hint'
+import { PRODUCT_NAME } from './product-brand'
 
 const UNREACHABLE = 'Could not connect to the remote Aster runtime.'
 
@@ -84,5 +86,61 @@ describe('withRemoteRuntimeTailscaleHint', () => {
     const once = withRemoteRuntimeTailscaleHint(UNREACHABLE, 'ws://192.168.1.10:6768')
     const twice = withRemoteRuntimeTailscaleHint(once, 'ws://192.168.1.10:6768')
     expect(twice).toBe(once)
+  })
+})
+
+describe('SSH tunnel hint', () => {
+  const sshHint = (server: string) =>
+    `The SSH connection to ${server} dropped (for example after sleep or a network change). ${PRODUCT_NAME} reconnects by itself; if it stays down, reconnect the host in Settings › SSH hosts.`
+
+  it('treats 127.x, localhost and ::1 as loopback, and nothing else', () => {
+    expect(isLoopbackEndpoint('ws://127.0.0.1:42000')).toBe(true)
+    expect(isLoopbackEndpoint('ws://127.3.2.1:42000')).toBe(true)
+    expect(isLoopbackEndpoint('ws://localhost:42000')).toBe(true)
+    expect(isLoopbackEndpoint('ws://LOCALHOST:42000')).toBe(true)
+    expect(isLoopbackEndpoint('ws://[::1]:42000')).toBe(true)
+    expect(isLoopbackEndpoint('ws://127.0.0.1.example.com:42000')).toBe(false)
+    expect(isLoopbackEndpoint('ws://192.168.1.10:6768')).toBe(false)
+    expect(isLoopbackEndpoint('wss://host.ts.net')).toBe(false)
+    expect(isLoopbackEndpoint(null)).toBe(false)
+  })
+
+  it('points a tunneled server at its SSH connection, by name, never at Tailscale', () => {
+    const result = withRemoteRuntimeTailscaleHint(UNREACHABLE, 'ws://127.0.0.1:42000', {
+      sshTunnel: true,
+      serverName: 'VIP'
+    })
+    expect(result).toBe(`${UNREACHABLE} ${sshHint('VIP')}`)
+    expect(result).not.toMatch(/tailscale/i)
+  })
+
+  it('gives a loopback endpoint the SSH hint without a known name', () => {
+    expect(withRemoteRuntimeTailscaleHint(UNREACHABLE, 'ws://localhost:42000')).toBe(
+      `${UNREACHABLE} ${sshHint('the server')}`
+    )
+  })
+
+  it('follows the route even when a tunnel endpoint is not loopback', () => {
+    expect(
+      withRemoteRuntimeTailscaleHint(UNREACHABLE, 'ws://192.168.1.10:6768', {
+        sshTunnel: true,
+        serverName: '  '
+      })
+    ).toBe(`${UNREACHABLE} ${sshHint('the server')}`)
+  })
+
+  it('keeps Tailscale for a network endpoint that is not tunneled', () => {
+    expect(
+      withRemoteRuntimeTailscaleHint(UNREACHABLE, 'ws://192.168.1.10:6768', { serverName: 'lab' })
+    ).toContain('connect both devices to Tailscale')
+  })
+
+  it('is idempotent and leaves other failures alone', () => {
+    const route = { sshTunnel: true, serverName: 'VIP' }
+    const once = withRemoteRuntimeTailscaleHint(UNREACHABLE, 'ws://127.0.0.1:1', route)
+    expect(withRemoteRuntimeTailscaleHint(once, 'ws://127.0.0.1:1', route)).toBe(once)
+    expect(withRemoteRuntimeTailscaleHint('Unauthorized', 'ws://127.0.0.1:1', route)).toBe(
+      'Unauthorized'
+    )
   })
 })

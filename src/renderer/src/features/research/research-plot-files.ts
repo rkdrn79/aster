@@ -173,7 +173,8 @@ export async function publishPlot(input: {
   replace?: boolean
 }): Promise<FigurePublishResult> {
   const { owner, plot, manuscript } = input
-  const state = await readPlotState(owner, plot)
+  // Why without the preview: only the run and the script's hash decide, and a PNG can be megabytes.
+  const state = await readPlotState(owner, { ...plot, png: false })
   const blocked = plotPublishBlocked({ hasPdf: plot.pdf, run: state.run, manuscript })
   if (blocked) {
     throw new Error(blocked)
@@ -188,15 +189,29 @@ export async function publishPlot(input: {
   })
 }
 
-// Why one entry per plot: a rewrite replaces its state instead of piling up old previews.
-const states = new Map<string, { key: string; state: Promise<PlotState>; value?: PlotState }>()
+/** One plot's cached state, tied to the signatures of the files it was read from. */
+export type PlotStateSlot<T> = { key: string; state: Promise<T>; value?: T }
 
-/** A plot's state, read again whenever its script, manifest or preview is rewritten. */
-export function usePlotState(
+/** Reads a plot's state; `pngSignature` is its preview's `size:mtime` from the listing. */
+export type PlotStateReader<T> = (
+  owner: ProjectFileOwner,
+  plot: ListedPlot,
+  pngSignature: string
+) => Promise<T>
+
+/**
+ * A plot's state from `slots` (one entry per plot, so a rewrite replaces its state instead of
+ * piling up old previews), read again whenever its script, manifest or preview is rewritten, and
+ * only once `wanted`.
+ */
+export function useCachedPlotState<T>(
+  slots: Map<string, PlotStateSlot<T>>,
+  read: PlotStateReader<T>,
   owner: ProjectFileOwner,
   plot: ListedPlot | null,
-  signatures: Record<string, string>
-): PlotState | null {
+  signatures: Record<string, string>,
+  wanted: boolean
+): T | null {
   const files = plot ? plotFilePaths(plot.folder, plot.slug) : null
   const slot = plot ? `${owner.hostId}|${owner.workspaceId}|${plot.folder}/${plot.slug}` : ''
   const key = files
@@ -205,19 +220,17 @@ export function usePlotState(
         .concat(`${plot?.script}${plot?.manifest}${plot?.png}`)
         .join('|')
     : ''
-  const [loaded, setLoaded] = useState<{ key: string; state: PlotState } | null>(null)
+  const pngSignature = files ? (signatures[files.png] ?? '') : ''
+  const [loaded, setLoaded] = useState<{ key: string; state: T } | null>(null)
   useEffect(() => {
-    if (!plot) {
+    if (!plot || !wanted) {
       return
     }
-    let entry = states.get(slot)
+    let entry = slots.get(slot)
     if (entry?.key !== key) {
-      const fresh: { key: string; state: Promise<PlotState>; value?: PlotState } = {
-        key,
-        state: readPlotState(owner, plot)
-      }
+      const fresh: PlotStateSlot<T> = { key, state: read(owner, plot, pngSignature) }
       void fresh.state.then((value) => (fresh.value = value)).catch(() => undefined)
-      states.set(slot, fresh)
+      slots.set(slot, fresh)
       entry = fresh
     }
     let live = true
@@ -228,13 +241,25 @@ export function usePlotState(
     return () => {
       live = false
     }
-  }, [owner, plot, slot, key])
-  const cached = states.get(slot)
+  }, [slots, read, owner, plot, slot, key, pngSignature, wanted])
+  const cached = slots.get(slot)
   return cached?.key === key && cached.value
     ? cached.value
     : loaded?.key === key
       ? loaded.state
       : null
+}
+
+const states = new Map<string, PlotStateSlot<PlotState>>()
+const readOpenedPlotState: PlotStateReader<PlotState> = (owner, plot) => readPlotState(owner, plot)
+
+/** A plot's state with its full preview, for the opened plot. */
+export function usePlotState(
+  owner: ProjectFileOwner,
+  plot: ListedPlot | null,
+  signatures: Record<string, string>
+): PlotState | null {
+  return useCachedPlotState(states, readOpenedPlotState, owner, plot, signatures, true)
 }
 
 /** "Use in paper" for plots, with the paper's Undo and the offer to replace a foreign PDF. */

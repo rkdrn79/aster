@@ -2,6 +2,7 @@ import { Check, ChartLine, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { FigurePaperState } from '../../../../research-harness/research-figures-locations.mjs'
+import { FigureFileSizeTile } from './ResearchFigureFileSizeTile'
 import { FigureListBadge, FigureThumbnailImage, figurePaperIssue } from './ResearchFigureListItem'
 import { useFigureAgentEditing } from './research-figure-turn'
 import { plotRunHint, type PlotState } from './research-plot-files'
@@ -21,6 +22,8 @@ export function ResearchPlotListItem({
   owner,
   slug,
   state,
+  thumbnailRef,
+  largePngBytes = null,
   active,
   usages,
   paperState,
@@ -32,6 +35,10 @@ export function ResearchPlotListItem({
   slug: string
   /** Null while its files are read. */
   state: PlotState | null
+  /** Watches the thumbnail's place, so the plot is read only once it nears the viewport. */
+  thumbnailRef?: (element: Element | null) => void
+  /** The preview's size when it is too large to read for the list; it shows as a tile. */
+  largePngBytes?: number | null
   active: boolean
   /** Manuscript lines that include it. */
   usages: readonly number[]
@@ -58,11 +65,20 @@ export function ResearchPlotListItem({
         className="flex flex-col gap-2 rounded-lg text-left outline-none"
         onClick={onSelect}
       >
-        <FigureThumbnailImage
-          url={state?.png}
-          icon={ChartLine}
-          className={cn('h-16 w-full', active && 'border-foreground/25 shadow-raised')}
-        />
+        {largePngBytes === null ? (
+          <FigureThumbnailImage
+            url={state?.png}
+            icon={ChartLine}
+            thumbnailRef={thumbnailRef}
+            className={cn('h-16 w-full', active && 'border-foreground/25 shadow-raised')}
+          />
+        ) : (
+          <FigureFileSizeTile
+            bytes={largePngBytes}
+            thumbnailRef={thumbnailRef}
+            className={cn('h-16 w-full', active && 'border-foreground/25 shadow-raised')}
+          />
+        )}
         <span className="flex min-w-0 items-center gap-2 px-0.5">
           <span className="truncate text-[13px] leading-snug font-medium" title={slug}>
             {slug}

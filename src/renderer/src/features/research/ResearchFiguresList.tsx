@@ -14,9 +14,14 @@ import {
 import { figureFilePaths } from '../../../../research-harness/research-figures-model.mjs'
 import { plotFilePaths } from '../../../../research-harness/research-figures-plot-files.mjs'
 import { ResearchFigureDeleteDialog, ResearchFigureRenameDialog } from './ResearchFigureListDialogs'
+import { FigureFileSizeTile } from './ResearchFigureFileSizeTile'
 import { FigureThumbnailImage, ResearchFigureListItem } from './ResearchFigureListItem'
 import { ResearchPlotListItem } from './ResearchPlotListItem'
-import { useFigureListMeta, useManuscriptText } from './research-figure-list-meta'
+import {
+  useFigureListMeta,
+  useFigureSceneHash,
+  useManuscriptText
+} from './research-figure-list-meta'
 import {
   FIGURE_SEARCH_FROM,
   figureExportState,
@@ -24,10 +29,13 @@ import {
   type FigureSort
 } from './research-figure-list-model'
 import { figureUsageLines } from './research-figure-paper-block'
+import { largeFileBytes, limitThumbnailRead } from './research-figure-thumbnail-reads'
 import { setFiguresListMode } from './research-figures-layout-mode'
 import type { FigureSelection } from './research-figures-store'
-import { plotPaperState, usePlotPublish, usePlotState } from './research-plot-files'
+import { plotPaperState, usePlotPublish } from './research-plot-files'
+import { usePlotListState } from './research-plot-list-state'
 import { readProjectFile, type ProjectFileOwner } from './research-project-files'
+import { useNearViewport } from './research-media-url'
 import { useFigureListActions } from './use-figure-list-actions'
 
 const thumbnails = new Map<string, string | null>()
@@ -42,7 +50,7 @@ async function fileThumbnailUrl(owner: ProjectFileOwner, path: string): Promise<
   return file.mimeType?.startsWith('image/') ? `data:${file.mimeType};base64,${file.content}` : null
 }
 
-/** A read-only image's preview; cached per file version. */
+/** A read-only image's preview, read once it nears the viewport; cached per file version. */
 function FileThumbnail({
   owner,
   path,
@@ -53,13 +61,17 @@ function FileThumbnail({
   signature: string
 }): React.JSX.Element {
   const key = path ? `${path}|${signature}` : ''
+  const [thumbnailRef, near] = useNearViewport()
+  // Why: a multi-megabyte export would cost seconds on a slow link for a 64 px picture.
+  const largeBytes = largeFileBytes(signature)
+  const tooLarge = largeBytes !== null
   const [loaded, setLoaded] = useState<{ key: string; url: string | null } | null>(null)
   useEffect(() => {
-    if (!path || thumbnails.has(key)) {
+    if (!path || !near || tooLarge || thumbnails.has(key)) {
       return
     }
     let live = true
-    void fileThumbnailUrl(owner, path)
+    void limitThumbnailRead(() => fileThumbnailUrl(owner, path))
       .catch(() => null)
       .then((url) => {
         thumbnails.set(key, url)
@@ -70,9 +82,12 @@ function FileThumbnail({
     return () => {
       live = false
     }
-  }, [owner, path, key])
+  }, [owner, path, key, near, tooLarge])
+  if (largeBytes !== null) {
+    return <FigureFileSizeTile bytes={largeBytes} className="h-16 w-full" />
+  }
   const url = thumbnails.get(key) ?? (loaded?.key === key ? loaded.url : null)
-  return <FigureThumbnailImage url={url} className="h-16 w-full" />
+  return <FigureThumbnailImage url={url} className="h-16 w-full" thumbnailRef={thumbnailRef} />
 }
 
 type Props = {
@@ -112,16 +127,23 @@ function FigureEntry({
   const { slug } = figure
   const files = figureFilePaths(figure.folder, slug)
   const signature = signatures[files.scene] ?? ''
-  const meta = useFigureListMeta(owner, figure.folder, slug, signature)
+  const needle = query.trim().toLowerCase()
+  const [thumbnailRef, near] = useNearViewport()
+  // Why also while searching: a title not read yet may match, and a hidden entry is never near.
+  const meta = useFigureListMeta(owner, figure.folder, slug, signature, near || Boolean(needle))
   const usages = manuscriptText ? figureUsageLines(manuscriptText, slug) : []
   const expectedPdf = manuscript ? paperCopyPath(manuscript, slug) : ''
   const record = publications[slug] ?? null
+  const paperCopy = Boolean(signatures[expectedPdf])
+  // Why only then: telling a current paper copy from an outdated one takes the whole scene.
+  const hashWanted = near && figure.location === 'work' && paperCopy && Boolean(record?.sceneSha256)
+  const sceneSha256 = useFigureSceneHash(owner, figure.folder, slug, signature, hashWanted)
   const paperState = figurePaperState({
     location: figure.location,
     record,
-    paperCopy: Boolean(signatures[expectedPdf]),
+    paperCopy,
     expectedPdf,
-    sceneSha256: meta?.sceneSha256 ?? null
+    sceneSha256
   })
   const target = {
     slug,
@@ -130,7 +152,6 @@ function FigureEntry({
     folder: figure.folder,
     paperCopy: figure.location === 'work' && record ? expectedPdf : null
   }
-  const needle = query.trim().toLowerCase()
   if (needle && !slug.includes(needle) && !(meta?.title?.toLowerCase().includes(needle) ?? false)) {
     return null
   }
@@ -140,6 +161,7 @@ function FigureEntry({
       folder={figure.folder}
       slug={slug}
       meta={meta}
+      thumbnailRef={thumbnailRef}
       active={selected?.kind === 'figure' && selected.slug === slug}
       usages={usages}
       exportState={figureExportState(signature, signatures[files.pdf])}
@@ -166,12 +188,16 @@ function PlotEntry({
 }): React.JSX.Element {
   const { owner, signatures, selected, manuscript, publications } = props
   const { slug } = plot
-  const state = usePlotState(owner, plot, signatures)
+  const [thumbnailRef, near] = useNearViewport()
+  const state = usePlotListState(owner, plot, signatures, near)
+  const pngSignature = signatures[plotFilePaths(plot.folder, slug).png]
   return (
     <ResearchPlotListItem
       owner={owner}
       slug={slug}
       state={state}
+      thumbnailRef={thumbnailRef}
+      largePngBytes={plot.png ? largeFileBytes(pngSignature) : null}
       active={selected?.kind === 'plot' && selected.slug === slug}
       usages={manuscriptText ? figureUsageLines(manuscriptText, slug) : []}
       paperState={plotPaperState({

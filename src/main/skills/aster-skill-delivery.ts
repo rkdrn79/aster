@@ -185,7 +185,7 @@ async function deliverRoot(
   if (complete && stale.length === 0) {
     return report
   }
-  const staging = join(parentOf(root.dir), `.aster-skills-staging-${stamp}`)
+  const staging = join(parentOf(root.dir), `${STAGING_PREFIX}${stamp}`)
   try {
     if (!complete) {
       for (const pkg of target.packages) {
@@ -231,6 +231,34 @@ async function deliverRoot(
   return report
 }
 
+const STAGING_PREFIX = '.aster-skills-staging-'
+// Why 10 minutes: the host lock already admits one installer at a time, so a staging folder found
+// under it is a run that was cut short; the margin covers a lock taken over from a slow holder.
+const STAGING_LEFTOVER_MS = 10 * 60_000
+
+/** Drops staging folders an interrupted run left beside the roots (they hold only Aster's copies). */
+async function removeLeftoverStaging(
+  fs: SkillDeliveryFs,
+  roots: readonly SkillDeliveryRoot[],
+  nowMs: number
+): Promise<void> {
+  for (const parent of new Set(roots.map((root) => parentOf(root.dir)))) {
+    const entries = (await fs.list(parent).catch(() => null)) ?? []
+    for (const entry of entries) {
+      const started = entry.name.startsWith(STAGING_PREFIX)
+        ? Number.parseInt(entry.name.slice(STAGING_PREFIX.length), 10)
+        : Number.NaN
+      if (
+        entry.kind === 'dir' &&
+        Number.isFinite(started) &&
+        nowMs - started > STAGING_LEFTOVER_MS
+      ) {
+        await fs.remove(join(parent, entry.name)).catch(() => {})
+      }
+    }
+  }
+}
+
 export type DeliverAsterSkillsOptions = {
   home: string
   roots: readonly SkillDeliveryRoot[]
@@ -252,6 +280,7 @@ export async function deliverAsterSkills(
   const manifest = parseManifest(await fs.readText(file).catch(() => null), options.appVersion)
   const stamp = `${now().getTime()}-${Math.random().toString(36).slice(2, 8)}`
   const reports: SkillRootReport[] = []
+  await removeLeftoverStaging(fs, options.roots, now().getTime())
   for (const root of options.roots) {
     const report = await deliverRoot(fs, root, options.payload, manifest, stamp)
     reports.push(report)

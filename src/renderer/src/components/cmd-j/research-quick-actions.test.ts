@@ -98,7 +98,7 @@ beforeEach(() => {
 })
 
 describe('Cmd+J destinations inside a project', () => {
-  it("lists the pages in the tree's order, Workbench last", () => {
+  it("lists the pages in the tree's order, Terminal last", () => {
     const pages = actions()
       .map((action) => action.id.replace('research:', ''))
       .filter(
@@ -111,7 +111,7 @@ describe('Cmd+J destinations inside a project', () => {
       'figures',
       'rebuttal',
       'library',
-      'workbench'
+      'terminal'
     ])
   })
 
@@ -122,7 +122,7 @@ describe('Cmd+J destinations inside a project', () => {
     ['figures', 'figures'],
     ['rebuttal', 'rebuttal'],
     ['library', 'library'],
-    ['workbench', 'workbench']
+    ['terminal', 'terminal']
   ])('opens %s as a hub panel, not the old full page', async (id, target) => {
     await run(id)
     expect(calls.openPage).toHaveBeenCalledWith(PROJECT, target)

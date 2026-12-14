@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { Check } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { renderResearchChatCard } from './research-chat-card-registry'
 import { researchChatCardTime } from './research-chat-card-frame'
 import { useResearchChatCardStore } from './research-chat-card-store'
@@ -15,6 +16,9 @@ export function ResearchChatCardReceiptLine({
 }: {
   receipt: ResearchChatCardReceipt
 }): React.JSX.Element {
+  // Why: the provider keeps one element per row, so a language switch re-draws a row only if it
+  // listens for it, and its time reads in the language that was on when it was drawn.
+  useTranslation()
   return (
     <p
       role="status"
@@ -38,6 +42,8 @@ export function ResearchChatCardRow({
   item: ResearchChatCardRowItem
   chat: ResearchChatCardChat
 }): React.JSX.Element | null {
+  // Why: see the receipt line; the card inside is made fresh on each draw, so it follows too.
+  useTranslation()
   const recordReceipt = useResearchChatCardStore((state) => state.recordReceipt)
   const { sessionId } = chat
   const card = item.kind === 'card' ? item.card : null

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { MessageSquareText } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import type { TuiAgent } from '../../../../shared/tui-agent'
@@ -7,11 +7,13 @@ import {
   NativeChatSurfaceOptionsContext,
   type NativeChatSurfaceOptions
 } from '@/components/native-chat/native-chat-surface-options-context'
+import { NativeChatEmptyStateContext } from '@/components/native-chat/native-chat-empty-state-context'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { ResearchAgentChatPane } from './ResearchAgentChatPane'
 import { launchResearchChat } from './research-chat-launch'
 import { ResearchEmptyState, ResearchPageBody, ResearchPageHeader } from './ResearchPageLayout'
+import { ResearchHubEmptyState } from './ResearchHubEmptyState'
 import { ResearchResizableSidePane } from './ResearchResizableSidePane'
 import { useResearchActiveProject } from './research-home-projects'
 import { bindResearchHubChat } from './research-hub-chat'
@@ -58,6 +60,9 @@ export function ResearchHubPage(): React.JSX.Element {
   const { sessionId } = useResearchHubConversations(scope)
   const layout = useResearchPanelDockLayout(projectKey)
   const [containerWidth, setContainerWidth] = useState(0)
+  // Why state, not a ref: the chat's header portals into this node once it exists.
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
+  const chatRef = useRef<HTMLDivElement>(null)
   const measure = useMeasuredWidth(
     useCallback((width: number | null) => setContainerWidth(width ?? 0), [])
   )
@@ -70,6 +75,24 @@ export function ResearchHubPage(): React.JSX.Element {
         useResearchPanelSubjects.getState().subjects
       ),
     [projectKey]
+  )
+
+  // Why the composer after a starter: the person reads it, edits it and sends it.
+  const focusComposer = useCallback((): void => {
+    requestAnimationFrame(() => {
+      const editor = chatRef.current?.querySelector<HTMLElement>(
+        '[data-native-chat-root="true"] [contenteditable="true"], [data-native-chat-root="true"] textarea'
+      )
+      editor?.focus()
+    })
+  }, [])
+  // Why memoized: the chat reads it from context, and a new element each render re-renders it.
+  const emptyState = useMemo(
+    () =>
+      project && sessionId ? (
+        <ResearchHubEmptyState project={project} sessionId={sessionId} onFilled={focusComposer} />
+      ) : null,
+    [focusComposer, project, sessionId]
   )
 
   // Why: a toast sits above the composer here instead of covering its controls.
@@ -106,6 +129,7 @@ export function ResearchHubPage(): React.JSX.Element {
   const dockWidth = clampToSidePaneBounds(layout.width ?? autoWidth, bounds)
   const defaultDockWidth = clampToSidePaneBounds(autoWidth, bounds)
   const agentTitle = translate('research.hub.agentTitle', 'Research agent')
+  const projectName = project?.name ?? context.workspaceName ?? agentTitle
 
   async function launch(agent: TuiAgent): Promise<string | null> {
     if (!scope) {
@@ -127,28 +151,34 @@ export function ResearchHubPage(): React.JSX.Element {
     >
       <ResearchPageHeader
         title={title}
-        context={project?.name ?? context.workspaceName ?? undefined}
+        heading={<div ref={setHeaderSlot} className="flex min-w-0 flex-[1_1_16rem] items-center" />}
         actions={<ResearchPanelMenu projectKey={projectKey} layout={layout} />}
       />
       <div ref={measure} className="flex min-h-0 min-w-0 flex-1">
         <NativeChatSurfaceOptionsContext.Provider value={HUB_CHAT_OPTIONS}>
-          <ResearchAgentChatPane
-            className="min-w-0 flex-1"
-            workspaceId={scope.workspaceId}
-            hostId={scope.hostId}
-            boundSessionId={sessionId}
-            home={{ kind: 'hub' }}
-            title={agentTitle}
-            sessionLabel={agentTitle}
-            emptyHint={translate(
-              'research.hub.emptyHint',
-              'One chat for the whole project. Open the manuscript, figures, runs and more as panels beside it.'
-            )}
-            visible
-            onBind={async (next) => bindResearchHubChat(scope, next)}
-            onLaunch={launch}
-            decorateMessage={decorateMessage}
-          />
+          <NativeChatEmptyStateContext.Provider value={emptyState}>
+            <div ref={chatRef} className="flex min-h-0 min-w-0 flex-1">
+              <ResearchAgentChatPane
+                className="min-w-0 flex-1"
+                workspaceId={scope.workspaceId}
+                hostId={scope.hostId}
+                boundSessionId={sessionId}
+                home={{ kind: 'hub' }}
+                title={agentTitle}
+                sessionLabel={agentTitle}
+                emptyHint={translate(
+                  'research.hub.emptyHint',
+                  'One chat for the whole project. Open Writing, Figures, Runs and more as panels beside it.'
+                )}
+                visible
+                onBind={async (next) => bindResearchHubChat(scope, next)}
+                onLaunch={launch}
+                decorateMessage={decorateMessage}
+                headerSlot={headerSlot}
+                projectName={projectName}
+              />
+            </div>
+          </NativeChatEmptyStateContext.Provider>
         </NativeChatSurfaceOptionsContext.Provider>
         {layout.columns.length > 0 ? (
           <ResearchResizableSidePane

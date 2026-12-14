@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import type { NativeChatBranchNavigation } from '@/components/native-chat/native-chat-branch-context'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchChatScope } from './research-chat-branches'
 import { useResearchChatBranchLineage } from './use-research-chat-branch-lineage'
@@ -50,8 +51,15 @@ export function ResearchChatBranchSwitcher({
           size="xs"
           variant="ghost"
           className="shrink-0"
-          aria-label={`Branches of this chat (${family.length})`}
-          title="Switch to another branch of this chat"
+          aria-label={translate(
+            'research.chatBranches.switcherLabel',
+            'Branches of this chat ({{count}})',
+            { count: family.length }
+          )}
+          title={translate(
+            'research.chatBranches.switcherTitle',
+            'Switch to another branch of this chat'
+          )}
         >
           <GitBranch className="size-4" aria-hidden />
           <span className="tabular-nums">{family.length}</span>
@@ -59,7 +67,9 @@ export function ResearchChatBranchSwitcher({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
-        <DropdownMenuLabel>Branches</DropdownMenuLabel>
+        <DropdownMenuLabel>
+          {translate('research.chatBranches.heading', 'Branches')}
+        </DropdownMenuLabel>
         {family.map((entry) => (
           <DropdownMenuItem key={entry.sessionId} onSelect={() => onSwitch(entry.sessionId)}>
             <span

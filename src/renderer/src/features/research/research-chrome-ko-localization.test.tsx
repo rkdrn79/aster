@@ -46,23 +46,24 @@ afterEach(async () => {
 })
 
 describe('research chrome in Korean', () => {
-  it('shows the Research and Code switch in Korean', () => {
+  it('keeps Research and Code in English in Korean, the label around them Korean', () => {
     render(<SidebarLayoutSwitcher />)
+    // Why English: they name the two layouts, like the research nav nouns (Chats, Writing, ...).
     expect(screen.getByLabelText('레이아웃')).toBeTruthy()
-    expect(screen.getByText('연구')).toBeTruthy()
-    expect(screen.getByText('코드')).toBeTruthy()
-    expect(screen.queryByText('Research')).toBeNull()
-    expect(screen.queryByText('Code')).toBeNull()
+    expect(screen.getByText('Research')).toBeTruthy()
+    expect(screen.getByText('Code')).toBeTruthy()
+    expect(screen.queryByText('연구')).toBeNull()
+    expect(screen.queryByText('코드')).toBeNull()
   })
 
-  it('names every project window page in Korean', () => {
+  it('keeps the project window page names in English, as the sidebar does', () => {
     expect(RESEARCH_WINDOW_PAGES.map((page) => researchWindowPageLabel(page))).toEqual([
-      '대화',
-      '실험',
-      '글쓰기',
-      '그림',
-      '반박',
-      '라이브러리'
+      'Chats',
+      'Experiments',
+      'Writing',
+      'Figures',
+      'Rebuttal',
+      'Library'
     ])
   })
 
@@ -76,7 +77,7 @@ describe('research chrome in Korean', () => {
       />
     )
     expect(screen.getByRole('navigation', { name: '프로젝트 구역' })).toBeTruthy()
-    expect(screen.getByText('그림')).toBeTruthy()
+    expect(screen.getByText('Figures')).toBeTruthy()
     expect(screen.getByText('메인 창에서 열기')).toBeTruthy()
   })
 

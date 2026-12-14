@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useContext, useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -13,6 +13,7 @@ import {
 } from '../../../../shared/native-chat-session-options'
 import {
   nativeChatModelPillLabel,
+  nativeChatModelValueLabel,
   nativeChatOptionValuesLabel,
   nativeChatOptionsPillTitle,
   nativeChatSessionOptionActionLabel,
@@ -24,6 +25,7 @@ import { NativeChatModelCombobox } from './NativeChatModelCombobox'
 import { useNativeChatPickerFocusReturn } from './native-chat-picker-focus-return'
 import { NativeChatSessionOptionRows } from './NativeChatSessionOptionRows'
 import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWriteGroup'
+import { NativeChatModelReportContext } from './native-chat-model-report-context'
 
 export type NativeChatSessionOptionPickersProps = {
   surface: SessionOptionsSurface | null
@@ -161,6 +163,11 @@ function SessionOptionPopover(props: {
   const focusReturn = useNativeChatPickerFocusReturn(props.focusComposer)
   const modelTitle = translate('components.native-chat.composer.model', 'Model')
   const modelLabel = nativeChatModelPillLabel(model)
+  const reportModel = useContext(NativeChatModelReportContext)
+  const modelValue = nativeChatModelValueLabel(model)
+  useEffect(() => {
+    reportModel?.(modelValue)
+  }, [reportModel, modelValue])
   const modelName = pillAccessibleName(modelTitle, modelLabel)
   const optionsTitle = nativeChatOptionsPillTitle(options)
   const optionsLabel = nativeChatOptionValuesLabel(options)

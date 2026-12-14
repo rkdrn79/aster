@@ -2,7 +2,7 @@ import { translate } from '@/i18n/i18n'
 import type {
   ResearchTreeExperiment,
   ResearchTreeExperimentStatus,
-  ResearchTreeWorkbenchTask
+  ResearchTreeTerminalTask
 } from './research-sidebar-tree-types'
 
 /** The status a row shows: the one read from findings and Runs, else the Run catalog's "running". */
@@ -33,13 +33,13 @@ export function researchExperimentRowLabel(experiment: ResearchTreeExperiment): 
     experiment.name,
     experiment.archived ? translate('research.tree.archived', 'Archived') : null,
     state,
-    translate('research.tree.runCount', 'Runs: {{count}}', { count: experiment.runs })
+    researchTreeCountLabel('runs', experiment.runs)
   ]
     .filter((part): part is string => part !== null)
     .join(', ')
 }
 
-export function researchWorkbenchPhaseLabel(phase: ResearchTreeWorkbenchTask['phase']): string {
+export function researchTerminalPhaseLabel(phase: ResearchTreeTerminalTask['phase']): string {
   switch (phase) {
     case 'running':
       return translate('research.tree.state.running', 'Running')
@@ -49,5 +49,29 @@ export function researchWorkbenchPhaseLabel(phase: ResearchTreeWorkbenchTask['ph
       return translate('research.tree.state.taskFailed', 'Failed')
     case 'done':
       return translate('research.tree.state.done', 'Done')
+  }
+}
+
+/** What a group row's number counts, said in its tooltip and to a screen reader. */
+export function researchTreeCountLabel(
+  kind: 'chats' | 'experiments' | 'runs',
+  count: number
+): string {
+  switch (kind) {
+    case 'chats':
+      return translate('research.tree.chatCount', '{{count}} chats', {
+        count,
+        defaultValue_one: '{{count}} chat'
+      })
+    case 'experiments':
+      return translate('research.tree.experimentCount', '{{count}} Experiments', {
+        count,
+        defaultValue_one: '{{count}} Experiment'
+      })
+    case 'runs':
+      return translate('research.tree.runCount', '{{count}} Runs', {
+        count,
+        defaultValue_one: '{{count}} Run'
+      })
   }
 }

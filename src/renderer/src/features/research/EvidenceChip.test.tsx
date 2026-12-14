@@ -198,15 +198,15 @@ describe('evidence chip in Korean', () => {
     expect(chip.getAttribute('title')).not.toMatch(/ended; Aster/u)
   })
 
-  it('translates the claim phase noun and every claim stage', () => {
-    expect(evidenceChipFacts('Claim', 'proposed')?.text).toBe('주장 · 제안됨')
-    expect(evidenceChipFacts('Claim', 'linked')?.text).toBe('주장 · 연결됨')
-    expect(evidenceChipFacts('Claim', 'supported')?.text).toBe('주장 · 뒷받침됨')
-    expect(evidenceChipFacts('Claim', 'audited')?.text).toBe('주장 · 감사됨')
+  it('keeps the claim phase noun in English, as Run is, and translates every claim stage', () => {
+    expect(evidenceChipFacts('Claim', 'proposed')?.text).toBe('Claim · 제안됨')
+    expect(evidenceChipFacts('Claim', 'linked')?.text).toBe('Claim · 연결됨')
+    expect(evidenceChipFacts('Claim', 'supported')?.text).toBe('Claim · 뒷받침됨')
+    expect(evidenceChipFacts('Claim', 'audited')?.text).toBe('Claim · 감사됨')
     expect(evidenceChipFacts('Plan', 'proposed')?.text).toBe('계획 · 제안됨')
   })
 
-  it('draws the Korean chip on the claim card and keeps English words out of it', () => {
+  it('draws the Korean chip on the claim card, with only the claim noun left in English', () => {
     render(
       <ResearchChatClaimCard
         card={{
@@ -219,7 +219,7 @@ describe('evidence chip in Korean', () => {
         decided={vi.fn()}
       />
     )
-    expect(screen.getByText('주장 · 연결됨')).toBeInTheDocument()
+    expect(screen.getByText('Claim · 연결됨')).toBeInTheDocument()
     expect(screen.queryByText(/Claim · linked/u)).toBeNull()
   })
 })

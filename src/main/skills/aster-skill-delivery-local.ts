@@ -261,6 +261,11 @@ export function deliverAsterSkillsTo(
       const reports = await withHomeLock(home, () =>
         deliverAsterSkills(createLocalSkillFs(), { home, roots, payload, appVersion: appVersion() })
       )
+      if (reports === null) {
+        console.warn(
+          `[skills] Another Aster install holds ${home}/.aster; skills left for the next start`
+        )
+      }
       for (const report of reports ?? []) {
         if (report.outcome === 'failed') {
           console.warn(`[skills] Aster skills not installed in ${report.dir}: ${report.detail}`)

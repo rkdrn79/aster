@@ -3,8 +3,7 @@ import {
   experimentChatTreeId,
   experimentFilterTreeId,
   experimentsTreeId,
-  experimentTreeId,
-  newExperimentTreeId
+  experimentTreeId
 } from './research-sidebar-tree-ids'
 import {
   LEAF,
@@ -55,8 +54,9 @@ function experimentRows(
 }
 
 /**
- * A project's Experiments row and what is under it: a new-Experiment row, a search field when the
- * list is long, the Experiments the filter lets through, and each one's bound chats when opened.
+ * A project's Experiments row and what is under it: a search field when the list is long, the
+ * Experiments the filter lets through, and each one's bound chats when opened. A new Experiment
+ * comes from the row's "+".
  */
 export function pushExperimentRows(
   builder: TreeBuilder,
@@ -71,7 +71,7 @@ export function pushExperimentRows(
   const filter = source.experimentFilter?.(project) ?? NO_RESEARCH_TREE_EXPERIMENT_FILTER
   // Why only the open project: a new Experiment is made in the workspace on screen.
   const canCreate = source.canCreateExperiments && project.key === source.activeProjectKey
-  const expandable = all.length > 0 || canCreate
+  const expandable = all.length > 0
   const experimentsOpen = expandable && builder.open(experimentsId, false)
   rows.push({
     id: experimentsId,
@@ -80,6 +80,7 @@ export function pushExperimentRows(
     count: live.length,
     archived: all.length - live.length,
     showingArchived: filter.showArchived,
+    canCreate,
     level,
     parentId,
     expandable,
@@ -87,16 +88,6 @@ export function pushExperimentRows(
   })
   if (!experimentsOpen) {
     return
-  }
-  if (canCreate) {
-    rows.push({
-      id: newExperimentTreeId(project.key),
-      kind: 'new-experiment',
-      project,
-      level: level + 1,
-      parentId: experimentsId,
-      ...LEAF
-    })
   }
   const listed = filter.showArchived ? all : live
   const query = filter.query.trim().toLowerCase()

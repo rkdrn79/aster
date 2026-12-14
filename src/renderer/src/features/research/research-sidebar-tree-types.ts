@@ -3,7 +3,7 @@ import type { ResearchHomeProject } from './research-home-projects'
 import type { ResearchSidebarTreeOverrides } from './research-sidebar-tree-state'
 
 /** The research spaces under a project, in sidebar order. */
-export const RESEARCH_SPACES = ['writing', 'figures', 'rebuttal', 'library', 'workbench'] as const
+export const RESEARCH_SPACES = ['writing', 'figures', 'rebuttal', 'library', 'terminal'] as const
 export type ResearchSpace = (typeof RESEARCH_SPACES)[number]
 
 /** Longer lists show this many rows, then a row that shows the rest. */
@@ -43,7 +43,7 @@ export type ResearchTreeExperiment = {
 export type ResearchTreeExperimentFilter = { query: string; showArchived: boolean }
 
 /** A terminal agent of a workspace, as the old Workbench list showed it. */
-export type ResearchTreeWorkbenchAgent = {
+export type ResearchTreeTerminalAgent = {
   /** The unified tab's id. */
   id: string
   /** The terminal tab the Terminal panel is pointed at. */
@@ -53,16 +53,16 @@ export type ResearchTreeWorkbenchAgent = {
   hostId: string | null
 }
 
-export type ResearchTreeWorkbenchGroup = {
+export type ResearchTreeTerminalGroup = {
   workspaceId: string
   hostId: string | null
   name: string
   branch: string | null
-  agents: readonly ResearchTreeWorkbenchAgent[]
+  agents: readonly ResearchTreeTerminalAgent[]
 }
 
 /** A delegated background task still in play. */
-export type ResearchTreeWorkbenchTask = {
+export type ResearchTreeTerminalTask = {
   id: string
   task: string
   phase: 'running' | 'attention' | 'failed' | 'done'
@@ -76,9 +76,9 @@ export type ResearchTreeWorkbenchTask = {
   tabId: string | null
 }
 
-export type ResearchTreeWorkbench = {
-  groups: readonly ResearchTreeWorkbenchGroup[]
-  tasks: readonly ResearchTreeWorkbenchTask[]
+export type ResearchTreeTerminal = {
+  groups: readonly ResearchTreeTerminalGroup[]
+  tasks: readonly ResearchTreeTerminalTask[]
 }
 
 /** The Experiments filter's state for one project. */
@@ -107,7 +107,6 @@ export type ResearchTreeRow = RowBase &
     | { kind: 'compute' }
     | { kind: 'project'; project: ResearchHomeProject }
     | { kind: 'chats'; project: ResearchHomeProject; count: number }
-    | { kind: 'new-chat'; project: ResearchHomeProject }
     | { kind: 'conversation'; project: ResearchHomeProject; conversation: ResearchTreeConversation }
     | {
         kind: 'experiments'
@@ -115,8 +114,9 @@ export type ResearchTreeRow = RowBase &
         count: number
         archived: number
         showingArchived: boolean
+        /** The open project can start one here, from the row's "+" or its menu. */
+        canCreate: boolean
       }
-    | { kind: 'new-experiment'; project: ResearchHomeProject }
     | {
         kind: 'experiment-filter'
         project: ResearchHomeProject
@@ -133,14 +133,14 @@ export type ResearchTreeRow = RowBase &
       }
     | { kind: 'space'; project: ResearchHomeProject; space: ResearchSpace }
     | {
-        kind: 'workbench-worktree'
+        kind: 'terminal-worktree'
         project: ResearchHomeProject
-        group: Omit<ResearchTreeWorkbenchGroup, 'agents'>
+        group: Omit<ResearchTreeTerminalGroup, 'agents'>
         count: number
       }
-    | { kind: 'workbench-agent'; project: ResearchHomeProject; agent: ResearchTreeWorkbenchAgent }
-    | { kind: 'workbench-task'; project: ResearchHomeProject; task: ResearchTreeWorkbenchTask }
-    | { kind: 'workbench-empty'; project: ResearchHomeProject }
+    | { kind: 'terminal-agent'; project: ResearchHomeProject; agent: ResearchTreeTerminalAgent }
+    | { kind: 'terminal-task'; project: ResearchHomeProject; task: ResearchTreeTerminalTask }
+    | { kind: 'terminal-empty'; project: ResearchHomeProject }
     | { kind: 'more'; project: ResearchHomeProject; hidden: number; showingAll: boolean }
   )
 
@@ -166,7 +166,7 @@ export type ResearchTreeSource = {
    * Read only for a project whose Workbench is open. Absent where there are no terminals to
    * list (a side, a browser), which leaves Workbench a plain row.
    */
-  workbench?: (project: ResearchHomeProject) => ResearchTreeWorkbench
+  terminal?: (project: ResearchHomeProject) => ResearchTreeTerminal
 }
 
 /** A row that never has children. */

@@ -15,7 +15,7 @@ const SPACE_PLACES: Record<
   figures: { panels: ['figures'], page: 'research-figures' },
   rebuttal: { panels: ['rebuttal'], page: 'research-rebuttal' },
   library: { panels: ['library'], page: 'research-library' },
-  workbench: { panels: ['files', 'terminal'], page: 'terminal' }
+  terminal: { panels: ['terminal'], page: 'terminal' }
 }
 
 export type ResearchTreePlace = {
@@ -54,61 +54,83 @@ export function researchExperimentsCurrent(place: ResearchTreePlace): boolean {
   )
 }
 
-/** Whether a row is where the person is now: the open chat, a shown panel, or a full page. */
-export function researchTreeRowCurrent(row: ResearchTreeRow, place: ResearchTreePlace): boolean {
+/**
+ * Where a row stands: `current` is the one place the person is (the chat the hub shows, a full
+ * page, a folded open project), `open` is a panel of it shown beside that chat. Only one row is
+ * ever current; any number can be open.
+ */
+export type ResearchTreeRowPlace = 'current' | 'open' | null
+
+/** A panel open in the hub's dock, shown or behind another tab of its column. */
+function panelOpen(place: ResearchTreePlace, matches: (panel: ResearchPanel) => boolean): boolean {
+  return place.activeView === 'research-hub' && Object.values(place.layout.panels).some(matches)
+}
+
+export function researchTreeRowPlace(
+  row: ResearchTreeRow,
+  place: ResearchTreePlace
+): ResearchTreeRowPlace {
   // Why an Experiment's chat is never current: it is the current row in the Chats list already.
   switch (row.kind) {
     case 'home':
-      return !place.insideProject && place.activeView === 'terminal'
+      return !place.insideProject && place.activeView === 'terminal' ? 'current' : null
     case 'planning':
-      return place.activeView === 'research-deadlines'
+      return place.activeView === 'research-deadlines' ? 'current' : null
     case 'compute':
-      return place.activeView === 'research-compute'
+      return place.activeView === 'research-compute' ? 'current' : null
     case 'chats':
-    case 'new-chat':
-    case 'new-experiment':
     case 'experiment-filter':
     case 'experiment-chat':
-    case 'workbench-worktree':
-    case 'workbench-task':
-    case 'workbench-empty':
+    case 'terminal-worktree':
+    case 'terminal-task':
+    case 'terminal-empty':
     case 'more':
-      return false
+      return null
     case 'project':
     case 'conversation':
     case 'experiments':
     case 'experiment':
     case 'space':
-    case 'workbench-agent':
+    case 'terminal-agent':
       break
   }
   if (!place.insideProject || row.project.key !== place.activeProjectKey) {
-    return false
+    return null
   }
-  const onHub = place.activeView === 'research-hub'
   switch (row.kind) {
     case 'project':
       // Why only folded: open, its rows below say where the person is.
-      return !row.expanded
+      return row.expanded ? null : 'current'
     case 'conversation':
-      return onHub && row.conversation.tab.entityId === place.hubSessionId
+      return place.activeView === 'research-hub' &&
+        row.conversation.tab.entityId === place.hubSessionId
+        ? 'current'
+        : null
     case 'experiments':
-      return researchExperimentsCurrent(place)
+      if (place.activeView === 'research-experiments') {
+        return 'current'
+      }
+      return panelOpen(place, (panel) => panel.kind === 'runs') ? 'open' : null
     case 'experiment':
-      return (
-        onHub &&
-        shownPanels(place).some(
-          (panel) => panel.kind === 'experiment' && panel.target === row.experiment.id
-        )
+      return panelOpen(
+        place,
+        (panel) => panel.kind === 'experiment' && panel.target === row.experiment.id
       )
-    case 'space':
-      return researchSpaceCurrent(row.space, place)
-    case 'workbench-agent':
-      return (
-        onHub &&
-        shownPanels(place).some(
-          (panel) => panel.kind === 'terminal' && panel.target === row.agent.terminalId
-        )
+        ? 'open'
+        : null
+    case 'space': {
+      const where = SPACE_PLACES[row.space]
+      if (place.activeView === where.page) {
+        return 'current'
+      }
+      return panelOpen(place, (panel) => where.panels.includes(panel.kind)) ? 'open' : null
+    }
+    case 'terminal-agent':
+      return panelOpen(
+        place,
+        (panel) => panel.kind === 'terminal' && panel.target === row.agent.terminalId
       )
+        ? 'open'
+        : null
   }
 }

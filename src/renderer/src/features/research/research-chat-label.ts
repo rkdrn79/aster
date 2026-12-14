@@ -2,6 +2,8 @@ import { useAppStore } from '@/store'
 import type { LaunchAgentInNewTabResult } from '@/lib/launch-agent-in-new-tab'
 import type { Tab } from '../../../../shared/tab-types'
 import { splitAsterContext } from '../../../../shared/aster-context-block'
+import { defaultAgentChatLabel } from '../../../../shared/agent-session-chat-label'
+import { translate } from '@/i18n/i18n'
 
 // Why bounded: a remote host publishes the chat's tab after it answers; a host that never does
 // must not leave a store subscription behind.
@@ -81,4 +83,22 @@ export function nameResearchChat(
       nameTab(tab.id, label)
     }
   })
+}
+
+/**
+ * What a research chat is called: its name, else the conversation's own title. A chat with only
+ * the placeholder its agent starts with ("Claude Chat") has no title yet, so it reads "New chat";
+ * the agent is named beside it where that matters (the hub's header chip).
+ */
+export function researchChatDisplayTitle(
+  tab: Pick<Tab, 'customLabel' | 'aiVaultTitle' | 'label' | 'agentSessionAgent'>
+): string {
+  const named = tab.customLabel ?? tab.aiVaultTitle?.title
+  if (named) {
+    return named
+  }
+  if (tab.agentSessionAgent && tab.label === defaultAgentChatLabel(tab.agentSessionAgent)) {
+    return translate('research.hub.newChat', 'New chat')
+  }
+  return tab.label
 }

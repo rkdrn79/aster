@@ -17,26 +17,22 @@ import {
   openResearchView,
   selectResearchInsideProject
 } from './research-navigation'
-import type { ResearchPanelDockLayout, ResearchPanelRequest } from './research-panel-dock-layout'
+import type { ResearchPanelRequest } from './research-panel-dock-layout'
 import { researchPanelFullPage } from './research-panel-full-page'
-import { openResearchPanel, researchPanelDockLayout } from './research-panel-dock-store'
+import { openResearchPanel } from './research-panel-dock-store'
 import type {
   ResearchSpace,
   ResearchTreeExperiment,
-  ResearchTreeWorkbenchAgent,
-  ResearchTreeWorkbenchTask
+  ResearchTreeTerminalAgent,
+  ResearchTreeTerminalTask
 } from './research-sidebar-tree'
 import { researchWindowSideId } from './research-window-surface'
 
 /**
  * What a click on a space asks the hub's dock to show, in order. The last request ends up the
- * shown tab. Workbench is the terminal with the file tree beside it as a tab, so the two come
- * together the first time and the terminal alone after that.
+ * shown tab. Terminal opens the terminal panel alone; the file tree is one more panel away.
  */
-export function researchSpacePanelRequests(
-  space: ResearchSpace,
-  layout: ResearchPanelDockLayout
-): ResearchPanelRequest[] {
+export function researchSpacePanelRequests(space: ResearchSpace): ResearchPanelRequest[] {
   switch (space) {
     case 'writing':
       return [{ kind: 'manuscript' }]
@@ -46,14 +42,8 @@ export function researchSpacePanelRequests(
       return [{ kind: 'rebuttal' }]
     case 'library':
       return [{ kind: 'library' }]
-    case 'workbench': {
-      const panels = Object.values(layout.panels)
-      const hasFiles = panels.some((panel) => panel.kind === 'files')
-      const hasTerminal = panels.some((panel) => panel.kind === 'terminal')
-      return hasFiles || hasTerminal
-        ? [{ kind: 'terminal' }]
-        : [{ kind: 'files' }, { kind: 'terminal' }]
-    }
+    case 'terminal':
+      return [{ kind: 'terminal' }]
   }
 }
 
@@ -68,7 +58,7 @@ export function researchSpaceWindowPage(space: ResearchSpace): ResearchWindowPag
       return 'research-rebuttal'
     case 'library':
       return 'research-library'
-    case 'workbench':
+    case 'terminal':
       return 'research-chats'
   }
 }
@@ -112,18 +102,18 @@ function openResearchProjectPage(
 
 /** A click on a space: open or focus its panel in the project's hub, which then comes forward. */
 export function openResearchSpace(project: ResearchHomeProject, space: ResearchSpace): void {
-  if (space === 'workbench' && researchWindowSideId() !== null) {
-    // Why: a side has no terminals or file tree; its Workbench is its own chat list.
+  if (space === 'terminal' && researchWindowSideId() !== null) {
+    // Why: a side has no terminals or file tree; its Terminal row opens its own chat list.
     openResearchView('terminal')
     return
   }
-  const [first] = researchSpacePanelRequests(space, researchPanelDockLayout(project.key))
+  const [first] = researchSpacePanelRequests(space)
   if (isWebClientLocation() && first) {
     // Why: a browser or phone has no dock; the page opens as the sidebar's rows always did.
     openResearchProjectPage(currentProjectWorkspace(project), researchPanelFullPage(first.kind))
     return
   }
-  for (const request of researchSpacePanelRequests(space, researchPanelDockLayout(project.key))) {
+  for (const request of researchSpacePanelRequests(space)) {
     openResearchPanel(request, { projectKey: project.key })
   }
   openResearchProjectHub(currentProjectWorkspace(project))
@@ -182,9 +172,9 @@ export function openResearchExperimentChat(
 }
 
 /** A terminal agent: its own Terminal panel in the project's dock, in the workspace it runs in. */
-export function openResearchWorkbenchAgent(
+export function openResearchTerminalAgent(
   project: ResearchHomeProject,
-  agent: Pick<ResearchTreeWorkbenchAgent, 'terminalId' | 'workspaceId'>
+  agent: Pick<ResearchTreeTerminalAgent, 'terminalId' | 'workspaceId'>
 ): void {
   openResearchPanel({ kind: 'terminal', target: agent.terminalId }, { projectKey: project.key })
   openResearchProjectHub(
@@ -197,9 +187,9 @@ export function openResearchWorkbenchAgent(
  * A delegated task opens where its agent is: a chat in the hub, a terminal as its panel. A task
  * whose tab its host does not list yet has nowhere to go.
  */
-export function openResearchWorkbenchTask(
+export function openResearchTerminalTask(
   project: ResearchHomeProject,
-  task: Pick<ResearchTreeWorkbenchTask, 'tabId' | 'workspaceId'>
+  task: Pick<ResearchTreeTerminalTask, 'tabId' | 'workspaceId'>
 ): void {
   const state = useAppStore.getState()
   const tab = state.unifiedTabsByWorktree[task.workspaceId]?.find(
@@ -223,7 +213,7 @@ export function openResearchWorkbenchTask(
     (entry) => entry.id === tab.entityId || entry.id === tab.id
   )?.id
   if (terminalId) {
-    openResearchWorkbenchAgent(project, { terminalId, workspaceId: task.workspaceId })
+    openResearchTerminalAgent(project, { terminalId, workspaceId: task.workspaceId })
   }
 }
 

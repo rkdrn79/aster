@@ -3559,6 +3559,10 @@
     "hub": {
       "chooseWorkspace": "Choose a workspace to see its chats",
       "conversations": "Conversations",
+      "facts": {
+        "experiments_one": "{{count}} Experiment",
+        "experiments_other": "{{count}} Experiments"
+      },
       "linkFailed": "The Experiment link was not saved. {{reason}}",
       "noChats": "No chats yet",
       "pageChats": "From pages"
@@ -3592,6 +3596,16 @@
       "error": "Research UI preference was not saved. Try again.",
       "title": "Research UI"
     },
+    "tree": {
+      "agentCount_one": "{{count}} agent",
+      "agentCount_other": "{{count}} agents",
+      "chatCount_one": "{{count}} chat",
+      "chatCount_other": "{{count}} chats",
+      "experimentCount_one": "{{count}} Experiment",
+      "experimentCount_other": "{{count}} Experiments",
+      "runCount_one": "{{count}} Run",
+      "runCount_other": "{{count}} Runs"
+    },
     "window": {
       "chats": {
         "newConversation": "New conversation"
@@ -3600,6 +3614,10 @@
     "workbench": {
       "changes": "Changes",
       "files": "Files"
+    },
+    "workspace": {
+      "count_one": "{{count}} workspace",
+      "count_other": "{{count}} workspaces"
     }
   },
   "runtimeRpc": {

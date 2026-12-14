@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { WritingSkeleton } from '../../../../shared/research/research-writing-results'
 import {
@@ -36,7 +37,9 @@ function StatusLine({ skeleton }: { skeleton: WritingSkeleton }): React.JSX.Elem
           confirmed ? 'bg-status-success' : 'bg-status-warning'
         )}
       />
-      {confirmed ? 'Confirmed' : 'Waiting for your confirmation'}
+      {confirmed
+        ? translate('research.writing.skeleton.confirmed', 'Confirmed')
+        : translate('research.writing.skeleton.waiting', 'Waiting for your confirmation')}
     </span>
   )
 }
@@ -60,7 +63,10 @@ export function ResearchWritingSkeletonCard({
   const disabledReason =
     confirmDisabledReason(skeleton, drafts) ??
     (skeleton.status === 'confirmed' && !edited
-      ? 'Already confirmed; edit a line to change it.'
+      ? translate(
+          'research.writing.skeleton.alreadyConfirmed',
+          'Already confirmed; edit a line to change it.'
+        )
       : null)
   const title = skeletonTitle(skeleton)
 
@@ -88,14 +94,17 @@ export function ResearchWritingSkeletonCard({
         <span className="min-w-0 flex-1 truncate text-xs">
           {title}{' '}
           <span className="text-muted-foreground">
-            · {skeleton.status === 'confirmed' ? 'confirmed' : 'draft'}
+            ·{' '}
+            {skeleton.status === 'confirmed'
+              ? translate('research.writing.skeleton.stateConfirmed', 'confirmed')
+              : translate('research.writing.skeleton.stateDraft', 'draft')}
           </span>
         </span>
         <Button size="xs" variant="ghost" onClick={() => setExpanded(true)}>
-          Edit
+          {translate('research.writing.skeleton.edit', 'Edit')}
         </Button>
         <Button size="xs" variant="ghost" onClick={onDismiss}>
-          Hide
+          {translate('research.writing.skeleton.hide', 'Hide')}
         </Button>
       </div>
     )
@@ -133,12 +142,14 @@ export function ResearchWritingSkeletonCard({
           <StatusLine skeleton={skeleton} />
         </div>
         <Button size="xs" variant="ghost" onClick={onDismiss}>
-          Hide
+          {translate('research.writing.skeleton.hide', 'Hide')}
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        The logic of the section in five lines. Edit it, then confirm: the Writing agent drafts only
-        from a confirmed skeleton.
+        {translate(
+          'research.writing.skeleton.intro',
+          'The logic of the section in five lines. Edit it, then confirm: the Writing agent drafts only from a confirmed skeleton.'
+        )}
       </p>
       <div className="space-y-2">{required.map(field)}</div>
       {optional.length || skeleton.notes.trim() ? (
@@ -149,7 +160,7 @@ export function ResearchWritingSkeletonCard({
                 aria-hidden
                 className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-90"
               />
-              More lines and the plan
+              {translate('research.writing.skeleton.more', 'More lines and the plan')}
             </span>
           </CollapsibleTrigger>
           <CollapsibleContent>
@@ -179,7 +190,9 @@ export function ResearchWritingSkeletonCard({
           disabled={busy !== null || !edited}
           onClick={() => void run('save', onSave)}
         >
-          {busy === 'save' ? 'Saving…' : 'Save'}
+          {busy === 'save'
+            ? translate('research.writing.skeleton.saving', 'Saving…')
+            : translate('research.writing.skeleton.save', 'Save')}
         </Button>
         <Button
           size="xs"
@@ -187,7 +200,9 @@ export function ResearchWritingSkeletonCard({
           title={disabledReason ?? undefined}
           onClick={() => void run('confirm', onConfirm)}
         >
-          {busy === 'confirm' ? 'Confirming…' : 'Confirm skeleton'}
+          {busy === 'confirm'
+            ? translate('research.writing.skeleton.confirming', 'Confirming…')
+            : translate('research.writing.skeleton.confirm', 'Confirm skeleton')}
         </Button>
       </div>
     </section>

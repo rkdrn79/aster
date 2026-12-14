@@ -143,7 +143,7 @@ describe('hub reused page strings in Korean', () => {
     expect(claimStatusLabel('mismatch')).toBe('불일치')
     expect(
       researchClaimsChipText({ total: 1, verified: 0, mismatch: 1, missingEvidence: 0, stale: 0 })
-    ).toBe('주장 1개 · 불일치 1개')
+    ).toBe('Claim 1개 · 불일치 1개')
   })
 
   it('says just now in Korean', () => {
@@ -160,21 +160,33 @@ describe('hub reused page strings in Korean', () => {
     expect(screen.queryByText(/Draw your first figure|Or describe one/)).toBeNull()
   })
 
-  it('names Writing, Figures, Rebuttal and Library the same in the sidebar, hub and dock', () => {
+  it('keeps the place names in English, the same in the sidebar, hub and dock', () => {
     const sidebar = [
       translate('research.navigation.writing', 'Writing'),
       translate('research.navigation.figures', 'Figures'),
       translate('research.navigation.rebuttal', 'Rebuttal'),
       translate('research.navigation.library', 'Library')
     ]
-    expect(sidebar).toEqual(['글쓰기', '그림', '반박', '라이브러리'])
+    // Why English in Korean: the research nav nouns read as they did in 1.2.7; sentences around
+    // them stay Korean.
+    expect(sidebar).toEqual(['Writing', 'Figures', 'Rebuttal', 'Library'])
     expect([
       translate('research.hub.pageWriting', 'Writing'),
       translate('research.hub.pageFigures', 'Figures'),
       translate('research.hub.pageRebuttal', 'Rebuttal'),
       translate('research.hub.pageLibrary', 'Library')
     ]).toEqual(sidebar)
-    expect(researchPanelLabel('figures')).toBe('그림')
-    expect(researchPanelLabel('library')).toBe('라이브러리')
+    expect(researchPanelLabel('manuscript')).toBe('Writing')
+    expect(researchPanelLabel('figures')).toBe('Figures')
+    expect(researchPanelLabel('library')).toBe('Library')
+    expect(researchPanelLabel('terminal')).toBe('Terminal')
+    expect(translate('research.navigation.terminal', 'Terminal')).toBe('Terminal')
+    expect(translate('research.tree.chats', 'Chats')).toBe('Chats')
+    expect(translate('research.home.overview', 'Home')).toBe('Home')
+    // A button or a sentence stays Korean.
+    expect(translate('research.hub.newChat', 'New chat')).toBe('새 대화')
+    expect(translate('research.hub.starter.plan', 'Plan the next experiment')).toBe(
+      '다음 실험 계획'
+    )
   })
 })

@@ -1,4 +1,4 @@
-import { forwardRef } from 'react'
+import { createContext, forwardRef, useContext } from 'react'
 import {
   BookOpen,
   CalendarClock,
@@ -8,51 +8,63 @@ import {
   LayoutGrid,
   MessageSquareReply,
   MessageSquareText,
-  PanelsTopLeft,
-  Plus,
   Shapes,
+  SquareTerminal,
   type LucideIcon
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { buttonVariants } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
-import { ResearchComputeProjectDot } from './ResearchComputeProjectDot'
 import { ResearchDeadlineNavBadge } from './research-deadline-nav-badge'
 import { researchHomeNeedsYou, type ResearchHomeActivity } from './research-home-activity'
 import { useRemoteHostLabel } from './research-host-label'
 import type { ResearchSpace, ResearchTreeRow } from './research-sidebar-tree'
+import type { ResearchTreeRowPlace } from './research-sidebar-tree-current'
 import {
   researchExperimentRowLabel,
-  researchWorkbenchPhaseLabel
+  researchTerminalPhaseLabel,
+  researchTreeCountLabel
 } from './research-sidebar-tree-labels'
 import { ResearchTreeExtraContent } from './ResearchSidebarTreeExtraContent'
-import { Count, FoldButton } from './ResearchSidebarTreeParts'
+import { Count, FoldButton, OpenMark } from './ResearchSidebarTreeParts'
+import { ResearchProjectMonogram } from './ResearchProjectMonogram'
+import { researchChatDisplayTitle } from './research-chat-label'
 
-/** Each level steps in by one chevron's width; a leaf under a group sits under the group's icon. */
+/**
+ * Each level steps in by one chevron's width. A project's own rows start one step further in, past
+ * the guide line under its chevron; a leaf under a group sits under the group's icon.
+ */
 export const TREE_INDENT_PX = 16
+const GROUP_GUIDE_GAP_PX = 8
 const LEAF_EXTRA_INDENT_PX = 8
 
-export function researchTreeIndentPx(row: ResearchTreeRow): number {
+/** False in a side, whose rows are its one project's and sit at the top level with no guide. */
+export const ResearchTreeGuideContext = createContext(true)
+
+export function researchTreeIndentPx(row: ResearchTreeRow, guided = true): number {
   const leafUnderGroup =
     row.kind === 'conversation' ||
-    row.kind === 'new-chat' ||
-    row.kind === 'new-experiment' ||
+    row.kind === 'experiment' ||
     row.kind === 'experiment-filter' ||
     row.kind === 'experiment-chat' ||
-    row.kind === 'workbench-agent' ||
-    row.kind === 'workbench-task' ||
-    row.kind === 'workbench-empty' ||
+    row.kind === 'terminal-agent' ||
+    row.kind === 'terminal-task' ||
+    row.kind === 'terminal-empty' ||
     row.kind === 'more'
-  return (row.level - 1) * TREE_INDENT_PX + (leafUnderGroup ? LEAF_EXTRA_INDENT_PX : 0)
+  const guideGap = guided && row.level > 1 ? GROUP_GUIDE_GAP_PX : 0
+  return (row.level - 1) * TREE_INDENT_PX + guideGap + (leafUnderGroup ? LEAF_EXTRA_INDENT_PX : 0)
 }
+
+/** Where a project's guide line runs: under the centre of its row's chevron. */
+export const TREE_GUIDE_LEFT_PX = 15
 
 export const RESEARCH_SPACE_ICONS: Record<ResearchSpace, LucideIcon> = {
   writing: FilePenLine,
   figures: Shapes,
   rebuttal: MessageSquareReply,
   library: BookOpen,
-  workbench: PanelsTopLeft
+  terminal: SquareTerminal
 }
 
 export function researchSpaceLabel(space: ResearchSpace): string {
@@ -65,8 +77,8 @@ export function researchSpaceLabel(space: ResearchSpace): string {
       return translate('research.navigation.rebuttal', 'Rebuttal')
     case 'library':
       return translate('research.navigation.library', 'Library')
-    case 'workbench':
-      return translate('research.navigation.workbench', 'Workbench')
+    case 'terminal':
+      return translate('research.navigation.terminal', 'Terminal')
   }
 }
 
@@ -110,35 +122,26 @@ export function researchTreeRowLabel(
     }
     case 'chats':
       return translate('research.tree.chats', 'Chats')
-    case 'new-chat':
-      return translate('research.hub.newChat', 'New chat')
     case 'conversation':
-      return (
-        row.conversation.tab.customLabel ??
-        row.conversation.tab.aiVaultTitle?.title ??
-        row.conversation.tab.label
-      )
+      return researchChatDisplayTitle(row.conversation.tab)
     case 'experiments':
       return translate('research.navigation.experiments', 'Experiments')
-    case 'new-experiment':
-      return translate('research.tree.newExperiment', 'New experiment')
     case 'experiment':
       return researchExperimentRowLabel(row.experiment)
     case 'experiment-filter':
       return translate('research.tree.findExperiments', 'Find experiments')
     case 'experiment-chat':
-      return (
-        row.conversation.tab.customLabel ??
-        row.conversation.tab.aiVaultTitle?.title ??
-        row.conversation.tab.label
-      )
-    case 'workbench-worktree':
-      return `${row.group.name}, ${translate('research.tree.agentCount', 'Agents: {{count}}', { count: row.count })}`
-    case 'workbench-agent':
+      return researchChatDisplayTitle(row.conversation.tab)
+    case 'terminal-worktree':
+      return `${row.group.name}, ${translate('research.tree.agentCount', '{{count}} agents', {
+        count: row.count,
+        defaultValue_one: '{{count}} agent'
+      })}`
+    case 'terminal-agent':
       return row.agent.label
-    case 'workbench-task':
-      return `${row.task.task}, ${researchWorkbenchPhaseLabel(row.task.phase)}`
-    case 'workbench-empty':
+    case 'terminal-task':
+      return `${row.task.task}, ${researchTerminalPhaseLabel(row.task.phase)}`
+    case 'terminal-empty':
       return translate('research.tree.noAgents', 'No agents running')
     case 'space':
       return researchSpaceLabel(row.space)
@@ -152,7 +155,7 @@ export function researchTreeRowLabel(
 type ShellProps = {
   row: ResearchTreeRow
   label: string
-  current: boolean
+  place: ResearchTreeRowPlace
   tabStop: boolean
   onFocusRow: (id: string) => void
   onActivate: (row: ResearchTreeRow) => void
@@ -161,9 +164,10 @@ type ShellProps = {
 /** A row's ARIA tree item. Only it takes the keyboard; the buttons inside it stay mouse-only. */
 export const ResearchTreeItemShell = forwardRef<HTMLDivElement, ShellProps>(
   function ResearchTreeItemShell(
-    { row, label, current, tabStop, onFocusRow, onActivate, children, className, style, ...rest },
+    { row, label, place, tabStop, onFocusRow, onActivate, children, className, style, ...rest },
     ref
   ) {
+    const guided = useContext(ResearchTreeGuideContext)
     return (
       <div
         {...rest}
@@ -174,14 +178,19 @@ export const ResearchTreeItemShell = forwardRef<HTMLDivElement, ShellProps>(
         aria-posinset={row.position}
         aria-setsize={row.siblings}
         aria-expanded={row.expandable ? row.expanded : undefined}
-        aria-current={current ? 'true' : undefined}
+        aria-current={place === 'current' ? 'true' : undefined}
+        aria-description={
+          place === 'open'
+            ? translate('research.tree.openBeside', 'Open beside the chat')
+            : undefined
+        }
         aria-label={label}
         tabIndex={tabStop ? 0 : -1}
         className={cn(
-          'relative rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40',
+          'group/tree-row relative rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40',
           className
         )}
-        style={{ ...style, marginLeft: researchTreeIndentPx(row) }}
+        style={{ ...style, marginLeft: researchTreeIndentPx(row, guided) }}
         onFocus={() => onFocusRow(row.id)}
         onClick={(event) => {
           // Why: a button or field inside the row (fold, "⋯", the chat itself, a rename) has its own.
@@ -200,28 +209,39 @@ export const ResearchTreeItemShell = forwardRef<HTMLDivElement, ShellProps>(
   }
 )
 
-/** The visible row: a ghost button's look, a secondary one while it is where the person is. */
+/**
+ * The visible row: a ghost button's look, raised while it is where the person is. A row whose
+ * panel is shown beside the chat stays flat and carries the open mark instead, so the one place
+ * the person is never competes with what happens to be open.
+ */
 export function TreeRowFace({
-  current,
-  medium = false,
+  place = null,
+  header = false,
   className,
   children
 }: {
-  current: boolean
-  medium?: boolean
+  place?: ResearchTreeRowPlace
+  /** A project's own row: a little taller and larger, the head of its group. */
+  header?: boolean
   className?: string
   children: React.ReactNode
 }): React.JSX.Element {
+  const current = place === 'current'
   return (
     <div
+      data-tree-place={place ?? undefined}
       className={cn(
         buttonVariants({ variant: current ? 'secondary' : 'ghost', size: 'sm' }),
         'w-full min-w-0 justify-start gap-2 px-2',
-        medium ? 'font-medium' : 'font-normal',
+        header ? 'h-9 text-sm font-medium' : 'text-[13px] font-normal',
+        // Why the raised shadow here too: the chat rows are real buttons and get it from the
+        // sidebar's tokens, and every current row should look the same.
+        current && 'shadow-raised',
         className
       )}
     >
       {children}
+      {place === 'open' ? <OpenMark /> : null}
     </div>
   )
 }
@@ -241,7 +261,7 @@ function StateDot({
       aria-label={state.label}
       title={state.label}
       className={cn(
-        'ml-auto size-1.5 shrink-0 rounded-full',
+        'size-1.5 shrink-0 rounded-full',
         state.tone === 'attention' ? 'bg-status-warning' : 'bg-status-success'
       )}
     />
@@ -251,7 +271,8 @@ function StateDot({
 function ProjectHostLabel({ hostId }: { hostId: string | undefined }): React.JSX.Element | null {
   const label = useRemoteHostLabel(hostId)
   return label ? (
-    <span className="max-w-[40%] shrink-0 truncate text-2xs font-normal text-muted-foreground">
+    // Why it gives way first: the project's own name is what tells projects apart.
+    <span className="min-w-6 shrink-[4] truncate text-2xs font-normal text-muted-foreground">
       {label}
     </span>
   ) : null
@@ -273,14 +294,16 @@ export function ResearchTreeRowContent({
       return (
         <>
           <LayoutGrid aria-hidden />
-          <span className="min-w-0 truncate">{translate('research.home.overview', 'Home')}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {translate('research.home.overview', 'Home')}
+          </span>
         </>
       )
     case 'planning':
       return (
         <>
           <CalendarClock aria-hidden />
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 flex-1 truncate">
             {translate('research.navigation.deadlines', 'Deadlines')}
           </span>
           <ResearchDeadlineNavBadge />
@@ -290,7 +313,7 @@ export function ResearchTreeRowContent({
       return (
         <>
           <Cpu aria-hidden />
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 flex-1 truncate">
             {translate('research.navigation.compute', 'Compute')}
           </span>
         </>
@@ -299,12 +322,14 @@ export function ResearchTreeRowContent({
       return (
         <>
           <FoldButton row={row} onToggle={onToggle} />
-          <ResearchComputeProjectDot color={row.project.badgeColor} />
+          <ResearchProjectMonogram name={row.project.name} color={row.project.badgeColor} />
           <span className="min-w-0 truncate" title={row.project.name}>
             {row.project.name}
           </span>
           <ProjectHostLabel hostId={row.project.workspaces[0]?.executionHostId} />
-          <StateDot activity={activity} />
+          <span className="ml-auto flex shrink-0 items-center">
+            <StateDot activity={activity} />
+          </span>
         </>
       )
     case 'chats':
@@ -312,18 +337,13 @@ export function ResearchTreeRowContent({
         <>
           <FoldButton row={row} onToggle={onToggle} />
           <MessageSquareText aria-hidden />
-          <span className="min-w-0 truncate">{translate('research.tree.chats', 'Chats')}</span>
-          <Count
-            value={row.count}
-            label={translate('research.tree.chatCount', 'Chats: {{count}}', { count: row.count })}
-          />
-        </>
-      )
-    case 'new-chat':
-      return (
-        <>
-          <Plus aria-hidden />
-          <span className="min-w-0 truncate">{translate('research.hub.newChat', 'New chat')}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {translate('research.tree.chats', 'Chats')}
+          </span>
+          {/* Why only folded: open, the chats below are the count. */}
+          {row.expanded ? null : (
+            <Count value={row.count} label={researchTreeCountLabel('chats', row.count)} />
+          )}
         </>
       )
     case 'experiments':
@@ -331,31 +351,19 @@ export function ResearchTreeRowContent({
         <>
           <FoldButton row={row} onToggle={onToggle} />
           <FlaskConical aria-hidden />
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 flex-1 truncate">
             {translate('research.navigation.experiments', 'Experiments')}
           </span>
-          <Count
-            value={row.count}
-            label={translate('research.tree.experimentCount', 'Experiments: {{count}}', {
-              count: row.count
-            })}
-          />
-        </>
-      )
-    case 'new-experiment':
-      return (
-        <>
-          <Plus aria-hidden />
-          <span className="min-w-0 truncate">
-            {translate('research.tree.newExperiment', 'New experiment')}
-          </span>
+          {row.expanded ? null : (
+            <Count value={row.count} label={researchTreeCountLabel('experiments', row.count)} />
+          )}
         </>
       )
     case 'experiment':
-    case 'workbench-worktree':
-    case 'workbench-agent':
-    case 'workbench-task':
-    case 'workbench-empty':
+    case 'terminal-worktree':
+    case 'terminal-agent':
+    case 'terminal-task':
+    case 'terminal-empty':
       return <ResearchTreeExtraContent row={row} onToggle={onToggle} />
     case 'space': {
       const Icon = RESEARCH_SPACE_ICONS[row.space]
@@ -363,13 +371,13 @@ export function ResearchTreeRowContent({
         <>
           <FoldButton row={row} onToggle={onToggle} />
           <Icon aria-hidden />
-          <span className="min-w-0 truncate">{researchSpaceLabel(row.space)}</span>
+          <span className="min-w-0 flex-1 truncate">{researchSpaceLabel(row.space)}</span>
         </>
       )
     }
     case 'more':
       return (
-        <span className="min-w-0 truncate text-xs text-muted-foreground">
+        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
           {row.showingAll
             ? translate('research.tree.showFewer', 'Show fewer')
             : translate('research.tree.showMore', 'Show {{count}} more', { count: row.hidden })}

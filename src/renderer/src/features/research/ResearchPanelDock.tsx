@@ -32,6 +32,7 @@ import {
 import { openResearchView } from './research-navigation'
 import { researchPanelFullPage } from './research-panel-full-page'
 import { RESEARCH_PANEL_ICONS, researchPanelLabel } from './research-panel-kinds'
+import { useResearchRecords } from './research-records-store'
 import { ResearchPanelContent } from './ResearchPanelContent'
 
 /** The narrowest a panel column gets; below it a panel's own layout stops working. */
@@ -74,6 +75,7 @@ function ResearchPanelColumnView({
 }: ColumnProps): React.JSX.Element {
   const options = { projectKey }
   const shown = layout.panels[column.activeId]
+  const experiments = useResearchRecords((state) => state.document?.experiments)
   const canSplit = column.panelIds.length > 1 && layout.columns.length < MAX_RESEARCH_PANEL_COLUMNS
   return (
     <section
@@ -100,7 +102,11 @@ function ResearchPanelColumnView({
               return null
             }
             const Icon = RESEARCH_PANEL_ICONS[panel.kind]
-            const label = researchPanelLabel(panel.kind)
+            // Why the Experiment's own name: the tree row it came from says that name.
+            const label =
+              (panel.kind === 'experiment' && panel.target
+                ? experiments?.find((experiment) => experiment.id === panel.target)?.name
+                : undefined) ?? researchPanelLabel(panel.kind)
             const selected = id === column.activeId
             return (
               <div

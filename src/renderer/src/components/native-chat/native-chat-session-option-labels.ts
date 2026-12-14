@@ -99,6 +99,18 @@ export function nativeChatSessionOptionDisabledReason(
   }
 }
 
+/** The model a chat runs, by name; null while the host has not said which. */
+export function nativeChatModelValueLabel(descriptor: SessionOptionDescriptor): string | null {
+  if (
+    descriptor.valueSource === 'unknown' ||
+    descriptor.kind.type !== 'select' ||
+    !descriptor.kind.currentValue
+  ) {
+    return null
+  }
+  return nativeChatModelPillLabel(descriptor)
+}
+
 export function nativeChatModelPillLabel(descriptor: SessionOptionDescriptor): string {
   // Why: show the value only (Codex/Conductor style). "Model:" is redundant —
   // the control's aria-label/tooltip already names the category.

@@ -18,6 +18,8 @@ export type ResearchTreeRowMenuProps = {
    * (Rename puts it in a field), so closing the menu does not take it back to the row.
    */
   renderItems: (keepFocus: () => void) => React.ReactNode
+  /** False keeps the menu to right-click and the menu key, for a row with its own button. */
+  showTrigger?: boolean
   className?: string
   children: React.ReactNode
 }
@@ -35,6 +37,7 @@ export function isContextMenuKey(event: Pick<KeyboardEvent, 'key' | 'shiftKey'>)
 export function ResearchTreeRowMenu({
   triggerLabel,
   renderItems,
+  showTrigger = true,
   className,
   children
 }: ResearchTreeRowMenuProps): React.JSX.Element {
@@ -99,23 +102,25 @@ export function ResearchTreeRowMenu({
       }}
     >
       {children}
-      <span
-        className={cn(
-          'flex w-0 overflow-hidden opacity-0 group-hover:w-auto group-hover:opacity-100 focus-within:w-auto focus-within:opacity-100',
-          triggerOpen && 'w-auto opacity-100'
-        )}
-      >
-        <DropdownMenu modal={false} open={triggerOpen} onOpenChange={setTriggerOpen}>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-xs" tabIndex={-1} aria-label={triggerLabel}>
-              <Ellipsis aria-hidden />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" onCloseAutoFocus={onCloseAutoFocus}>
-            {renderItems(keepFocus)}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </span>
+      {showTrigger ? (
+        <span
+          className={cn(
+            'flex w-0 overflow-hidden opacity-0 group-hover:w-auto group-hover:opacity-100 focus-within:w-auto focus-within:opacity-100',
+            triggerOpen && 'w-auto opacity-100'
+          )}
+        >
+          <DropdownMenu modal={false} open={triggerOpen} onOpenChange={setTriggerOpen}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-xs" tabIndex={-1} aria-label={triggerLabel}>
+                <Ellipsis aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" onCloseAutoFocus={onCloseAutoFocus}>
+              {renderItems(keepFocus)}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </span>
+      ) : null}
       <DropdownMenu
         modal={false}
         open={point !== null}

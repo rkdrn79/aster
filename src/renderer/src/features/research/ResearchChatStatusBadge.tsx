@@ -4,13 +4,23 @@ import type { Tab } from '../../../../shared/tab-types'
 import { AgentWorkingSpinner } from '@/components/AgentWorkingSpinner'
 import { useStructuredAgentSessionStatusSummary } from '@/components/native-chat/StructuredAgentSessionStatusBridge'
 import { structuredAgentSessionTargetForHost } from '@/runtime/structured-agent-session-owner'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { useResearchRecords } from './research-records-store'
 import { researchChatBranchOf, researchChatCopyKind } from './research-chat-branches'
 
 export type ResearchChatLiveStatus = 'working' | 'needs-you' | 'done' | null
 
-const WORDS = { working: 'Working', 'needs-you': 'Needs you', done: 'Done' } as const
+function statusWord(status: Exclude<ResearchChatLiveStatus, null>): string {
+  switch (status) {
+    case 'working':
+      return translate('research.chatBranches.status.working', 'Working')
+    case 'needs-you':
+      return translate('research.chatBranches.status.needsYou', 'Needs you')
+    case 'done':
+      return translate('research.chatBranches.status.done', 'Done')
+  }
+}
 
 /** What a background copy is doing, from its host's status feed: working, waiting on the person,
  *  or done with its last request. Null while it waits for its first prompt or its host is quiet. */
@@ -55,7 +65,7 @@ export function ResearchChatStatusBadge({
   return (
     <span
       data-research-chat-status={status}
-      title={WORDS[status]}
+      title={statusWord(status)}
       className={cn(
         'inline-flex shrink-0 items-center gap-1 text-2xs text-muted-foreground',
         status === 'needs-you' && 'text-foreground',
@@ -67,7 +77,7 @@ export function ResearchChatStatusBadge({
       {status === 'needs-you' && compact ? (
         <span className="size-1.5 rounded-full bg-foreground" aria-hidden />
       ) : null}
-      <span className={compact ? 'sr-only' : undefined}>{WORDS[status]}</span>
+      <span className={compact ? 'sr-only' : undefined}>{statusWord(status)}</span>
     </span>
   )
 }

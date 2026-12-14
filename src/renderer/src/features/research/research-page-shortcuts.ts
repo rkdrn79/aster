@@ -23,7 +23,7 @@ const FULL_PAGES: Record<ResearchPageShortcut, Parameters<typeof openResearchVie
   figures: 'research-figures',
   rebuttal: 'research-rebuttal',
   library: 'research-library',
-  workbench: 'terminal'
+  terminal: 'terminal'
 }
 
 const HOME_PAGES = ['terminal', 'research-deadlines', 'research-compute'] as const

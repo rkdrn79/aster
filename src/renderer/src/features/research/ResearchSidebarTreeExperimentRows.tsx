@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Archive, ArchiveRestore, AppWindow, Pencil, Search, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, AppWindow, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuItem,
@@ -7,8 +7,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
-import { ResearchPageWindowMenu } from './ResearchPageWindowMenu'
 import { ResearchTreeRowMenu } from './ResearchTreeRowMenu'
+import { TreeAddButton } from './ResearchSidebarTreeParts'
+import type { ResearchTreeRowPlace } from './research-sidebar-tree-current'
 import { useDeleteResearchExperiment } from './research-experiment-delete'
 import {
   findResearchExperimentRecord,
@@ -34,7 +35,7 @@ import {
 } from './ResearchSidebarTreeRow'
 
 type ShellHandlers = {
-  current: boolean
+  place: ResearchTreeRowPlace
   tabStop: boolean
   onFocusRow: (id: string) => void
   onActivate: (row: ResearchTreeRow) => void
@@ -164,7 +165,7 @@ export function ExperimentTreeRow({
   handlers: ShellHandlers
 }): React.JSX.Element {
   const { experiment } = row
-  const { current, tabStop, onFocusRow, onActivate, onToggle } = handlers
+  const { place, tabStop, onFocusRow, onActivate, onToggle } = handlers
   const [renaming, setRenaming] = useState(false)
   const shellRef = useRef<HTMLDivElement>(null)
   const restoreFocus = useRef(false)
@@ -182,7 +183,7 @@ export function ExperimentTreeRow({
       ref={shellRef}
       row={row}
       label={researchTreeRowLabel(row, undefined)}
-      current={current}
+      place={place}
       tabStop={tabStop}
       onFocusRow={onFocusRow}
       onActivate={onActivate}
@@ -205,7 +206,7 @@ export function ExperimentTreeRow({
           }}
         />
       ) : (
-        <TreeRowFace current={current}>
+        <TreeRowFace place={place}>
           <ResearchTreeRowContent row={row} activity={undefined} onToggle={onToggle} />
         </TreeRowFace>
       )}
@@ -233,48 +234,82 @@ export function ExperimentTreeRow({
 }
 
 /**
- * The Experiments row: it opens the Runs panel; its menu holds "Show archived" once an
- * Experiment is archived, and the project window the row can be dragged to.
+ * The Experiments row: it opens the Runs panel, and its "+" starts a new Experiment. Its menu
+ * (right-click, the menu key, or "⋯" once one is archived) holds New experiment, "Show archived"
+ * and the project window the row can be dragged to.
  */
 export function ExperimentsTreeRow({
   row,
   windowPage,
   handlers,
   label,
-  title
+  title,
+  onCreate,
+  creating
 }: {
   row: Extract<ResearchTreeRow, { kind: 'experiments' }>
   windowPage: 'research-experiments' | null
   handlers: ShellHandlers
   label: string
   title: string | undefined
+  onCreate: () => void
+  /** The new-Experiment form is open, so the "+" stays in sight. */
+  creating: boolean
 }): React.JSX.Element {
-  const { current, tabStop, onFocusRow, onActivate, onToggle } = handlers
+  const { place, tabStop, onFocusRow, onActivate, onToggle } = handlers
   const hasArchived = row.archived > 0 || row.showingArchived
   const canWindow = windowPage !== null && canOpenResearchPageWindows()
+  const hasMenu = row.canCreate || hasArchived || canWindow
   const shell = (
     <ResearchTreeItemShell
       row={row}
       label={label}
       title={title}
-      current={current}
+      place={place}
       tabStop={tabStop}
       onFocusRow={onFocusRow}
       onActivate={onActivate}
-      className={hasArchived ? 'min-w-0 flex-1' : undefined}
+      className="min-w-0 flex-1"
+      aria-keyshortcuts={hasMenu ? 'Shift+F10' : undefined}
       {...(windowPage ? researchPageDragProps(windowPage) : {})}
     >
-      <TreeRowFace current={current}>
+      <TreeRowFace place={place}>
         <ResearchTreeRowContent row={row} activity={undefined} onToggle={onToggle} />
+        {row.canCreate ? (
+          <TreeAddButton
+            label={translate('research.tree.newExperiment', 'New experiment')}
+            shown={row.count === 0 || creating}
+            onClick={(event) => {
+              event.stopPropagation()
+              onCreate()
+            }}
+          />
+        ) : null}
       </TreeRowFace>
     </ResearchTreeItemShell>
   )
-  if (hasArchived) {
-    return (
-      <ResearchTreeRowMenu
-        triggerLabel={translate('research.tree.experimentOptions', 'Experiment options')}
-        renderItems={() => (
-          <>
+  if (!hasMenu) {
+    return shell
+  }
+  return (
+    <ResearchTreeRowMenu
+      triggerLabel={translate('research.tree.experimentOptions', 'Experiment options')}
+      // Why the "⋯" only once something is archived: "+" is the row's everyday action.
+      showTrigger={hasArchived}
+      renderItems={(keepFocus) => (
+        <>
+          {row.canCreate ? (
+            <DropdownMenuItem
+              onSelect={() => {
+                keepFocus()
+                onCreate()
+              }}
+            >
+              <Plus aria-hidden />
+              {translate('research.tree.newExperimentMenu', 'New experiment…')}
+            </DropdownMenuItem>
+          ) : null}
+          {hasArchived ? (
             <DropdownMenuCheckboxItem
               checked={row.showingArchived}
               onCheckedChange={(checked) => setResearchShowArchived(row.project.key, checked)}
@@ -284,23 +319,21 @@ export function ExperimentsTreeRow({
                 {row.archived}
               </span>
             </DropdownMenuCheckboxItem>
-            {canWindow && windowPage ? (
+          ) : null}
+          {canWindow && windowPage ? (
+            <>
+              {row.canCreate || hasArchived ? <DropdownMenuSeparator /> : null}
               <DropdownMenuItem onSelect={() => openResearchPageInNewWindow(windowPage)}>
                 <AppWindow aria-hidden />
                 {translate('research.tree.openInWindow', 'Open in new window')}
               </DropdownMenuItem>
-            ) : null}
-          </>
-        )}
-      >
-        {shell}
-      </ResearchTreeRowMenu>
-    )
-  }
-  return windowPage ? (
-    <ResearchPageWindowMenu page={windowPage}>{shell}</ResearchPageWindowMenu>
-  ) : (
-    shell
+            </>
+          ) : null}
+        </>
+      )}
+    >
+      {shell}
+    </ResearchTreeRowMenu>
   )
 }
 
@@ -318,7 +351,7 @@ export function ExperimentFilterTreeRow({
     <ResearchTreeItemShell
       row={row}
       label={label}
-      current={false}
+      place={null}
       tabStop={tabStop}
       onFocusRow={onFocusRow}
       onActivate={onActivate}

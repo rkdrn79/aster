@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   detect: vi.fn(),
@@ -19,7 +22,8 @@ vi.mock('./local-agent-cli-presence', () => ({
   detectLocalManagedAgentCliPresence: mocks.detect
 }))
 
-vi.mock('../claude/claude-hook-event-versions', () => ({
+vi.mock('../claude/claude-hook-event-versions', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   probeClaudeCliVersion: mocks.probeClaudeVersion
 }))
 
@@ -173,8 +177,72 @@ describe('managed agent hook controls', () => {
 
     await installManagedAgentHooks({ agentCmdOverrides: {} })
 
-    expect(mocks.probeClaudeVersion).toHaveBeenCalledWith('/opt/bin/claude')
+    expect(mocks.probeClaudeVersion).toHaveBeenCalledWith('/opt/bin/claude', undefined, undefined)
     expect(mocks.installClaude).toHaveBeenCalledWith({ cliVersion: '2.1.261' })
+  })
+
+  describe('a Claude whose --version run fails', () => {
+    let installRoot = ''
+
+    beforeEach(() => {
+      installRoot = mkdtempSync(join(tmpdir(), 'aster-claude-version-'))
+    })
+
+    afterEach(() => {
+      rmSync(installRoot, { recursive: true, force: true })
+    })
+
+    function nativeInstall(version: string): string {
+      const versions = join(installRoot, 'share', 'claude', 'versions')
+      mkdirSync(versions, { recursive: true })
+      const binary = join(versions, version)
+      writeFileSync(binary, '#!/bin/sh\nexit 1\n')
+      mkdirSync(join(installRoot, 'bin'))
+      symlinkSync(binary, join(installRoot, 'bin', 'claude'))
+      return join(installRoot, 'bin', 'claude')
+    }
+
+    it('still installs with the version its install names', async () => {
+      mocks.detect.mockResolvedValue({
+        claude: { state: 'found', executablePath: nativeInstall('2.1.309') },
+        codex: { state: 'missing' }
+      })
+      const onClaudeVersionUnresolved = vi.fn()
+
+      await installManagedAgentHooks(
+        { agentCmdOverrides: {} },
+        { onClaudeVersionUnresolved: onClaudeVersionUnresolved }
+      )
+
+      expect(mocks.installClaude).toHaveBeenCalledWith({ cliVersion: '2.1.309' })
+      expect(onClaudeVersionUnresolved).not.toHaveBeenCalled()
+    })
+
+    it('says so when no version can be told, and hands the later probe its longer allowance', async () => {
+      mocks.detect.mockResolvedValue({
+        claude: { state: 'found', executablePath: '/opt/bin/claude' },
+        codex: { state: 'missing' }
+      })
+      const onClaudeVersionUnresolved = vi.fn()
+
+      await installManagedAgentHooks(
+        { agentCmdOverrides: {} },
+        { onClaudeVersionUnresolved, claudeVersionProbeTimeoutMs: 20_000 }
+      )
+
+      expect(onClaudeVersionUnresolved).toHaveBeenCalledTimes(1)
+      expect(mocks.probeClaudeVersion).toHaveBeenCalledWith('/opt/bin/claude', undefined, 20_000)
+      expect(mocks.installClaude).toHaveBeenCalledWith({})
+    })
+
+    it('does not ask for a retry when Claude is not on the host', async () => {
+      mocks.detect.mockResolvedValue({ claude: { state: 'missing' }, codex: { state: 'missing' } })
+      const onClaudeVersionUnresolved = vi.fn()
+
+      await installManagedAgentHooks({ agentCmdOverrides: {} }, { onClaudeVersionUnresolved })
+
+      expect(onClaudeVersionUnresolved).not.toHaveBeenCalled()
+    })
   })
 
   it('only refreshes scripts for the selected agents', async () => {

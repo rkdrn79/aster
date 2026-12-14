@@ -10,17 +10,11 @@ export function projectTreeId(projectKey: string): string {
 export function chatsTreeId(projectKey: string): string {
   return `chats:${projectKey}`
 }
-export function newChatTreeId(projectKey: string): string {
-  return `new-chat:${projectKey}`
-}
 export function conversationTreeId(projectKey: string, tabId: string): string {
   return `chat:${projectKey}:${tabId}`
 }
 export function experimentsTreeId(projectKey: string): string {
   return `experiments:${projectKey}`
-}
-export function newExperimentTreeId(projectKey: string): string {
-  return `new-experiment:${projectKey}`
 }
 export function experimentTreeId(projectKey: string, experimentId: string): string {
   return `experiment:${projectKey}:${experimentId}`
@@ -39,17 +33,17 @@ export function experimentChatTreeId(
 export function archivedTreeId(projectKey: string): string {
   return `archived:${projectKey}`
 }
-export function workbenchWorktreeTreeId(projectKey: string, workspaceId: string): string {
-  return `workbench-worktree:${projectKey}:${workspaceId}`
+export function terminalWorktreeTreeId(projectKey: string, workspaceId: string): string {
+  return `terminal-worktree:${projectKey}:${workspaceId}`
 }
-export function workbenchAgentTreeId(projectKey: string, tabId: string): string {
-  return `workbench-agent:${projectKey}:${tabId}`
+export function terminalAgentTreeId(projectKey: string, tabId: string): string {
+  return `terminal-agent:${projectKey}:${tabId}`
 }
-export function workbenchTaskTreeId(projectKey: string, taskId: string): string {
-  return `workbench-task:${projectKey}:${taskId}`
+export function terminalTaskTreeId(projectKey: string, taskId: string): string {
+  return `terminal-task:${projectKey}:${taskId}`
 }
-export function workbenchEmptyTreeId(projectKey: string): string {
-  return `workbench-empty:${projectKey}`
+export function terminalEmptyTreeId(projectKey: string): string {
+  return `terminal-empty:${projectKey}`
 }
 export function spaceTreeId(projectKey: string, space: ResearchSpace): string {
   return `space:${projectKey}:${space}`

@@ -59,10 +59,11 @@ it('mounts a panel the first time it is shown and keeps it paused behind another
   expect(screen.queryByTestId('panel-manuscript')).toBeNull()
   expect(screen.getByTestId('panel-figures').dataset.visible).toBe('true')
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Manuscript' }))
+  // Why "Writing": the tab is named as the tree row that opens it.
+  fireEvent.click(screen.getByRole('tab', { name: 'Writing' }))
   expect(screen.getByTestId('panel-manuscript').dataset.visible).toBe('true')
   expect(screen.getByTestId('panel-figures').dataset.visible).toBe('false')
-  expect(screen.getByRole('tab', { name: 'Manuscript' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('tab', { name: 'Writing' }).getAttribute('aria-selected')).toBe('true')
 })
 
 it('closes a panel from its tab and renders nothing once the dock is empty', () => {

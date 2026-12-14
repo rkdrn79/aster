@@ -3,6 +3,7 @@ import { ChevronDown, GitBranch, GitFork } from 'lucide-react'
 import { toast } from 'sonner'
 import type { RuntimeClientTarget } from '../../../../shared/runtime-client-target'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,11 +16,16 @@ import { openResearchChatHere } from './research-chat-branch-run'
 import { useResearchChatBranchLineage } from './use-research-chat-branch-lineage'
 import { ResearchChatStatusBadge } from './ResearchChatStatusBadge'
 
-const COPIED_FROM = {
-  branch: 'Branched from',
-  fork: 'Forked from',
-  subtask: 'Subtask of'
-} as const
+function copiedFromText(kind: 'branch' | 'fork' | 'subtask'): string {
+  switch (kind) {
+    case 'branch':
+      return translate('research.chatBranches.branchedFrom', 'Branched from')
+    case 'fork':
+      return translate('research.chatBranches.forkedFrom', 'Forked from')
+    case 'subtask':
+      return translate('research.chatBranches.subtaskOf', 'Subtask of')
+  }
+}
 
 /** A quiet line over a chat that has branch relatives: where it was branched from, which opens
  *  that chat, and its own branches. Nothing for a chat with none. */
@@ -45,7 +51,12 @@ export function ResearchChatBranchBar({
     if (navigation) {
       navigation.open(id)
     } else if (!openResearchChatHere(scope, id)) {
-      toast.error('That chat is closed, so it cannot be opened from here')
+      toast.error(
+        translate(
+          'research.chatBranches.closed',
+          'That chat is closed, so it cannot be opened from here'
+        )
+      )
     }
   }
   return (
@@ -56,17 +67,24 @@ export function ResearchChatBranchBar({
       {parent ? (
         <span className="flex min-w-0 items-center gap-1">
           <GitBranch className="size-4 shrink-0" aria-hidden />
-          <span className="shrink-0">{COPIED_FROM[parent.copiedAs]}</span>
+          <span className="shrink-0">{copiedFromText(parent.copiedAs)}</span>
           <button
             type="button"
             className="min-w-0 truncate rounded-sm font-medium text-foreground/80 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            title={`Open ${parent.label}`}
+            title={translate('research.chatBranches.open', 'Open {{label}}', {
+              label: parent.label
+            })}
             onClick={() => open(parent.sessionId)}
           >
             {parent.shortLabel}
           </button>
           {parent.messageNumber > 0 ? (
-            <span className="shrink-0 tabular-nums">· message {parent.messageNumber}</span>
+            <span className="shrink-0 tabular-nums">
+              ·{' '}
+              {translate('research.chatBranches.message', 'message {{number}}', {
+                number: parent.messageNumber
+              })}
+            </span>
           ) : null}
         </span>
       ) : null}
@@ -74,7 +92,9 @@ export function ResearchChatBranchBar({
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button size="xs" variant="ghost" className="ml-auto">
-              Branches ({branches.length})
+              {translate('research.chatBranches.count', 'Branches ({{count}})', {
+                count: branches.length
+              })}
               <ChevronDown className="size-4" aria-hidden />
             </Button>
           </DropdownMenuTrigger>

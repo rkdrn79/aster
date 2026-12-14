@@ -34,7 +34,8 @@ export const RESEARCH_PANEL_ICONS: Record<ResearchPanelKind, LucideIcon> = {
 export function researchPanelLabel(kind: ResearchPanelKind): string {
   switch (kind) {
     case 'manuscript':
-      return translate('research.panels.kind.manuscript', 'Manuscript')
+      // Why Writing: the tree row that opens this panel is Writing, and a tab should match it.
+      return translate('research.panels.kind.manuscript', 'Writing')
     case 'figures':
       return translate('research.panels.kind.figures', 'Figures')
     case 'runs':

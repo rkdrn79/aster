@@ -2,7 +2,7 @@ import { formatPrimaryShortcutLabel } from '@/hooks/useShortcutLabel'
 import type { KeybindingOverrides } from '../../../../shared/keybindings'
 import { RESEARCH_SPACES, type ResearchSpace } from './research-sidebar-tree-types'
 
-/** What a number key opens inside a project: the tree's own order, Chat first, Workbench last. */
+/** What a number key opens inside a project: the tree's own order, Chat first, Terminal last. */
 export type ResearchPageShortcut = 'chat' | 'experiments' | ResearchSpace
 
 export const RESEARCH_PAGE_SHORTCUTS: readonly ResearchPageShortcut[] = [

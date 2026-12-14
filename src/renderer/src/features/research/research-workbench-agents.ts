@@ -11,9 +11,9 @@ import {
   type ResearchAgentWorkspace
 } from './research-project-agent-groups'
 import type {
-  ResearchTreeWorkbenchAgent,
-  ResearchTreeWorkbenchGroup,
-  ResearchTreeWorkbenchTask
+  ResearchTreeTerminalAgent,
+  ResearchTreeTerminalGroup,
+  ResearchTreeTerminalTask
 } from './research-sidebar-tree'
 import type { ResearchDelegationRow } from './use-research-delegation-rows'
 
@@ -41,7 +41,7 @@ export function researchWorkbenchAgentGroups(input: {
   /** Slack tasks the remote host reported; they hide or show their tab the same way. */
   slackTasks: readonly ResearchDelegationRecord[]
   workerTabIds: ReadonlySet<string>
-}): ResearchTreeWorkbenchGroup[] {
+}): ResearchTreeTerminalGroup[] {
   return collectProjectAgentGroups(
     input.workspaces,
     input.unifiedTabsByWorktree,
@@ -49,7 +49,7 @@ export function researchWorkbenchAgentGroups(input: {
     input.resolveHost
   ).map((group) => {
     const terminals = input.terminalTabsByWorktree[group.workspace.id] ?? []
-    const agents: ResearchTreeWorkbenchAgent[] = []
+    const agents: ResearchTreeTerminalAgent[] = []
     for (const tab of group.tabs) {
       if (tab.contentType !== 'terminal' || tab.viewMode === 'chat') {
         continue
@@ -83,7 +83,7 @@ export function researchWorkbenchAgentGroups(input: {
 /** The delegated tasks still in play, as rows: running, waiting on the person, failed, or just done. */
 export function researchWorkbenchTasks(
   rows: readonly ResearchDelegationRow[]
-): ResearchTreeWorkbenchTask[] {
+): ResearchTreeTerminalTask[] {
   return rows
     .filter((row) => row.live && row.activity.phase !== 'finished')
     .map((row) => ({

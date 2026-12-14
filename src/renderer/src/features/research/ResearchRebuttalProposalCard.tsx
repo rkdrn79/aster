@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Bot, Check, X } from 'lucide-react'
 import { diffWordsWithSpace } from 'diff'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import {
   proposalOutcome,
@@ -67,18 +68,26 @@ export function ResearchRebuttalProposalCard({
 
   return (
     <section
-      aria-label="Suggested change from the agent"
+      aria-label={translate(
+        'research.rebuttal.proposalCard.ariaLabel',
+        'Suggested change from the agent'
+      )}
       className={cn(NOTICE_CARD, REVEAL, 'space-y-2 p-3')}
     >
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <Bot className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="font-medium">Suggested change</span>
+        <span className="font-medium">
+          {translate('research.rebuttal.proposalCard.title', 'Suggested change')}
+        </span>
         <span className="text-muted-foreground">
           {proposal.heldWhileTyping
-            ? 'written while you were typing'
+            ? translate(
+                'research.rebuttal.proposalCard.heldWhileTyping',
+                'written while you were typing'
+              )
             : proposal.kind === 'passage'
-              ? 'to a passage'
-              : 'to the whole reply'}
+              ? translate('research.rebuttal.proposalCard.passage', 'to a passage')
+              : translate('research.rebuttal.proposalCard.wholeReply', 'to the whole reply')}
           {proposal.request ? ` · ${proposal.request}` : ''}
         </span>
         <span className="ml-auto text-2xs text-muted-foreground">
@@ -96,26 +105,30 @@ export function ResearchRebuttalProposalCard({
       <RebuttalTranslationBlock exact tkey={`reply:${proposal.slot}`} source={proposal.text} />
       {outcome.mode === 'overwrites' ? (
         <p className="text-xs text-status-warning">
-          You changed this reply after the agent read it. Accepting replaces those edits; they stay
-          in Versions.
+          {translate(
+            'research.rebuttal.proposalCard.overwrites',
+            'You changed this reply after the agent read it. Accepting replaces those edits; they stay in Versions.'
+          )}
         </p>
       ) : outcome.mode === 'conflict' ? (
         <p role="alert" className="text-xs text-status-warning">
-          The passage changed since the agent wrote this, so it cannot be applied. Copy what you
-          want, then discard it.
+          {translate(
+            'research.rebuttal.proposalCard.conflict',
+            'The passage changed since the agent wrote this, so it cannot be applied. Copy what you want, then discard it.'
+          )}
         </p>
       ) : null}
       {readOnly ? null : (
         <div className="flex items-center justify-end gap-2">
           <Button size="xs" variant="ghost" disabled={busy} onClick={() => void run(onDiscard)}>
-            <X aria-hidden /> Discard
+            <X aria-hidden /> {translate('research.rebuttal.proposalCard.discard', 'Discard')}
           </Button>
           <Button
             size="xs"
             disabled={busy || outcome.mode === 'conflict'}
             onClick={() => void run(onAccept)}
           >
-            <Check aria-hidden /> Accept
+            <Check aria-hidden /> {translate('research.rebuttal.proposalCard.accept', 'Accept')}
           </Button>
         </div>
       )}

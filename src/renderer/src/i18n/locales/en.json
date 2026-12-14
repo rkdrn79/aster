@@ -21275,7 +21275,8 @@
       "pagesOf": "{{name}} pages",
       "switchProjectOf": "{{name}}, switch project",
       "switchProject": "Switch project",
-      "previousProject": "Previous project"
+      "previousProject": "Previous project",
+      "terminal": "Terminal"
     },
     "run": {
       "empty": "No run connected"
@@ -21535,7 +21536,7 @@
       "noProjectHint": "Open a project to talk with its agent",
       "agentTitle": "Research agent",
       "noWorkspace": "Choose a workspace first.",
-      "emptyHint": "One chat for the whole project. Open the manuscript, figures, runs and more as panels beside it.",
+      "emptyHint": "One chat for the whole project. Open Writing, Figures, Runs and more as panels beside it.",
       "resizeDock": "Resize chat and panels",
       "pageWriting": "Writing",
       "pageFigures": "Figures",
@@ -21545,7 +21546,33 @@
       "sendNoChat": "Start a chat beside the panels first.",
       "sendNotReady": "The chat is still starting. Try again shortly.",
       "sendUnconfirmed": "Delivery could not be confirmed. Check the chat first.",
-      "sendRefused": "The chat did not accept the request."
+      "sendRefused": "The chat did not accept the request.",
+      "renameChat": "Rename chat",
+      "noChat": "No chat yet",
+      "agentModel": "{{agent}} with {{model}}",
+      "starter": {
+        "runs": "Summarize the latest Runs",
+        "runsPrompt": "Summarize the latest Runs in this project: what finished, how they compare with the baseline, and anything that looks off.",
+        "plan": "Plan the next experiment",
+        "planFirst": "Plan the first experiment",
+        "planPrompt": "Plan the next experiment for this project: the question it answers, the baseline, the Runs to launch, and the result that would change our plan.",
+        "method": "Draft the method section",
+        "methodPrompt": "Draft the method section from this project's code and records. Mark anything you could not trace to a Run or a file.",
+        "needsYou": "Review what needs you ({{count}})",
+        "needsYouPrompt": "Go through what needs me in this project, the failed or stalled Runs and open decisions, and suggest what to do with each."
+      },
+      "facts": {
+        "experiments": "{{count}} Experiments",
+        "experiments_one": "{{count}} Experiment",
+        "experiments_other": "{{count}} Experiments",
+        "noExperiments": "No Experiments yet",
+        "running": "{{count}} running",
+        "needsYou": "{{count}} need you"
+      },
+      "empty": {
+        "lead": "Ask the research agent about this project. It reads the records and the code here.",
+        "starters": "Starters"
+      }
     },
     "panels": {
       "failedTitle": "This panel failed to load",
@@ -21573,7 +21600,7 @@
         "openWorkbench": "Open Workbench"
       },
       "kind": {
-        "manuscript": "Manuscript",
+        "manuscript": "Writing",
         "figures": "Figures",
         "runs": "Runs",
         "experiment": "Experiment notebook",
@@ -21889,9 +21916,15 @@
     "tree": {
       "label": "Projects",
       "chats": "Chats",
-      "chatCount": "Chats: {{count}}",
-      "experimentCount": "Experiments: {{count}}",
-      "runCount": "Runs: {{count}}",
+      "chatCount": "{{count}} chats",
+      "chatCount_one": "{{count}} chat",
+      "chatCount_other": "{{count}} chats",
+      "experimentCount": "{{count}} Experiments",
+      "experimentCount_one": "{{count}} Experiment",
+      "experimentCount_other": "{{count}} Experiments",
+      "runCount": "{{count}} Runs",
+      "runCount_one": "{{count}} Run",
+      "runCount_other": "{{count}} Runs",
       "showMore": "Show {{count}} more",
       "showFewer": "Show fewer",
       "expand": "Expand",
@@ -21905,7 +21938,9 @@
       "createFailed": "Could not create the experiment. {{reason}}",
       "findExperiments": "Find experiments",
       "matches": "{{shown}} of {{total}}",
-      "agentCount": "Agents: {{count}}",
+      "agentCount": "{{count}} agents",
+      "agentCount_one": "{{count}} agent",
+      "agentCount_other": "{{count}} agents",
       "noAgents": "No agents running",
       "archived": "Archived",
       "archivedToast": "Archived {{name}}",
@@ -21915,7 +21950,8 @@
         "running": "Running",
         "attention": "Needs input",
         "taskFailed": "Failed",
-        "done": "Done"
+        "done": "Done",
+        "idle": "Nothing running"
       },
       "dismissTask": "Dismiss {{name}}",
       "rename": "Rename",
@@ -21933,7 +21969,10 @@
         "description": "This removes the Experiment, its Runs, and attached Papers from Aster. Project files and running tasks remain. Agent conversations stay available without their Experiment link.",
         "confirm": "Delete Experiment",
         "done": "Deleted {{name}} from Aster"
-      }
+      },
+      "newExperimentMenu": "New experiment…",
+      "newChatIn": "New chat in {{name}}",
+      "openBeside": "Open beside the chat"
     },
     "graph": {
       "actionFailed": "That did not work. {{reason}}",
@@ -21999,6 +22038,139 @@
     "hostRecords": {
       "offline": "Server not connected",
       "updateNeeded": "This server runs an older Aster. Update it from the desktop (Settings → SSH) to see this here."
+    },
+    "workspace": {
+      "choose": "Choose workspace",
+      "count": "{{count}} workspaces",
+      "count_one": "{{count}} workspace",
+      "count_other": "{{count}} workspaces",
+      "label": "Workspace: {{workspace}} in {{project}}",
+      "menuTitle": "Workspaces in {{project}}",
+      "newCopy": "New isolated copy…",
+      "searchAll": "Search all workspaces…"
+    },
+    "chatPane": {
+      "unavailable": "Chat unavailable",
+      "noChat": "No chat connected",
+      "bindFailed": "{{title}} chat was not linked. {{reason}}",
+      "launchFailed": "The {{title}} could not start. {{reason}}",
+      "linkFailed": "Conversation was not linked. {{reason}}",
+      "deleteFailed": "Conversation was not deleted. {{reason}}",
+      "drag": "Drag this conversation onto an Experiment",
+      "optionsFor": "{{label}} options",
+      "options": "Chat options",
+      "startNew": "Start a new {{title}} chat",
+      "useExisting": "Use an existing chat",
+      "startWith": "Start a {{title}} chat with",
+      "start": "Start a chat",
+      "starting": "Starting agent chat…",
+      "linkExperiment": "Link to Experiment",
+      "experiment": "Experiment",
+      "noExperiment": "None",
+      "deleteConversation": "Delete conversation…"
+    },
+    "chatBranches": {
+      "branchedFrom": "Branched from",
+      "forkedFrom": "Forked from",
+      "subtaskOf": "Subtask of",
+      "closed": "That chat is closed, so it cannot be opened from here",
+      "open": "Open {{label}}",
+      "message": "message {{number}}",
+      "count": "Branches ({{count}})",
+      "switcherLabel": "Branches of this chat ({{count}})",
+      "switcherTitle": "Switch to another branch of this chat",
+      "heading": "Branches",
+      "status": {
+        "working": "Working",
+        "needsYou": "Needs you",
+        "done": "Done"
+      }
+    },
+    "rebuttal": {
+      "paperChange": {
+        "applied": "Applied to the paper",
+        "rejected": "Rejected",
+        "ariaLabel": "Paper change {{id}}",
+        "title": "Paper change",
+        "reject": "Reject",
+        "open": "Open in Writing",
+        "approve": "Approve and apply"
+      },
+      "proposalCard": {
+        "ariaLabel": "Suggested change from the agent",
+        "title": "Suggested change",
+        "heldWhileTyping": "written while you were typing",
+        "passage": "to a passage",
+        "wholeReply": "to the whole reply",
+        "overwrites": "You changed this reply after the agent read it. Accepting replaces those edits; they stay in Versions.",
+        "conflict": "The passage changed since the agent wrote this, so it cannot be applied. Copy what you want, then discard it.",
+        "discard": "Discard",
+        "accept": "Accept"
+      },
+      "time": {
+        "justNow": "just now",
+        "minutesAgo": "{{count}} min ago"
+      }
+    },
+    "writing": {
+      "skeleton": {
+        "confirmed": "Confirmed",
+        "waiting": "Waiting for your confirmation",
+        "alreadyConfirmed": "Already confirmed; edit a line to change it.",
+        "stateConfirmed": "confirmed",
+        "stateDraft": "draft",
+        "edit": "Edit",
+        "hide": "Hide",
+        "intro": "The logic of the section in five lines. Edit it, then confirm: the Writing agent drafts only from a confirmed skeleton.",
+        "more": "More lines and the plan",
+        "saving": "Saving…",
+        "save": "Save",
+        "confirming": "Confirming…",
+        "confirm": "Confirm skeleton",
+        "field": {
+          "gap": "Gap",
+          "whyNot": "Why not",
+          "insight": "Insight",
+          "approach": "Approach",
+          "evidence": "Evidence",
+          "budget": "Length budget",
+          "context": "Context",
+          "loses": "Where it loses",
+          "term": "Term",
+          "variant": "Variant",
+          "contributions": "Contributions",
+          "order": "Order",
+          "omit": "Leave out",
+          "questions": "Questions"
+        },
+        "hint": {
+          "gap": "Who fails at what, and the number, figure or citation that shows it",
+          "whyNot": "The obvious fix, what it solves, and the mechanism by which it fails",
+          "insight": "One sentence: the finding or reframing that explains the gap",
+          "approach": "What we do, stated as a consequence of the insight",
+          "evidence": "2–3 headline results with numbers and scope, each with a claim"
+        },
+        "listAnd": "{{head}} and {{last}}",
+        "fillIn": "Fill in {{list}} first.",
+        "section": {
+          "intro": "Introduction",
+          "method": "Method",
+          "experiments": "Experiments",
+          "abstract": "Abstract",
+          "related": "Related work"
+        },
+        "title": "{{section}} skeleton"
+      }
+    },
+    "watchCondition": {
+      "exit": "when it ends",
+      "failed": "if it fails",
+      "succeeded": "when it succeeds",
+      "started": "when it starts",
+      "nan": "on NaN",
+      "stall": "if silent {{minutes}} min",
+      "log": "on a log match",
+      "watched": "Watched: {{conditions}}"
     }
   },
   "onboarding": {

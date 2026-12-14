@@ -7,7 +7,7 @@ import {
 import { RESEARCH_SPACES } from './research-sidebar-tree'
 
 describe('research page shortcut order', () => {
-  it('follows the tree: Chat, Experiments, Writing, Figures, Rebuttal, Library, Workbench', () => {
+  it('follows the tree: Chat, Experiments, Writing, Figures, Rebuttal, Library, Terminal', () => {
     expect(RESEARCH_PAGE_SHORTCUTS).toEqual([
       'chat',
       'experiments',
@@ -15,7 +15,7 @@ describe('research page shortcut order', () => {
       'figures',
       'rebuttal',
       'library',
-      'workbench'
+      'terminal'
     ])
     expect(RESEARCH_PAGE_SHORTCUTS.slice(2)).toEqual([...RESEARCH_SPACES])
   })
@@ -28,7 +28,7 @@ describe('research page shortcut order', () => {
       'figures',
       'rebuttal',
       'library',
-      'workbench'
+      'terminal'
     ])
     expect(researchPageShortcutTarget(7)).toBeNull()
     expect(researchPageShortcutTarget(8)).toBeNull()
@@ -40,7 +40,7 @@ describe('research page shortcut order', () => {
       researchPageShortcutKeys(target)
     expect(chord('chat')).toMatch(/1$/)
     expect(chord('writing')).toMatch(/3$/)
-    expect(chord('workbench')).toMatch(/7$/)
+    expect(chord('terminal')).toMatch(/7$/)
     expect(chord('writing')?.slice(0, -1)).toBe(chord('chat')?.slice(0, -1))
   })
 

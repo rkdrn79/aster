@@ -6,13 +6,12 @@ import {
   conversationTreeId,
   homeTreeId,
   moreTreeId,
-  newChatTreeId,
   planningTreeId,
   projectTreeId,
   spaceTreeId
 } from './research-sidebar-tree-ids'
 import { pushExperimentRows } from './research-sidebar-tree-experiments'
-import { pushWorkbenchRows } from './research-sidebar-tree-workbench'
+import { pushTerminalRows } from './research-sidebar-tree-terminal'
 import {
   LEAF,
   RESEARCH_SPACES,
@@ -104,8 +103,10 @@ export function buildResearchTreeRows(source: ResearchTreeSource): ResearchTreeR
   ): void {
     const chatsId = chatsTreeId(project.key)
     const conversations = source.conversations(project)
-    // Why chats start open and Experiments folded: the chat is the main surface.
-    const chatsOpen = open(chatsId, true)
+    // Why chats start open and Experiments folded: the chat is the main surface. A new chat
+    // comes from the row's "+", so a project with none has nothing to unfold.
+    const chatsExpandable = conversations.length > 0
+    const chatsOpen = chatsExpandable && open(chatsId, true)
     rows.push({
       id: chatsId,
       kind: 'chats',
@@ -113,18 +114,10 @@ export function buildResearchTreeRows(source: ResearchTreeSource): ResearchTreeR
       count: conversations.length,
       level,
       parentId,
-      expandable: true,
+      expandable: chatsExpandable,
       expanded: chatsOpen
     })
     if (chatsOpen) {
-      rows.push({
-        id: newChatTreeId(project.key),
-        kind: 'new-chat',
-        project,
-        level: level + 1,
-        parentId: chatsId,
-        ...leaf
-      })
       pushLimited(chatsId, conversations, project, level + 1, (conversation) => ({
         id: conversationTreeId(project.key, conversation.tab.id),
         kind: 'conversation',
@@ -138,7 +131,7 @@ export function buildResearchTreeRows(source: ResearchTreeSource): ResearchTreeR
     pushExperimentRows(builder, project, level, parentId)
     for (const space of RESEARCH_SPACES) {
       const spaceId = spaceTreeId(project.key, space)
-      const lists = space === 'workbench' && source.workbench !== undefined
+      const lists = space === 'terminal' && source.terminal !== undefined
       const spaceOpen = lists && open(spaceId, false)
       rows.push({
         id: spaceId,
@@ -150,8 +143,8 @@ export function buildResearchTreeRows(source: ResearchTreeSource): ResearchTreeR
         expandable: lists,
         expanded: spaceOpen
       })
-      if (spaceOpen && source.workbench) {
-        pushWorkbenchRows(builder, project, source.workbench(project), spaceId, level + 1)
+      if (spaceOpen && source.terminal) {
+        pushTerminalRows(builder, project, source.terminal(project), spaceId, level + 1)
       }
     }
   }

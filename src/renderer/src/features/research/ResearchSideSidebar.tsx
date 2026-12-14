@@ -7,7 +7,7 @@ import { useSystemPrefersDark } from '@/components/terminal-pane/use-system-pref
 import { resolveLeftSidebarStyleVariables } from '@/lib/left-sidebar-appearance'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
-import { ResearchComputeProjectDot } from './ResearchComputeProjectDot'
+import { ResearchProjectMonogram } from './ResearchProjectMonogram'
 import { ResearchNavigation } from './ResearchNavigation'
 import { ResearchProjectSwitcher } from './ResearchProjectSwitcher'
 import { ResearchWorkspaceShortcut } from './ResearchWorkspaceShortcut'
@@ -87,7 +87,7 @@ function ResearchSideRail(): React.JSX.Element {
             focused && 'ring-1 ring-primary/60'
           )}
         >
-          <ResearchComputeProjectDot color={project?.badgeColor ?? null} />
+          <ResearchProjectMonogram name={name} color={project?.badgeColor ?? null} />
         </button>
       </ResearchProjectSwitcher>
       <span aria-hidden className="my-1 h-px w-6 bg-worktree-sidebar-border" />

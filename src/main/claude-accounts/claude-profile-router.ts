@@ -10,7 +10,7 @@ import {
 } from '../../shared/claude-profile-routing'
 import { claudeProfileMissing, claudeProfileSetupFailed } from './claude-profile-launch-errors'
 import type { GlobalSettings } from '../../shared/global-settings-types'
-import { probeRecentClaudeCliVersion } from '../claude/claude-hook-event-versions'
+import { resolveRecentClaudeCliVersion } from '../claude/claude-cli-version-resolution'
 import { writeFileAtomically } from '../codex-accounts/fs-utils'
 import { resolveClaudeCommand } from '../codex-cli/command'
 import {
@@ -263,7 +263,7 @@ export class ClaudeProfileRouter {
   private async runSetup(profile: ClaudeProfileDescriptor): Promise<ClaudeProfileSetupReport> {
     await this.envReady
     const hooks = isAgentStatusHooksEnabledForAgent(this.args.getSettings(), 'claude')
-    const claudeVersion = hooks ? await probeRecentClaudeCliVersion(resolveClaudeCommand()) : null
+    const claudeVersion = hooks ? await resolveRecentClaudeCliVersion(resolveClaudeCommand()) : null
     const report = await (this.args.runSetup ?? runClaudeProfileSetupInWorker)({
       dataRoot: this.args.dataRoot,
       profile,

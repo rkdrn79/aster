@@ -80,14 +80,13 @@ import {
   openResearchProjectHub,
   openResearchSpace,
   openResearchTreeHome,
-  openResearchWorkbenchAgent,
-  openResearchWorkbenchTask,
+  openResearchTerminalAgent,
+  openResearchTerminalTask,
   researchProjectWorkspace,
   researchSpacePanelRequests,
   researchSpaceWindowPage,
   startResearchHubChat
 } from './research-sidebar-open'
-import { EMPTY_RESEARCH_PANEL_DOCK } from './research-panel-dock-layout'
 
 function project(key: string, workspaceIds: string[]): ResearchHomeProject {
   return {
@@ -137,28 +136,19 @@ beforeEach(() => {
 
 describe('what a space asks the dock to show', () => {
   it('maps each space to its panel kind', () => {
-    const empty = EMPTY_RESEARCH_PANEL_DOCK
-    expect(researchSpacePanelRequests('writing', empty)).toEqual([{ kind: 'manuscript' }])
-    expect(researchSpacePanelRequests('figures', empty)).toEqual([{ kind: 'figures' }])
-    expect(researchSpacePanelRequests('rebuttal', empty)).toEqual([{ kind: 'rebuttal' }])
-    expect(researchSpacePanelRequests('library', empty)).toEqual([{ kind: 'library' }])
+    expect(researchSpacePanelRequests('writing')).toEqual([{ kind: 'manuscript' }])
+    expect(researchSpacePanelRequests('figures')).toEqual([{ kind: 'figures' }])
+    expect(researchSpacePanelRequests('rebuttal')).toEqual([{ kind: 'rebuttal' }])
+    expect(researchSpacePanelRequests('library')).toEqual([{ kind: 'library' }])
   })
 
-  it('opens Workbench as files and terminal, then only the terminal', () => {
-    expect(researchSpacePanelRequests('workbench', EMPTY_RESEARCH_PANEL_DOCK)).toEqual([
-      { kind: 'files' },
-      { kind: 'terminal' }
-    ])
-    const withFiles = {
-      ...EMPTY_RESEARCH_PANEL_DOCK,
-      panels: { f: { id: 'f', kind: 'files' as const, target: null, revision: 0 } }
-    }
-    expect(researchSpacePanelRequests('workbench', withFiles)).toEqual([{ kind: 'terminal' }])
+  it('opens Terminal as the terminal panel alone', () => {
+    expect(researchSpacePanelRequests('terminal')).toEqual([{ kind: 'terminal' }])
   })
 
   it('names the project window page each space pops out as', () => {
     expect(researchSpaceWindowPage('writing')).toBe('research-writing')
-    expect(researchSpaceWindowPage('workbench')).toBe('research-chats')
+    expect(researchSpaceWindowPage('terminal')).toBe('research-chats')
   })
 })
 
@@ -201,20 +191,20 @@ describe('opening a space', () => {
     expect(calls.order).toEqual(['enter:wt-a', 'view:research-hub'])
   })
 
-  it('opens Workbench as the files tab and terminal, terminal shown', () => {
-    openResearchSpace(PROJECT_A, 'workbench')
-    expect(kinds('project-a')).toEqual(['files', 'terminal'])
+  it('opens Terminal as the terminal panel, once', () => {
+    openResearchSpace(PROJECT_A, 'terminal')
+    expect(kinds('project-a')).toEqual(['terminal'])
     const layout = researchPanelDockLayout('project-a')
     expect(layout.panels[layout.columns[0].activeId].kind).toBe('terminal')
-    openResearchSpace(PROJECT_A, 'workbench')
-    expect(kinds('project-a')).toEqual(['files', 'terminal'])
+    openResearchSpace(PROJECT_A, 'terminal')
+    expect(kinds('project-a')).toEqual(['terminal'])
   })
 
   it('opens a browser or phone the page of every space, since it has no dock', () => {
     calls.web = true
     openResearchSpace(PROJECT_A, 'writing')
     openResearchSpace(PROJECT_A, 'rebuttal')
-    openResearchSpace(PROJECT_A, 'workbench')
+    openResearchSpace(PROJECT_A, 'terminal')
     expect(kinds('project-a')).toEqual([])
     expect(calls.order).toEqual([
       'view:research-writing',
@@ -230,9 +220,9 @@ describe('opening a space', () => {
     expect(calls.order).toEqual(['drawer:false', 'active:terminal', 'phone:experiment:baseline'])
   })
 
-  it("opens a side's Workbench as its own chats, since a side has no terminals", () => {
+  it("opens a side's Terminal row as its own chats, since a side has no terminals", () => {
     calls.side = 'side-1'
-    openResearchSpace(PROJECT_A, 'workbench')
+    openResearchSpace(PROJECT_A, 'terminal')
     expect(kinds('project-a')).toEqual([])
     expect(calls.order).toEqual(['view:terminal'])
   })
@@ -321,9 +311,9 @@ describe('opening an Experiment chat', () => {
 
 describe('opening a Workbench agent', () => {
   it('gives the agent its own Terminal panel, pointed at its terminal', () => {
-    openResearchWorkbenchAgent(PROJECT_A, { terminalId: 'term-1', workspaceId: 'wt-a' })
-    openResearchWorkbenchAgent(PROJECT_A, { terminalId: 'term-2', workspaceId: 'wt-a' })
-    openResearchWorkbenchAgent(PROJECT_A, { terminalId: 'term-1', workspaceId: 'wt-a' })
+    openResearchTerminalAgent(PROJECT_A, { terminalId: 'term-1', workspaceId: 'wt-a' })
+    openResearchTerminalAgent(PROJECT_A, { terminalId: 'term-2', workspaceId: 'wt-a' })
+    openResearchTerminalAgent(PROJECT_A, { terminalId: 'term-1', workspaceId: 'wt-a' })
     const layout = researchPanelDockLayout('project-a')
     expect(Object.values(layout.panels).map((panel) => [panel.kind, panel.target])).toEqual([
       ['terminal', 'term-1'],
@@ -334,7 +324,7 @@ describe('opening a Workbench agent', () => {
   })
 
   it('switches to the workspace the agent runs in first', () => {
-    openResearchWorkbenchAgent(PROJECT_A, { terminalId: 'term-9', workspaceId: 'wt-a2' })
+    openResearchTerminalAgent(PROJECT_A, { terminalId: 'term-9', workspaceId: 'wt-a2' })
     expect(calls.order).toEqual(['enter:wt-a2', 'view:research-hub'])
   })
 })
@@ -347,7 +337,7 @@ describe('opening a delegated task', () => {
       'wt-a': [{ ...testTab('3', 'Sweep'), contentType: 'terminal', entityId: 'term-3' }]
     }
     calls.terminals = { 'wt-a': [terminal] }
-    openResearchWorkbenchTask(PROJECT_A, { tabId: '3', workspaceId: 'wt-a' })
+    openResearchTerminalTask(PROJECT_A, { tabId: '3', workspaceId: 'wt-a' })
     const layout = researchPanelDockLayout('project-a')
     expect(Object.values(layout.panels).map((panel) => [panel.kind, panel.target])).toEqual([
       ['terminal', 'term-3']
@@ -356,13 +346,13 @@ describe('opening a delegated task', () => {
 
   it('shows a chat task in the hub, and has nowhere to go for a tab no host lists', () => {
     calls.tabs = { 'wt-a': [testTab('4', 'Chat task')] }
-    openResearchWorkbenchTask(PROJECT_A, { tabId: '4', workspaceId: 'wt-a' })
+    openResearchTerminalTask(PROJECT_A, { tabId: '4', workspaceId: 'wt-a' })
     expect(useResearchHubChat.getState().sessions).toEqual({
       [JSON.stringify(['host:wt-a', 'wt-a'])]: 'session-4'
     })
     calls.order.length = 0
-    openResearchWorkbenchTask(PROJECT_A, { tabId: 'unlisted', workspaceId: 'wt-a' })
-    openResearchWorkbenchTask(PROJECT_A, { tabId: null, workspaceId: 'wt-a' })
+    openResearchTerminalTask(PROJECT_A, { tabId: 'unlisted', workspaceId: 'wt-a' })
+    openResearchTerminalTask(PROJECT_A, { tabId: null, workspaceId: 'wt-a' })
     expect(calls.order).toEqual([])
   })
 })

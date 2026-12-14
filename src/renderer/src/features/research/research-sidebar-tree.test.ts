@@ -9,7 +9,7 @@ import {
   type ResearchTreeExperiment,
   type ResearchTreeRow,
   type ResearchTreeSource,
-  type ResearchTreeWorkbench
+  type ResearchTreeTerminal
 } from './research-sidebar-tree'
 import { researchTreeKeyAction, researchTreeTabStop } from './research-sidebar-tree-keys'
 
@@ -65,7 +65,6 @@ describe('research sidebar tree rows', () => {
       'compute',
       'project:a',
       'chats:a',
-      'new-chat:a',
       'chat:a:c1',
       'chat:a:c2',
       'experiments:a',
@@ -73,7 +72,7 @@ describe('research sidebar tree rows', () => {
       'space:a:figures',
       'space:a:rebuttal',
       'space:a:library',
-      'space:a:workbench',
+      'space:a:terminal',
       'project:b'
     ])
     expect(rows.find((row) => row.id === 'project:a')).toMatchObject({
@@ -106,32 +105,43 @@ describe('research sidebar tree rows', () => {
       parentId: 'experiments:a'
     })
     const chatsFolded = buildResearchTreeRows(source({ overrides: { 'chats:a': false } }))
-    expect(ids(chatsFolded)).not.toContain('new-chat:a')
+    expect(ids(chatsFolded)).not.toContain('chat:a:c1')
   })
 
-  it('puts New chat first, then chats in the order given', () => {
+  it('lists chats in the order given, with no row for a new one', () => {
     const rows = buildResearchTreeRows(source())
-    const chats = ids(rows).filter((id) => id.startsWith('chat:a') || id === 'new-chat:a')
-    expect(chats).toEqual(['new-chat:a', 'chat:a:c1', 'chat:a:c2'])
+    const chats = ids(rows).filter((id) => id.startsWith('chat:a'))
+    expect(chats).toEqual(['chat:a:c1', 'chat:a:c2'])
+    expect(rows.find((row) => row.id === 'chats:a')).toMatchObject({
+      expandable: true,
+      expanded: true,
+      count: 2
+    })
+  })
+
+  it('leaves a project with no chats a plain Chats row, started from its "+"', () => {
+    const rows = buildResearchTreeRows(source({ conversations: () => [] }))
+    expect(rows.find((row) => row.id === 'chats:a')).toMatchObject({
+      expandable: false,
+      expanded: false,
+      count: 0
+    })
   })
 
   it('lets the open project start an Experiment, and no other project', () => {
     const open = buildResearchTreeRows(
       source({ overrides: { 'experiments:a': true, 'project:b': true, 'experiments:b': true } })
     )
-    expect(ids(open)).toContain('new-experiment:a')
-    expect(ids(open)).not.toContain('new-experiment:b')
-    expect(open.find((row) => row.id === 'new-experiment:a')).toMatchObject({
-      level: 3,
-      parentId: 'experiments:a'
-    })
+    expect(open.find((row) => row.id === 'experiments:a')).toMatchObject({ canCreate: true })
+    expect(open.find((row) => row.id === 'experiments:b')).toMatchObject({ canCreate: false })
+    expect(ids(open).filter((id) => id.startsWith('new-'))).toEqual([])
   })
 
   it('offers no new Experiment where a browser cannot make one', () => {
     const rows = buildResearchTreeRows(
       source({ canCreateExperiments: false, overrides: { 'experiments:a': true } })
     )
-    expect(ids(rows)).not.toContain('new-experiment:a')
+    expect(rows.find((row) => row.id === 'experiments:a')).toMatchObject({ canCreate: false })
     expect(ids(rows)).toContain('experiment:a:e1')
   })
 
@@ -140,7 +150,8 @@ describe('research sidebar tree rows', () => {
       source({ experiments: () => [], overrides: { 'project:b': true } })
     )
     expect(rows.find((row) => row.id === 'experiments:a')).toMatchObject({
-      expandable: true,
+      expandable: false,
+      canCreate: true,
       count: 0
     })
     expect(rows.find((row) => row.id === 'experiments:b')).toMatchObject({
@@ -181,8 +192,8 @@ describe('research sidebar tree rows', () => {
       parentId: 'project:a'
     })
     expect(rows.find((row) => row.id === 'chat:a:c2')).toMatchObject({
-      position: 3,
-      siblings: 3,
+      position: 2,
+      siblings: 2,
       level: 3
     })
   })
@@ -281,12 +292,11 @@ describe('research sidebar tree Experiment filter', () => {
       shown: many.length,
       total: many.length
     })
-    // The field comes right after "New experiment" and before the list.
+    // The field comes first, before the list.
     const list = ids(long)
     expect(
-      list.slice(list.indexOf('new-experiment:a'), list.indexOf('more:experiments:a'))
+      list.slice(list.indexOf('experiment-filter:a'), list.indexOf('more:experiments:a'))
     ).toEqual([
-      'new-experiment:a',
       'experiment-filter:a',
       'experiment:a:run-0',
       'experiment:a:run-1',
@@ -397,33 +407,33 @@ const agent = (id: string, workspaceId = 'wt-a') => ({
   hostId: 'local'
 })
 
-function workbenchSource(workbench: ResearchTreeWorkbench, overrides = {}): ResearchTreeSource {
+function terminalSource(terminal: ResearchTreeTerminal, overrides = {}): ResearchTreeSource {
   return source({
-    workbench: () => workbench,
-    overrides: { 'space:a:workbench': true, ...overrides }
+    terminal: () => terminal,
+    overrides: { 'space:a:terminal': true, ...overrides }
   })
 }
 
-describe('research sidebar tree Workbench agents', () => {
-  it('keeps Workbench a plain row where there are no terminals to list', () => {
+describe('research sidebar tree Terminal agents', () => {
+  it('keeps Terminal a plain row where there are no terminals to list', () => {
     const rows = buildResearchTreeRows(source())
-    expect(rows.find((row) => row.id === 'space:a:workbench')).toMatchObject({
+    expect(rows.find((row) => row.id === 'space:a:terminal')).toMatchObject({
       expandable: false,
       expanded: false
     })
   })
 
-  it('folds Workbench by default and reads nothing for it until it is open', () => {
+  it('folds Terminal by default and reads nothing for it until it is open', () => {
     const read: string[] = []
     const rows = buildResearchTreeRows(
       source({
-        workbench: (entry) => {
+        terminal: (entry) => {
           read.push(entry.key)
           return { groups: [], tasks: [] }
         }
       })
     )
-    expect(rows.find((row) => row.id === 'space:a:workbench')).toMatchObject({
+    expect(rows.find((row) => row.id === 'space:a:terminal')).toMatchObject({
       expandable: true,
       expanded: false
     })
@@ -431,17 +441,17 @@ describe('research sidebar tree Workbench agents', () => {
   })
 
   it('says so when nothing is running', () => {
-    const rows = buildResearchTreeRows(workbenchSource({ groups: [], tasks: [] }))
-    expect(rows.find((row) => row.id === 'workbench-empty:a')).toMatchObject({
-      kind: 'workbench-empty',
+    const rows = buildResearchTreeRows(terminalSource({ groups: [], tasks: [] }))
+    expect(rows.find((row) => row.id === 'terminal-empty:a')).toMatchObject({
+      kind: 'terminal-empty',
       level: 3,
-      parentId: 'space:a:workbench'
+      parentId: 'space:a:terminal'
     })
   })
 
-  it('lists the agents of one workspace straight under Workbench, tasks after them', () => {
+  it('lists the agents of one workspace straight under Terminal, tasks after them', () => {
     const rows = buildResearchTreeRows(
-      workbenchSource({
+      terminalSource({
         groups: [
           {
             workspaceId: 'wt-a',
@@ -465,23 +475,23 @@ describe('research sidebar tree Workbench agents', () => {
         ]
       })
     )
-    const at = ids(rows).indexOf('space:a:workbench')
+    const at = ids(rows).indexOf('space:a:terminal')
     expect(ids(rows).slice(at, at + 4)).toEqual([
-      'space:a:workbench',
-      'workbench-agent:a:1',
-      'workbench-agent:a:2',
-      'workbench-task:a:d1'
+      'space:a:terminal',
+      'terminal-agent:a:1',
+      'terminal-agent:a:2',
+      'terminal-task:a:d1'
     ])
-    expect(rows.find((row) => row.id === 'workbench-agent:a:2')).toMatchObject({
+    expect(rows.find((row) => row.id === 'terminal-agent:a:2')).toMatchObject({
       level: 3,
-      parentId: 'space:a:workbench',
+      parentId: 'space:a:terminal',
       position: 2,
       siblings: 3
     })
   })
 
   it('names each workspace when several have agents, and folds them one by one', () => {
-    const workbench: ResearchTreeWorkbench = {
+    const workbench: ResearchTreeTerminal = {
       groups: [
         {
           workspaceId: 'wt-a',
@@ -501,27 +511,27 @@ describe('research sidebar tree Workbench agents', () => {
       ],
       tasks: []
     }
-    const rows = buildResearchTreeRows(workbenchSource(workbench))
-    expect(ids(rows).filter((id) => id.startsWith('workbench-'))).toEqual([
-      'workbench-worktree:a:wt-a',
-      'workbench-agent:a:1',
-      'workbench-worktree:a:wt-a2',
-      'workbench-agent:a:2'
+    const rows = buildResearchTreeRows(terminalSource(workbench))
+    expect(ids(rows).filter((id) => id.startsWith('terminal-'))).toEqual([
+      'terminal-worktree:a:wt-a',
+      'terminal-agent:a:1',
+      'terminal-worktree:a:wt-a2',
+      'terminal-agent:a:2'
     ])
-    expect(rows.find((row) => row.id === 'workbench-agent:a:2')).toMatchObject({
+    expect(rows.find((row) => row.id === 'terminal-agent:a:2')).toMatchObject({
       level: 4,
-      parentId: 'workbench-worktree:a:wt-a2'
+      parentId: 'terminal-worktree:a:wt-a2'
     })
-    expect(rows.find((row) => row.id === 'workbench-worktree:a:wt-a')).toMatchObject({
+    expect(rows.find((row) => row.id === 'terminal-worktree:a:wt-a')).toMatchObject({
       expandable: true,
       expanded: true,
       count: 1
     })
     const folded = buildResearchTreeRows(
-      workbenchSource(workbench, { 'workbench-worktree:a:wt-a': false })
+      terminalSource(workbench, { 'terminal-worktree:a:wt-a': false })
     )
-    expect(ids(folded)).not.toContain('workbench-agent:a:1')
-    expect(ids(folded)).toContain('workbench-agent:a:2')
+    expect(ids(folded)).not.toContain('terminal-agent:a:1')
+    expect(ids(folded)).toContain('terminal-agent:a:2')
   })
 })
 

@@ -36,6 +36,7 @@ describe('detectLocalManagedAgentCliPresence', () => {
         pathEnv: ['/bin', '/bin', '/usr/bin'].join(':'),
         pathDelimiter: ':',
         fileProbe: { isExecutableFile: probe },
+        installDirectories: [],
         platform: 'linux'
       }
     )
@@ -60,6 +61,7 @@ describe('detectLocalManagedAgentCliPresence', () => {
         pathDelimiter: ':',
         fileProbe: { isExecutableFile: probe },
         platform: 'linux',
+        installDirectories: [],
         guestWindowsDriveMounts: ['/mnt/c']
       }
     )
@@ -166,6 +168,7 @@ describe('detectLocalManagedAgentCliPresence', () => {
         pathEnv: 'C:\\Other;C:\\Tools',
         pathExt: '.EXE;.CMD',
         fileProbe: { isExecutableFile: probe },
+        installDirectories: [],
         platform: 'win32'
       }
     )
@@ -208,6 +211,31 @@ describe('detectLocalManagedAgentCliPresence', () => {
   })
 
   it.runIf(process.platform !== 'win32')(
+    'finds a CLI in the user-local folders a launch searches when PATH misses it',
+    async () => {
+      tmpDir = mkdtempSync(join(tmpdir(), 'orca-cli-presence-'))
+      const localBin = join(tmpDir, '.local', 'bin')
+      mkdirSync(localBin, { recursive: true })
+      writeFileSync(join(localBin, 'claude'), '#!/bin/sh\n')
+      chmodSync(join(localBin, 'claude'), 0o755)
+
+      const result = await detectLocalManagedAgentCliPresence(
+        [codexTarget, claudeTarget],
+        { agentCmdOverrides: {} },
+        {
+          pathEnv: '/usr/bin:/bin',
+          pathDelimiter: ':',
+          homeDir: tmpDir,
+          platform: process.platform
+        }
+      )
+
+      expect(result.claude).toEqual({ state: 'found', executablePath: join(localBin, 'claude') })
+      expect(result.codex).toEqual({ state: 'missing' })
+    }
+  )
+
+  it.runIf(process.platform !== 'win32')(
     'accepts executable symlinks and rejects broken symlinks',
     async () => {
       tmpDir = mkdtempSync(join(tmpdir(), 'orca-cli-presence-'))
@@ -222,7 +250,7 @@ describe('detectLocalManagedAgentCliPresence', () => {
       const result = await detectLocalManagedAgentCliPresence(
         [codexTarget, claudeTarget],
         { agentCmdOverrides: {} },
-        { pathEnv: binDir, pathDelimiter: ':', platform: process.platform }
+        { pathEnv: binDir, pathDelimiter: ':', platform: process.platform, installDirectories: [] }
       )
 
       expect(result.codex?.state).toBe('found')

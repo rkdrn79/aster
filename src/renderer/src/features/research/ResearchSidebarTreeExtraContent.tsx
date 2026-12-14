@@ -11,18 +11,14 @@ import type { ResearchTreeExperimentStatus, ResearchTreeRow } from './research-s
 import {
   researchExperimentStateLabel,
   researchExperimentStatus,
-  researchWorkbenchPhaseLabel
+  researchTerminalPhaseLabel,
+  researchTreeCountLabel
 } from './research-sidebar-tree-labels'
 
 type ExtraRow = Extract<
   ResearchTreeRow,
   {
-    kind:
-      | 'experiment'
-      | 'workbench-worktree'
-      | 'workbench-agent'
-      | 'workbench-task'
-      | 'workbench-empty'
+    kind: 'experiment' | 'terminal-worktree' | 'terminal-agent' | 'terminal-task' | 'terminal-empty'
   }
 >
 
@@ -44,35 +40,57 @@ function Dot({ className, label }: { className: string; label: string | null }):
   )
 }
 
-/** An Experiment's dot and number: the needs-you count when there is one, else its Runs. */
-function ExperimentTail({
-  experiment
+/**
+ * An Experiment's mark, where other rows have their icon: a filled dot for a state that wants a
+ * look (failed, needs you, running) and a hollow ring when nothing is going on. An archived one
+ * shows the archive box. A row with chats under it shows its chevron here on hover and while open.
+ */
+function ExperimentGlyph({
+  row,
+  onToggle
 }: {
-  experiment: Extract<ExtraRow, { kind: 'experiment' }>['experiment']
+  row: Extract<ExtraRow, { kind: 'experiment' }>
+  onToggle: (row: ResearchTreeRow) => void
 }): React.JSX.Element {
+  const { experiment } = row
   const status = researchExperimentStatus(experiment)
-  const state = researchExperimentStateLabel(status)
-  const needsYou = status.needsYou > 0
+  const label = experiment.archived
+    ? translate('research.tree.archived', 'Archived')
+    : (researchExperimentStateLabel(status) ??
+      translate('research.tree.state.idle', 'Nothing running'))
+  const mark = experiment.archived ? (
+    <Archive aria-hidden className="size-3.5 text-muted-foreground" />
+  ) : status.state ? (
+    <span aria-hidden className={cn('size-1.5 rounded-full', STATE_DOT[status.state])} />
+  ) : (
+    <span aria-hidden className="size-1.5 rounded-full border border-muted-foreground/60" />
+  )
   return (
-    <span className="ml-auto flex shrink-0 items-center gap-1.5">
-      {experiment.archived ? (
-        <Archive
-          role="img"
-          aria-label={translate('research.tree.archived', 'Archived')}
-          className="size-3.5 text-muted-foreground"
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className="relative flex size-4 shrink-0 items-center justify-center"
+    >
+      <span
+        className={cn(
+          'flex items-center justify-center transition-opacity duration-(--duration-fast) ease-out-quint',
+          row.expandable && 'group-hover/tree-row:opacity-0',
+          row.expanded && 'opacity-0'
+        )}
+      >
+        {mark}
+      </span>
+      {row.expandable ? (
+        <FoldButton
+          row={row}
+          onToggle={onToggle}
+          className={cn(
+            'absolute inset-0 transition-opacity duration-(--duration-fast) ease-out-quint',
+            row.expanded ? 'opacity-100' : 'opacity-0 group-hover/tree-row:opacity-100'
+          )}
         />
       ) : null}
-      {status.state ? <Dot className={STATE_DOT[status.state]} label={state} /> : null}
-      <span
-        aria-label={
-          needsYou
-            ? translate('research.tree.needsYou', '{{count}} need you', { count: status.needsYou })
-            : translate('research.tree.runCount', 'Runs: {{count}}', { count: experiment.runs })
-        }
-        className="font-mono text-xs text-muted-foreground tabular-nums"
-      >
-        {needsYou ? status.needsYou : experiment.runs}
-      </span>
     </span>
   )
 }
@@ -88,20 +106,16 @@ function AgentStateDot({ tabId }: { tabId: string }): React.JSX.Element | null {
     })
   )
   if (state === 'working') {
-    return (
-      <Dot className="ml-auto bg-status-success" label={researchWorkbenchPhaseLabel('running')} />
-    )
+    return <Dot className="bg-status-success" label={researchTerminalPhaseLabel('running')} />
   }
   if (state === 'waiting' || state === 'blocked') {
-    return (
-      <Dot className="ml-auto bg-status-warning" label={researchWorkbenchPhaseLabel('attention')} />
-    )
+    return <Dot className="bg-status-warning" label={researchTerminalPhaseLabel('attention')} />
   }
   return null
 }
 
 const TASK_DOT: Record<
-  Extract<ExtraRow, { kind: 'workbench-task' }>['task']['phase'],
+  Extract<ExtraRow, { kind: 'terminal-task' }>['task']['phase'],
   string | null
 > = {
   running: 'bg-status-success',
@@ -110,7 +124,7 @@ const TASK_DOT: Record<
   done: null
 }
 
-/** What a row shows inside its face for the rows N1b added: Experiments and the Workbench list. */
+/** What a row shows inside its face for the rows N1b added: Experiments and the Terminal list. */
 export function ResearchTreeExtraContent({
   row,
   onToggle
@@ -122,59 +136,66 @@ export function ResearchTreeExtraContent({
     case 'experiment':
       return (
         <>
-          <FoldButton row={row} onToggle={onToggle} />
+          <ExperimentGlyph row={row} onToggle={onToggle} />
           <span
-            className={cn('min-w-0 truncate', row.experiment.archived && 'text-muted-foreground')}
+            className={cn(
+              'min-w-0 flex-1 truncate',
+              row.experiment.archived && 'text-muted-foreground'
+            )}
             title={row.experiment.name}
           >
             {row.experiment.name}
           </span>
-          <ExperimentTail experiment={row.experiment} />
+          {/* Why one meaning: the number is always Runs; the mark says what needs a look. */}
+          <Count
+            value={row.experiment.runs}
+            label={researchTreeCountLabel('runs', row.experiment.runs)}
+          />
         </>
       )
-    case 'workbench-worktree':
+    case 'terminal-worktree':
       return (
         <>
           <FoldButton row={row} onToggle={onToggle} />
           <GitBranch aria-hidden />
           <span
-            className="min-w-0 truncate"
+            className="min-w-0 flex-1 truncate"
             title={[row.group.name, row.group.branch].filter(Boolean).join(' · ')}
           >
             {row.group.name}
           </span>
           <Count
             value={row.count}
-            label={translate('research.tree.agentCount', 'Agents: {{count}}', { count: row.count })}
+            label={translate('research.tree.agentCount', '{{count}} agents', {
+              count: row.count,
+              defaultValue_one: '{{count}} agent'
+            })}
           />
         </>
       )
-    case 'workbench-agent':
+    case 'terminal-agent':
       return (
         <>
           <SquareTerminal aria-hidden />
-          <span className="min-w-0 truncate" title={row.agent.label}>
+          <span className="min-w-0 flex-1 truncate" title={row.agent.label}>
             {row.agent.label}
           </span>
           <AgentStateDot tabId={row.agent.id} />
         </>
       )
-    case 'workbench-task': {
+    case 'terminal-task': {
       const dot = TASK_DOT[row.task.phase]
       return (
         <>
           <Send aria-hidden />
-          <span className="min-w-0 truncate" title={`${row.task.task} · ${row.task.detail}`}>
+          <span className="min-w-0 flex-1 truncate" title={`${row.task.task} · ${row.task.detail}`}>
             {row.task.task}
           </span>
           {dot ? (
-            <Dot
-              className={cn(dot, 'ml-auto')}
-              label={researchWorkbenchPhaseLabel(row.task.phase)}
-            />
+            <Dot className={dot} label={researchTerminalPhaseLabel(row.task.phase)} />
           ) : (
-            <span className="ml-auto shrink-0 text-2xs text-muted-foreground">
-              {researchWorkbenchPhaseLabel(row.task.phase)}
+            <span className="shrink-0 text-2xs text-muted-foreground">
+              {researchTerminalPhaseLabel(row.task.phase)}
             </span>
           )}
           {researchDelegationDismissible(row.task.phase) ? (
@@ -197,9 +218,9 @@ export function ResearchTreeExtraContent({
         </>
       )
     }
-    case 'workbench-empty':
+    case 'terminal-empty':
       return (
-        <span className="min-w-0 truncate text-xs text-muted-foreground">
+        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
           {translate('research.tree.noAgents', 'No agents running')}
         </span>
       )

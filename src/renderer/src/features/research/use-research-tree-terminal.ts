@@ -12,13 +12,13 @@ import {
 } from './research-orchestration-worker-tabs'
 import { researchWorkbenchAgentGroups, researchWorkbenchTasks } from './research-workbench-agents'
 import type {
-  ResearchTreeWorkbench,
-  ResearchTreeWorkbenchGroup,
-  ResearchTreeWorkbenchTask
+  ResearchTreeTerminal,
+  ResearchTreeTerminalGroup,
+  ResearchTreeTerminalTask
 } from './research-sidebar-tree'
 
-const NO_GROUPS: readonly ResearchTreeWorkbenchGroup[] = []
-const NO_TASKS: readonly ResearchTreeWorkbenchTask[] = []
+const NO_GROUPS: readonly ResearchTreeTerminalGroup[] = []
+const NO_TASKS: readonly ResearchTreeTerminalTask[] = []
 
 /**
  * The Workbench lists of the projects whose Workbench row is open: terminal agents by workspace,
@@ -26,10 +26,10 @@ const NO_TASKS: readonly ResearchTreeWorkbenchTask[] = []
  * come back as plain data, so a terminal's title ticking does not rebuild the tree unless a row
  * changed.
  */
-export function useResearchTreeWorkbench(
+export function useResearchTreeTerminal(
   openProjects: readonly ResearchHomeProject[],
   records: ResearchDocument | null
-): (project: ResearchHomeProject) => ResearchTreeWorkbench {
+): (project: ResearchHomeProject) => ResearchTreeTerminal {
   const slackEntries = useResearchSlackBackgroundTasks((state) => state.entries)
 
   const groupsKey = useAppStore((state) => {
@@ -68,7 +68,7 @@ export function useResearchTreeWorkbench(
     )
   })
   const groupsByProject = useMemo(
-    () => new Map<string, ResearchTreeWorkbenchGroup[]>(JSON.parse(groupsKey)),
+    () => new Map<string, ResearchTreeTerminalGroup[]>(JSON.parse(groupsKey)),
     [groupsKey]
   )
 
@@ -78,7 +78,7 @@ export function useResearchTreeWorkbench(
   )
   const rows = useResearchDelegationRows(delegations)
   const tasksKey = JSON.stringify(researchWorkbenchTasks(rows))
-  const tasks = useMemo<ResearchTreeWorkbenchTask[]>(() => JSON.parse(tasksKey), [tasksKey])
+  const tasks = useMemo<ResearchTreeTerminalTask[]>(() => JSON.parse(tasksKey), [tasksKey])
 
   return useMemo(
     () => (project) => {

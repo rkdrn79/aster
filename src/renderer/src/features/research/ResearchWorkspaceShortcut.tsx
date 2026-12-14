@@ -1,4 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
+import { translate } from '@/i18n/i18n'
 import { Check, ChevronsUpDown, FolderOpen, GitBranchPlus, Search } from 'lucide-react'
 import {
   DropdownMenu,
@@ -15,6 +16,7 @@ import { useResearchActiveProject } from './research-home-projects'
 import { canCreateResearchWorktree, openResearchNewWorktree } from './research-new-worktree'
 import { useRemoteHostLabel } from './research-host-label'
 import { researchWindowSideId } from './research-window-surface'
+import { ResearchProjectMonogram } from './ResearchProjectMonogram'
 
 export function ResearchWorkspaceShortcut(): React.JSX.Element | null {
   const insideProject = useAppStore(selectResearchInsideProject)
@@ -27,10 +29,23 @@ function ResearchWorkspaceSwitcher(): React.JSX.Element {
   const { project, workspace } = useResearchActiveProject()
   const canCreateWorktree = useAppStore((state) => canCreateResearchWorktree(state, workspace))
   const remoteHost = useRemoteHostLabel(context.hostId)
-  const name = context.workspaceName ?? 'Choose workspace'
-  // Why: researchers pick a workspace by name; the branch stays in the tooltip and the menu.
+  const name = context.workspaceName ?? translate('research.workspace.choose', 'Choose workspace')
+  const projectName = project?.name ?? name
+  // Why the project first: the switcher sits under every project's rows, so it says whose
+  // workspace it is; the workspace, its host and its siblings follow on the second line.
   const count = project?.workspaces.length ?? 0
-  const detail = remoteHost ?? (count > 1 ? `${count} workspaces in this project` : null)
+  const detail = [
+    name,
+    remoteHost,
+    count > 1
+      ? translate('research.workspace.count', '{{count}} workspaces', {
+          count,
+          defaultValue_one: '{{count}} workspace'
+        })
+      : null
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const tooltip = [context.workspacePath, workspace?.branch ? `Branch ${workspace.branch}` : null]
     .filter(Boolean)
     .join('\n')
@@ -41,22 +56,35 @@ function ResearchWorkspaceSwitcher(): React.JSX.Element {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors duration-(--duration-fast) hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
-            aria-label={`Workspace: ${name}`}
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors duration-(--duration-fast) ease-out-quint hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
+            aria-label={translate(
+              'research.workspace.label',
+              'Workspace: {{workspace}} in {{project}}',
+              {
+                workspace: name,
+                project: projectName
+              }
+            )}
             title={tooltip || undefined}
           >
-            <FolderOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            {project ? (
+              <ResearchProjectMonogram name={project.name} color={project.badgeColor} />
+            ) : (
+              <FolderOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            )}
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium">{name}</span>
-              {detail ? (
-                <span className="block truncate text-2xs text-muted-foreground">{detail}</span>
-              ) : null}
+              <span className="block truncate text-[13px] font-medium">{projectName}</span>
+              <span className="block truncate text-2xs text-muted-foreground">{detail}</span>
             </span>
             <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" className="w-64 max-w-[calc(100vw-1rem)]">
-          <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            {translate('research.workspace.menuTitle', 'Workspaces in {{project}}', {
+              project: projectName
+            })}
+          </DropdownMenuLabel>
           {(project?.workspaces ?? []).map((entry) => (
             <DropdownMenuItem
               key={entry.id}
@@ -90,12 +118,12 @@ function ResearchWorkspaceSwitcher(): React.JSX.Element {
               }}
             >
               <GitBranchPlus aria-hidden />
-              New isolated copy…
+              {translate('research.workspace.newCopy', 'New isolated copy…')}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem onSelect={() => useAppStore.getState().openModal('worktree-palette')}>
             <Search aria-hidden />
-            Search all workspaces…
+            {translate('research.workspace.searchAll', 'Search all workspaces…')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

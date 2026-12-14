@@ -10,13 +10,16 @@ type ResearchPageHeaderProps = {
   /** Context such as the selected Experiment; it truncates when the center pane is narrow. */
   context?: React.ReactNode
   actions?: React.ReactNode
+  /** Takes the title's place with a page's own heading line (the hub names its chat there). */
+  heading?: React.ReactNode
 }
 
 /** The slim header every research page shares. Actions wrap below the title when panes get narrow. */
 export function ResearchPageHeader({
   title,
   context,
-  actions
+  actions,
+  heading
 }: ResearchPageHeaderProps): React.JSX.Element {
   const sidebarOpen = useLeftSidebarDocked()
   const compactViewport = useCompactViewport()
@@ -31,7 +34,8 @@ export function ResearchPageHeader({
         className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1"
       >
         <div className="flex min-w-0 flex-[1_1_8rem] items-baseline gap-2">
-          <h2 className="max-w-full shrink-0 truncate text-[13px] font-medium">{title}</h2>
+          {/* Why only for a screen reader: the panel's tab above already says the page's name. */}
+          <h2 className="sr-only">{title}</h2>
           {context ? (
             <span className="min-w-0 truncate text-xs text-muted-foreground">{context}</span>
           ) : null}
@@ -88,14 +92,16 @@ export function ResearchPageHeader({
           style={{ width: 'calc(var(--collapsed-sidebar-header-width) - 1.5rem)' }}
         />
       ) : null}
-      <div className="flex min-w-0 flex-[1_1_12rem] items-baseline gap-2">
-        <h1 className="max-w-full shrink-0 truncate text-base font-medium leading-tight">
-          {title}
-        </h1>
-        {context ? (
-          <span className="min-w-0 truncate text-sm text-muted-foreground">{context}</span>
-        ) : null}
-      </div>
+      {heading ?? (
+        <div className="flex min-w-0 flex-[1_1_12rem] items-baseline gap-2">
+          <h1 className="max-w-full shrink-0 truncate text-base font-medium leading-tight">
+            {title}
+          </h1>
+          {context ? (
+            <span className="min-w-0 truncate text-sm text-muted-foreground">{context}</span>
+          ) : null}
+        </div>
+      )}
       <div data-research-page-actions="" className="flex min-w-0 flex-wrap items-center gap-2">
         {actions}
         <ResearchSplitButton />

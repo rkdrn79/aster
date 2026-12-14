@@ -10,6 +10,8 @@ import {
 } from '../../shared/managed-agent-command-token'
 import type { ManagedAgentHookTarget } from '../../shared/managed-agent-hook-targets'
 import type { GlobalSettings } from '../../shared/global-settings-types'
+import { getNvmVersionDirectories } from '../../shared/node-cli-command-resolution'
+import { getBaseVersionManagerDirectories } from '../../shared/user-cli-install-dirs'
 import { hydrateShellPath, mergePathSegments } from '../startup/hydrate-shell-path'
 import {
   isUnderWindowsDriveMount,
@@ -41,6 +43,8 @@ type DetectOptions = {
   hydratePath?: () => Promise<HydrationResult>
   shouldHydrateShellPath?: boolean
   homeDir?: string
+  /** Where a launch looks after PATH; defaults to this host's user-local install folders. */
+  installDirectories?: readonly string[]
   /** Windows drive mounts to skip in a WSL guest; defaults to this process's own. */
   guestWindowsDriveMounts?: readonly string[]
 }
@@ -189,15 +193,22 @@ export async function detectLocalManagedAgentCliPresence(
       candidates.add(override)
     }
   }
+  // Why: launches resolve the CLI through these folders when PATH misses it, and a login-shell
+  // PATH probe that timed out or never ran (a server's thin service PATH) must not make a CLI the
+  // person can launch look absent.
+  const installDirs =
+    options.installDirectories ??
+    (platform === process.platform
+      ? [
+          ...getNvmVersionDirectories(homeDir),
+          ...getBaseVersionManagerDirectories(platform, homeDir)
+        ]
+      : [])
   const found = new Map<string, string>()
   for (const candidate of candidates) {
-    const executablePath = await probePathCandidate(
-      candidate,
-      dirs,
-      platform,
-      fileProbe,
-      options.pathExt
-    )
+    const executablePath =
+      (await probePathCandidate(candidate, dirs, platform, fileProbe, options.pathExt)) ??
+      (await probePathCandidate(candidate, installDirs, platform, fileProbe, options.pathExt))
     if (executablePath) {
       found.set(candidate, executablePath)
     }

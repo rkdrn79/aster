@@ -37,6 +37,7 @@ import { useResearchLibrary } from './research-library-store'
 import { researchConversationHome } from './research-conversation-home'
 import { ResearchChatBranchMenuItem } from './ResearchChatBranchMenuItem'
 import { ResearchChatForkStatus } from './ResearchChatStatusBadge'
+import { researchChatDisplayTitle } from './research-chat-label'
 
 type Props = {
   tab: Tab
@@ -65,7 +66,7 @@ export function ResearchConversationRow({
   onSplit
 }: Props): React.JSX.Element {
   const deleteConversation = useDeleteResearchConversation()
-  const label = tab.customLabel ?? tab.aiVaultTitle?.title ?? tab.label
+  const label = researchChatDisplayTitle(tab)
   const detail = [contextLabel, linkedExperiment?.name].filter(Boolean).join(' · ')
   const terminalAgent = tab.contentType === 'terminal' && tab.viewMode !== 'chat'
   const experimentLabelId = `conversation-experiment-${tab.id}`

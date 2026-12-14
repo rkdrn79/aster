@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { parseResearchWatchConditions } from '../../../../shared/research/research-run-watch-conditions'
 
 /** A `research watch --on` condition in words, e.g. `if it fails` or `loss < 0.3`. */
@@ -10,21 +11,23 @@ export function researchWatchConditionText(condition: string): string {
   }
   switch (parsed?.kind) {
     case 'exit':
-      return 'when it ends'
+      return translate('research.watchCondition.exit', 'when it ends')
     case 'failed':
-      return 'if it fails'
+      return translate('research.watchCondition.failed', 'if it fails')
     case 'succeeded':
-      return 'when it succeeds'
+      return translate('research.watchCondition.succeeded', 'when it succeeds')
     case 'started':
-      return 'when it starts'
+      return translate('research.watchCondition.started', 'when it starts')
     case 'nan':
-      return 'on NaN'
+      return translate('research.watchCondition.nan', 'on NaN')
     case 'stall':
-      return `if silent ${parsed.minutes} min`
+      return translate('research.watchCondition.stall', 'if silent {{minutes}} min', {
+        minutes: parsed.minutes
+      })
     case 'metric':
       return `${parsed.metric} ${parsed.op} ${parsed.value}`
     case 'log':
-      return 'on a log match'
+      return translate('research.watchCondition.log', 'on a log match')
     default:
       return condition
   }
@@ -32,5 +35,7 @@ export function researchWatchConditionText(condition: string): string {
 
 /** `Watched: if it fails, loss < 0.3`. */
 export function researchWatchText(conditions: readonly string[]): string {
-  return `Watched: ${[...new Set(conditions.map(researchWatchConditionText))].join(', ')}`
+  return translate('research.watchCondition.watched', 'Watched: {{conditions}}', {
+    conditions: [...new Set(conditions.map(researchWatchConditionText))].join(', ')
+  })
 }

@@ -7,7 +7,7 @@ import {
   House,
   MessageSquareReply,
   MessageSquareText,
-  PanelsTopLeft,
+  SquareTerminal,
   PenLine,
   Shapes,
   Server,
@@ -160,12 +160,12 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
         open('library', 'research-library')
       ),
       destination(
-        'workbench',
-        'Workbench',
-        'Terminals and files beside the chat',
-        PanelsTopLeft,
-        ['terminal', 'files', 'agents'],
-        open('workbench', 'terminal')
+        'terminal',
+        'Terminal',
+        'Terminal agents beside the chat',
+        SquareTerminal,
+        ['terminal', 'workbench', 'agents', 'shell'],
+        open('terminal', 'terminal')
       )
     )
     for (const experiment of inputs.experiments) {

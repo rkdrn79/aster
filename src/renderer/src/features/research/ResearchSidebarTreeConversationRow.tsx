@@ -43,11 +43,11 @@ export function ConversationTreeRow({
     <ResearchTreeItemShell
       row={row}
       label={researchTreeRowLabel(row, undefined)}
-      current={current}
+      place={current ? 'current' : null}
       tabStop={tabStop}
       onFocusRow={onFocusRow}
       onActivate={onActivate}
-      className="[&_button]:font-normal"
+      className="[&_button]:font-normal [&>div>button:first-child]:text-[13px]"
     >
       <ResearchConversationRow
         tab={tab}

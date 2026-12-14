@@ -108,9 +108,9 @@ describe('⌘1 to ⌘7 inside a project', () => {
     expect(calls.order).toEqual(['view:research-hub'])
   })
 
-  it('opens Workbench as Files and Terminal beside the chat', () => {
+  it('opens ⌘7 as the Terminal panel beside the chat', () => {
     openResearchPageByIndex(6)
-    expect(panelKinds()).toEqual(['files', 'terminal'])
+    expect(panelKinds()).toEqual(['terminal'])
     expect(calls.order).toEqual(['view:research-hub'])
   })
 

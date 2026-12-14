@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { translate } from '@/i18n/i18n'
 import { isWebClientLocation } from '@/lib/web-client-location'
+import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
 import { TreeRowView, type RowHandlers } from './ResearchSidebarTreeItems'
 import { focusTreeRow, focusTreeRowInput } from './research-sidebar-tree-focus'
@@ -16,8 +17,8 @@ import {
   openResearchConversation,
   openResearchExperiment,
   openResearchExperimentChat,
-  openResearchWorkbenchAgent,
-  openResearchWorkbenchTask,
+  openResearchTerminalAgent,
+  openResearchTerminalTask,
   openResearchExperiments,
   openResearchProjectHub,
   openResearchSpace,
@@ -25,12 +26,14 @@ import {
   researchProjectWorkspace
 } from './research-sidebar-open'
 import { researchTreeKeyAction, researchTreeTabStop } from './research-sidebar-tree-keys'
-import { researchTreeRowCurrent } from './research-sidebar-tree-current'
+import { researchTreeRowPlace } from './research-sidebar-tree-current'
+import { ResearchTreeGuideContext, TREE_GUIDE_LEFT_PX } from './ResearchSidebarTreeRow'
 import {
   followResearchSidebarTreeFromOtherWindows,
   setResearchSidebarTreeOpen
 } from './research-sidebar-tree-state'
 import type { ResearchTreeRow } from './research-sidebar-tree'
+import { researchTreeSections } from './research-sidebar-tree-sections'
 import { useResearchExperimentSync } from './use-research-experiment-sync'
 import { useResearchHomeActivity } from './use-research-home-activity'
 import { useResearchSidebarTreeRows } from './use-research-sidebar-tree'
@@ -71,7 +74,7 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
 
   function activate(row: ResearchTreeRow): void {
     // Why nothing for a note: "No agents running" is not a place.
-    if (row.kind === 'workbench-empty') {
+    if (row.kind === 'terminal-empty') {
       return
     }
     switch (row.kind) {
@@ -87,10 +90,6 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
       case 'chats':
       case 'more':
         toggle(row)
-        return
-      case 'new-chat':
-      case 'new-experiment':
-        setPickerFor(row.id)
         return
       case 'conversation':
         openResearchConversation(row.project, row.conversation.tab)
@@ -112,14 +111,14 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
       case 'experiment-filter':
         focusTreeRowInput(rootRef.current, row.id)
         return
-      case 'workbench-worktree':
+      case 'terminal-worktree':
         toggle(row)
         return
-      case 'workbench-agent':
-        openResearchWorkbenchAgent(row.project, row.agent)
+      case 'terminal-agent':
+        openResearchTerminalAgent(row.project, row.agent)
         return
-      case 'workbench-task':
-        openResearchWorkbenchTask(row.project, row.task)
+      case 'terminal-task':
+        openResearchTerminalTask(row.project, row.task)
         return
       case 'space':
         openResearchSpace(row.project, row.space)
@@ -175,8 +174,32 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
     onActivate: activate,
     onToggle: toggle
   }
+  const place = {
+    insideProject,
+    activeView,
+    activeProjectKey: activeProject?.key ?? null,
+    hubSessionId,
+    layout
+  }
+  const renderRow = (row: ResearchTreeRow): React.JSX.Element => (
+    <TreeRowView
+      key={row.id}
+      row={row}
+      place={researchTreeRowPlace(row, place)}
+      activity={
+        row.kind === 'project'
+          ? (activity.get(row.project.key) ?? emptyResearchHomeActivity())
+          : undefined
+      }
+      activeProjectKey={activeProject?.key ?? null}
+      pickerOpen={pickerFor === row.id}
+      onPickerOpenChange={(id, open) => setPickerFor(open ? id : null)}
+      handlers={handlers}
+    />
+  )
+  const sections = researchTreeSections(rows)
   return (
-    <>
+    <ResearchTreeGuideContext.Provider value={!pinned}>
       <div
         ref={rootRef}
         role="tree"
@@ -184,38 +207,56 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
         className="flex flex-col gap-0.5"
         onKeyDown={onKeyDown}
       >
-        {rows.map((row, index) => (
-          <div key={row.id} className="contents">
-            {row.kind === 'project' && rows[index - 1]?.kind === 'compute' ? (
-              <div role="none" className="my-2 h-px bg-worktree-sidebar-border" />
-            ) : null}
-            <TreeRowView
-              row={row}
-              current={researchTreeRowCurrent(row, {
-                insideProject,
-                activeView,
-                activeProjectKey: activeProject?.key ?? null,
-                hubSessionId,
-                layout
-              })}
-              activity={
-                row.kind === 'project'
-                  ? (activity.get(row.project.key) ?? emptyResearchHomeActivity())
-                  : undefined
-              }
-              activeProjectKey={activeProject?.key ?? null}
-              pickerOpen={pickerFor === row.id}
-              onPickerOpenChange={(id, open) => setPickerFor(open ? id : null)}
-              handlers={handlers}
-            />
-          </div>
-        ))}
+        {sections.map((section, index) => {
+          if (section.kind === 'rows') {
+            return (
+              <div key={section.id} role="none" className="contents">
+                {section.rows.map(renderRow)}
+              </div>
+            )
+          }
+          const { header, children } = section
+          const isActive = header.project.key === activeProject?.key
+          return (
+            <div key={section.id} role="none" className="contents">
+              {sections[index - 1]?.kind === 'rows' ? (
+                <div role="none" className="my-2 h-px bg-worktree-sidebar-border" />
+              ) : null}
+              <div
+                role="none"
+                data-tree-project-group={header.project.key}
+                data-active={isActive ? 'true' : undefined}
+                className={cn(
+                  // Why the negative margin: the inset surface reaches past the rows, which stay
+                  // on the same line as every other project's.
+                  '-mx-1 flex flex-col gap-0.5 rounded-xl px-1',
+                  children.length > 0 && 'py-1',
+                  isActive && 'bg-foreground/[0.035]',
+                  index > 0 && sections[index - 1]?.kind === 'project' && 'mt-1'
+                )}
+              >
+                {renderRow(header)}
+                {children.length > 0 ? (
+                  <div role="none" className="relative flex flex-col gap-0.5">
+                    <span
+                      aria-hidden
+                      data-tree-guide=""
+                      className="pointer-events-none absolute inset-y-0.5 w-px bg-foreground/10"
+                      style={{ left: TREE_GUIDE_LEFT_PX }}
+                    />
+                    {children.map(renderRow)}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          )
+        })}
       </div>
       {syncIssue ? (
         <p role="alert" className="px-2 pt-2 text-xs text-destructive">
           {syncIssue}
         </p>
       ) : null}
-    </>
+    </ResearchTreeGuideContext.Provider>
   )
 }

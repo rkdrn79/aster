@@ -42,6 +42,9 @@ import {
 import { researchPageShortcutKeys } from './research-page-shortcut-order'
 import type { ResearchTreeRow } from './research-sidebar-tree'
 import { focusTreeRow } from './research-sidebar-tree-focus'
+import type { ResearchTreeRowPlace } from './research-sidebar-tree-current'
+import { TreeAddButton } from './ResearchSidebarTreeParts'
+import { isContextMenuKey } from './ResearchTreeRowMenu'
 import { MAIN_COLUMN } from './research-split-layout'
 import { closeResearchSplitMainColumn } from './research-split-open'
 import { useResearchSplit } from './research-split-store'
@@ -72,79 +75,99 @@ export type RowHandlers = {
   onToggle: (row: ResearchTreeRow) => void
 }
 
-/** "New chat": the row opens the agent list in place, and the pick starts the chat in that hub. */
-function NewChatTreeRow({
+/**
+ * The Chats row: unfolds its chats, and its "+" (or the row's menu key, or a right-click) opens
+ * the agent list; the pick starts the chat in that project's hub.
+ */
+function ChatsTreeRow({
   row,
+  label,
+  title,
+  place,
   tabStop,
   open,
   onOpenChange,
   onFocusRow,
-  onActivate
+  onActivate,
+  onToggle
 }: {
-  row: Extract<ResearchTreeRow, { kind: 'new-chat' }>
+  row: Extract<ResearchTreeRow, { kind: 'chats' }>
+  label: string
+  title: string | undefined
+  place: ResearchTreeRowPlace
   tabStop: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   onFocusRow: (id: string) => void
   onActivate: (row: ResearchTreeRow) => void
+  onToggle: (row: ResearchTreeRow) => void
 }): React.JSX.Element {
   const activeWorkspaceId = useAppStore((state) => state.activeWorktreeId)
   const workspaceId = researchProjectWorkspace(row.project, activeWorkspaceId).id
+  const addLabel = translate('research.tree.newChatIn', 'New chat in {{name}}', {
+    name: row.project.name
+  })
   return (
     <ResearchTreeItemShell
       row={row}
-      label={researchTreeRowLabel(row, undefined)}
-      current={false}
+      label={label}
+      title={title}
+      place={place}
       tabStop={tabStop}
       onFocusRow={onFocusRow}
       onActivate={onActivate}
       aria-haspopup="menu"
+      aria-keyshortcuts="Shift+F10"
+      onKeyDown={(event) => {
+        if (isContextMenuKey(event) && event.target === event.currentTarget) {
+          event.preventDefault()
+          onOpenChange(true)
+        }
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        onOpenChange(true)
+      }}
     >
-      <TreeRowFace current={false}>
-        <ResearchTreeRowContent row={row} activity={undefined} onToggle={() => undefined} />
+      <TreeRowFace place={place}>
+        <ResearchTreeRowContent row={row} activity={undefined} onToggle={onToggle} />
+        <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
+          <DropdownMenuTrigger asChild>
+            <TreeAddButton label={addLabel} shown={row.count === 0} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="min-w-56"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              focusTreeRow(document.body, row.id)
+            }}
+          >
+            <DropdownMenuLabel>
+              {translate('research.hub.startWith', 'Start a chat with')}
+            </DropdownMenuLabel>
+            <ResearchAgentPickerMenuItems
+              workspaceId={workspaceId}
+              onPick={(agent) => void startResearchHubChat(row.project, agent)}
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
       </TreeRowFace>
-      <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
-        <DropdownMenuTrigger asChild>
-          <span aria-hidden className="pointer-events-none absolute inset-0" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          className="min-w-56"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            document
-              .querySelector<HTMLElement>(`[data-tree-id="${row.id}"]`)
-              ?.focus({ preventScroll: true })
-          }}
-        >
-          <DropdownMenuLabel>
-            {translate('research.hub.startWith', 'Start a chat with')}
-          </DropdownMenuLabel>
-          <ResearchAgentPickerMenuItems
-            workspaceId={workspaceId}
-            onPick={(agent) => void startResearchHubChat(row.project, agent)}
-          />
-        </DropdownMenuContent>
-      </DropdownMenu>
     </ResearchTreeItemShell>
   )
 }
 
-/** "New experiment": a small form beside the row, which starts one in the open workspace. */
-function NewExperimentTreeRow({
-  row,
-  tabStop,
+/** "New experiment": a small form beside the Experiments row, which starts one in the open workspace. */
+function NewExperimentPopover({
+  rowId,
   open,
   onOpenChange,
-  onFocusRow,
-  onActivate
+  children
 }: {
-  row: Extract<ResearchTreeRow, { kind: 'new-experiment' }>
-  tabStop: boolean
+  rowId: string
   open: boolean
   onOpenChange: (open: boolean) => void
-  onFocusRow: (id: string) => void
-  onActivate: (row: ResearchTreeRow) => void
+  children: React.ReactNode
 }): React.JSX.Element {
   const context = useAppStore(useShallow(selectResearchWorkspaceContext))
   const [name, setName] = useState('')
@@ -177,26 +200,14 @@ function NewExperimentTreeRow({
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverAnchor asChild>
-        <ResearchTreeItemShell
-          row={row}
-          label={researchTreeRowLabel(row, undefined)}
-          current={false}
-          tabStop={tabStop}
-          onFocusRow={onFocusRow}
-          onActivate={onActivate}
-          aria-haspopup="dialog"
-        >
-          <TreeRowFace current={false}>
-            <ResearchTreeRowContent row={row} activity={undefined} onToggle={() => undefined} />
-          </TreeRowFace>
-        </ResearchTreeItemShell>
+        <div>{children}</div>
       </PopoverAnchor>
       <PopoverContent
         align="start"
         className="w-64"
         onCloseAutoFocus={(event) => {
           event.preventDefault()
-          focusTreeRow(document.body, row.id)
+          focusTreeRow(document.body, rowId)
         }}
       >
         <form className="space-y-2 p-3" onSubmit={(event) => void create(event)}>
@@ -242,7 +253,7 @@ function MainColumnMarks({ project }: { project: ResearchHomeProject }): React.J
 
 export function TreeRowView({
   row,
-  current,
+  place,
   activity,
   activeProjectKey,
   pickerOpen,
@@ -250,7 +261,7 @@ export function TreeRowView({
   handlers
 }: {
   row: ResearchTreeRow
-  current: boolean
+  place: ResearchTreeRowPlace
   activity: ResearchHomeActivity | undefined
   activeProjectKey: string | null
   pickerOpen: boolean
@@ -259,7 +270,8 @@ export function TreeRowView({
 }): React.JSX.Element {
   const { tabStopId, onFocusRow, onActivate, onToggle } = handlers
   const tabStop = tabStopId === row.id
-  const shell = { row, current, tabStop, onFocusRow, onActivate }
+  const current = place === 'current'
+  const shell = { row, place, tabStop, onFocusRow, onActivate }
   const label = researchTreeRowLabel(row, activity)
   const keybindings = useAppStore((state) => state.keybindings)
   const shortcutKeys = shortcutOf(row, activeProjectKey, keybindings)
@@ -283,33 +295,11 @@ export function TreeRowView({
           onActivate={onActivate}
         />
       )
-    case 'new-chat':
-      return (
-        <NewChatTreeRow
-          row={row}
-          tabStop={tabStop}
-          open={pickerOpen}
-          onOpenChange={(open) => onPickerOpenChange(row.id, open)}
-          onFocusRow={onFocusRow}
-          onActivate={onActivate}
-        />
-      )
-    case 'new-experiment':
-      return (
-        <NewExperimentTreeRow
-          row={row}
-          tabStop={tabStop}
-          open={pickerOpen}
-          onOpenChange={(open) => onPickerOpenChange(row.id, open)}
-          onFocusRow={onFocusRow}
-          onActivate={onActivate}
-        />
-      )
     case 'home':
       return (
         <ResearchProjectSwitcher anchorOnly>
           <ResearchTreeItemShell {...shell} label={label} className="flex items-center gap-1">
-            <TreeRowFace current={current} className="flex-1">
+            <TreeRowFace place={place} className="flex-1">
               <ResearchTreeRowContent row={row} activity={activity} onToggle={onToggle} />
             </TreeRowFace>
             <ResearchOptionsMenu />
@@ -326,7 +316,7 @@ export function TreeRowView({
             className="flex min-w-0 flex-1 items-center gap-1"
             {...researchProjectDragProps(primary)}
           >
-            <TreeRowFace current={current} medium className="flex-1">
+            <TreeRowFace place={place} header className="flex-1">
               <ResearchTreeRowContent row={row} activity={activity} onToggle={onToggle} />
             </TreeRowFace>
             {row.project.key === activeProjectKey ? (
@@ -336,21 +326,35 @@ export function TreeRowView({
         </ResearchProjectRowMenu>
       )
     }
-    case 'experiments':
-      return (
+    case 'experiments': {
+      const item = (
         <ExperimentsTreeRow
           row={row}
           label={label}
           title={hint}
           windowPage={row.project.key === activeProjectKey ? 'research-experiments' : null}
-          handlers={{ current, tabStop, onFocusRow, onActivate, onToggle }}
+          handlers={{ place, tabStop, onFocusRow, onActivate, onToggle }}
+          onCreate={() => onPickerOpenChange(row.id, true)}
+          creating={pickerOpen}
         />
       )
+      return row.canCreate ? (
+        <NewExperimentPopover
+          rowId={row.id}
+          open={pickerOpen}
+          onOpenChange={(open) => onPickerOpenChange(row.id, open)}
+        >
+          {item}
+        </NewExperimentPopover>
+      ) : (
+        item
+      )
+    }
     case 'experiment':
       return (
         <ExperimentTreeRow
           row={row}
-          handlers={{ current, tabStop, onFocusRow, onActivate, onToggle }}
+          handlers={{ place, tabStop, onFocusRow, onActivate, onToggle }}
         />
       )
     case 'experiment-filter':
@@ -366,7 +370,7 @@ export function TreeRowView({
           title={hint}
           {...(windowPage ? researchPageDragProps(windowPage) : {})}
         >
-          <TreeRowFace current={current}>
+          <TreeRowFace place={place}>
             <ResearchTreeRowContent row={row} activity={activity} onToggle={onToggle} />
           </TreeRowFace>
         </ResearchTreeItemShell>
@@ -379,22 +383,29 @@ export function TreeRowView({
     }
     case 'chats':
       return (
-        <ResearchTreeItemShell {...shell} label={label} title={hint}>
-          <TreeRowFace current={current}>
-            <ResearchTreeRowContent row={row} activity={activity} onToggle={onToggle} />
-          </TreeRowFace>
-        </ResearchTreeItemShell>
+        <ChatsTreeRow
+          row={row}
+          label={label}
+          title={hint}
+          place={place}
+          tabStop={tabStop}
+          open={pickerOpen}
+          onOpenChange={(open) => onPickerOpenChange(row.id, open)}
+          onFocusRow={onFocusRow}
+          onActivate={onActivate}
+          onToggle={onToggle}
+        />
       )
     case 'planning':
     case 'compute':
-    case 'workbench-worktree':
-    case 'workbench-agent':
-    case 'workbench-task':
-    case 'workbench-empty':
+    case 'terminal-worktree':
+    case 'terminal-agent':
+    case 'terminal-task':
+    case 'terminal-empty':
     case 'more':
       return (
         <ResearchTreeItemShell {...shell} label={label}>
-          <TreeRowFace current={current}>
+          <TreeRowFace place={place}>
             <ResearchTreeRowContent row={row} activity={activity} onToggle={onToggle} />
           </TreeRowFace>
         </ResearchTreeItemShell>

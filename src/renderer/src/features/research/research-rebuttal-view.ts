@@ -1,3 +1,4 @@
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import type { RebuttalBundle } from '../../../../research-harness/research-rebuttal-model.mjs'
 import {
   assembleAllReplies,
@@ -105,13 +106,15 @@ export function historyTimeText(at: string, now = Date.now()): string {
   }
   const minutes = Math.round((now - when.getTime()) / 60_000)
   if (minutes < 1) {
-    return 'just now'
+    return translate('research.rebuttal.time.justNow', 'just now')
   }
   if (minutes < 60) {
-    return `${minutes} min ago`
+    return translate('research.rebuttal.time.minutesAgo', '{{count}} min ago', { count: minutes })
   }
-  const time = when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  // Why the UI locale: the clock and the month read in the app's language, not the system's.
+  const locale = getIntlLocale()
+  const time = when.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
   return new Date(now).toDateString() === when.toDateString()
     ? time
-    : `${when.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
+    : `${when.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}, ${time}`
 }

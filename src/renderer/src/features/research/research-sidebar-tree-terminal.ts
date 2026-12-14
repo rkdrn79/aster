@@ -1,29 +1,29 @@
 import type { ResearchHomeProject } from './research-home-projects'
 import {
-  workbenchAgentTreeId,
-  workbenchEmptyTreeId,
-  workbenchTaskTreeId,
-  workbenchWorktreeTreeId
+  terminalAgentTreeId,
+  terminalEmptyTreeId,
+  terminalTaskTreeId,
+  terminalWorktreeTreeId
 } from './research-sidebar-tree-ids'
-import { LEAF, type ResearchTreeWorkbench, type TreeBuilder } from './research-sidebar-tree-types'
+import { LEAF, type ResearchTreeTerminal, type TreeBuilder } from './research-sidebar-tree-types'
 
 /**
  * What is under a project's open Workbench: its terminal agents, each workspace under its own
  * heading when several have one, then the delegated tasks still in play.
  */
-export function pushWorkbenchRows(
+export function pushTerminalRows(
   builder: TreeBuilder,
   project: ResearchHomeProject,
-  workbench: ResearchTreeWorkbench,
+  terminal: ResearchTreeTerminal,
   spaceId: string,
   level: number
 ): void {
   const { rows } = builder
-  const groups = workbench.groups.filter((group) => group.agents.length > 0)
-  if (groups.length === 0 && workbench.tasks.length === 0) {
+  const groups = terminal.groups.filter((group) => group.agents.length > 0)
+  if (groups.length === 0 && terminal.tasks.length === 0) {
     rows.push({
-      id: workbenchEmptyTreeId(project.key),
-      kind: 'workbench-empty',
+      id: terminalEmptyTreeId(project.key),
+      kind: 'terminal-empty',
       project,
       level,
       parentId: spaceId,
@@ -39,12 +39,12 @@ export function pushWorkbenchRows(
     let showAgents = true
     if (headed) {
       const { agents, ...heading } = group
-      parentId = workbenchWorktreeTreeId(project.key, group.workspaceId)
+      parentId = terminalWorktreeTreeId(project.key, group.workspaceId)
       agentLevel = level + 1
       showAgents = builder.open(parentId, true)
       rows.push({
         id: parentId,
-        kind: 'workbench-worktree',
+        kind: 'terminal-worktree',
         project,
         group: heading,
         count: agents.length,
@@ -59,8 +59,8 @@ export function pushWorkbenchRows(
     }
     for (const agent of group.agents) {
       rows.push({
-        id: workbenchAgentTreeId(project.key, agent.id),
-        kind: 'workbench-agent',
+        id: terminalAgentTreeId(project.key, agent.id),
+        kind: 'terminal-agent',
         project,
         agent,
         level: agentLevel,
@@ -69,10 +69,10 @@ export function pushWorkbenchRows(
       })
     }
   }
-  for (const task of workbench.tasks) {
+  for (const task of terminal.tasks) {
     rows.push({
-      id: workbenchTaskTreeId(project.key, task.id),
-      kind: 'workbench-task',
+      id: terminalTaskTreeId(project.key, task.id),
+      kind: 'terminal-task',
       project,
       task,
       level,

@@ -126,6 +126,46 @@ describe('Aster skill delivery', () => {
     )
   })
 
+  it('sweeps staging folders a cut-short run left, but not one that may still be running', async () => {
+    await deliver()
+    const fresh = `.aster-skills-staging-${Date.now()}-abc123`
+    await mkdir(
+      join(home, '.claude', '.aster-skills-staging-1000-old123', 'aster-writing.previous'),
+      {
+        recursive: true
+      }
+    )
+    await mkdir(join(home, '.agents', '.aster-skills-staging-2000-old456'), { recursive: true })
+    await mkdir(join(home, '.claude', fresh), { recursive: true })
+    await mkdir(join(home, '.claude', '.aster-skills-staging-notes'), { recursive: true })
+
+    await rm(join(claudeSkills(), 'aster-figures'), { recursive: true })
+    await deliverAsterSkills(createLocalSkillFs(), {
+      home,
+      roots: await skillRootsUnder(home),
+      payload: buildAsterSkillPayload(GUIDES, [], ['aster-research-track']),
+      appVersion: '9.9.9'
+    })
+
+    expect((await readdir(join(home, '.claude'))).sort()).toEqual(
+      [fresh, '.aster-skills-staging-notes', 'skills'].sort()
+    )
+    expect((await readdir(join(home, '.agents'))).sort()).toEqual(['skills'])
+  })
+
+  it('retires a legacy copy in the shared agents folder even with no manifest to say it is ours', async () => {
+    await mkdir(join(agentSkills(), 'aster-research-track'), { recursive: true })
+    await writeFile(
+      join(agentSkills(), 'aster-research-track', 'SKILL.md'),
+      '---\nname: aster-research-track\ndescription: Keep records.\n---\n\n# old\n'
+    )
+    const reports = await deliver()
+    expect(reports.find((report) => report.kind === 'agents')?.removed).toEqual([
+      'aster-research-track'
+    ])
+    expect(await readdir(agentSkills())).not.toContain('aster-research-track')
+  })
+
   it('skips the root of an agent whose folder is not on the host', async () => {
     await rm(join(home, '.codex'), { recursive: true })
     expect((await skillRootsUnder(home)).map((root) => root.kind)).toEqual(['claude'])

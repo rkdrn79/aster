@@ -9,7 +9,7 @@ import {
   isAgentStatusHooksEnabled,
   isAgentStatusHooksEnabledForAgent
 } from '../../shared/agent-status-hooks-setting'
-import { probeClaudeCliVersion } from '../claude/claude-hook-event-versions'
+import { resolveClaudeCliVersion } from '../claude/claude-cli-version-resolution'
 import { detectLocalManagedAgentCliPresence } from './local-agent-cli-presence'
 import {
   MANAGED_AGENT_HOOK_ASYNC_REMOVERS,
@@ -41,6 +41,9 @@ type InstallOptions = {
   onInstallError?: (agent: AgentHookTarget, error: unknown) => void
   shouldContinue?: (agent: AgentHookTarget) => boolean
   agents?: readonly AgentHookTarget[]
+  /** Claude is on this host but its version could not be told; the install ran without it. */
+  onClaudeVersionUnresolved?: () => void
+  claudeVersionProbeTimeoutMs?: number
 }
 
 type RemoveOptions = {
@@ -193,9 +196,14 @@ export async function installManagedAgentHooks(
       continue
     }
     const cliVersion =
-      agent === 'claude' && presence.executablePath
-        ? await probeClaudeCliVersion(presence.executablePath)
+      agent === 'claude'
+        ? await resolveClaudeCliVersion(presence.executablePath, {
+            timeoutMs: options.claudeVersionProbeTimeoutMs
+          })
         : null
+    if (agent === 'claude' && !cliVersion) {
+      options.onClaudeVersionUnresolved?.()
+    }
     results.push(
       await runInstaller(entry, options.onInstallError, {
         ...(options.userInitiated !== undefined ? { userInitiated: options.userInitiated } : {}),

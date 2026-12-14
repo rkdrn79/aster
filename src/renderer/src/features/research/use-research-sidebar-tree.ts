@@ -34,7 +34,7 @@ import {
 import { researchSidebarTreeOpen, useResearchSidebarTreeState } from './research-sidebar-tree-state'
 import { phoneTreeExperiments } from './research-tree-experiments'
 import { useResearchTreeExperiments } from './use-research-tree-experiments'
-import { useResearchTreeWorkbench } from './use-research-tree-workbench'
+import { useResearchTreeTerminal } from './use-research-tree-terminal'
 import { researchWindowSideId } from './research-window-surface'
 
 const NO_TABS: readonly Tab[] = []
@@ -132,13 +132,13 @@ export function useResearchSidebarTreeRows(options: {
     enabled: !web
   })
   // Why not in a side or a browser: a side has no terminals, and a browser's are the host's.
-  const workbenchEnabled = !web && !options.pinned && researchWindowSideId() === null
-  const workbench = useResearchTreeWorkbench(
-    workbenchEnabled
+  const terminalEnabled = !web && !options.pinned && researchWindowSideId() === null
+  const terminal = useResearchTreeTerminal(
+    terminalEnabled
       ? projects.filter(
           (project) =>
             projectOpen(project) &&
-            researchSidebarTreeOpen(overrides, spaceTreeId(project.key, 'workbench'), false)
+            researchSidebarTreeOpen(overrides, spaceTreeId(project.key, 'terminal'), false)
         )
       : [],
     records
@@ -173,7 +173,7 @@ export function useResearchSidebarTreeRows(options: {
           return phoneTreeExperiments(overviews[workspaceId], workspaceId)
         },
         experimentFilter,
-        ...(workbenchEnabled ? { workbench } : {})
+        ...(terminalEnabled ? { terminal } : {})
       }),
     [
       active?.key,
@@ -187,8 +187,8 @@ export function useResearchSidebarTreeRows(options: {
       overviews,
       projects,
       web,
-      workbench,
-      workbenchEnabled
+      terminal,
+      terminalEnabled
     ]
   )
   const activeSets = active ? conversations.get(active.key) : undefined

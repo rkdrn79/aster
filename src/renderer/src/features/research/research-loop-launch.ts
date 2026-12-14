@@ -11,12 +11,14 @@ import { createCatalogExperiment } from './research-experiment-catalog-import'
 import type { selectResearchWorkspaceContext } from './research-workspace-context'
 import { researchHarnessBridge } from './use-research-harness-experiment'
 import { researchChatTitle } from './research-chat-label'
+import { withResearchSkill } from './research-skill-invocation'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 export type ResearchLoopContract = Omit<ResearchLoopStartParams, 'workspacePath'>
 
 /**
- * The coordinator's first message. It names the skill files and CLI by absolute path because the
- * skills may not be installed for this agent.
+ * The coordinator's first message, sent with the loop skill's call at its top. It names the skill
+ * files and CLI by absolute path too, for an agent the skills did not reach.
  */
 export function researchLoopPrompt(
   harness: ResearchHarnessLocation,
@@ -29,8 +31,8 @@ export function researchLoopPrompt(
   const parallel =
     contract.maxParallel === 1 ? '1 run at a time' : `up to ${contract.maxParallel} runs at a time`
   const body = [
-    'Run a budgeted research loop in this project. Follow the aster-research-loop skill, which builds on aster-research-track.',
-    `If those skills are not installed, read ${harness.loopSkill} and ${harness.trackSkill} first. Read ${harness.verifySkill} before reporting a result.`,
+    `Run a budgeted research loop in this project. The ${RESEARCH_SKILLS.loop} skill is loaded for this job and builds on ${RESEARCH_SKILLS.core}; if either is not in this chat, read ${harness.loopSkill} and ${harness.coreSkill} first.`,
+    `Before reporting a result, follow the evidence gate of the ${RESEARCH_SKILLS.review} skill (if it is not in this chat, read ${harness.verifySkill}).`,
     `Use the research harness CLI as \`${cli}\` (add --json when you parse its output).`,
     '',
     `The loop contract is already recorded as ${objectiveEntryId} in experiment ${slug}; do not record another objective.`,
@@ -87,7 +89,8 @@ async function launchResearchLoopCoordinator({
       surface,
       prompt,
       promptDelivery: surface === 'chat' ? 'auto-submit' : 'submit-after-ready',
-      label: researchChatTitle('Research loop', objective)
+      label: researchChatTitle('Research loop', objective),
+      category: 'orchestrate'
     },
     {
       id: createBrowserUuid(),
@@ -161,6 +164,9 @@ export async function startResearchLoop({
     agent,
     surface,
     objective: contract.objective,
-    prompt: researchLoopPrompt(location, { ...contract, experiment: note.experiment }, note.entryId)
+    prompt: withResearchSkill(
+      researchLoopPrompt(location, { ...contract, experiment: note.experiment }, note.entryId),
+      { hostId, agent, skill: RESEARCH_SKILLS.loop }
+    )
   })
 }

@@ -27,6 +27,7 @@ import type { ReadingLanguageId } from './research-reading-language'
 import { useResearchLibrary } from './research-library-store'
 import { ResearchSegmentedTrack, researchSegmentClass } from './research-segmented-track'
 import { ResearchChip } from './research-chip'
+import { useResearchPanelHost } from './research-panel-host'
 
 export type PaperPanelTab = 'overview' | 'highlights' | 'agent'
 
@@ -232,19 +233,23 @@ export function ResearchLibraryPaperPanel({
   const boundSessionId = useResearchLibrary(
     (state) => state.document?.readingAgentSessionByScope[libraryScopeKey(scope)]
   )
+  // Why: in a hub panel the hub chat is the reading agent; its quick actions send there.
+  const inPanel = useResearchPanelHost() !== null
+  const tabs = inPanel ? TABS.filter((entry) => entry.id !== 'agent') : TABS
+  const shownTab: PaperPanelTab = inPanel && tab === 'agent' ? 'overview' : tab
 
   return (
     <aside aria-label="Paper details" className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex h-10 shrink-0 items-center border-b border-border px-3">
         <ResearchSegmentedTrack role="tablist" className="w-full">
-          {TABS.map((entry) => (
+          {tabs.map((entry) => (
             <button
               key={entry.id}
               type="button"
               role="tab"
-              aria-selected={tab === entry.id}
-              data-state={tab === entry.id ? 'active' : 'inactive'}
-              className={researchSegmentClass(tab === entry.id, 'flex-1 px-2')}
+              aria-selected={shownTab === entry.id}
+              data-state={shownTab === entry.id ? 'active' : 'inactive'}
+              className={researchSegmentClass(shownTab === entry.id, 'flex-1 px-2')}
               onClick={() => onTabChange(entry.id)}
             >
               {entry.label}
@@ -255,10 +260,17 @@ export function ResearchLibraryPaperPanel({
           ))}
         </ResearchSegmentedTrack>
       </div>
-      {tab === 'overview' ? (
+      {inPanel ? (
+        <ResearchLibraryReadingActions
+          language={language}
+          onLanguageChange={onLanguageChange}
+          onRequest={onRequest}
+        />
+      ) : null}
+      {shownTab === 'overview' ? (
         <PaperOverview key={paper.id} paper={paper} onEdit={onEdit} onRemoved={onRemoved} />
       ) : null}
-      {tab === 'highlights' ? (
+      {shownTab === 'highlights' ? (
         <ResearchLibraryHighlights
           highlights={highlights}
           onNavigate={onNavigate}
@@ -275,26 +287,28 @@ export function ResearchLibraryPaperPanel({
         />
       ) : null}
       {/* Why: the chat stays mounted so switching tabs never drops a streaming reply. */}
-      <ResearchAgentChatPane
-        workspaceId={scope.workspaceId}
-        hostId={scope.hostId}
-        boundSessionId={boundSessionId}
-        home={{ kind: 'library' }}
-        title="Reading agent"
-        sessionLabel="Reading agent chat"
-        emptyHint="Start a reading chat, or select text in the PDF and choose Explain."
-        visible={tab === 'agent'}
-        className="research-pane-in flex-1"
-        onBind={(sessionId) => bindReadingSession(scope, sessionId)}
-        onLaunch={(agent: TuiAgent) => launchReadingChat(scope, agent)}
-        toolbar={
-          <ResearchLibraryReadingActions
-            language={language}
-            onLanguageChange={onLanguageChange}
-            onRequest={onRequest}
-          />
-        }
-      />
+      {inPanel ? null : (
+        <ResearchAgentChatPane
+          workspaceId={scope.workspaceId}
+          hostId={scope.hostId}
+          boundSessionId={boundSessionId}
+          home={{ kind: 'library' }}
+          title="Reading agent"
+          sessionLabel="Reading agent chat"
+          emptyHint="Start a reading chat, or select text in the PDF and choose Explain."
+          visible={tab === 'agent'}
+          className="research-pane-in flex-1"
+          onBind={(sessionId) => bindReadingSession(scope, sessionId)}
+          onLaunch={(agent: TuiAgent) => launchReadingChat(scope, agent)}
+          toolbar={
+            <ResearchLibraryReadingActions
+              language={language}
+              onLanguageChange={onLanguageChange}
+              onRequest={onRequest}
+            />
+          }
+        />
+      )}
     </aside>
   )
 }

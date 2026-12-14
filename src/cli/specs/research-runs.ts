@@ -74,7 +74,7 @@ export const RESEARCH_RUN_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['research', 'watch'],
     summary: 'Wake this agent when a Run or a SLURM job ends, fails, stalls, or logs a pattern',
-    usage: `${CLI_NAME} research watch (--run <experiment>/<run-id> [--project <path>] | --job <slurm-job-id>) --on <condition>[,<condition>...] [--server <name>] [--notify self|none] [--message <text>] [--json]`,
+    usage: `${CLI_NAME} research watch (--run <experiment>/<run-id>[,<run>...] [--project <path>] | --job <slurm-job-id>[,<id>...]) --on <condition>[,<condition>...] [--server <name>] [--notify self|none] [--message <text>] [--json]`,
     allowedFlags: [...GLOBAL_FLAGS, ...RUN_TARGET_FLAGS, 'job', 'on', 'notify', 'message'],
     repeatableFlags: ['on'],
     notes: [
@@ -86,13 +86,18 @@ export const RESEARCH_RUN_COMMAND_SPECS: CommandSpec[] = [
       'Aster checks every 15 s on this host and every 60 s over SSH, and wakes this agent with the evidence once its turn is over. Do not poll with sleep, squeue, sacct or tail meanwhile.',
       '`# aster: allow-wait` is only for a one-off check while debugging, never for waiting.',
       RESEARCH_WATCH_DELIVERY_FAILED_NOTE,
-      '--notify none sends only a desktop and phone notification.'
+      '--notify none sends only a desktop and phone notification.',
+      '--job a,b,c or --run x,y with --on all-exit, any-exit or any-failed is a sweep: one watch per target, ONE wake-up for the set (all-exit when every target ended; any-exit when the first did; any-failed when one failed). It lists every target with its end state and the log tail of those that went wrong, then closes: the targets still running are no longer watched. Use a sweep, not one watch per job.',
+      'Aster also sends one wake-up per chat for watches that fire close together (within a few minutes), at most a few per hour, and holds what ended while Aster was not running (see `research watch wake`). The person picks this under Settings > Research > When jobs end.',
+      `For a job that should end within about 25 minutes, \`${CLI_NAME} research wait\` run in the background costs nothing too and needs no watch.`
     ],
     examples: [
       `${CLI_NAME} research watch --job 123456 --on exit`,
       `${CLI_NAME} research watch --job 123456 --server my-cluster --on failed,stall:30 --on 'log:CUDA out of memory'`,
       `${CLI_NAME} research watch --run lora-r16/seed-42 --on failed,nan,stall:30 --on 'log:OOM|Traceback'`,
-      `${CLI_NAME} research watch --run lora-r16/seed-42 --on 'metric:val_loss<0.3,exit' --message 'compare against baseline-r8'`
+      `${CLI_NAME} research watch --run lora-r16/seed-42 --on 'metric:val_loss<0.3,exit' --message 'compare against baseline-r8'`,
+      `${CLI_NAME} research watch --job 123456,123457,123458 --server my-cluster --on all-exit`,
+      `${CLI_NAME} research watch --run lora-r16/seed-42,lora-r16/seed-43 --on any-failed,all-exit`
     ]
   },
   {
@@ -103,11 +108,28 @@ export const RESEARCH_RUN_COMMAND_SPECS: CommandSpec[] = [
     notes: ['Active watches by default; --all adds finished and cancelled ones from the last week.']
   },
   {
+    path: ['research', 'watch', 'wake'],
+    summary: 'Wake the agent for watch events Aster held while it was not running',
+    usage: `${CLI_NAME} research watch wake (<watch-or-sweep-id> | --all) [--json]`,
+    allowedFlags: [...GLOBAL_FLAGS, 'id', 'all'],
+    positionalArgs: ['id'],
+    notes: [
+      'After Aster was closed or the machine slept, what ended meanwhile is not sent to an agent on its own: the person is notified, and `research watch list` shows it as held.',
+      'This releases it. One message per chat carries everything released, whatever the batch window or the hourly limit says.',
+      'A sweep id (s-…) releases all its members.'
+    ],
+    examples: [
+      `${CLI_NAME} research watch wake w-1a2b3c4d5e`,
+      `${CLI_NAME} research watch wake --all`
+    ]
+  },
+  {
     path: ['research', 'watch', 'cancel'],
     summary: 'Cancel a Run or job watch',
     usage: `${CLI_NAME} research watch cancel <id> [--json]`,
     allowedFlags: [...GLOBAL_FLAGS, 'id'],
     positionalArgs: ['id'],
+    notes: ['A sweep id (s-…) cancels all its members.'],
     examples: [`${CLI_NAME} research watch cancel w-1a2b3c4d5e`]
   }
 ]

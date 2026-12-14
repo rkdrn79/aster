@@ -71,8 +71,20 @@ it('checks the emit project first, retains all CPU cores and preserves the TypeS
     order.push('emit')
     return { code: 0 }
   })
-  await buildCli({ check, execute, resolveBunExecutable: () => 'pinned-bun' })
-  expect(order).toEqual(['check', 'emit'])
+  const copyResearchHarness = vi.fn(() => {
+    order.push('harness')
+  })
+  await buildCli({
+    check,
+    execute,
+    copyResearchHarness,
+    resolveBunExecutable: () => 'pinned-bun'
+  })
+  expect(order).toEqual(['check', 'emit', 'harness'])
+  expect(copyResearchHarness).toHaveBeenCalledWith({
+    root: expect.any(String),
+    outDir: resolve(ROOT, 'out')
+  })
   expect(check).toHaveBeenCalledWith(
     expect.objectContaining({
       compiler: 'bun',

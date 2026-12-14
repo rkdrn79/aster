@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { asterContextRequestText, splitAsterContext, withAsterContext } from './aster-context-block'
+import {
+  asterContextRequestText,
+  isAsterAuthoredMessageText,
+  splitAsterContext,
+  withAsterContext
+} from './aster-context-block'
 
 describe('Aster context blocks', () => {
   it('round-trips a request and a context whose body holds longer fences', () => {
@@ -44,5 +49,19 @@ describe('Aster context blocks', () => {
   it('does not close a block on a shorter fence inside it', () => {
     const message = '````aster-context x\n```\ninner\n```\n````'
     expect(splitAsterContext(message)?.contexts[0]?.body).toBe('```\ninner\n```')
+  })
+})
+
+describe('Aster-authored messages', () => {
+  it('knows the messages Aster wrote by their opening tag', () => {
+    expect(isAsterAuthoredMessageText('[Aster] This chat moved to a fresh session.')).toBe(true)
+    expect(isAsterAuthoredMessageText('[Aster job watch w-1] finished')).toBe(true)
+    expect(isAsterAuthoredMessageText('  [Aster] padded')).toBe(true)
+  })
+
+  it('leaves what a person typed alone', () => {
+    expect(isAsterAuthoredMessageText('Summarise the baseline results.')).toBe(false)
+    expect(isAsterAuthoredMessageText('What is [Aster]?')).toBe(false)
+    expect(isAsterAuthoredMessageText('[Asterisk] a footnote')).toBe(false)
   })
 })

@@ -16,6 +16,7 @@ import {
   type ResearchWatchObservation
 } from '../../shared/research/research-run-watch-evaluation'
 import type { ResearchSlurmRunLink } from '../../shared/research/research-slurm-run-links'
+import { initialResearchWatchDelivery } from '../../shared/research/research-watch-event-delivery-state'
 import { localOrchestrationCliCommand } from '../runtime/orchestration/cli-command'
 import type { ResearchRunFileStat, ResearchRunFilesRead } from './research-run-files'
 
@@ -62,7 +63,8 @@ export function advanceResearchRunWatch(
   read: ResearchRunFilesRead,
   manifest: ResearchRunManifest | null,
   link: ResearchSlurmRunLink | null,
-  now: string
+  now: string,
+  options: { catchUp?: boolean } = {}
 ): ResearchRunWatch {
   const metrics = parseResearchMetricLines(read.metrics.text)
   const execution = manifest?.execution
@@ -89,20 +91,13 @@ export function advanceResearchRunWatch(
     jobReason: job?.reason ?? null
   }
   const lastMetrics = researchWatchLastMetrics(metrics.rows) ?? watch.lastMetrics
-  const deliverable = watch.notify === 'self' && watch.owner !== null
   const events: ResearchWatchEvent[] = result.firings.map((firing) => ({
     ...firing,
     firedAt: now,
     runState,
     lastMetrics,
     notifiedAt: null,
-    delivery: {
-      state: deliverable ? 'pending' : 'no-owner',
-      attempts: 0,
-      lastAttemptAt: null,
-      deliveredAt: null,
-      detail: deliverable ? null : 'no owner agent to wake (desktop notification only)'
-    }
+    delivery: initialResearchWatchDelivery(watch, options)
   }))
   const fired = [...watch.fired, ...events]
   const firedKeys = new Set(fired.map((event) => event.condition))

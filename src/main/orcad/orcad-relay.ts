@@ -25,6 +25,7 @@ import {
   type PhoneAccessPairing
 } from '../runtime/phone-access-devices'
 import type { OrcaRuntimeRpcServer } from '../runtime/runtime-rpc'
+import type { ResearchMirrorPeerAccess } from '../research/mirror/research-mirror-peer-access'
 import type { OrcadOptions } from './orcad-start-contract'
 
 export const ORCAD_RELAY_SERVER_ID_FILENAME = 'relay-server-id'
@@ -95,10 +96,14 @@ export function readConfiguredRelayUrl(userDataPath: string): string | null {
 
 type RelayRpc = Pick<
   OrcaRuntimeRpcServer,
-  'adoptRelayWebSocket' | 'createPairingOffer' | 'getDeviceRegistry' | 'revokeRuntimeAccess'
+  | 'adoptRelayWebSocket'
+  | 'createPairingOffer'
+  | 'getDeviceRegistry'
+  | 'getE2EEPublicKey'
+  | 'revokeRuntimeAccess'
 >
 
-export class OrcadPhoneRelay implements PhoneRelayControl {
+export class OrcadPhoneRelay implements PhoneRelayControl, ResearchMirrorPeerAccess {
   private active: { relayUrl: string; clientUrl: string; stop: () => void } | null = null
 
   constructor(private readonly input: { userDataPath: string; rpc: RelayRpc }) {}
@@ -183,6 +188,35 @@ export class OrcadPhoneRelay implements PhoneRelayControl {
       }
     }
     return { revoked: true }
+  }
+
+  relayUrl(): string | null {
+    return this.active?.relayUrl ?? null
+  }
+
+  /** A credential for another of the person's servers that reaches only the mirror methods. */
+  mintMirrorPeer(name: string): ReturnType<ResearchMirrorPeerAccess['mintMirrorPeer']> {
+    if (!this.active) {
+      throw new Error('Turn on phone access (the relay) on this server first.')
+    }
+    const registry = this.input.rpc.getDeviceRegistry()
+    const hostPublicKeyB64 = this.input.rpc.getE2EEPublicKey()
+    if (!registry || !hostPublicKeyB64) {
+      throw new Error('This server cannot make a mirror credential right now.')
+    }
+    const device = registry.addDevice(name, 'runtime', 'network', [], 'mirror-peer')
+    return {
+      deviceId: device.deviceId,
+      connection: {
+        endpoint: this.active.clientUrl,
+        hostPublicKeyB64,
+        deviceToken: device.token
+      }
+    }
+  }
+
+  revokeMirrorPeer(deviceId: string): boolean {
+    return this.input.rpc.revokeRuntimeAccess(deviceId)
   }
 
   private pairings(callerDeviceId: string | undefined): PhoneAccessPairing[] {

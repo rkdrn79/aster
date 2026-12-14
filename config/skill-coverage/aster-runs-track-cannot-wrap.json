@@ -1,0 +1,33 @@
+{
+  "skill": "aster-runs",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## When you cannot wrap the process\"",
+  "blocks": [
+    {
+      "lead": "## When you cannot wrap the process",
+      "homes": ["references/when-a-run-ends.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "For SLURM, remote hosts, or a process already running: if the job runs on a file",
+      "homes": ["references/when-a-run-ends.md"],
+      "spans": [
+        "run exec",
+        "aster gpu submit --run \"node H/cli.mjs run exec ... -- python train.py\""
+      ],
+      "coverage": 0.87
+    },
+    {
+      "lead": "```bash",
+      "homes": ["references/when-a-run-ends.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Call `run finish` only from observed evidence (scheduler state, exit code, the u",
+      "homes": ["references/when-a-run-ends.md"],
+      "spans": ["run finish", "--note", "--mode reference"],
+      "coverage": 0.86
+    }
+  ]
+}

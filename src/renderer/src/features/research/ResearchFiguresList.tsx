@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FileText, PanelLeftClose, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import {
   figurePaperState,
@@ -243,20 +244,27 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
   }))
   const shownPlots = searchable ? filterFigures(plotEntries, query, sort) : plotEntries
   return (
-    <nav aria-label="Figures" className="flex min-h-0 flex-1 flex-col">
+    <nav
+      aria-label={translate('research.navigation.figures', 'Figures')}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <div className="flex shrink-0 items-center gap-1 px-3 pt-3 pb-2">
         <Button
           size="sm"
           variant="outline"
           className="min-w-0 flex-1 justify-start"
-          aria-label="New figure"
+          aria-label={translate('research.figures.new', 'New figure')}
           onClick={props.onNew}
         >
-          <Plus aria-hidden /> New figure
+          <Plus aria-hidden />
+          <span className="min-w-0 truncate">
+            {translate('research.figures.new', 'New figure')}
+          </span>
         </Button>
         <Button
           size="icon-sm"
           variant="ghost"
+          className="shrink-0"
           aria-label="Collapse figure list"
           title="Collapse to thumbnails"
           onClick={() => setFiguresListMode('strip')}
@@ -346,7 +354,10 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
         ))}
         {!listing.figures.length && !listing.plots.length && !listing.others.length ? (
           <p className="px-2 py-2 text-xs text-muted-foreground">
-            No figures in {folder ?? 'the figures folder'} yet.
+            {translate('research.figures.list.empty', 'No figures in {{folder}} yet.', {
+              folder:
+                folder ?? translate('research.figures.list.folderFallback', 'the figures folder')
+            })}
           </p>
         ) : null}
       </div>

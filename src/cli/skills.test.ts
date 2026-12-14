@@ -55,6 +55,9 @@ vi.mock('node:child_process', () => ({
   spawn: spawnMock
 }))
 
+// Why: the real cleanup removes retired skill links from the developer's home directory.
+vi.mock('./handlers/retired-skill-cleanup', () => ({ cleanUpRetiredSkills: vi.fn() }))
+
 vi.mock('./bundled-skill-guides.js', () => {
   guideModuleLoadMock()
   return {

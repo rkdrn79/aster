@@ -10,6 +10,11 @@ import {
 } from '../../shared/research/research-run-watch'
 import type { ResearchSlurmRunLink } from '../../shared/research/research-slurm-run-links'
 import {
+  normalizeResearchWatchWakeMode,
+  RESEARCH_WATCH_BATCH_LIMITS,
+  type ResearchWatchWakeMode
+} from '../../shared/research/research-watch-wake-mode'
+import {
   readResearchRunFiles,
   type ResearchRunFileStat,
   type ResearchRunFilesRead
@@ -17,10 +22,14 @@ import {
 import { advanceResearchJobWatch, readResearchJobCheck } from './research-job-watch-check'
 import { advanceResearchRunWatch, researchWatchLocation } from './research-run-watch-advance'
 import type { ResearchWatchRuntime } from './research-run-watch-delivery'
+import { researchWatchGapSinceLastPass } from './research-run-watch-heartbeat'
+import { researchWatchNeedsDelivery } from './research-watch-event-delivery'
 import {
-  deliverResearchWatchEvents,
-  researchWatchNeedsDelivery
-} from './research-watch-event-delivery'
+  deliverResearchWatches,
+  releaseHeldResearchWatchEvents,
+  triggeredResearchSweepWatchIds,
+  type ResearchWatchWakeSelector
+} from './research-watch-batch-delivery'
 import { readResearchRunWatches, updateResearchRunWatches } from './research-run-watch-store'
 import { latestSlurmLinkForRun, readResearchSlurmRunLinks } from './research-slurm-run-links'
 
@@ -108,7 +117,11 @@ function checkDue(watch: ResearchWatch, nowMs: number): boolean {
   return nowMs - lastCheck >= REMOTE_CHECK_MS && (remoteRetryAtByWatch.get(watch.id) ?? 0) <= nowMs
 }
 
-async function checkJobWatch(watch: ResearchJobWatch, now: Date): Promise<ResearchJobWatch> {
+async function checkJobWatch(
+  watch: ResearchJobWatch,
+  now: Date,
+  catchUp: boolean
+): Promise<ResearchJobWatch> {
   const result = await readResearchJobCheck(watch)
   lastCheckAtByWatch.set(watch.id, now.getTime())
   if (!result.ok) {
@@ -118,21 +131,27 @@ async function checkJobWatch(watch: ResearchJobWatch, now: Date): Promise<Resear
     return { ...watch, lastError: result.message.slice(0, 500) }
   }
   remoteRetryAtByWatch.delete(watch.id)
-  return advanceResearchJobWatch(watch, result.read, result.maxBytes, now.toISOString())
+  return advanceResearchJobWatch(watch, result.read, result.maxBytes, now.toISOString(), {
+    catchUp
+  })
 }
 
 function checkWatch(
   watch: ResearchWatch,
   links: readonly ResearchSlurmRunLink[],
-  now: Date
+  now: Date,
+  catchUp: boolean
 ): Promise<ResearchWatch> {
-  return isResearchJobWatch(watch) ? checkJobWatch(watch, now) : checkRunWatch(watch, links, now)
+  return isResearchJobWatch(watch)
+    ? checkJobWatch(watch, now, catchUp)
+    : checkRunWatch(watch, links, now, catchUp)
 }
 
 async function checkRunWatch(
   watch: ResearchRunWatch,
   links: readonly ResearchSlurmRunLink[],
-  now: Date
+  now: Date,
+  catchUp: boolean
 ): Promise<ResearchRunWatch> {
   const location = researchWatchLocation(watch)
   const remote = location.targetId !== null
@@ -156,14 +175,30 @@ async function checkRunWatch(
     result.read,
     manifest,
     latestSlurmLinkForRun(links, location),
-    now.toISOString()
+    now.toISOString(),
+    { catchUp }
   )
 }
 
 let runtimeGetter: () => ResearchWatchRuntime | null = () => null
+let wakeModeGetter: () => ResearchWatchWakeMode | undefined = () => undefined
 let tickTimer: ReturnType<typeof setInterval> | null = null
 let running: Promise<void> | null = null
 let rerun: Promise<void> | null = null
+
+type WakeRequest = { selector: ResearchWatchWakeSelector; resolve: (released: number) => void }
+const pendingWakes: WakeRequest[] = []
+
+/**
+ * Asks the next pass to release held events (`research watch wake`): the pass applies it to the
+ * watches it is about to save, so a wake never races a save. Resolves, once that pass is over,
+ * with how many events went.
+ */
+export function wakeResearchWatchesNow(selector: ResearchWatchWakeSelector): Promise<number> {
+  const released = new Promise<number>((resolve) => pendingWakes.push({ selector, resolve }))
+  // Why await the pass: the wake-up has been tried (and saved) when the caller hears of it.
+  return runResearchRunWatchPass().then(() => released)
+}
 
 /** One pass at a time; a request during a pass gets one more pass after it, and awaits it. */
 export function runResearchRunWatchPass(now?: Date): Promise<void> {
@@ -185,40 +220,69 @@ export function runResearchRunWatchPass(now?: Date): Promise<void> {
 
 /** Due checks, then deliveries; persisted in one serialized update. */
 async function watchPass(now: Date): Promise<void> {
+  const wakes = pendingWakes.splice(0)
+  let released = 0
   try {
-    const document = await readResearchRunWatches()
-    activeWatchCount = document.watches.filter((watch) => watch.state === 'active').length
-    const due = document.watches.filter(
-      (watch) => checkDue(watch, now.getTime()) || researchWatchNeedsDelivery(watch, now)
+    const nowMs = now.getTime()
+    const gapMs = await researchWatchGapSinceLastPass(nowMs)
+    const mode = normalizeResearchWatchWakeMode(wakeModeGetter())
+    // Why batch only: "wake right away" asks for the old behaviour, after downtime too.
+    const catchUp =
+      mode === 'batch' && gapMs !== null && gapMs >= RESEARCH_WATCH_BATCH_LIMITS.catchUpGapMs
+    let watches = (await readResearchRunWatches()).watches
+    const original = new Map(watches.map((watch) => [watch.id, watch]))
+    for (const wake of wakes) {
+      const result = releaseHeldResearchWatchEvents(watches, wake.selector)
+      watches = result.watches
+      released += result.released
+      wake.resolve(result.released)
+    }
+    activeWatchCount = watches.filter((watch) => watch.state === 'active').length
+    const sweeping = triggeredResearchSweepWatchIds(watches)
+    const due = watches.filter(
+      (watch) =>
+        checkDue(watch, nowMs) || researchWatchNeedsDelivery(watch, now) || sweeping.has(watch.id)
     )
-    if (!due.length && !document.watches.some((watch) => watch.endedAt)) {
+    if (!due.length && !watches.some((watch) => watch.endedAt) && !released) {
       return
     }
     const links = due.some((watch) => watch.state === 'active' && !isResearchJobWatch(watch))
       ? ((await readResearchSlurmRunLinks().catch(() => null))?.links ?? [])
       : []
-    const runtime = runtimeGetter()
-    const patches = new Map<string, ResearchWatch>()
+    const checkedById = new Map<string, ResearchWatch>()
     for (const watch of due) {
-      const checked = checkDue(watch, now.getTime())
-        ? await checkWatch(withLiveProgress(watch), links, now)
-        : watch
-      const delivered = researchWatchNeedsDelivery(checked, now)
-        ? await deliverResearchWatchEvents(runtime, checked, now)
-        : checked
-      progressAtByWatch.set(watch.id, delivered.lastProgressAt)
-      if (worthSaving(delivered, watch)) {
-        patches.set(watch.id, delivered)
+      checkedById.set(
+        watch.id,
+        checkDue(watch, nowMs)
+          ? await checkWatch(withLiveProgress(watch), links, now, catchUp)
+          : watch
+      )
+    }
+    const merged = watches.map((watch) => checkedById.get(watch.id) ?? watch)
+    const delivery = due.length
+      ? await deliverResearchWatches(runtimeGetter(), merged, now, { mode, catchUp })
+      : { watches: merged, cancelledIds: [] }
+    for (const id of delivery.cancelledIds) {
+      forgetResearchWatchCaches(id)
+    }
+    const patches = new Map<string, ResearchWatch>()
+    for (const next of delivery.watches) {
+      if (checkedById.has(next.id)) {
+        progressAtByWatch.set(next.id, next.lastProgressAt)
+      }
+      const saved = original.get(next.id)
+      if (saved && worthSaving(next, saved)) {
+        patches.set(next.id, next)
       }
     }
-    const retainAfter = now.getTime() - ENDED_RETENTION_MS
+    const retainAfter = nowMs - ENDED_RETENTION_MS
     const stale = (watch: ResearchWatch): boolean =>
       Boolean(
         watch.endedAt &&
         Date.parse(watch.endedAt) < retainAfter &&
         !researchWatchNeedsDelivery(watch, now)
       )
-    if (!patches.size && !document.watches.some(stale)) {
+    if (!patches.size && !watches.some(stale)) {
       return
     }
     await updateResearchRunWatches((current) => ({
@@ -230,12 +294,26 @@ async function watchPass(now: Date): Promise<void> {
     }))
   } catch (error) {
     console.warn('[research-watch] pass failed', error)
+  } finally {
+    // A wake the pass never reached (it failed first) must not hang its caller.
+    for (const wake of wakes) {
+      wake.resolve(0)
+    }
   }
 }
 
+export type ResearchWatchServiceOptions = {
+  /** The "When jobs end" setting of the host this service runs on; read at every pass. */
+  getWakeMode?: () => ResearchWatchWakeMode | undefined
+}
+
 /** Starts the watcher; persisted watches resume after a restart. */
-export function startResearchRunWatchService(getRuntime: () => ResearchWatchRuntime | null): void {
+export function startResearchRunWatchService(
+  getRuntime: () => ResearchWatchRuntime | null,
+  options: ResearchWatchServiceOptions = {}
+): void {
   runtimeGetter = getRuntime
+  wakeModeGetter = options.getWakeMode ?? (() => undefined)
   if (tickTimer) {
     return
   }

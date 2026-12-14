@@ -130,7 +130,8 @@ function launchAgentInNewTabInternal(args: LaunchAgentInNewTabArgs): LaunchAgent
     promptDelivery: routePromptDelivery,
     tuiCustomization: { cwd: initialCwd },
     onPromptDelivered,
-    ...(args.promptKeptByCaller ? { promptKeptByCaller: true as const } : {})
+    ...(args.promptKeptByCaller ? { promptKeptByCaller: true as const } : {}),
+    ...(args.launchPicks ? { launchPicks: args.launchPicks } : {})
   })
   if ('awaited' in route) {
     return launchOnceHostAnswered(route, args, startupPlan, launchAgentInNewTabInternal)

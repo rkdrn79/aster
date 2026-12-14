@@ -115,7 +115,14 @@ it('lists check findings by section and jumps to the line of the one clicked', (
   const onOpenSource = vi.fn()
   const view = render(
     <ResearchWritingCheckPanel
-      check={{ available: true, result, error: null, checking: false, recheck: vi.fn() }}
+      check={{
+        available: true,
+        result,
+        error: null,
+        offline: false,
+        checking: false,
+        recheck: vi.fn()
+      }}
       onOpenSource={onOpenSource}
       onClose={vi.fn()}
       onAskAgent={vi.fn(async () => null)}

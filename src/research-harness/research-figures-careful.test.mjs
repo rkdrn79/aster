@@ -179,20 +179,95 @@ test('--chose takes a recorded sketch or an existing sketch file, by the agent o
   })
 })
 
+const stampAster = (project) =>
+  writeFile(
+    path.join(project, '.aster/cache/figures/.aster-renderer.json'),
+    JSON.stringify({ renderer: 'aster-desktop', at: new Date().toISOString() })
+  )
+
 test('--review without an art director asks Aster for one and says to retry', async () => {
   await withFigure(async (project, paths) => {
+    await mkdir(path.join(project, '.aster/cache/figures'), { recursive: true })
+    await stampAster(project)
     await careful(project, '--start', '--rounds', '3')
     const result = await careful(project, '--review')
     assert.equal(result.code, 0, result.stderr)
     assert.match(result.stdout, /Aster is starting this figure's art director/)
+    assert.match(result.stdout, /no page needs to be open/)
+    assert.doesNotMatch(result.stdout, /Figures page/)
     assert.match(result.stdout, /--review` again in about 20 seconds/)
-    assert.match((await paths.progress()).wantCritic, /^\d{4}-\d\d-\d\dT/)
+    const asked = (await paths.progress()).wantCritic
+    assert.match(asked, /^\d{4}-\d\d-\d\dT/)
+    // Why a request file: Aster looks at the cache folder every few seconds, on any page.
+    const request = JSON.parse(
+      await readFile(path.join(project, `.aster/cache/figures/${SLUG}.critic-request.json`), 'utf8')
+    )
+    assert.deepEqual(
+      [request.slug, request.scene, request.wantCritic],
+      [SLUG, `.aster/figures/${SLUG}.excalidraw`, asked]
+    )
     const json = JSON.parse((await careful(project, '--review', '--json')).stdout)
     assert.equal(json.status, 'waiting-for-critic')
+    assert.equal(json.connected, true)
+    // Why kept: asking again must not look like a newer ask than the chat Aster is starting.
+    assert.equal((await paths.progress()).wantCritic, asked)
     assert.deepEqual(
       (await readdir(paths.careful)).filter((name) => name.endsWith('.md')),
       []
     )
+  })
+})
+
+test('--review with Aster away says the ask waits and not to review its own figure', async () => {
+  await withFigure(async (project) => {
+    await careful(project, '--start', '--rounds', '3')
+    const result = await careful(project, '--review')
+    assert.match(result.stdout, /it is not connected to this project right now/)
+    assert.match(result.stdout, /starts as soon as Aster is running and connected/)
+    assert.match(result.stdout, /never review your own figure in its place/)
+    assert.equal(JSON.parse((await careful(project, '--review', '--json')).stdout).connected, false)
+  })
+})
+
+test('--review says why when Aster could not start the art director, until a new ask', async () => {
+  await withFigure(async (project, paths) => {
+    await careful(project, '--start', '--rounds', '3')
+    await careful(project, '--review')
+    const asked = (await paths.progress()).wantCritic
+    await writeFile(
+      path.join(paths.careful, `${SLUG}.critic-error.json`),
+      JSON.stringify({ wantCritic: asked, message: 'No agent is set up on this host', at: 't' })
+    )
+    const failed = await carefulJson(project, '--review')
+    assert.equal(failed.json.status, 'critic-failed')
+    assert.match(
+      (await careful(project, '--review')).stdout,
+      /could not start this figure's art director: No agent is set up on this host/
+    )
+    // A newer ask is not the one that failed.
+    await careful(project, '--want-critic')
+    assert.equal((await carefulJson(project, '--review')).json.status, 'waiting-for-critic')
+  })
+})
+
+test('a critic file names the ask it served, so the clocks of the Mac and the host never matter', async () => {
+  await withFigure(async (project, paths) => {
+    await careful(project, '--start', '--rounds', '3')
+    await careful(project, '--review')
+    const asked = (await paths.progress()).wantCritic
+    // A Mac whose clock runs behind the host would stamp startedAt before the ask.
+    await writeFile(
+      path.join(paths.careful, `${SLUG}.critic.json`),
+      JSON.stringify({
+        address: 'orca_session_id:critic-1',
+        agent: 'claude',
+        startedAt: new Date(Date.parse(asked) - 5 * 60_000).toISOString(),
+        served: asked
+      })
+    )
+    assert.equal((await carefulJson(project, '--review')).json.status, 'ready')
+    await careful(project, '--want-critic')
+    assert.equal((await carefulJson(project, '--review')).json.status, 'waiting-for-critic')
   })
 })
 

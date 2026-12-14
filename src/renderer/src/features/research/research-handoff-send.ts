@@ -5,7 +5,8 @@ import type { ExperimentRecord } from '../../../../shared/research/research-reco
 import { formatAgentTypeLabel } from '../../../../shared/agent-type-label'
 import type { Tab } from '../../../../shared/tab-types'
 import { useAppStore } from '@/store'
-import { launchResearchChat, researchChatSessionTabs } from './ResearchAgentChatPane'
+import { researchChatSessionTabs } from './ResearchAgentChatPane'
+import { launchRoutedResearchChat } from './research-worker-launch'
 import {
   researchChatTab,
   reviewChatAgent,
@@ -24,11 +25,11 @@ import {
 import { useResearchLibrary } from './research-library-store'
 import { useResearchRecords } from './research-records-store'
 import { launchWritingAgent } from './research-writing-agent-session'
-import {
-  catalogRunReference,
-  harnessExperimentSlug,
-  researchHarnessBridge
-} from './use-research-harness-experiment'
+import { researchRecords } from './research-host-record-routes'
+import { researchRecordsSlug } from './research-host-records'
+import { projectHarnessCli } from './research-project-harness-cli'
+import { catalogRunReference } from './use-research-harness-experiment'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 /** A chat's name as the sidebar shows it. */
 export function researchChatLabel(tab: Tab | undefined): string {
@@ -44,11 +45,7 @@ export function researchChatLabel(tab: Tab | undefined): string {
 }
 
 async function handoffHarness(experiment: ExperimentRecord): Promise<HandoffHarness> {
-  const location = researchHarnessBridge().location
-  if (!location) {
-    throw new Error('This window cannot reach the research harness. Reload Aster.')
-  }
-  return { cli: (await location()).cli, projectPath: experiment.workspacePath }
+  return { cli: await projectHarnessCli(experiment.hostId), projectPath: experiment.workspacePath }
 }
 
 function runNameIn(experiment: ExperimentRecord): (reference: string) => string {
@@ -72,10 +69,9 @@ export async function handProposalToWorkbench(
   proposal: ResearchProposal,
   findings: readonly ResearchFinding[]
 ): Promise<WorkbenchHandoff> {
-  const slug = harnessExperimentSlug(experiment)
-  const record = (window.api.researchProposals ?? {}).handoff
+  const slug = researchRecordsSlug(experiment)
   const records = useResearchRecords.getState().document
-  if (!slug || !record || !records) {
+  if (!slug || !records) {
     return { ok: false, message: 'Reload Aster to hand proposals to Workbench.' }
   }
   try {
@@ -99,7 +95,12 @@ export async function handProposalToWorkbench(
     })
     let sessionId: string
     if (linked) {
-      const sent = await sendToResearchChat(workspaceId, linked.entityId, packet)
+      const sent = await sendToResearchChat(
+        workspaceId,
+        linked.entityId,
+        packet,
+        RESEARCH_SKILLS.core
+      )
       if (!sent?.ok) {
         return {
           ok: false,
@@ -108,12 +109,15 @@ export async function handProposalToWorkbench(
       }
       sessionId = linked.entityId
     } else {
-      const started = await launchResearchChat({
+      // Aster picks the agent and writes the packet, so this chat is a worker on its model chain.
+      const started = await launchRoutedResearchChat({
+        category: 'experiment-design',
         hostId,
         workspaceId,
         agent: reviewChatAgent(),
         prompt: packet,
-        label: researchChatTitle('Implement', proposal.title)
+        label: researchChatTitle('Implement', proposal.title),
+        skill: RESEARCH_SKILLS.core
       })
       if ('error' in started) {
         return { ok: false, message: started.error }
@@ -127,7 +131,7 @@ export async function handProposalToWorkbench(
         )
       }
     }
-    const { proposal: handed } = await record({
+    const { proposal: handed } = await researchRecords.proposals.handoff(experiment, {
       workspacePath: experiment.workspacePath,
       experiment: slug,
       id: proposal.id,
@@ -162,7 +166,12 @@ export async function sendAnalysisToWriting(
       runName: runNameIn(current)
     })
     const sent = current.writingAgentSessionId
-      ? await sendToResearchChat(current.workspaceId, current.writingAgentSessionId, prompt)
+      ? await sendToResearchChat(
+          current.workspaceId,
+          current.writingAgentSessionId,
+          prompt,
+          RESEARCH_SKILLS.writing
+        )
       : null
     if (sent) {
       return sent

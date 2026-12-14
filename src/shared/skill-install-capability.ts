@@ -19,8 +19,14 @@ export const SKILL_DELETE_CAPABILITY = 'skills.delete.v1' as const
 
 export const SKILL_DELETE_UPDATE_REQUIRED_MESSAGE = `Update ${PRODUCT_NAME} on the selected machine to delete skills.`
 
+/** Why: a host advertising it installs Aster's own skills into ~/.claude/skills and ~/.agents/skills
+ *  when it starts, so a page prompt may open with `/aster-<skill>`; an older host would answer that
+ *  call with "unknown skill" and drop the prompt. */
+export const ASTER_SKILLS_DELIVERY_CAPABILITY = 'skills.aster-delivery.v1' as const
+
 export const SKILL_RUNTIME_CAPABILITIES = [
   SKILL_INSTALL_CAPABILITY,
+  ASTER_SKILLS_DELIVERY_CAPABILITY,
   SKILL_BUNDLE_INSTALL_CAPABILITY,
   SKILL_INSTALL_CANCEL_CAPABILITY,
   SKILL_INSTALL_PROGRESS_CAPABILITY,

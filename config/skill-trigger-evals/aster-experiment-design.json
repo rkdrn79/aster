@@ -1,0 +1,354 @@
+{
+  "skill": "aster-experiment-design",
+  "invocation": "model",
+  "shouldTrigger": [
+    {
+      "prompt": "Design the experiments for my paper: three claims, two datasets, limited GPU hours.",
+      "split": "train"
+    },
+    {
+      "prompt": "Make an experiment plan with a reviewer pre-mortem before we run anything.",
+      "split": "train"
+    },
+    {
+      "prompt": "Plan the new experiments for our rebuttal round.",
+      "split": "train"
+    },
+    {
+      "prompt": "논문에 필요한 실험을 설계해줘. 리뷰어가 물어볼 것도 포함해서.",
+      "split": "train"
+    },
+    {
+      "prompt": "I have 4 GPUs for 10 days and a new loss function. What should I run first, and what can I skip if it doesn't fit?",
+      "split": "train"
+    },
+    {
+      "prompt": "리뷰어 셋 다 비교 실험이 부족하다는데, 새로 돌릴 실험 목록이랑 순서를 정해줘. GPU는 200시간뿐이야.",
+      "split": "train"
+    },
+    {
+      "prompt": "Before we spend a week of cluster time, how can we cheaply check this idea works at all?",
+      "split": "validation"
+    },
+    {
+      "prompt": "이 논문 표 2를 우리 서버에서 똑같이 다시 만들고 싶은데 학습 스크립트가 없어. 어떻게 진행할지 정리해줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Which baselines must we reproduce, and what is the minimum effect size worth reporting?",
+      "split": "validation"
+    },
+    {
+      "prompt": "1단계 게이트를 통과 못 했어. 계획을 고치고 다시 제출해줘.",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "Launch one run of the baseline with seed 1.",
+      "split": "train"
+    },
+    {
+      "prompt": "Tune the learning rate overnight until accuracy passes 0.9.",
+      "split": "train"
+    },
+    {
+      "prompt": "Write the experiments section of the paper.",
+      "split": "train"
+    },
+    {
+      "prompt": "Why did my last run crash with CUDA out of memory?",
+      "split": "train"
+    },
+    {
+      "prompt": "방금 끝난 시드 5개 결과로 A가 B보다 유의하게 좋은지 검정해줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "리뷰어 1이 시드에 대해 물어봤는데 답변 초안 써줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "Summarize the results of the ablation run that just finished.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Design the database schema for the user table.",
+      "split": "validation"
+    },
+    {
+      "prompt": "모델에 드롭아웃 레이어 하나 추가하고 학습 코드 정리해줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "SLURM 잡이 계속 PD 상태인데 어떻게 기다려야 해?",
+      "split": "validation"
+    }
+  ],
+  "references": {
+    "plan-format": {
+      "shouldTrigger": [
+        {
+          "prompt": "Create the plan JSON for these three claims, with stages S0 to S4 and a gate for each."
+        },
+        {
+          "prompt": "plan check says plan.gate-missing and plan.no-stopping-rule. What do I add?"
+        },
+        {
+          "prompt": "plan set 하면 기존 pre-mortem이 날아가던데, 일부 필드만 바꾸려면 어떻게 해?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Which of these cells should be must, should or could?"
+        },
+        {
+          "prompt": "Launch cell S0.reproduce-B1 now."
+        },
+        {
+          "prompt": "논문 3장 실험 섹션의 문단 구조를 정리해줘."
+        }
+      ]
+    },
+    "baselines": {
+      "shouldTrigger": [
+        {
+          "prompt": "Which prior methods must we compare against? Search arXiv for the closest ones."
+        },
+        {
+          "prompt": "Reviewer says our comparison is unfair. How do we give every baseline the same tuning trials?"
+        },
+        {
+          "prompt": "우리 방법이랑 가장 가까운 선행 연구 3~5개를 찾아서 비교 대상에 넣어줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Is A's gain over the baseline significant across 5 seeds?"
+        },
+        {
+          "prompt": "Add the BibTeX entry for the paper I just found to refs.bib."
+        },
+        {
+          "prompt": "베이스라인 학습이 NaN으로 터져. 원인 찾아줘."
+        }
+      ]
+    },
+    "ablations": {
+      "shouldTrigger": [
+        {
+          "prompt": "Which components of my method need an ablation, and what should each one show?"
+        },
+        {
+          "prompt": "Plan a hyperparameter sensitivity sweep for beta and lambda."
+        },
+        {
+          "prompt": "A 때문에 좋아졌다고 쓰려는데, A를 뺀 실험 계획도 같이 짜줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Run the ablation without module X with seed 0."
+        },
+        {
+          "prompt": "Make the ablation table for the paper."
+        },
+        {
+          "prompt": "ablation 결과 표를 LaTeX로 정리해줘."
+        }
+      ]
+    },
+    "seeds-and-statistics-plan": {
+      "shouldTrigger": [
+        {
+          "prompt": "How many seeds do I need if the improvement I expect is 0.3 points?"
+        },
+        {
+          "prompt": "What statistical test should the plan commit to before we run anything?"
+        },
+        {
+          "prompt": "LLM 심판 점수를 쓸 건데, 본 실험 전에 사람 평가로 검증하는 셀을 계획에 넣어줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Here are 5 seeds each for A and B. Is the difference significant?"
+        },
+        {
+          "prompt": "Compute a bootstrap CI for this accuracy table."
+        },
+        {
+          "prompt": "시드별 결과의 평균과 표준편차 표를 만들어줘."
+        }
+      ]
+    },
+    "compute-budget": {
+      "shouldTrigger": [
+        {
+          "prompt": "We have 4 GPUs for 10 days. How many GPU hours is that, and what fits?"
+        },
+        {
+          "prompt": "Estimate the GPU hours for training a 7B model on 1B tokens on A100s."
+        },
+        {
+          "prompt": "예산 안에 안 들어가는데 무엇부터 잘라야 하는지 정해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Which GPU is free on the cluster right now?"
+        },
+        {
+          "prompt": "Submit this job to SLURM with 8 GPUs."
+        },
+        {
+          "prompt": "학습이 너무 느린데 어디가 병목인지 찾아줘."
+        }
+      ]
+    },
+    "eval-protocol": {
+      "shouldTrigger": [
+        {
+          "prompt": "Which datasets belong in the main table, and which can only be a pilot?"
+        },
+        {
+          "prompt": "Plan the leakage checks for evaluating on a benchmark the LLM may have seen in pretraining."
+        },
+        {
+          "prompt": "속도 향상을 주장하려는데 지연시간이랑 메모리를 어떻게 측정할지 계획해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Why does my eval accuracy change between identical runs?"
+        },
+        {
+          "prompt": "Run the evaluation on the test split."
+        },
+        {
+          "prompt": "이 결과 그래프를 논문 스타일로 그려줘."
+        }
+      ]
+    },
+    "reviewer-pre-mortem": {
+      "shouldTrigger": [
+        {
+          "prompt": "Simulate three reviewers on this plan and tell me what they will ask for."
+        },
+        {
+          "prompt": "Run plan premortem brief for R1, then record and resolve the requests."
+        },
+        {
+          "prompt": "리뷰어가 어떤 실험을 요구할지 미리 예상해서 계획에 반영해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Here are the actual reviews we got. Write the rebuttal."
+        },
+        {
+          "prompt": "Have Codex review my paper draft."
+        },
+        {
+          "prompt": "리뷰어 2의 질문에 대한 답변을 써줘."
+        }
+      ]
+    },
+    "experimental-rigor": {
+      "shouldTrigger": [
+        {
+          "prompt": "For each model we trained, is the train/val/test split stated and is overfitting checked?"
+        },
+        {
+          "prompt": "Audit which methods were actually trained in this draft and whether loss and metric are stated."
+        },
+        {
+          "prompt": "우리가 학습한 방법마다 검증 세트와 과적합 확인이 문서화됐는지 점검해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Check that every number in the paper matches the Runs."
+        },
+        {
+          "prompt": "Train loss is 0.1 and val loss is 0.9. Is it overfitting, and why?"
+        },
+        {
+          "prompt": "논문 문장 문법만 고쳐줘."
+        }
+      ]
+    },
+    "reproduce-a-paper": {
+      "shouldTrigger": [
+        {
+          "prompt": "Reproduce Table 2 of this paper; the repo has no training script."
+        },
+        {
+          "prompt": "The paper doesn't list its optimizer settings. Work out the missing hyperparameters and say how sure you are."
+        },
+        {
+          "prompt": "이 논문 결과를 똑같이 재현하고 싶어. 데이터셋이 공개가 안 돼서 대체가 필요해."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Download the dataset from this link."
+        },
+        {
+          "prompt": "Explain this paper section by section."
+        },
+        {
+          "prompt": "내 학습 코드의 loss가 NaN이 돼."
+        }
+      ]
+    },
+    "experiment-tree": {
+      "shouldTrigger": [
+        {
+          "prompt": "Run a tree of variants: one fixed run command, each node's config on its own branch."
+        },
+        {
+          "prompt": "We keep branching every variant from the root. Should we descend from the winner instead?"
+        },
+        {
+          "prompt": "변형마다 브랜치를 만들고 같은 실행 명령으로 돌리는 실험 구조를 잡아줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Launch one run with lr 3e-4."
+        },
+        {
+          "prompt": "Resolve the merge conflict between the two branches."
+        },
+        {
+          "prompt": "이 하이퍼파라미터 탐색을 밤새 돌려줘."
+        }
+      ]
+    },
+    "feasibility-spike": {
+      "shouldTrigger": [
+        {
+          "prompt": "Before the big run, how can we cheaply check this idea works at all?"
+        },
+        {
+          "prompt": "Split this idea into a few falsifiable pilot questions and tell me which one to run first."
+        },
+        {
+          "prompt": "질문이 있으면 한 번에 번호 붙여서 물어봐 줘. 계획 전에 뭘 알아야 하는지 정리해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Launch the pilot run now."
+        },
+        {
+          "prompt": "Is this idea novel? Find the closest prior work."
+        },
+        {
+          "prompt": "GPU 어떤 거 쓸지만 알려줘."
+        }
+      ]
+    }
+  }
+}

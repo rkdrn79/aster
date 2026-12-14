@@ -1,5 +1,6 @@
 import { ChartLine, FileText, PanelLeftOpen, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type {
   FigureListing,
@@ -11,7 +12,11 @@ import { useFigureListMeta } from './research-figure-list-meta'
 import { useNearViewport } from './research-media-url'
 import { plotRunHint } from './research-plot-files'
 import { usePlotListState } from './research-plot-list-state'
-import { setFiguresListMode } from './research-figures-layout-mode'
+import {
+  LIST_FULL_MIN_WIDTH,
+  setFiguresListMode,
+  useFiguresLayout
+} from './research-figures-layout-mode'
 import type { FigureSelection } from './research-figures-store'
 import type { ProjectFileOwner } from './research-project-files'
 
@@ -110,22 +115,29 @@ export function ResearchFiguresStrip({
   onSelect: (selection: FigureSelection) => void
   onNew: () => void
 }): React.JSX.Element {
+  // Why: in a layout too narrow for the full list, expanding it would do nothing.
+  const listFits = useFiguresLayout((state) => state.layoutWidth >= LIST_FULL_MIN_WIDTH)
   return (
-    <nav aria-label="Figures" className="flex min-h-0 flex-1 flex-col items-center gap-1 py-2">
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label="Expand figure list"
-        title="Show the figure list"
-        onClick={() => setFiguresListMode('full')}
-      >
-        <PanelLeftOpen aria-hidden />
-      </Button>
+    <nav
+      aria-label={translate('research.navigation.figures', 'Figures')}
+      className="flex min-h-0 flex-1 flex-col items-center gap-1 py-2"
+    >
+      {listFits ? (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Expand figure list"
+          title="Show the figure list"
+          onClick={() => setFiguresListMode('full')}
+        >
+          <PanelLeftOpen aria-hidden />
+        </Button>
+      ) : null}
       <Button
         size="icon-sm"
         variant="outline"
-        aria-label="New figure"
-        title="New figure"
+        aria-label={translate('research.figures.new', 'New figure')}
+        title={translate('research.figures.new', 'New figure')}
         onClick={onNew}
       >
         <Plus aria-hidden />

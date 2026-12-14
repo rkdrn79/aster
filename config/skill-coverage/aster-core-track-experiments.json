@@ -1,0 +1,18 @@
+{
+  "skill": "aster-core",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Experiments\"",
+  "blocks": [
+    {
+      "lead": "## Experiments",
+      "homes": ["references/records-and-layout.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "One Experiment groups attempts that answer the same question. Reuse an existing ",
+      "homes": ["references/records-and-layout.md", "SKILL.md"],
+      "spans": ["experiment --name \"<name>\""],
+      "coverage": 0.42
+    }
+  ]
+}

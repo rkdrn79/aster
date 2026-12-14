@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { RESEARCH_REMOTE_PHASES } from './research-remote-run'
 import { RESEARCH_RUN_EXECUTION_STATES } from './research-run-manifest'
 
 // Why catch: these mirror the research harness's JSON results; a newer harness must not break the UI.
@@ -24,7 +25,23 @@ export const researchHarnessRunStatusSchema = z.object({
   /** `foreign`: another host recorded the Run and its folder is not here, so nothing can observe it. */
   liveness: z.enum(['alive', 'exited', 'unknown', 'foreign']).nullable().catch(null),
   /** The host that recorded a Run this host cannot observe; absent from older harnesses. */
-  recordedOn: z.string().nullable().optional().catch(null)
+  recordedOn: z.string().nullable().optional().catch(null),
+  /**
+   * What the Run's records prove (planned up to verified; plan 4.6-1). Absent from older
+   * harnesses, so no chip is drawn for them; EvidenceChip reads a value it does not know as `planned`.
+   */
+  stage: z.string().optional().catch(undefined),
+  /** Set when the Run was sent to another server: which one, and how far it is. */
+  remote: z
+    .object({
+      server: z.string().min(1),
+      phase: z.enum(RESEARCH_REMOTE_PHASES),
+      /** `relay` through a registered mirror, `desktop` over SSH; absent from older harnesses. */
+      route: z.enum(['relay', 'desktop']).optional().catch(undefined)
+    })
+    .nullable()
+    .optional()
+    .catch(null)
 })
 export type ResearchHarnessRunStatus = z.infer<typeof researchHarnessRunStatusSchema>
 
@@ -50,6 +67,8 @@ const claimAuditSchema = z.object({
   id: z.string(),
   text: z.string(),
   status: z.enum(RESEARCH_CLAIM_STATUSES).catch('missing-evidence'),
+  /** `proposed` up to `audited`; absent from older harnesses. */
+  stage: z.string().optional().catch(undefined),
   reasons: z.array(z.string()).catch([]),
   evidence: z.array(claimEvidenceSchema).catch([]),
   manuscript: z
@@ -187,7 +206,9 @@ export type ResearchHarnessLocation = {
   directory: string
   cli: string
   loopSkill: string
-  trackSkill: string
+  /** The `aster-core` skill; `designSkill` is `aster-experiment-design`. */
+  coreSkill: string
+  designSkill: string
   verifySkill: string
 }
 

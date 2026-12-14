@@ -12,6 +12,7 @@ describe('nativeChatNoticeLook', () => {
   it.each([
     [{ presentation: 'compaction' }, { kind: 'divider', label: 'compaction' }],
     [{ presentation: 'context-cleared' }, { kind: 'divider', label: 'contextCleared' }],
+    [{ presentation: 'handed-off' }, { kind: 'divider', label: 'handedOff' }],
     [{ presentation: 'command-output' }, { kind: 'command-output' }],
     [
       { presentation: 'history-repaired' },

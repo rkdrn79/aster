@@ -2,7 +2,7 @@
 // it names and saves with no lint errors or warnings, and the page lists and prints them.
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -92,7 +92,16 @@ test('every example runs clean on its page', { timeout: 300_000 }, async () => {
 
 test('the Figures guide carries the shared style rules word for word', async () => {
   const flat = (text) => text.replace(/\*\*/g, '').replace(/\s+/g, ' ')
-  const guide = flat(await readFile(new URL('./track/SKILL.md', import.meta.url), 'utf8'))
+  // The Figures guide is the aster-figures skill: its SKILL.md plus the references beside it.
+  const skillDir = new URL('./skills/aster-figures/', import.meta.url)
+  const references = (await readdir(new URL('references/', skillDir))).filter((name) =>
+    name.endsWith('.md')
+  )
+  const parts = await Promise.all([
+    readFile(new URL('SKILL.md', skillDir), 'utf8'),
+    ...references.map((name) => readFile(new URL(`references/${name}`, skillDir), 'utf8'))
+  ])
+  const guide = flat(parts.join('\n'))
   for (const rule of [...FIGURE_STYLE_RULES, ...FIGURE_MODE_RULES]) {
     assert.ok(guide.includes(flat(rule)), `the guide holds: ${rule.slice(0, 60)}…`)
   }

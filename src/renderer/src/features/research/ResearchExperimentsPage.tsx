@@ -16,18 +16,23 @@ import { useResearchRecords } from './research-records-store'
 import { useDeleteResearchExperiment } from './research-experiment-delete'
 import { ResearchPlanView } from './ResearchPlanView'
 import { useResearchPlan } from './use-research-plan'
+import { researchRecordsReachable } from './research-host-records'
 
 type ExperimentsTab = 'experiments' | 'plan'
 
 export function ResearchExperimentsPage(): React.JSX.Element {
   const { project, workspace } = useResearchActiveProject()
   const [tab, setTab] = useState<ExperimentsTab>('experiments')
-  // Why local only: plans are read and approved through the local harness, like proposals.
-  const planPath =
-    workspace && (workspace.executionHostId ?? LOCAL_EXECUTION_HOST_ID) === LOCAL_EXECUTION_HOST_ID
-      ? workspace.path
-      : null
-  const plan = useResearchPlan(planPath)
+  // Why the workspace's host: plans are read and approved by the harness where the project lives.
+  const planHostId = workspace ? (workspace.executionHostId ?? LOCAL_EXECUTION_HOST_ID) : null
+  const planOwner = useMemo(
+    () =>
+      workspace && planHostId && researchRecordsReachable(planHostId)
+        ? { hostId: planHostId, workspaceId: workspace.id, workspacePath: workspace.path }
+        : null,
+    [planHostId, workspace]
+  )
+  const plan = useResearchPlan(planOwner)
   const document = useResearchRecords((state) => state.document)
   const loading = useResearchRecords((state) => state.loading)
   const error = useResearchRecords((state) => state.error)

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { NATIVE_CHAT_OUTLINE_AXIS_INSET_CLASS } from './native-chat-appearance-style'
 import { ChevronDown, ChevronUp, Goal, Pause, Play, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -76,7 +77,10 @@ export function NativeChatThreadGoalBanner(props: {
   return (
     // Pulled over the composer's top padding so the strip sits on the input box.
     <div
-      className="group/goal relative -mb-2 shrink-0 px-3 sm:px-4"
+      className={cn(
+        'group/goal relative -mb-2 shrink-0 px-3 sm:px-4',
+        NATIVE_CHAT_OUTLINE_AXIS_INSET_CLASS
+      )}
       data-native-chat-thread-goal={goal.status}
     >
       <div className="mx-auto w-full max-w-(--chat-content-max-width) px-2">

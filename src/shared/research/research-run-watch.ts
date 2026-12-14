@@ -11,7 +11,14 @@ export const RESEARCH_WATCH_DELIVERY_STATES = [
   'expired',
   /** The owner refused it in a way no retry can change (the chat is gone, closed, or its agent
    *  rejected the message); `detail` says which. */
-  'failed'
+  'failed',
+  /** Fired while Aster was not running: kept for the person, who wakes the agent on purpose
+   *  (`research watch wake`). */
+  'held',
+  /** "When jobs end" is "Only notify me", so no agent is woken for it. */
+  'skipped',
+  /** Collected for a sweep, which wakes the agent once when its condition holds. */
+  'in-sweep'
 ] as const
 
 const runStateSchema = z.object({
@@ -41,7 +48,12 @@ export const researchWatchEventSchema = z.object({
      *  whose ids every chat refused; those get one more try after the update. */
     operationId: z.string().max(64).nullable().optional(),
     /** When the "still not delivered" notification went out, so it goes out once. */
-    overdueNotifiedAt: isoTime.nullable().optional()
+    overdueNotifiedAt: isoTime.nullable().optional(),
+    /** Why a pending event waits on purpose: its batch window, the per-hour wake-up limit, or
+     *  a busy chat. Such waits are not "overdue". */
+    waitingFor: z.enum(['window', 'rate', 'busy']).nullable().optional(),
+    /** The person asked to wake the agent now: no window or limit applies. */
+    released: z.boolean().optional()
   })
 })
 export type ResearchWatchEvent = z.infer<typeof researchWatchEventSchema>
@@ -60,6 +72,19 @@ const fileCursorSchema = z.object({
 })
 export type ResearchWatchFileCursor = z.infer<typeof fileCursorSchema>
 
+/** What a sweep wakes the agent for, once. */
+export const RESEARCH_SWEEP_CONDITIONS = ['all-exit', 'any-exit', 'any-failed'] as const
+export type ResearchSweepCondition = (typeof RESEARCH_SWEEP_CONDITIONS)[number]
+
+/** Members of one `research watch --job a,b,c --on all-exit`: separate watches that report to
+ *  one wake-up. */
+export const researchWatchSweepSchema = z.object({
+  id: z.string().regex(/^s-[a-z0-9]{6,32}$/),
+  until: z.array(z.enum(RESEARCH_SWEEP_CONDITIONS)).min(1).max(RESEARCH_SWEEP_CONDITIONS.length),
+  size: z.number().int().min(2).max(200)
+})
+export type ResearchWatchSweep = z.infer<typeof researchWatchSweepSchema>
+
 /** Fields every watch has, whatever it watches. */
 const watchCommonShape = {
   id: z.string().regex(/^w-[a-z0-9]{6,32}$/),
@@ -70,6 +95,8 @@ const watchCommonShape = {
   owner: researchWatchOwnerSchema.nullable(),
   state: z.enum(['active', 'done', 'cancelled']),
   endedAt: isoTime.nullable(),
+  /** Set on the watches a sweep created; absent on a plain watch. */
+  sweep: researchWatchSweepSchema.optional(),
   logCursor: fileCursorSchema,
   lastProgressAt: isoTime,
   lastCheckedAt: isoTime.nullable(),

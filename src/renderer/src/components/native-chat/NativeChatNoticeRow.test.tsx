@@ -22,6 +22,19 @@ afterEach(async () => {
   await i18n.changeLanguage('en')
 })
 
+it('draws a handoff as a divider with the context sizes before and after', () => {
+  renderStatus({
+    kind: 'status',
+    text: 'Handed off to a fresh session',
+    presentation: 'handed-off',
+    contextClear: { operationId: 'op', afterFence: 1, clearedAt: 1 },
+    handoff: { beforeTokens: 162_400, seedTokens: 2_350, brief: 'full', trigger: 'policy' }
+  })
+  expect(
+    screen.getByRole('separator', { name: 'Handed off to a fresh session, 162k → 2.4k tokens' })
+  ).toBeInTheDocument()
+})
+
 it('keeps a skipped compaction warning truthful instead of showing the success separator', () => {
   renderStatus({
     kind: 'status',

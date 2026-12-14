@@ -27,6 +27,8 @@ import {
 } from './research-library-paper-records'
 import { ResearchLibraryReader, libraryPaperPdfFile } from './research-library-reader'
 import { ResearchLibrarySplitLayout } from './ResearchLibrarySplitLayout'
+import { useResearchPanelHost, usePublishResearchPanelSubject } from './research-panel-host'
+import { sendToResearchHubChat } from './research-hub-send'
 import {
   buildReadingPrompt,
   sendReadingPrompt,
@@ -42,6 +44,7 @@ import {
 } from './research-library-agent-focus'
 import { ResearchEmptyState, ResearchPageBody, ResearchPageHeader } from './ResearchPageLayout'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 const NO_HIGHLIGHTS: readonly PaperHighlight[] = []
 
@@ -50,10 +53,20 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
   const saving = useResearchLibrary((state) => state.saving)
   const loading = useResearchLibrary((state) => state.loading)
   const storeError = useResearchLibrary((state) => state.error)
-  const [selectedPaperId, setSelectedPaperId] = useState<string | null>(null)
+  // Why: in a hub panel the hub chat reads with the person; a link may name the paper to open.
+  const panel = useResearchPanelHost()
+  const [selectedPaperId, setSelectedPaperId] = useState<string | null>(panel?.target ?? null)
   const [mode, setMode] = useState<'read' | 'edit' | 'new'>('read')
   const [panelTab, setPanelTab] = useState<PaperPanelTab>('overview')
   const scopeKey = libraryScopeKey(scope)
+  const panelTarget = panel?.target ?? null
+  const panelRevision = panel?.revision ?? 0
+  useEffect(() => {
+    if (panelTarget) {
+      setSelectedPaperId(panelTarget)
+      setMode('read')
+    }
+  }, [panelTarget, panelRevision])
   useEffect(() => {
     const focus = (): void => {
       if (consumeLibraryAgentFocus(scopeKey)) {
@@ -65,7 +78,8 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
     return unsubscribe
   }, [scopeKey])
   const [navigation, setNavigation] = useState<PdfNavigationRequest | null>(null)
-  const [listOpen, setListOpen] = useState(() => window.innerWidth >= 1440)
+  // Why: in a hub panel the column is narrow whatever the window is, so the paper list starts closed.
+  const [listOpen, setListOpen] = useState(() => panel === null && window.innerWidth >= 1440)
   const [arxivOpen, setArxivOpen] = useState(false)
   const [language, setLanguage] = useReadingLanguage()
   const [actionError, setActionError] = useState<string | null>(null)
@@ -94,6 +108,7 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
     ? (highlightsByPaper.get(selectedPaper.id) ?? NO_HIGHLIGHTS)
     : NO_HIGHLIGHTS
   const unread = papers.filter((paper) => paper.status === 'unread').length
+  usePublishResearchPanelSubject(selectedPaper ? `paper "${selectedPaper.title}"` : null)
 
   function openPaper(paperId: string): void {
     setSelectedPaperId(paperId)
@@ -107,6 +122,9 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
       { paper, pdfAbsolutePath: file?.absolutePath ?? null, language },
       request
     )
+    if (panel) {
+      return sendToResearchHubChat(scope, prompt, RESEARCH_SKILLS.literature)
+    }
     const result = await sendReadingPrompt(scope, prompt)
     if (!result.ok) {
       return result.message

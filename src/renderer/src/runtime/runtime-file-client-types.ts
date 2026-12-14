@@ -25,6 +25,8 @@ export type RuntimeFileReadArgs = {
   terminalArtifactGrantId?: string
   /** Set by readers that render the bytes: page a remote PDF/image too large for one reply. */
   pageOversizedBinary?: boolean
+  /** Set by the editor: a remote video or audio file comes back as a streaming `mediaUrl`, not bytes. */
+  streamMedia?: boolean
 }
 
 export type RuntimeFileOperationArgs = {

@@ -6,12 +6,13 @@ import type {
 } from '../../../../shared/research/research-run-summary'
 import { installWindowVisibilityInterval } from '@/lib/window-visibility-interval'
 import { researchErrorText } from './research-error-text'
-import { harnessExperimentSlug } from './use-research-harness-experiment'
+import { researchRecords } from './research-host-record-routes'
+import { researchRecordsPollMs, researchRecordsSlug } from './research-host-records'
 
 const POLL_MS = 10_000
 
 export type ResearchRunSummariesState = {
-  /** False outside local research/ catalog Experiments and in windows whose preload predates it. */
+  /** False outside catalog Experiments on this computer or a server running Aster. */
   available: boolean
   /** Summaries by `<experiment>/<run>` for every catalog Run; null until the Run is organized. */
   byRun: ReadonlyMap<string, ResearchRunSummary | null>
@@ -32,32 +33,39 @@ export function researchOrganizeBridge(): Partial<Window['api']['researchOrganiz
   return window.api.researchOrganize ?? {}
 }
 
-/** summary.json of each catalog Run of a local Experiment, re-read every 10 s while visible. */
+/**
+ * summary.json of each catalog Run of an Experiment, here or on its server, re-read every 10 s
+ * (30 s on a server) while visible.
+ */
 export function useResearchRunSummaries(
   experiment: ExperimentRecord | undefined
 ): ResearchRunSummariesState {
-  const slug = harnessExperimentSlug(experiment)
+  const slug = researchRecordsSlug(experiment)
   const workspacePath = experiment?.workspacePath ?? null
-  const available = Boolean(slug && workspacePath && researchOrganizeBridge().summaries)
-  const owner = JSON.stringify([workspacePath, slug])
+  const hostId = experiment?.hostId ?? null
+  const workspaceId = experiment?.workspaceId ?? null
+  const available = Boolean(slug && workspacePath)
+  const owner = JSON.stringify([hostId, workspaceId, workspacePath, slug])
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const readNow = useRef<() => Promise<void>>(async () => {})
 
   useEffect(() => {
-    const { summaries } = researchOrganizeBridge()
-    if (!slug || !workspacePath || !summaries) {
+    if (!slug || !workspacePath || !hostId || !workspaceId) {
       return
     }
+    const host = { hostId, workspaceId }
     let active = true
     let started = 0
     let inFlight = 0
     const read = async (): Promise<void> => {
       const request = ++started
       inFlight += 1
-      const result = await summaries({ workspacePath, experiment: slug }).then(
-        (value) => ({ runs: value.runs, error: null }),
-        (cause: unknown) => ({ runs: null, error: researchErrorText(cause) })
-      )
+      const result = await researchRecords.organize
+        .summaries(host, { workspacePath, experiment: slug })
+        .then(
+          (value) => ({ runs: value.runs, error: null }),
+          (cause: unknown) => ({ runs: null, error: researchErrorText(cause) })
+        )
       inFlight -= 1
       // Why: a poll that started before an organize finished must not overwrite the newer read.
       if (!active || request !== started) {
@@ -79,14 +87,14 @@ export function useResearchRunSummaries(
           void read()
         }
       },
-      intervalMs: POLL_MS
+      intervalMs: researchRecordsPollMs(hostId, POLL_MS)
     })
     return () => {
       active = false
       readNow.current = async () => {}
       stop()
     }
-  }, [owner, slug, workspacePath])
+  }, [owner, hostId, slug, workspaceId, workspacePath])
 
   const refresh = useCallback(() => readNow.current(), [])
   const current = snapshot?.owner === owner ? snapshot : null

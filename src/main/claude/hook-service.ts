@@ -1,7 +1,7 @@
 import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import type { AgentHookSource } from '../../shared/agent-hook-relay'
 import type { SFTPWrapper } from 'ssh2'
-import type { AgentHookInstallState, AgentHookInstallStatus } from '../../shared/agent-hook-types'
+import type { AgentHookInstallStatus } from '../../shared/agent-hook-types'
 import {
   buildManagedCommandHook,
   readHooksJson,
@@ -52,8 +52,11 @@ import {
   OPENCLAUDE_MANAGED_HOOK_PLAN,
   type ClaudeManagedHookPlan
 } from './claude-managed-hook-events'
+import { describeManagedHookInstall } from './managed-hook-install-state'
 // Why its own entry and script: the poll guard denies, the status hook only reports.
 import * as pollGuard from './poll-guard-settings'
+// Why its own entries and script: the agent hook runtime answers Claude, the status hook only reports.
+import * as agentHookRuntime from './agent-hook-runtime-settings'
 
 type ClaudeHookServiceOptions = {
   agent: AgentHookInstallStatus['agent']
@@ -139,20 +142,8 @@ export class ClaudeHookService {
         getManagedEventHook(eventName, scriptPath, this.options.settings, path)
       )
     )
-    const presentCount = matchedForms.length
-    const managedHooksPresent = presentCount > 0
-    let state: AgentHookInstallState
-    let detail: string | null
-    if (missing.length === 0) {
-      state = 'installed'
-      detail = null
-    } else if (presentCount === 0) {
-      state = 'not_installed'
-      detail = null
-    } else {
-      state = 'partial'
-      detail = `Managed hook missing for events: ${missing.join(', ')}`
-    }
+    const managedHooksPresent = matchedForms.length > 0
+    const { state, detail } = describeManagedHookInstall(missing, matchedForms.length)
     const status = { agent: this.options.agent, state, configPath, managedHooksPresent, detail }
     return this.usesWindowsEntry
       ? getWindowsClaudeHookFileStatus(status, scriptPath, matchedForms.includes(1))
@@ -171,6 +162,7 @@ export class ClaudeHookService {
       getManagedStatusLineScript('local')
     )
     await pollGuard.refreshScript(this.options.agent)
+    await agentHookRuntime.refreshFiles(this.options.agent)
   }
 
   install(options: ClaudeHookTargetOptions = {}): AgentHookInstallStatus {
@@ -200,6 +192,7 @@ export class ClaudeHookService {
       writeManagedScript(scriptPath, payload)
     }
     nextConfig = pollGuard.install(nextConfig, plan, this.options.agent)
+    nextConfig = agentHookRuntime.install(nextConfig, this.options.agent, options.claudeVersion)
     // Why: a profile's statusLine arrives with the settings copy from the default home.
     if (options.configDir === undefined && plan.statusLine === 'install') {
       nextConfig = this.installManagedStatusLine(nextConfig)
@@ -288,6 +281,13 @@ export class ClaudeHookService {
         plan,
         this.options.agent
       )
+      nextConfig = await agentHookRuntime.installRemote(
+        sftp,
+        remoteHome,
+        nextConfig,
+        this.options.agent,
+        options.claudeVersion
+      )
       // Why: no statusline install here — this path serves SSH remotes and WSL guests, whose relay hook
       // listener doesn't route /statusline/claude, and an SSH box's Claude login can be a different
       // account than the locally selected one, so its usage must not feed the local bar (live feed is host-local only).
@@ -326,10 +326,14 @@ export class ClaudeHookService {
       getStatusLineScriptFileName(this.options.settings)
     )
     const guardChanged = pollGuard.present(statusLineRemoved, this.options.agent)
-    const nextConfig = guardChanged
+    const guardRemoved = guardChanged
       ? pollGuard.applyClaudePollGuardHook(statusLineRemoved, false)
       : statusLineRemoved
-    if (hooksChanged || statusLineChanged || guardChanged) {
+    const runtimeChanged = agentHookRuntime.present(guardRemoved, this.options.agent)
+    const nextConfig = runtimeChanged
+      ? agentHookRuntime.applyAgentHookRuntimeHooks(guardRemoved, false)
+      : guardRemoved
+    if (hooksChanged || statusLineChanged || guardChanged || runtimeChanged) {
       writeHooksJson(configPath, nextConfig)
     }
     if (this.options.agent === 'claude') {

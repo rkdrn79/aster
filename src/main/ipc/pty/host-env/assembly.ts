@@ -36,6 +36,10 @@ import { applyOpenCodeStatusPluginEnv, captureOpenCodeSourceConfig } from './ope
 import { applyCodexRemoteViewerClipboardEnv } from './codex-terminal-clipboard'
 import { CLI_NAME } from '../../../../shared/product-brand'
 import { claudeTokenSavingLaunchEnv } from '../../../../shared/claude-token-saving'
+import {
+  applyAgentHookRuntimeEnv,
+  clearAgentHookRuntimeEnv
+} from '../../../claude/agent-hook-runtime-env'
 
 /**
  * Mutates `baseEnv` in place with all host-local PTY env vars and returns it.
@@ -291,11 +295,14 @@ export function buildPtyHostEnv(
     if (managedCliDir) {
       baseEnv.ORCA_WSL_CLI_DIR = managedCliDir
     }
+    clearAgentHookRuntimeEnv(baseEnv)
   } else {
     if (!opts.isPackaged) {
       baseEnv.ORCA_USER_DATA_PATH ??= opts.userDataPath
     }
     delete baseEnv.ORCA_CLI_COMMAND
+    // Why every pane, not only Claude launches: a `claude` typed into the pane runs the same hooks.
+    applyAgentHookRuntimeEnv(baseEnv)
   }
   prependOrcaCliDirToChildPath(baseEnv, {
     isPackaged: opts.isPackaged,

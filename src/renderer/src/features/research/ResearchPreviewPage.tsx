@@ -8,6 +8,7 @@ import { ResearchFiguresPage } from './ResearchFiguresPage'
 import { ResearchLibraryPage } from './ResearchLibraryPage'
 import { ResearchExperimentsPage } from './ResearchExperimentsPage'
 import { ResearchDesktopOnlyPage } from './ResearchDesktopOnlyPage'
+import { ResearchHubPage } from './ResearchHubPage'
 import { isWebClientLocation } from '@/lib/web-client-location'
 
 const ResearchComputePage = lazy(() =>
@@ -35,6 +36,8 @@ export function ResearchPreviewPage({ page }: { page: ResearchPage }): React.JSX
     return <ResearchDesktopOnlyPage title={desktopOnlyTitle} />
   }
   switch (page) {
+    case 'research-hub':
+      return <ResearchHubPage />
     case 'research-writing':
       return <ResearchWritingPage />
     case 'research-figures':

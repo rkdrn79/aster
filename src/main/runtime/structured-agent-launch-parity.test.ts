@@ -58,6 +58,11 @@ vi.mock('../provider-process/managed-provider-process', async (importOriginal) =
     }
   }
 })
+// The chat handoff policy listens on the real host; these tests stand the host up as a stub.
+vi.mock('./structured-agent-session-handoff-install', () => ({
+  installStructuredChatHandoff: vi.fn()
+}))
+
 vi.mock('./structured-agent-session-runtime', async (importOriginal) => {
   const actual = await importOriginal<typeof StructuredAgentSessionRuntimeModule>()
   return {

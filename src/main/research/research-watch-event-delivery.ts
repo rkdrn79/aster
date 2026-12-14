@@ -14,24 +14,28 @@ import {
   type ResearchWatchDeliveryResult,
   type ResearchWatchRuntime
 } from './research-run-watch-delivery'
-import { researchWatchOperationId } from './research-watch-chat-delivery'
+import {
+  researchWatchOperationId,
+  type ResearchWatchChatDelivery
+} from './research-watch-chat-delivery'
 
-const DELIVERY_EXPIRY_MS = 24 * 60 * 60_000
+export const DELIVERY_EXPIRY_MS = 24 * 60 * 60_000
 /** How long after its expiry an event an older build gave up on still gets its one retry. */
 const RECOVERY_WINDOW_MS = 24 * 60 * 60_000
 /** An event still undelivered this long after it fired tells the person, once. */
 export const RESEARCH_WATCH_OVERDUE_NOTICE_MS = 30 * 60_000
 const DETAIL_MAX = 400
 
-function firedMs(event: ResearchWatchEvent): number {
+export function researchWatchEventFiredMs(event: ResearchWatchEvent): number {
   return Date.parse(event.firedAt)
 }
+const firedMs = researchWatchEventFiredMs
 
 /**
  * Every attempt by this build records its operation id, so an event without one was tried only
  * under the ids every chat refused (or never tried) and is owed one try after its day ran out.
  */
-function owedOneRetry(event: ResearchWatchEvent, nowMs: number): boolean {
+export function owedOneRetry(event: ResearchWatchEvent, nowMs: number): boolean {
   const { state, operationId } = event.delivery
   if (operationId || (state !== 'pending' && state !== 'expired')) {
     return false
@@ -76,7 +80,7 @@ function clip(text: string): string {
   return text.slice(0, DETAIL_MAX)
 }
 
-function attempted(
+export function attempted(
   event: ResearchWatchEvent,
   outcome: ResearchWatchDeliveryResult,
   attempt: { operationId: string; at: string; recovering: boolean }
@@ -85,7 +89,8 @@ function attempted(
     ...event.delivery,
     attempts: event.delivery.attempts + 1,
     lastAttemptAt: attempt.at,
-    operationId: attempt.operationId
+    operationId: attempt.operationId,
+    waitingFor: outcome.state === 'retry' ? (outcome.waitingFor ?? null) : null
   }
   switch (outcome.state) {
     case 'delivered':
@@ -109,7 +114,7 @@ function attempted(
   }
 }
 
-function expired(event: ResearchWatchEvent): ResearchWatchEvent {
+export function expired(event: ResearchWatchEvent): ResearchWatchEvent {
   const last = event.delivery.detail ? ` (last try: ${event.delivery.detail})` : ''
   return {
     ...event,
@@ -122,7 +127,7 @@ function expired(event: ResearchWatchEvent): ResearchWatchEvent {
 }
 
 /** A message the old build never got through says how late it is. */
-function deliveryText(
+export function deliveryText(
   watch: ResearchWatch,
   events: readonly ResearchWatchEvent[],
   late: boolean
@@ -133,7 +138,7 @@ function deliveryText(
     : text
 }
 
-async function notifyFirings(
+export async function notifyFirings(
   runtime: ResearchWatchRuntime | null,
   watch: ResearchWatch,
   at: string
@@ -172,7 +177,7 @@ async function notifyProblem(
  * day, and one still waiting after half an hour. A recovered event's result shows only in the
  * watch list, so an update does not burst a notification per old event.
  */
-async function notifyDeliveryProblems(
+export async function notifyDeliveryProblems(
   runtime: ResearchWatchRuntime,
   watch: ResearchWatch,
   before: readonly ResearchWatchEvent[],
@@ -189,6 +194,9 @@ async function notifyDeliveryProblems(
     watch.fired.flatMap((event, index) =>
       event.delivery.state === 'pending' &&
       !event.delivery.overdueNotifiedAt &&
+      // Batching and the hourly limit are waits on purpose, not trouble.
+      event.delivery.waitingFor !== 'window' &&
+      event.delivery.waitingFor !== 'rate' &&
       now.ms - firedMs(event) >= RESEARCH_WATCH_OVERDUE_NOTICE_MS
         ? [index]
         : []
@@ -212,7 +220,8 @@ async function notifyDeliveryProblems(
 export async function deliverResearchWatchEvents<W extends ResearchWatch>(
   runtime: ResearchWatchRuntime | null,
   watch: W,
-  now: Date
+  now: Date,
+  options: { delivery?: ResearchWatchChatDelivery } = {}
 ): Promise<W> {
   const at = now.toISOString()
   const nowMs = now.getTime()
@@ -230,7 +239,13 @@ export async function deliverResearchWatchEvents<W extends ResearchWatch>(
     const text = deliveryText(watch, events, plan.recovering.size > 0)
     attempt = {
       operationId,
-      outcome: await deliverResearchWatchMessage(runtime, watch.owner, operationId, text)
+      outcome: await deliverResearchWatchMessage(
+        runtime,
+        watch.owner,
+        operationId,
+        text,
+        options.delivery
+      )
     }
   }
   const next = {

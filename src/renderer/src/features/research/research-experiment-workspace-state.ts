@@ -52,12 +52,10 @@ import { useComparedRunEntries } from './research-experiment-workspace-compare'
 import { useResearchAnalyses } from './use-research-analysis'
 import { contextPacket } from './research-context-packet'
 import type { AgentReviewScope } from './research-agent-review-launch'
+import { researchRecords } from './research-host-record-routes'
+import { researchRecordsSlug } from './research-host-records'
 
 const NO_RUNS: ResearchRunRecord[] = []
-
-function organizeBridge(): Partial<Window['api']['researchOrganize']> {
-  return window.api.researchOrganize ?? {}
-}
 
 /** Everything the Experiment screen shows, read once and shared by the notebook and Details. */
 export function useExperimentWorkspace(viewPage: 'runs' | 'compare') {
@@ -82,6 +80,8 @@ export function useExperimentWorkspace(viewPage: 'runs' | 'compare') {
   )
   const [page, setPage] = useExperimentPage(experimentId, viewPage)
   const slug = harnessExperimentSlug(experiment)
+  // Why apart from `scope`: records are read and organized on a server too; agent reviews are not.
+  const recordsSlug = researchRecordsSlug(experiment)
   const scope: AgentReviewScope | null =
     experiment && slug
       ? {
@@ -181,13 +181,12 @@ export function useExperimentWorkspace(viewPage: 'runs' | 'compare') {
   }
 
   async function organizeQuietly(): Promise<number | null> {
-    const organize = organizeBridge().organize
-    if (!scope || !organize) {
+    if (!experiment || !recordsSlug) {
       return null
     }
-    const result = await organize({
-      workspacePath: scope.workspacePath,
-      experiment: scope.experiment
+    const result = await researchRecords.organize.organize(experiment, {
+      workspacePath: experiment.workspacePath,
+      experiment: recordsSlug
     })
     await Promise.all([summaries.refresh(), findings.refresh()])
     return result.organized
@@ -278,21 +277,20 @@ export function useExperimentWorkspace(viewPage: 'runs' | 'compare') {
       setHarnessReads((count) => count + 1)
       await findings.refresh()
     },
-    organize:
-      scope && organizeBridge().organize
-        ? async (): Promise<void> => {
-            try {
-              const organized = await organizeQuietly()
-              toast.success(
-                organized
-                  ? `Organized ${organized} ${organized === 1 ? 'Run' : 'Runs'}.`
-                  : 'No Runs to organize.'
-              )
-            } catch (cause) {
-              toast.error(`Couldn't organize results. ${researchErrorText(cause)}`)
-            }
+    organize: recordsSlug
+      ? async (): Promise<void> => {
+          try {
+            const organized = await organizeQuietly()
+            toast.success(
+              organized
+                ? `Organized ${organized} ${organized === 1 ? 'Run' : 'Runs'}.`
+                : 'No Runs to organize.'
+            )
+          } catch (cause) {
+            toast.error(`Couldn't organize results. ${researchErrorText(cause)}`)
           }
-        : null
+        }
+      : null
   }
 }
 

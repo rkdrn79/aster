@@ -1,4 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { cn } from '@/lib/utils'
+import { NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS } from './native-chat-appearance-style'
 import type { InteractivePromptCard } from './native-chat-interactive-prompt'
 import { NativeChatQuestionCard } from './NativeChatQuestionCard'
 import { NativeChatApprovalCard } from './NativeChatApprovalCard'
@@ -69,7 +71,7 @@ export function NativeChatInteractiveCard({
   if (card.kind === 'question') {
     if (requiresTerminal) {
       return (
-        <div className="shrink-0 bg-chat-canvas">
+        <div className={cn('shrink-0 bg-chat-canvas', NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS)}>
           <div className="mx-auto w-full max-w-(--chat-content-max-width) px-3 pt-2 pb-4 sm:px-4">
             <div className="rounded-xl bg-card p-4 shadow-floating">
               <p className="text-sm text-foreground">

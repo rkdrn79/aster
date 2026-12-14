@@ -1,4 +1,6 @@
 import { SecuritySurface } from '@/components/ui/security-surface'
+import { cn } from '@/lib/utils'
+import { NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS } from './native-chat-appearance-style'
 import { useRef } from 'react'
 import { ShieldQuestion, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -76,7 +78,12 @@ export function NativeChatApprovalCard({
 
   return (
     <SecuritySurface>
-      <div className="min-h-0 shrink overflow-hidden bg-chat-canvas">
+      <div
+        className={cn(
+          'min-h-0 shrink overflow-hidden bg-chat-canvas',
+          NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS
+        )}
+      >
         <div className="mx-auto flex h-full min-h-0 max-h-full w-full max-w-(--chat-content-max-width) px-3 pt-2 pb-1 sm:px-4">
           <ToolApprovalCard
             ref={cardRef}

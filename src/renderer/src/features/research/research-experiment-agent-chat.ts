@@ -28,6 +28,7 @@ import {
   experimentRequest,
   proposalAddCommand
 } from './research-experiment-agent-requests'
+import { RESEARCH_SKILLS, type ResearchSkill } from './research-skill-pointers'
 
 /** Whether each Experiment's docked chat is shown; open unless the user closed it. */
 export const useExperimentChatPanel = create<{
@@ -105,6 +106,23 @@ export function experimentChatPrompt(
         'conclusion',
         "Draft the conclusion of this Experiment in three to five sentences: answer the brief's question, name the Runs, seed counts, and analyses it rests on, and say what it does not show. Reply with the draft only. Do not write it to the brief; I edit and save the conclusion myself."
       )
+  }
+}
+
+/** The skill each request's job needs, called at the top of the message that asks for it. */
+export function experimentChatSkill(request: ExperimentChatRequest): ResearchSkill {
+  switch (request) {
+    case 'design':
+      return RESEARCH_SKILLS.experimentDesign
+    case 'analyze':
+    case 'draft-conclusion':
+      return RESEARCH_SKILLS.analysis
+    case 'explain-failure':
+      return RESEARCH_SKILLS.runs
+    case 'next-run':
+      return RESEARCH_SKILLS.core
+    case 'full-review':
+      return RESEARCH_SKILLS.review
   }
 }
 
@@ -191,7 +209,8 @@ export async function bindExperimentAgentSession(
 export async function launchExperimentAgent(
   experiment: ExperimentRecord,
   agent: TuiAgent,
-  request?: string
+  request?: string,
+  skill: ResearchSkill = RESEARCH_SKILLS.core
 ): Promise<string | null> {
   const scope = experimentChatScope(experiment)
   const first = scope
@@ -205,7 +224,8 @@ export async function launchExperimentAgent(
     workspaceId: experiment.workspaceId,
     agent,
     prompt: first,
-    label: researchChatTitle(experiment.name, 'agent')
+    label: researchChatTitle(experiment.name, 'agent'),
+    skill
   })
   if ('error' in result) {
     return result.error
@@ -221,30 +241,33 @@ export async function launchExperimentAgent(
 /** Sends a message to the Experiment's docked chat, starting one when none is open. */
 export async function sendToExperimentChat(
   experiment: ExperimentRecord,
-  prompt: string
+  prompt: string,
+  /** The request's job; the chat's own role (aster-core) when it is a plain message. */
+  skill: ResearchSkill = RESEARCH_SKILLS.core
 ): Promise<AgentReviewOutcome> {
   useExperimentChatPanel.getState().setOpen(experiment.id, true)
   const record = currentRecord(experiment)
   const sent = record.experimentAgentSessionId
-    ? await sendToResearchChat(record.workspaceId, record.experimentAgentSessionId, prompt)
+    ? await sendToResearchChat(record.workspaceId, record.experimentAgentSessionId, prompt, skill)
     : null
   if (sent) {
     return sent
   }
-  const error = await launchExperimentAgent(record, reviewChatAgent(), prompt)
+  const error = await launchExperimentAgent(record, reviewChatAgent(), prompt, skill)
   return error ? { ok: false, message: error } : { ok: true }
 }
 
 /** Builds a request from the Experiment's harness setup and sends it to its docked chat. */
 export async function askExperimentChat(
   experiment: ExperimentRecord,
-  build: (setup: AgentReviewSetup) => string
+  build: (setup: AgentReviewSetup) => string,
+  skill?: ResearchSkill
 ): Promise<AgentReviewOutcome> {
   const scope = experimentChatScope(experiment)
   if (!scope) {
     return { ok: false, message: CATALOG_ONLY }
   }
-  return sendToExperimentChat(experiment, build(await loadAgentReviewSetup(scope)))
+  return sendToExperimentChat(experiment, build(await loadAgentReviewSetup(scope)), skill)
 }
 
 /** A triage or review for the Experiment's chat: builds its prompt and sends it there. */
@@ -252,5 +275,9 @@ export function askExperimentAgent(
   experiment: ExperimentRecord,
   target: AgentReviewTarget
 ): Promise<AgentReviewOutcome> {
-  return askExperimentChat(experiment, (setup) => buildAgentReviewPrompt(setup, target))
+  return askExperimentChat(
+    experiment,
+    (setup) => buildAgentReviewPrompt(setup, target),
+    RESEARCH_SKILLS.review
+  )
 }

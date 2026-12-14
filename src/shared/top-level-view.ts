@@ -12,6 +12,7 @@ const TOP_LEVEL_VIEW_LOOKUP: Record<TopLevelView, true> = {
   skills: true,
   artifacts: true,
   mobile: true,
+  'research-hub': true,
   'research-writing': true,
   'research-figures': true,
   'research-rebuttal': true,

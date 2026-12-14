@@ -64,6 +64,10 @@ module.exports = {
     '!{.anti-slop-plugin,.github,.husky,.cache}{,/**/*}',
     '!{.gitattributes,.gitignore,.oxfmtrc.json,.oxlintrc.json,components.json,opencode.json,orca.yaml,pnpm-workspace.yaml,vite.web.config.ts,THIRD_PARTY_NOTICES.md}'
   ],
+  // The compiled CLI (out/cli, out/shared) requires out/research-harness/*.mjs by relative path, and
+  // it runs under ELECTRON_RUN_AS_NODE, which cannot read app.asar. Resources/research-harness is
+  // the full harness agents run; this slice is only what the CLI loads in its own process.
+  asarUnpack: [...base.asarUnpack, 'out/research-harness/**'],
   publish: artifactFeed ? { provider: 'generic', url: artifactFeed } : null,
   win: {
     ...base.win,

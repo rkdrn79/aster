@@ -81,6 +81,9 @@ function outline(slots: readonly NativeChatTranscriptSlot[]): string[] {
     if (slot.kind === 'subagent-entries') {
       return `${indent}${slot.agents.map((agent) => agent.id).join()}`
     }
+    if (slot.kind === 'host') {
+      return `${indent}{${slot.id}}`
+    }
     return `${indent}${slot.workRun?.map((member) => member.id).join('+') ?? slot.message.id}`
   })
 }

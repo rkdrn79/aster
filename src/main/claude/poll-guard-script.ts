@@ -10,11 +10,16 @@ export const CLAUDE_POLL_GUARD_SCRIPT_FILE_NAME = `${CLAUDE_POLL_GUARD_SCRIPT_BA
 export const CLAUDE_POLL_GUARD_ESCAPE = '# aster: allow-wait'
 
 /**
- * PreToolUse guard for Bash in Aster-launched Claude sessions. Polling a job (sleep, watch,
- * tail -f, repeated squeue/sacct/tail -n) costs one model call per poll, and every call re-reads
- * the whole conversation; `research watch` costs one call when the job ends. POSIX sh plus awk, no
- * Node. Measured on macOS: a plain command 4.6 ms in all (+0.2 ms over `sh -c cat`), one that
- * mentions a wait or a status tool ~11 ms (date, awk). Fails open: any doubt prints `{}`.
+ * PreToolUse guard for Bash (and background-task reads) in Aster-launched Claude sessions. Polling
+ * a job in the foreground (sleep, watch, tail -f, repeated squeue/sacct/tail -n) costs one model
+ * call per poll, and every call re-reads the whole conversation. Two ways to wait cost one call:
+ * `research wait` run with `run_in_background` (Claude wakes the agent when it ends) and
+ * `research watch` (Aster wakes it). So a background Bash call may sleep, loop or `tail -f`: the
+ * model does not read its output until it completes. The guard also counts reads of one background
+ * task (BashOutput, TaskOutput, a Read or tail/cat/head of its `/tasks/<id>.output` file) and
+ * denies the 3rd within ten minutes. POSIX sh plus awk, no Node. Measured on macOS: a plain command
+ * 4.6 ms in all (+0.2 ms over `sh -c cat`), one that mentions a wait or a status tool ~11 ms (date,
+ * awk). Fails open: any doubt prints `{}`.
  *
  * Scope: only when Aster launched the session (a pane key, a structured session id or a terminal
  * handle in the env) and `ASTER_POLL_GUARD` is not `0`; Aster sets that from a user setting.
@@ -22,9 +27,10 @@ export const CLAUDE_POLL_GUARD_ESCAPE = '# aster: allow-wait'
  */
 export function getClaudePollGuardScript(cliName: string = CLI_NAME): string {
   return `#!/bin/sh
-# Aster poll guard (PreToolUse, Bash). Steers an Aster-launched Claude away from waiting on jobs by
-# sleeping or polling: every poll re-reads the whole conversation. Fails open: on any doubt it
-# prints {} and the command runs as usual. Escape hatch: the comment \`# aster: allow-wait\`.
+# Aster poll guard (PreToolUse: Bash, BashOutput, TaskOutput, Read). Steers an Aster-launched Claude
+# away from waiting on jobs by sleeping or polling in the foreground: every poll re-reads the whole
+# conversation. Background Bash calls and \`research wait\` are fine. Fails open: on any doubt it
+# prints {} and the call runs as usual. Escape hatch: the comment \`# aster: allow-wait\`.
 payload=$(${POSIX_HOOK_STDIN_READER})
 allow() {
   printf '{}\\n'
@@ -35,6 +41,7 @@ allow() {
 case $payload in
   *'# aster: allow-wait'*) allow ;;
   *sleep*|*watch*|*tail*|*squeue*|*sacct*|*scontrol*|*nvidia-smi*) ;;
+  *BashOutput*|*TaskOutput*|*AgentOutput*|*.output*) ;;
   *) allow ;;
 esac
 now=$(date +%s 2>/dev/null) || allow
@@ -109,6 +116,16 @@ function seconds(arg,    unit, value) {
 function logish(arg) {
   return arg ~ /(\\.log|\\.out|\\.err)(\\.[0-9]+)?$/ || arg ~ /(^|\\/)logs?\\// || arg ~ /slurm-/
 }
+# A Claude background task keeps its output in <tasks dir>/<task id>.output; its id names the task.
+function taskfile(arg) {
+  return arg ~ "/tasks/[^/]+[.]output$"
+}
+function taskid(arg,    id) {
+  id = arg
+  sub(/.*\\//, "", id)
+  sub(/[.]output$/, "", id)
+  return id
+}
 function jobid_from(words, n,    k) {
   for (k = 1; k <= n; k++) {
     if ((words[k] == "-j" || words[k] == "--jobs" || words[k] == "--job" || words[k] == "job") && words[k + 1] ~ /^[0-9]+(_[0-9]+)?$/) return words[k + 1]
@@ -147,6 +164,14 @@ function classify(segment,    words, n, k, w, cmd, timed, total, found, follow, 
   if (k > n) return
   cmd = words[k]
   sub(/.*\\//, "", cmd)
+  if (cmd == cli) {
+    if (words[k + 1] == "research" && words[k + 2] == "wait") waiting = 1
+    return
+  }
+  if (cmd == "cat" || cmd == "head") {
+    for (m = k + 1; m <= n; m++) if (taskfile(words[m]) && taskkey == "") taskkey = taskid(words[m])
+    return
+  }
   if (cmd == "sleep") {
     sleeps_any = 1
     for (m = k + 1; m <= n; m++) slept += seconds(words[m])
@@ -174,46 +199,74 @@ function classify(segment,    words, n, k, w, cmd, timed, total, found, follow, 
       gsub(/^["'"'"']+|["'"'"']+$/, "", w)
       if (w ~ /^--follow/ || (w ~ /^-[A-Za-z]*[fF][A-Za-z0-9]*$/ && w !~ /^-[nc][0-9]/)) follow = 1
       else if (w ~ /^-/ || w ~ /^\\+?[0-9]+$/) continue
+      else if (taskfile(w)) { if (taskkey == "") taskkey = taskid(w) }
       else if (logish(w)) file = 1
     }
     if (follow && !timed) blocking = "tail -f"
-    if (file || follow) status = 1
+    if (taskkey == "" && (file || follow)) status = 1
   }
 }
 { src = src $0 "\\n" }
 END {
-  cmd = strip_heredocs(jvalue(src, "command"))
-  if (cmd == "" || index(cmd, "# aster: allow-wait")) { print "{}"; exit 0 }
+  tool = jvalue(src, "tool_name")
   session = jvalue(src, "session_id")
-  loop = 0; slept = 0; sleeps_any = 0; blocking = ""; status = 0; job = ""
-  gsub(/\\$\\(|\`|&&|\\|\\||[;|&(){}\\n]/, "\\n", cmd)
-  nseg = split(cmd, segments, "\\n")
-  for (s = 1; s <= nseg; s++) classify(segments[s])
+  loop = 0; slept = 0; sleeps_any = 0; blocking = ""; status = 0; job = ""; taskkey = ""; waiting = 0
+  if (tool ~ /^(BashOutput|TaskOutput|AgentOutput|AgentOutputTool|BashOutputTool)$/) {
+    taskkey = jvalue(src, "bash_id")
+    if (taskkey == "") taskkey = jvalue(src, "task_id")
+    if (taskkey == "") taskkey = jvalue(src, "shell_id")
+    if (taskkey == "") taskkey = jvalue(src, "agentId")
+    if (taskkey == "") taskkey = "task"
+  } else if (tool == "Read") {
+    path = jvalue(src, "file_path")
+    if (taskfile(path)) taskkey = taskid(path)
+  } else if (tool == "" || tool == "Bash") {
+    cmd = strip_heredocs(jvalue(src, "command"))
+    if (cmd == "" || index(cmd, "# aster: allow-wait")) { print "{}"; exit 0 }
+    # A background call is not read until it ends, so waiting inside it costs nothing.
+    if (match(src, /"run_in_background"[ \\t\\r\\n]*:[ \\t\\r\\n]*"?true/)) { print "{}"; exit 0 }
+    gsub(/\\$\\(|\`|&&|\\|\\||[;|&(){}\\n]/, "\\n", cmd)
+    nseg = split(cmd, segments, "\\n")
+    for (s = 1; s <= nseg; s++) classify(segments[s])
+  }
+  if (waiting || (taskkey == "" && !status && blocking == "" && slept < 60 && !(loop && sleeps_any))) { print "{}"; exit 0 }
   if (job == "") job = "<job-id>"
+  wait_job = "\`" cli " research wait --job " job "\`"
+  wait_run = "\`" cli " research wait --run <exp>/<run>\`"
   watch_job = "\`" cli " research watch --job " job " --on exit\` (plain SLURM job; add --server <name> for another host)"
   watch_run = "\`" cli " research watch --run <exp>/<run> --on exit\` (harness Run)"
   tail_text = ", then end your turn. Aster wakes you with the result. Do not start heartbeat or sleep loops."
+  within = "If the job should end within about 25 minutes, run " wait_job " with run_in_background true and end your turn; Claude wakes you once when it ends."
   reason = ""
   if (blocking == "" && slept >= 60) blocking = "sleep"
   if (blocking == "" && loop && sleeps_any) blocking = "sleep loop"
   if (blocking != "") {
-    reason = "Aster: do not wait with " blocking "; every poll re-reads this whole conversation. Create a watch with " watch_job " or " watch_run tail_text
-  } else if (status && session != "") {
-    recent = 0
+    reason = "Aster: do not wait with " blocking " in the foreground; every poll re-reads this whole conversation. " within " For a longer or unknown wait, create a watch with " watch_job " or " watch_run tail_text
+  } else if (session != "") {
+    nchecks = 0
+    if (status) ck[++nchecks] = ""
+    if (taskkey != "") { gsub(/[\\t\\n]/, " ", taskkey); ck[++nchecks] = taskkey }
+    for (c = 1; c <= nchecks; c++) recent[c] = 0
     kept = 0
     while ((getline line < state) > 0) {
       split(line, f, "\\t")
       if (f[2] + 0 > now - 600 && kept < 500) {
         keep[++kept] = line
-        if (f[1] == session) recent++
+        if (f[1] == session) for (c = 1; c <= nchecks; c++) if (f[3] == ck[c]) recent[c]++
       }
     }
     close(state)
-    if (recent >= 2) {
-      reason = "Aster: this is a 3rd job/log status check within 10 min; each re-reads this whole conversation. Create a watch with " watch_job " or " watch_run tail_text " The comment # aster: allow-wait is only for a one-off check while debugging, never for waiting. If a message says watch delivery failed, or the user says nothing happened, check \`" cli " research watch list\` and the job state once, then continue."
-    } else {
+    for (c = 1; c <= nchecks && reason == ""; c++) {
+      if (recent[c] < 2) continue
+      if (ck[c] == "") {
+        reason = "Aster: this is a 3rd job/log status check within 10 min; each re-reads this whole conversation. " within " Otherwise create a watch with " watch_job " or " watch_run tail_text " The comment # aster: allow-wait is only for a one-off check while debugging, never for waiting. If a message says watch delivery failed, or the user says nothing happened, check \`" cli " research watch list\` and the job state once, then continue."
+      } else {
+        reason = "Aster: this is a 3rd read of this background task within 10 min; each read re-reads this whole conversation. Wait for its completion notification: end your turn, and Claude wakes you when the task finishes. Do not poll its output or sleep meanwhile."
+      }
+    }
+    if (reason == "" && nchecks > 0) {
       for (k = 1; k <= kept; k++) print keep[k] > tmp
-      print session "\\t" now > tmp
+      for (c = 1; c <= nchecks; c++) print session "\\t" now "\\t" ck[c] > tmp
       close(tmp)
     }
   }

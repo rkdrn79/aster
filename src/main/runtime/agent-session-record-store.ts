@@ -170,6 +170,12 @@ export class AgentSessionRecordStore {
   compareAndSetConversationName: CompareAndSetConversationName = (sessionId, name, expected) =>
     compareAndSetAgentSessionRecordName((apply) => this.mutate(sessionId, apply), name, expected)
 
+  /** Unfenced like the name: a durable note about the chat that never contends with the lease. */
+  mutateNote = (
+    sessionId: string,
+    apply: (record: AgentSessionRecord) => AgentSessionRecord
+  ): Promise<AgentSessionRecord> => this.mutate(sessionId, apply)
+
   /** Unfenced like the name: it records where a launch ran and never contends with the lease. */
   pinLaunchDirectory = (sessionId: string, launchDirectory: string): Promise<AgentSessionRecord> =>
     this.mutate(sessionId, (record) =>

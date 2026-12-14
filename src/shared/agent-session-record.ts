@@ -2,6 +2,10 @@ import { isAgentSessionRewindRecord, type AgentSessionRewindRecord } from './age
 import { isAgentSessionLaunchArgs } from './agent-session-launch-args'
 import { isAgentSessionConversationName } from './agent-session-conversation-name'
 import {
+  isAgentSessionModelRouting,
+  type AgentSessionModelRouting
+} from './agent-session-model-routing'
+import {
   isPersistedAgentSessionHandoffStage,
   isPersistedAgentSessionRuntimeKind,
   type PersistedAgentSessionLease,
@@ -162,6 +166,9 @@ export type AgentSessionRecord = {
   conversationName?: string
   /** When the user's Sleep stopped this chat; the next admitted send clears it. */
   sleptAt?: number
+  /** A worker Aster routed by kind of work: the model chain it is on, which the host walks when the
+   *  provider refuses the model. Absent on a chat the person started. */
+  routing?: AgentSessionModelRouting
   launchArgs?: AgentSessionLaunchArgs
   lease: AgentSessionLease
   createdAt: number
@@ -356,6 +363,7 @@ export function isPersistedAgentSessionRecord(
       isAgentSessionConversationCommandRecord(record.conversationCommand)) &&
     (record.conversationName === undefined ||
       isAgentSessionConversationName(record.conversationName)) &&
+    (record.routing === undefined || isAgentSessionModelRouting(record.routing)) &&
     (record.launchArgs === undefined || isAgentSessionLaunchArgs(record.launchArgs)) &&
     !Object.hasOwn(record, 'launchEnv') &&
     isPersistedAgentSessionLease(record.lease) &&

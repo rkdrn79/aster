@@ -1,0 +1,121 @@
+# Source of the LEGACY_GUIDE_TOPICS table in src/cli/bundled-skill-guides.ts: retired topic names that
+# `aster skills get <topic> --section <heading>` still answers, mapped to the skill, section or
+# reference that now holds the heading. The generator fails when a target does not exist.
+- name: aster-research-track
+  summary: 'aster-research-track was split into smaller skills; each old section now lives in the skill named below.'
+  replacedBy:
+    [aster-core, aster-runs, aster-experiment-design, aster-writing, aster-rebuttal, aster-figures]
+  sections:
+    - { heading: Token discipline, guide: aster-core, reference: token-discipline }
+    - {
+        heading: This conversation and the Experiment,
+        guide: aster-core,
+        reference: records-and-layout
+      }
+    - { heading: Before planning, guide: aster-core, reference: records-and-layout }
+    - { heading: Experiments, guide: aster-core, reference: records-and-layout }
+    - {
+        heading: Launch every run through `run exec`,
+        guide: aster-runs,
+        reference: launch-with-run-exec
+      }
+    - { heading: When you cannot wrap the process, guide: aster-runs, reference: when-a-run-ends }
+    - { heading: When a Run ends, guide: aster-runs, reference: when-a-run-ends }
+    - {
+        heading: Every number in the paper gets a claim,
+        guide: aster-core,
+        section: Every number in the paper gets a claim
+      }
+    - { heading: Quality checks and proposals, guide: aster-core, reference: quality-and-proposals }
+    - { heading: Experiment agent, guide: aster-core, reference: experiment-agent }
+    - { heading: Workbench handoff, guide: aster-core, reference: experiment-agent }
+    - { heading: Papers for the Library, guide: aster-core, reference: records-and-layout }
+    - { heading: Rules, guide: aster-core, section: Rules }
+    - { heading: Experiment design, guide: aster-experiment-design }
+    - {
+        heading: '0. Read, ask, and find the closest prior methods',
+        guide: aster-experiment-design,
+        section: '0. Read, ask, and find the closest prior methods'
+      }
+    - { heading: 1. Draft, guide: aster-experiment-design, section: 1. Draft }
+    - {
+        heading: 2. Reviewer pre-mortem,
+        guide: aster-experiment-design,
+        section: 2. Reviewer pre-mortem
+      }
+    - { heading: 3. Check and revise, guide: aster-experiment-design, section: 3. Check and revise }
+    - {
+        heading: 4. Submit and present,
+        guide: aster-experiment-design,
+        section: 4. Submit and present
+      }
+    - { heading: Rebuttal, guide: aster-rebuttal }
+    - { heading: Figures, guide: aster-figures }
+    - {
+        heading: "Structure first, the paper's pictures, and shapes and arrows that mean something",
+        guide: aster-figures,
+        reference: pipeline-architecture
+      }
+    - {
+        heading: 'Distributions, trajectories, 3D and plots in a diagram',
+        guide: aster-figures,
+        reference: science-glyphs
+      }
+    - { heading: Perspective scenes, guide: aster-figures, reference: 3d-perspective-scene }
+    - { heading: Data figures, guide: aster-figures, reference: data-figures }
+    - { heading: Writing, guide: aster-writing }
+    - { heading: Ground rules, guide: aster-writing, reference: ground-rules }
+    - { heading: The 5-line skeleton, guide: aster-writing, reference: skeleton }
+    - {
+        heading: What strong papers do (and the lint checks),
+        guide: aster-writing,
+        reference: strong-papers
+      }
+    - { heading: Citations and numbers, guide: aster-writing, reference: citations-and-numbers }
+    - { heading: 'Workflow: code → method', guide: aster-writing, reference: method }
+    - { heading: 'Workflow: skeleton → introduction', guide: aster-writing, reference: intro }
+    - {
+        heading: 'Workflow: Runs and claims → experiments',
+        guide: aster-writing,
+        reference: experiments-setup
+      }
+    - { heading: 'Workflow: abstract', guide: aster-writing, reference: abstract }
+    - { heading: 'Workflow: related work', guide: aster-writing, reference: related-work }
+    - {
+        heading: 'Workflow: tightening a selection',
+        guide: aster-writing,
+        reference: revision-pass
+      }
+    - { heading: Self-critique and hand-off, guide: aster-writing, reference: self-critique }
+- name: aster-gpu
+  summary: 'aster-gpu was merged into aster-runs; each old section now lives in the reference named below.'
+  replacedBy: [aster-runs]
+  sections:
+    - {
+        heading: GPU jobs under the user's budget,
+        guide: aster-runs,
+        reference: gpu-budget-and-submit
+      }
+    - { heading: Before submitting, guide: aster-runs, reference: gpu-budget-and-submit }
+    - { heading: Submitting, guide: aster-runs, reference: gpu-budget-and-submit }
+    - { heading: Tie the job to its Run, guide: aster-runs, reference: gpu-budget-and-submit }
+    - {
+        heading: Wait for the Run instead of polling,
+        guide: aster-runs,
+        reference: waiting-without-tokens
+      }
+    - { heading: Rules, guide: aster-runs, reference: gpu-budget-and-submit }
+- name: aster-research-verify
+  summary: 'aster-research-verify was merged into aster-review; the evidence gate is its claims-audit reference.'
+  replacedBy: [aster-review]
+  sections:
+    - { heading: Verify research evidence in Aster, guide: aster-review, reference: claims-audit }
+- name: aster-research-start
+  summary: 'aster-research-start was merged into aster-core; starting a project is in its records-and-layout reference.'
+  replacedBy: [aster-core]
+  sections:
+    - {
+        heading: Start research in an Aster project,
+        guide: aster-core,
+        reference: records-and-layout
+      }

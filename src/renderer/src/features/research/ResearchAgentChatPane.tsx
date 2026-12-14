@@ -70,11 +70,16 @@ export function researchChatSessionTabs(
 
 export { launchResearchChat, type ResearchChatLaunchResult } from './research-chat-launch'
 
+/** A page's own chats, or the hub, which may show any chat of the workspace. */
+export type ResearchAgentChatPaneHome =
+  | Exclude<ResearchConversationHome, { kind: 'workbench' }>
+  | { kind: 'hub' }
+
 type ResearchAgentChatPaneProps = {
   workspaceId: string
   hostId: string
   boundSessionId: string | undefined
-  home: Exclude<ResearchConversationHome, { kind: 'workbench' }>
+  home: ResearchAgentChatPaneHome
   title: string
   sessionLabel: string
   emptyHint: React.ReactNode
@@ -122,7 +127,7 @@ export function ResearchAgentChatPane({
   const availableSessions = sessions.filter((tab) => {
     const placement = researchConversationHome(records, library, hostId, workspaceId, tab.entityId)
     return (
-      researchChatAvailableForHome(placement, home) &&
+      (home.kind === 'hub' || researchChatAvailableForHome(placement, home)) &&
       !excludeSessionIds?.has(tab.entityId) &&
       !researchChatIsSubtask(records, { hostId, workspaceId }, tab.entityId)
     )

@@ -46,6 +46,32 @@ describe('research watch command specs', () => {
     expect(parsed.flags.get('job')).toBe('4242')
   })
 
+  it('takes several targets as a sweep, and a wake by id or for all', () => {
+    const sweep = parse(['research', 'watch', '--job', '4242,4243,4244', '--on', 'all-exit'])
+    expect(sweep.flags.get('job')).toBe('4242,4243,4244')
+    const runs = parse(['research', 'watch', '--run', 'a/b,a/c', '--on', 'any-failed,all-exit'])
+    expect(runs.flags.get('run')).toBe('a/b,a/c')
+    const wake = parse(['research', 'watch', 'wake', 'w-1a2b3c4d5e'])
+    expect(wake.commandPath).toEqual(['research', 'watch', 'wake'])
+    expect(wake.flags.get('id')).toBe('w-1a2b3c4d5e')
+    expect(parse(['research', 'watch', 'wake', '--all']).flags.get('all')).toBe(true)
+    expect(HANDLER_COMMAND_KEYS.has('research watch wake')).toBe(true)
+  })
+
+  it('explains sweeps, batching and the wake in the watch help', () => {
+    const watch = RESEARCH_RUN_COMMAND_SPECS.find(
+      (spec) => spec.path.join(' ') === 'research watch'
+    )
+    const help = formatCommandHelp(watch!)
+    expect(help).toContain('is a sweep: one watch per target, ONE wake-up for the set')
+    expect(help).toContain('research watch wake')
+    expect(help).toContain('research wait')
+    const wake = RESEARCH_RUN_COMMAND_SPECS.find(
+      (spec) => spec.path.join(' ') === 'research watch wake'
+    )
+    expect(formatCommandHelp(wake!)).toContain('held')
+  })
+
   it('tells the agent to end its turn instead of polling', () => {
     const watch = RESEARCH_RUN_COMMAND_SPECS.find(
       (spec) => spec.path.join(' ') === 'research watch'

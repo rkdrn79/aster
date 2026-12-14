@@ -16,6 +16,13 @@ export const DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY = 'browser.desktopBridge.
  */
 export const DESKTOP_BROWSER_BRIDGE_CANCEL_CAPABILITY = 'browser.desktopBridge.cancel.v1'
 
+/**
+ * Declared by a desktop that also answers research placement requests (`researchRemote.*`,
+ * `researchGpu.statusAll`). orcad never forwards one to a desktop without it: an older desktop
+ * drops its whole attachment on a method it cannot parse.
+ */
+export const DESKTOP_RESEARCH_BRIDGE_CAPABILITY = 'research.desktopBridge.v1'
+
 export const DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_CODE = 'desktop_browser_bridge_unavailable'
 export const DESKTOP_BROWSER_BRIDGE_NOT_FORWARDED_CODE = 'desktop_browser_bridge_not_forwarded'
 export const DESKTOP_BROWSER_BRIDGE_SCOPE_CODE = 'desktop_browser_bridge_out_of_scope'
@@ -83,6 +90,31 @@ export const DESKTOP_BROWSER_BRIDGE_METHODS: ReadonlySet<string> = new Set([
   'browser.dialogDismiss'
 ])
 
+/**
+ * What an agent on a server may ask its desktop for besides browsing: where a Run could go, and
+ * to send it there. They reach other servers through the desktop's SSH targets, so each is
+ * limited to servers named in the project's own hosts.json, and nothing here reads the desktop's
+ * files, clipboard or cookies.
+ */
+export const DESKTOP_RESEARCH_BRIDGE_METHOD_NAMES = [
+  'researchRemote.plan',
+  'researchRemote.launch',
+  'researchRemote.cancel',
+  'researchGpu.statusAll'
+] as const
+export type DesktopResearchBridgeMethod = (typeof DESKTOP_RESEARCH_BRIDGE_METHOD_NAMES)[number]
+export const DESKTOP_RESEARCH_BRIDGE_METHODS: ReadonlySet<string> = new Set(
+  DESKTOP_RESEARCH_BRIDGE_METHOD_NAMES
+)
+
+export function isDesktopResearchBridgeMethod(method: string): boolean {
+  return DESKTOP_RESEARCH_BRIDGE_METHODS.has(method)
+}
+
+export const DESKTOP_RESEARCH_BRIDGE_UNAVAILABLE_MESSAGE = `Running on another server goes through your ${PRODUCT_NAME} desktop, and none is attached to this server now. On your computer, connect this server in ${PRODUCT_NAME}, turn on "${DESKTOP_BROWSER_BRIDGE_SETTING_LABEL}" in its SSH settings, and make sure ${DESKTOP_BROWSER_BRIDGE_ROUTING_SETTING_LABEL} is "SSH host" for it. Until then, run it here with run exec.`
+
+export const DESKTOP_RESEARCH_BRIDGE_OLD_DESKTOP_MESSAGE = `The ${PRODUCT_NAME} desktop connected to this server is older than it and cannot place Runs on other servers. Update ${PRODUCT_NAME} on your computer.`
+
 /** Main asks the renderer, which owns the workspace-to-host map, what a host may reach. */
 export type RemoteCliBrowserScopeQuery = {
   requestId: string
@@ -109,7 +141,12 @@ export const DesktopBrowserBridgeAttachParams = z.object({
 export const DesktopBrowserBridgeRequest = z.object({
   type: z.literal('request'),
   requestId: Identity,
-  method: z.string().refine(isDesktopBrowserBridgeMethod, 'method is not forwarded'),
+  method: z
+    .string()
+    .refine(
+      (method) => isDesktopBrowserBridgeMethod(method) || isDesktopResearchBridgeMethod(method),
+      'method is not forwarded'
+    ),
   /** How long orcad waits for this answer; the desktop never starts the command after it. */
   timeoutMs: z
     .number()

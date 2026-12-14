@@ -137,6 +137,7 @@ export function runPaths(projectPath, experiment, runId) {
     manifest: path.join(run, 'run.json'),
     metrics: path.join(run, 'metrics.jsonl'),
     log: path.join(run, 'train.log'),
+    digest: path.join(run, 'digest.json'),
     config: path.join(run, 'config.json'),
     artifacts: path.join(run, 'artifacts')
   }
@@ -186,7 +187,38 @@ export function localStatePaths(projectPath) {
   return {
     root,
     workbench: path.join(root, 'workbench.json'),
-    attachments: path.join(root, 'attachments.json')
+    attachments: path.join(root, 'attachments.json'),
+    stateBrief: path.join(root, 'state', 'brief.md'),
+    stateBriefJson: path.join(root, 'state', 'brief.json'),
+    stateNotes: path.join(root, 'state', 'notes.json')
+  }
+}
+
+/**
+ * Sending Runs to other servers (workstream X): the project's host map (`aster_hosts/v1`, written
+ * by the person, kept with the record tree) and the per-machine staging folder where code waits
+ * to be carried over. Staging is under local state, so it stays out of git.
+ */
+export function remoteRunPaths(projectPath) {
+  return {
+    hosts: path.join(researchPaths(projectPath).root, 'hosts.json'),
+    staging: path.join(localStatePaths(projectPath).root, 'remote-runs')
+  }
+}
+
+/**
+ * The project's reviewed memory (workstream O5): candidates wait for review, records are the
+ * approved ones agents recall, history keeps what was replaced, retired, rejected or expired.
+ * It is project knowledge, so it is committed with the record tree.
+ */
+export function memoryPaths(projectPath) {
+  const root = path.join(researchPaths(projectPath).root, 'memory')
+  return {
+    root,
+    candidates: path.join(root, 'candidates'),
+    records: path.join(root, 'records'),
+    history: path.join(root, 'history'),
+    lock: path.join(root, 'memory.lock')
   }
 }
 
@@ -200,6 +232,7 @@ rebuttal/
 library/papers/*
 !library/papers/.gitkeep
 experiments/*/runs/*/train.log
+experiments/*/runs/*/digest.json
 experiments/*/runs/*/artifacts/
 *.lock
 `

@@ -128,6 +128,58 @@ async function linkedRuns(project, references) {
   return [...new Set(resolved)]
 }
 
+const PLACEMENT_SCHEMA = 'aster_placement/v1'
+const MAX_PLACEMENT_LENGTH = 20_000
+
+/**
+ * The comparison a Run sent to another server carries, so the decision card can show it. The
+ * `digest` ties an approval to the exact request; nothing else in it is trusted for a launch.
+ */
+function placementPayload(value) {
+  if (value === undefined || value === null) {
+    return null
+  }
+  if (
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    value.schema !== PLACEMENT_SCHEMA ||
+    typeof value.digest !== 'string' ||
+    !/^[0-9a-f]{16,128}$/u.test(value.digest)
+  ) {
+    throw new HarnessError('invalid_argument', 'placement must be an aster_placement/v1 object')
+  }
+  if (JSON.stringify(value).length > MAX_PLACEMENT_LENGTH) {
+    throw new HarnessError('invalid_argument', 'placement is too large')
+  }
+  return value
+}
+
+const MIRROR_REQUEST_SCHEMA = 'aster_mirror_request/v1'
+const MAX_MIRROR_LENGTH = 20_000
+
+/**
+ * The registration a Run to a server with no mirror carries, so the card can ask the person once.
+ * The `digest` ties the card to one project and server; the desktop reads the rest as a form.
+ */
+function mirrorPayload(value) {
+  if (value === undefined || value === null) {
+    return null
+  }
+  if (
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    value.schema !== MIRROR_REQUEST_SCHEMA ||
+    typeof value.digest !== 'string' ||
+    !/^[0-9a-f]{16,64}$/u.test(value.digest)
+  ) {
+    throw new HarnessError('invalid_argument', 'mirror must be an aster_mirror_request/v1 object')
+  }
+  if (JSON.stringify(value).length > MAX_MIRROR_LENGTH) {
+    throw new HarnessError('invalid_argument', 'mirror is too large')
+  }
+  return value
+}
+
 function isPlanLink(value) {
   return (
     Boolean(value) &&
@@ -160,6 +212,8 @@ function deriveProposals(slug, entries) {
         launchedRun: null,
         launchedAt: null,
         needsCode: entry.needsCode === true,
+        placement: entry.placement ?? null,
+        mirror: entry.mirror ?? null,
         handoff: null,
         plan: isPlanLink(entry.plan) ? entry.plan : null
       })
@@ -211,6 +265,8 @@ export async function addProposal(projectPath, input) {
   const target = proposalsLedger(project, slug)
   const agent = input.agent === undefined ? agentIdentityFromEnvironment() : input.agent
   const plan = isPlanLink(input.plan) ? input.plan : null
+  const placement = placementPayload(input.placement)
+  const mirror = mirrorPayload(input.mirror)
   const proposal = await withFileLock(`${target}.lock`, async () => {
     const entries = await readLedgerEntries(target)
     const created = {
@@ -227,7 +283,9 @@ export async function addProposal(projectPath, input) {
       runs,
       needsCode: input.needsCode === true,
       agent,
-      ...(plan ? { plan } : {})
+      ...(plan ? { plan } : {}),
+      ...(placement ? { placement } : {}),
+      ...(mirror ? { mirror } : {})
     }
     await appendLedgerEntry(target, created)
     return deriveProposals(slug, [...entries, created]).find((item) => item.id === created.id)

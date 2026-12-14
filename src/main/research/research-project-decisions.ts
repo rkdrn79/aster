@@ -2,18 +2,31 @@ import {
   layoutRelativePaths,
   experimentRelativePath
 } from '../../research-harness/research-layout.mjs'
-import { approvePlan, planOverview } from '../../research-harness/research-plan-approval.mjs'
+import {
+  approvePlan,
+  planOverview,
+  proposePlanStage
+} from '../../research-harness/research-plan-approval.mjs'
 import { listPlans, setPlanBudget } from '../../research-harness/research-plan.mjs'
-import { decideProposal, listProposals } from '../../research-harness/research-proposals.mjs'
-import type {
-  ResearchPlanApproveInput,
-  ResearchPlanApproveResult,
-  ResearchPlanBudgetResult,
-  ResearchPlanList,
-  ResearchPlanOverview
+import {
+  decideProposal,
+  handoffProposal,
+  listProposals
+} from '../../research-harness/research-proposals.mjs'
+import {
+  researchPlanStageResultSchema,
+  type ResearchPlanApproveInput,
+  type ResearchPlanApproveResult,
+  type ResearchPlanBudgetResult,
+  type ResearchPlanList,
+  type ResearchPlanOverview,
+  type ResearchPlanStageResult
 } from '../../shared/research/research-plans'
 import type { ResearchProposalsListResult } from '../../shared/research/research-decisions-rpc'
-import type { ResearchProposal } from '../../shared/research/research-proposals'
+import {
+  researchProposalSchema,
+  type ResearchProposal
+} from '../../shared/research/research-proposals'
 import {
   approveResearchPlan,
   decideResearchProposal,
@@ -39,7 +52,10 @@ const bundledHarness: ResearchDecisionHarness = {
 
 // Why check first: the harness follows the layout as found, so a records folder linked out of
 // the workspace is refused here, as the reads refuse it.
-async function checkedExperiment(root: ResearchProjectRoot, slug: string): Promise<void> {
+export async function checkedResearchExperiment(
+  root: ResearchProjectRoot,
+  slug: string
+): Promise<void> {
   await resolveResearchProjectPath(root, experimentRelativePath(root.path, slug))
 }
 
@@ -69,7 +85,7 @@ export async function listResearchProjectProposals(
   const result: ResearchProposalsListResult = { proposals: [], unreadable: [] }
   for (const slug of slugs) {
     try {
-      await checkedExperiment(root, slug)
+      await checkedResearchExperiment(root, slug)
       const { proposals } = await listResearchProposals(
         bundledHarness,
         root.path,
@@ -88,7 +104,7 @@ export async function decideResearchProjectProposal(
   root: ResearchProjectRoot,
   input: ResearchProposalDecision
 ): Promise<ResearchProposal> {
-  await checkedExperiment(root, input.experiment)
+  await checkedResearchExperiment(root, input.experiment)
   return decideResearchProposal(bundledHarness, root.path, input)
 }
 
@@ -123,4 +139,25 @@ export async function approveResearchProjectPlan(
 ): Promise<ResearchPlanApproveResult> {
   await checkedPlans(root)
   return approveResearchPlan(bundledHarness, root.path, plan, input)
+}
+
+/** The person's "Implement in Workbench": records which chat the approved proposal went to. */
+export async function handoffResearchProjectProposal(
+  root: ResearchProjectRoot,
+  input: { experiment: string; id: string; sessionId: string | null }
+): Promise<ResearchProposal> {
+  await checkedResearchExperiment(root, input.experiment)
+  const result = await handoffProposal(root.path, { ...input, by: 'user' })
+  return researchProposalSchema.parse(Reflect.get(Object(result), 'proposal'))
+}
+
+export async function proposeResearchProjectPlanStage(
+  root: ResearchProjectRoot,
+  plan: string,
+  stage: string
+): Promise<ResearchPlanStageResult> {
+  await checkedPlans(root)
+  return researchPlanStageResultSchema.parse(
+    await proposePlanStage(root.path, plan, { stage, by: 'user' })
+  )
 }

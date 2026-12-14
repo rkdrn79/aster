@@ -76,6 +76,7 @@ import type { ResearchProjectLayoutApi } from './api/research-project-layout-bri
 import type { ResearchHarnessApi } from './api/research-harness-bridge'
 import type { ResearchBriefApi } from './api/research-brief-bridge'
 import type { ResearchFindingsApi } from './api/research-findings-bridge'
+import type { ResearchMemoryApi } from './api/research-memory-bridge'
 import type { ResearchProposalsApi } from './api/research-proposals-bridge'
 import type { ResearchRatingsApi } from './api/research-ratings-bridge'
 import type { ResearchOrganizeApi } from './api/research-organize-bridge'
@@ -83,6 +84,7 @@ import type { ResearchMediaApi } from './api/research-media-bridge'
 import type { PhoneRelaySetupApi } from './api/phone-relay-setup-bridge'
 import type { ResearchAnalysisApi } from './api/research-analysis-bridge'
 import type { ResearchWatchesApi } from './api/research-watches-bridge'
+import type { MediaPreviewApi } from './api/media-preview-bridge'
 import type { ConferenceDeadlinesApi } from './api/conference-deadlines-bridge'
 import type { ResearchLibraryApi } from './api/research-library-bridge'
 import type { ResearchOpenReviewApi } from './api/research-openreview-bridge'
@@ -196,10 +198,14 @@ export type PreloadApi = {
   researchHarness: ResearchHarnessApi
   researchBrief: ResearchBriefApi
   researchFindings: ResearchFindingsApi
+  /** Added with project memory; older preloads lack it, so renderers feature-detect it. */
+  researchMemory?: ResearchMemoryApi
   researchProposals: ResearchProposalsApi
   researchRatings: ResearchRatingsApi
   researchOrganize: ResearchOrganizeApi
   researchMedia: ResearchMediaApi
+  /** Remote video playback; older preloads and the web client lack it, so renderers feature-detect it. */
+  mediaPreview?: MediaPreviewApi
   phoneRelaySetup: PhoneRelaySetupApi
   researchAnalysis: ResearchAnalysisApi
   researchWatches: ResearchWatchesApi

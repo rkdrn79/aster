@@ -4,8 +4,10 @@ import { z } from 'zod'
 import {
   DESKTOP_BROWSER_BRIDGE_CANCEL_CAPABILITY,
   DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY,
-  DESKTOP_BROWSER_BRIDGE_SETTING_LABEL
+  DESKTOP_BROWSER_BRIDGE_SETTING_LABEL,
+  DESKTOP_RESEARCH_BRIDGE_CAPABILITY
 } from '../../../shared/desktop-browser-bridge-protocol'
+import { RESEARCH_REMOTE_RUN_METHODS } from '../rpc/methods/research-remote-run'
 import type { OrcaRuntimeService } from '../orca-runtime'
 import { defineMethod } from '../rpc/core'
 import { RpcDispatcher } from '../rpc/dispatcher'
@@ -28,6 +30,7 @@ const localOpenUrl = vi.fn(async () => ({ browserPageId: 'paired-host-page' }))
 
 const METHODS = [
   ...DESKTOP_BROWSER_BRIDGE_RPC_METHODS,
+  ...RESEARCH_REMOTE_RUN_METHODS,
   defineMethod({
     name: 'browser.goto',
     permission: 'workspace',
@@ -430,5 +433,116 @@ describe('desktop browser bridge on orcad', () => {
     expect(events.slice(2)).toEqual(
       cancels ? [{ type: 'cancel', requestId: forwarded.requestId }] : []
     )
+  })
+})
+
+describe('placing a Run from a server, through the desktop attached to it', () => {
+  const plan = {
+    server: 'Beta',
+    project: '/srv/paper',
+    experiment: 'lora',
+    name: 'seed 1',
+    runId: 'run-1',
+    argv: ['python', 'train.py'],
+    cwd: '',
+    gpus: 1,
+    timeLimit: '1:00:00',
+    data: [],
+    commit: 'abcdef1234',
+    dirty: false,
+    repoRoot: '/srv/paper',
+    projectSubdir: '',
+    execArgs: []
+  }
+
+  it('forwards the CLI’s plan to a desktop that declared it can place Runs, and returns its answer', async () => {
+    setDesktopBrowserBridgeHostEnabled(true)
+    const { runtime } = orcadRuntime()
+    const dispatcher = new RpcDispatcher({ runtime, methods: METHODS })
+    const { events } = await attachDesktop(dispatcher, {
+      ...DESKTOP,
+      clientCapabilities: [
+        DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY,
+        DESKTOP_RESEARCH_BRIDGE_CAPABILITY
+      ]
+    })
+    const ready = ReadyEvent.parse(events[0])
+
+    const call = cliCall(dispatcher, 'researchRemote.plan', plan)
+    await vi.waitFor(() => expect(events).toHaveLength(2))
+    const forwarded = ForwardedEvent.parse(events[1])
+    expect(events[1]).toMatchObject({ method: 'researchRemote.plan', params: plan })
+    await dispatcher.dispatch(
+      {
+        id: 'desktop-result',
+        authToken: 'bound-by-websocket',
+        method: 'desktopBrowserBridge.result',
+        params: {
+          attachmentId: ready.attachmentId,
+          requestId: forwarded.requestId,
+          ok: true,
+          result: { plan: null, refusals: ['Beta is not in .aster/hosts.json'] }
+        }
+      },
+      DESKTOP
+    )
+
+    await expect(call).resolves.toMatchObject({
+      ok: true,
+      result: { plan: null, refusals: ['Beta is not in .aster/hosts.json'] }
+    })
+  })
+
+  it('tells the agent to update the desktop when the attached one cannot place Runs', async () => {
+    setDesktopBrowserBridgeHostEnabled(true)
+    const { runtime } = orcadRuntime()
+    const dispatcher = new RpcDispatcher({ runtime, methods: METHODS })
+    const { events } = await attachDesktop(dispatcher)
+
+    const response = await cliCall(dispatcher, 'researchRemote.plan', plan)
+
+    expect(response).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('cannot place Runs on other servers') }
+    })
+    expect(events).toHaveLength(1)
+  })
+
+  it('says there is no desktop when none is attached, and does not guess a plan', async () => {
+    setDesktopBrowserBridgeHostEnabled(true)
+    const { runtime } = orcadRuntime()
+    const dispatcher = new RpcDispatcher({ runtime, methods: METHODS })
+
+    const response = await cliCall(dispatcher, 'researchRemote.launch', {
+      ...plan,
+      stageDirectory: '/srv/paper/.aster/local/remote-runs/run-1',
+      proposal: null
+    })
+
+    expect(response).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('none is attached to this server now') }
+    })
+  })
+
+  it('refuses a request that is not in the shape the harness writes, before any desktop sees it', async () => {
+    setDesktopBrowserBridgeHostEnabled(true)
+    const { runtime } = orcadRuntime()
+    const dispatcher = new RpcDispatcher({ runtime, methods: METHODS })
+    const { events } = await attachDesktop(dispatcher, {
+      ...DESKTOP,
+      clientCapabilities: [
+        DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY,
+        DESKTOP_RESEARCH_BRIDGE_CAPABILITY
+      ]
+    })
+
+    const response = await cliCall(dispatcher, 'researchRemote.plan', {
+      ...plan,
+      shell: 'rm -rf /'
+    })
+
+    expect(response).toMatchObject({ ok: false })
+    expect(events).toHaveLength(1)
   })
 })

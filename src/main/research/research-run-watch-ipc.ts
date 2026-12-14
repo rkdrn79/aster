@@ -2,7 +2,7 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { relativePathInsideRoot } from '../../shared/cross-platform-path'
 import type { ResearchRunWatchSummary } from '../../shared/research/research-run-agent-status'
-import { listResearchRunWatches } from './research-run-agent-api'
+import { listResearchRunWatches, wakeResearchWatches } from './research-run-agent-api'
 
 const listInputSchema = z
   .object({
@@ -14,6 +14,15 @@ const listInputSchema = z
     all: z.boolean().optional()
   })
   .optional()
+
+const wakeInputSchema = z.object({
+  /** A watch id, or a sweep id for all its members. */
+  id: z.string().min(1).max(64).optional(),
+  /** Every held event of every watch. */
+  all: z.boolean().optional()
+})
+
+export type ResearchWatchesWakeInput = z.infer<typeof wakeInputSchema>
 
 export type ResearchWatchesListInput = z.infer<typeof listInputSchema>
 
@@ -29,9 +38,15 @@ export async function listResearchWatchesForWorkspace(
   )
 }
 
-/** Read-only: the Runs page shows who watches a Run and for what; agents create watches. */
+/**
+ * The Runs page shows who watches a Run and for what; agents create watches. `wake` sends the
+ * agent the events Aster held after downtime (the in-chat card and `research watch wake`).
+ */
 export function registerResearchRunWatchIpcHandlers(): void {
   ipcMain.handle('researchWatches:list', (_event, input: unknown) =>
     listResearchWatchesForWorkspace(listInputSchema.parse(input))
+  )
+  ipcMain.handle('researchWatches:wake', (_event, input: unknown) =>
+    wakeResearchWatches(wakeInputSchema.parse(input))
   )
 }

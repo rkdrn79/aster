@@ -1,5 +1,6 @@
 import { analysisContextLines } from './research-analysis-cli.mjs'
 import { briefTextLines } from './research-brief-cli.mjs'
+import { remoteRunText } from './research-remote-run.mjs'
 
 function number(value) {
   if (typeof value !== 'number') {
@@ -217,7 +218,9 @@ export const textOutput = {
     return lines.join('\n')
   },
   'run exec': (result) =>
-    `[aster] ${result.ref} ${result.state}${result.exitCode !== null ? ` (exit ${result.exitCode})` : ''}${result.signal ? ` (signal ${result.signal})` : ''} after ${duration(result.durationMs)}; ${result.metricEvents} metric events${result.mediaItems ? `, ${result.mediaItems} media` : ''}; code ${result.code.commit?.slice(0, 10) ?? 'unknown'}${result.code.dirty ? ` dirty, patch ${result.code.patch ?? 'none'}` : ''}`,
+    result.remote
+      ? remoteRunText(result.remote)
+      : `[aster] ${result.ref} ${result.state}${result.exitCode !== null ? ` (exit ${result.exitCode})` : ''}${result.signal ? ` (signal ${result.signal})` : ''} after ${duration(result.durationMs)}; ${result.metricEvents} metric events${result.mediaItems ? `, ${result.mediaItems} media` : ''}; code ${result.code.commit?.slice(0, 10) ?? 'unknown'}${result.code.dirty ? ` dirty, patch ${result.code.patch ?? 'none'}` : ''}`,
   'run log-metric': (result) =>
     `Logged ${Object.keys(result.event.metrics).join(', ')} to ${result.ref}${stepText(result.event.step)}`,
   'run finish': (result) => `${result.ref} marked ${result.execution.state}`,

@@ -7,14 +7,15 @@ import {
   figurePage
 } from '../../../../research-harness/research-figures-model.mjs'
 import { cropPhotosForExport } from './research-figure-crops'
-import { figureFileText, sketchFilePath } from './research-figure-document'
+import { figureFileText, parseFigureText, sketchFilePath } from './research-figure-document'
 import { embedPaperFonts, registerPaperFonts } from './research-figure-paper-fonts'
 import { noteFigurePreview } from './research-figure-cowork-store'
-import { writeFigurePreview } from './research-figure-preview'
+import { renderFigurePreview, writeFigurePreview } from './research-figure-preview'
+import { FigureRenderError, drawableElementCount } from './research-figure-preview-check'
 import {
   projectAbsolutePath,
   writeProjectBinary,
-  writeProjectText,
+  writeProjectLargeText,
   type ProjectFileOwner
 } from './research-project-files'
 
@@ -83,21 +84,55 @@ export function exportInput(api: FigureExportSource) {
   }
 }
 
+const EDITOR_SETTLE_POLLS = 12
+const EDITOR_SETTLE_MS = 500
+
+/**
+ * The export's input once the canvas holds what the file does. The open editor hands out its
+ * canvas before a big scene has loaded into it, so an export that starts at once would print an
+ * empty page (and stamp it as this version's preview); this waits for the drawing to arrive, and
+ * throws when it never does instead of writing a blank.
+ */
+async function settledExportInput(
+  api: FigureExportSource,
+  sceneText: string,
+  patient: boolean
+): Promise<ReturnType<typeof exportInput>> {
+  const wanted = drawableElementCount(parseFigureText(sceneText).elements)
+  for (let poll = 0; ; poll += 1) {
+    const input = exportInput(api)
+    if (wanted === 0 || drawableElementCount(input.options.elements) > 0) {
+      return input
+    }
+    if (!patient || poll >= EDITOR_SETTLE_POLLS) {
+      throw new FigureRenderError(
+        'blank',
+        `Aster had nothing to draw although the file holds ${wanted} drawn element${wanted === 1 ? '' : 's'} (the scene did not load into the exporter)`,
+        true
+      )
+    }
+    await new Promise((resolve) => setTimeout(resolve, EDITOR_SETTLE_MS))
+  }
+}
+
 /**
  * Writes `<slug>.svg` and the vector `<slug>.pdf` at the page's printed size (or the drawing's,
- * at 144 units per inch, when the figure has no page frame).
+ * at 144 units per inch, when the figure has no page frame), then the preview. Nothing is written
+ * unless the page was drawn: a blank or lost drawing throws before any file changes. `signal`
+ * stops the writes of a render that timed out.
  */
 export async function writeFigureExports(
   api: FigureExportSource,
   target: FigureTarget,
   sceneText: string,
-  renderer: FigurePreviewRenderer = 'editor'
+  renderer: FigurePreviewRenderer = 'editor',
+  { signal }: { signal?: AbortSignal } = {}
 ): Promise<void> {
   const render = window.api.researchFigures?.renderExports
   if (!render) {
     throw new Error('Update Aster to export figures.')
   }
-  const { page, options } = exportInput(api)
+  const { page, options } = await settledExportInput(api, sceneText, renderer === 'editor')
   registerPaperFonts(FONT_FAMILY)
   const svg = await exportToSvg({
     ...options,
@@ -107,18 +142,25 @@ export async function writeFigureExports(
   await embedPaperFonts(svg)
   const width = Number(svg.getAttribute('width')) || 1
   const height = Number(svg.getAttribute('height')) || 1
+  signal?.throwIfAborted()
   const exports = await render({
     svg: svg.outerHTML,
     widthIn: page?.widthIn ?? width / FIGURE_UNITS_PER_INCH,
     heightIn: page?.heightIn ?? height / FIGURE_UNITS_PER_INCH
   })
-  const files = figureFilePaths(target.folder, target.slug)
-  await writeProjectText(target.owner, files.svg, exports.svg)
   const pdf = Uint8Array.from(window.atob(exports.pdf), (char) => char.charCodeAt(0))
-  await writeProjectBinary(target.owner, files.pdf, pdf)
+  // Why before any write: a blank page must leave the old exports and preview as they were.
+  const rendered = await renderFigurePreview(pdf, sceneText)
+  signal?.throwIfAborted()
+  const files = figureFilePaths(target.folder, target.slug)
+  await writeProjectLargeText(target.owner, files.svg, exports.svg, { signal })
+  await writeProjectBinary(target.owner, files.pdf, pdf, { signal })
+  signal?.throwIfAborted()
   const sidecar = await writeFigurePreview(target.owner, target, pdf, sceneText, {
     referencePath: page?.reference ?? null,
-    renderer
+    renderer,
+    rendered,
+    signal
   })
   noteFigurePreview(target, sidecar)
 }

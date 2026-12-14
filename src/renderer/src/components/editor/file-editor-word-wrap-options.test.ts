@@ -10,4 +10,10 @@ describe('buildFileEditorWordWrapOptions', () => {
   it('disables wrapping for horizontal file-editor scrolling', () => {
     expect(buildFileEditorWordWrapOptions(false)).toEqual({ wordWrap: 'off' })
   })
+
+  it('scrolls sideways in a narrow editor even when wrapping is preferred', () => {
+    expect(buildFileEditorWordWrapOptions(true, true)).toEqual({ wordWrap: 'off' })
+    expect(buildFileEditorWordWrapOptions(undefined, true)).toEqual({ wordWrap: 'off' })
+    expect(buildFileEditorWordWrapOptions(true, false)).toEqual({ wordWrap: 'on' })
+  })
 })

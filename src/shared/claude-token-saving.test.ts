@@ -13,7 +13,8 @@ describe('claude token saving', () => {
       CLAUDE_CODE_AUTO_COMPACT_WINDOW: '300000',
       CLAUDE_CODE_SUBAGENT_MODEL: 'sonnet',
       BASH_MAX_OUTPUT_LENGTH: '15000',
-      ASTER_POLL_GUARD: '1'
+      ASTER_POLL_GUARD: '1',
+      ASTER_AGENT_HOOKS: 'compaction,trim,reread,loop,hints,rules'
     })
   })
 
@@ -25,13 +26,47 @@ describe('claude token saving', () => {
         commandOutputCap: 'default',
         blockJobPolling: false
       })
-    ).toEqual({ ASTER_POLL_GUARD: '0' })
+    ).toEqual({
+      ASTER_POLL_GUARD: '0',
+      ASTER_AGENT_HOOKS: 'compaction,trim,reread,loop,hints,rules'
+    })
     expect(
       claudeTokenSavingEnv({ ...DEFAULT_CLAUDE_TOKEN_SAVING, autoCompactWindow: '500k' })
     ).toMatchObject({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: '500000' })
     expect(
       claudeTokenSavingEnv({ ...DEFAULT_CLAUDE_TOKEN_SAVING, subagentModel: 'haiku' })
     ).toMatchObject({ CLAUDE_CODE_SUBAGENT_MODEL: 'haiku' })
+  })
+
+  it('always states which agent hook families are on, an empty list when none', () => {
+    const agentHooks = { ...DEFAULT_CLAUDE_TOKEN_SAVING.agentHooks, trim: false, rules: false }
+    expect(claudeTokenSavingEnv({ ...DEFAULT_CLAUDE_TOKEN_SAVING, agentHooks })).toMatchObject({
+      ASTER_AGENT_HOOKS: 'compaction,reread,loop,hints'
+    })
+    const allOff = Object.fromEntries(
+      Object.keys(DEFAULT_CLAUDE_TOKEN_SAVING.agentHooks).map((family) => [family, false])
+    )
+    expect(
+      claudeTokenSavingEnv({ ...DEFAULT_CLAUDE_TOKEN_SAVING, agentHooks: allOff })
+    ).toMatchObject({ ASTER_AGENT_HOOKS: '' })
+    expect(
+      normalizeClaudeTokenSaving({ agentHooks: { loop: false, bogus: false, hints: 'no' } })
+        .agentHooks
+    ).toEqual({ ...DEFAULT_CLAUDE_TOKEN_SAVING.agentHooks, loop: false })
+  })
+
+  it('lets Model by work choose the subagent model, over the Token saving choice', () => {
+    const byWork = { ...DEFAULT_CLAUDE_TOKEN_SAVING, subagentModelByWork: 'opus' }
+    expect(claudeTokenSavingEnv(byWork)).toMatchObject({ CLAUDE_CODE_SUBAGENT_MODEL: 'opus' })
+    expect(claudeTokenSavingEnv({ ...byWork, subagentModel: 'same' })).toMatchObject({
+      CLAUDE_CODE_SUBAGENT_MODEL: 'opus'
+    })
+    // Off by default: nothing changes until the person turns it on.
+    expect(DEFAULT_CLAUDE_TOKEN_SAVING).not.toHaveProperty('subagentModelByWork')
+    expect(normalizeClaudeTokenSaving({ subagentModelByWork: 'not a model!' })).toEqual(
+      DEFAULT_CLAUDE_TOKEN_SAVING
+    )
+    expect(normalizeClaudeTokenSaving(byWork)).toEqual(byWork)
   })
 
   it('reads a missing, partial or future value field by field', () => {

@@ -23,3 +23,36 @@ export function createExperiment(
   slug: string
   status: 'created' | 'existing'
 }>
+
+/** The Run's folder and its run.json as first written. `launch` carries what the harness observed. */
+export function createRun(
+  projectPath: string,
+  options: {
+    experiment: string
+    name?: string
+    id?: string
+    command?: string
+    config?: string
+    metricDefinitions?: string[]
+    datasetId?: string
+    datasetRevision?: string
+    split?: string
+    evaluatorRevision?: string
+  },
+  launch?: {
+    execution?: Record<string, unknown>
+    code?: Record<string, unknown>
+    launch?: Record<string, unknown>
+    job?: Record<string, unknown> | null
+    agent?: Record<string, unknown> | null
+    files?: Record<string, string | Buffer>
+  } | null
+): Promise<{
+  project: string
+  experiment: string
+  runId: string
+  /** `<experiment>/<run-id>`. */
+  ref: string
+  paths: { run: string; manifest: string; metrics: string; log: string; artifacts: string }
+  manifest: Record<string, unknown>
+}>

@@ -3,7 +3,7 @@
 
 const FENCE = /^\s*(```|~~~)/
 
-function normalizeHeading(value: string): string {
+export function normalizeHeading(value: string): string {
   return value.replace(/`/g, '').trim().toLowerCase()
 }
 
@@ -68,7 +68,7 @@ function frontmatterEnd(lines: readonly string[]): number {
 }
 
 /** A heading as one shell argument; matching ignores backticks, so they are dropped. */
-function quoteHeading(title: string): string {
+export function quoteHeading(title: string): string {
   const plain = title.replace(/`/g, '')
   if (/^[\w.,:/+-]+$/.test(plain)) {
     return plain

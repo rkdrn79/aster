@@ -63,7 +63,7 @@ describe('Writing agent prompts', () => {
     for (const request of requests) {
       const { body } = parts(buildWritingQuickPrompt(context, request))
       expect(body).toContain(WRITING_GUIDE_LINE)
-      expect(body.indexOf('aster skills get aster-research-track --section Writing')).toBeLessThan(
+      expect(body.indexOf('aster skills get aster-writing')).toBeLessThan(
         body.indexOf('node H/cli.mjs writing check')
       )
       expect(body).toContain('\\cite{TODO:')

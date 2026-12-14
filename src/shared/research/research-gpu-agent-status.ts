@@ -1,4 +1,5 @@
 import type { ResearchGpuPriority } from './research-gpu-policy'
+import type { ResearchPlacementServer } from './research-remote-run'
 
 /** What `orca gpu status` reports per host: the user's budget and what Aster holds for it. */
 export type ResearchGpuAgentServerStatus = {
@@ -21,8 +22,16 @@ export type ResearchGpuAgentServerStatus = {
   error: string | null
 }
 
+/** `gpu status --all`: every SSH server the desktop knows, side by side. */
+export type ResearchGpuAllServersStatus = {
+  servers: ResearchPlacementServer[]
+  note: string | null
+}
+
 export type ResearchGpuAgentStatus = {
   servers: ResearchGpuAgentServerStatus[]
+  /** Set by `--all`; read through the desktop, so only present when one is connected. */
+  all?: ResearchGpuAllServersStatus
   /** Where limits are set when none apply here; absent from older Aster. */
   note?: string | null
 }

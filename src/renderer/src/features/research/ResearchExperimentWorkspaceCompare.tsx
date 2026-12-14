@@ -39,7 +39,7 @@ function SettingsDiff({ entries }: { entries: ComparedRun[] }): React.JSX.Elemen
             <tr className="border-t border-border" key={key}>
               <th className="py-2 font-mono font-normal">{key}</th>
               {entries.map(({ run, config }) => (
-                <td className="py-2 font-mono" key={run.id}>
+                <td className="py-2 font-mono tabular-nums" key={run.id}>
                   {config?.[key] ?? '—'}
                 </td>
               ))}

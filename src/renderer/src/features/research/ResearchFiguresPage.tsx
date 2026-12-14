@@ -4,6 +4,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react
 import { useShallow } from 'zustand/react/shallow'
 import { Maximize2, Minimize2, PanelRight, Shapes } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { ResearchEmptyState, ResearchPageBody, ResearchPageHeader } from './ResearchPageLayout'
@@ -64,6 +65,7 @@ import { projectOwnerKey, type ProjectFileOwner } from './research-project-files
 import { useResearchRecords } from './research-records-store'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
 import { writingOwnerExperiment, type WritingProjectScope } from './research-writing-project'
+import { useResearchPanelHost, usePublishResearchPanelSubject } from './research-panel-host'
 
 const ResearchFigureEditor = lazy(() => import('./ResearchFigureEditor'))
 
@@ -105,6 +107,17 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
       ? (listing.others.find((entry) => entry.name === selected.name) ?? null)
       : null
   const mode = useFiguresLayoutMode()
+  // Why: in a hub panel the hub chat is the Figure agent; the canvas and list stay.
+  const inPanel = useResearchPanelHost() !== null
+  usePublishResearchPanelSubject(
+    openFigure
+      ? `figure "${openFigure.slug}"`
+      : openFile
+        ? `figure file "${openFile.name}"`
+        : selected?.kind === 'plot'
+          ? `plot "${selected.slug}"`
+          : null
+  )
   const focus = useFiguresLayout((state) => state.focus)
   const sideTab = useActiveFigureSidePanelTab()
   const openSlug = selected?.kind === 'figure' ? selected.slug : null
@@ -232,15 +245,15 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
       </ResearchPageBody>
     )
 
-  const sideVisible = mode.side !== 'hidden'
+  const sideVisible = !inPanel && mode.side !== 'hidden'
   return (
     <section
-      aria-label="Figures"
+      aria-label={translate('research.navigation.figures', 'Figures')}
       data-figures-shell=""
       className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
     >
       <ResearchPageHeader
-        title="Figures"
+        title={translate('research.navigation.figures', 'Figures')}
         context={folder ?? undefined}
         actions={
           <>
@@ -252,18 +265,21 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
               title="Focus mode (⌘.)"
               onClick={toggleFiguresFocus}
             >
-              {focus ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />} Focus
+              {focus ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}{' '}
+              {translate('research.figures.focus', 'Focus')}
             </Button>
-            <Button
-              size="xs"
-              variant={sideVisible ? 'secondary' : 'ghost'}
-              aria-pressed={sideVisible}
-              aria-label="Agent panel"
-              title="Agent, parts and history (⌘\)"
-              onClick={toggleFiguresSidePanel}
-            >
-              <PanelRight aria-hidden /> Agent
-            </Button>
+            {inPanel ? null : (
+              <Button
+                size="xs"
+                variant={sideVisible ? 'secondary' : 'ghost'}
+                aria-pressed={sideVisible}
+                aria-label="Agent panel"
+                title="Agent, parts and history (⌘\)"
+                onClick={toggleFiguresSidePanel}
+              >
+                <PanelRight aria-hidden /> Agent
+              </Button>
+            )}
           </>
         }
       />
@@ -273,6 +289,7 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
         </p>
       ) : null}
       <ResearchFiguresLayout
+        sideHidden={inPanel}
         list={
           <ResearchFiguresList
             owner={owner}
@@ -299,40 +316,44 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
         }
         center={center}
         pill={
-          <ResearchFigureAgentPill
-            onSend={sendText}
-            onExpand={() => {
-              openFigureSidePanelTab(AGENT_TAB_ID)
-              openFiguresSidePanel()
-            }}
-          />
+          inPanel ? null : (
+            <ResearchFigureAgentPill
+              onSend={sendText}
+              onExpand={() => {
+                openFigureSidePanelTab(AGENT_TAB_ID)
+                openFiguresSidePanel()
+              }}
+            />
+          )
         }
         side={
-          <ResearchFigureSidePanel
-            context={{
-              owner,
-              folder,
-              slug: openSlug,
-              plot: openPlot?.slug ?? null,
-              manuscript,
-              scope: agentScope
-            }}
-            agent={
-              <ResearchFigureAgentPane
-                scope={agentScope}
-                visible={sideVisible && sideTab === AGENT_TAB_ID}
-                onRequest={folder ? quickRequest : null}
-                onRecreate={() => setRecreate({ selected: selectedCanvasImage() })}
-                onTemplate={() => openNew({ start: 'template' })}
-                messageContext={messageContext}
-                canvas={canvas}
-                figureKey={openSlug ?? openPlot?.slug ?? null}
-                owner={owner}
-                folders={{ work: folder, figure: openFigure?.folder ?? null }}
-                onSendText={sendText}
-              />
-            }
-          />
+          inPanel ? null : (
+            <ResearchFigureSidePanel
+              context={{
+                owner,
+                folder,
+                slug: openSlug,
+                plot: openPlot?.slug ?? null,
+                manuscript,
+                scope: agentScope
+              }}
+              agent={
+                <ResearchFigureAgentPane
+                  scope={agentScope}
+                  visible={sideVisible && sideTab === AGENT_TAB_ID}
+                  onRequest={folder ? quickRequest : null}
+                  onRecreate={() => setRecreate({ selected: selectedCanvasImage() })}
+                  onTemplate={() => openNew({ start: 'template' })}
+                  messageContext={messageContext}
+                  canvas={canvas}
+                  figureKey={openSlug ?? openPlot?.slug ?? null}
+                  owner={owner}
+                  folders={{ work: folder, figure: openFigure?.folder ?? null }}
+                  onSendText={sendText}
+                />
+              }
+            />
+          )
         }
       />
       <ResearchFigureHelpSection />

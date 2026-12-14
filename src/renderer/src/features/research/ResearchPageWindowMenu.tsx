@@ -10,6 +10,7 @@ import {
   canOpenResearchPageWindows,
   openResearchPageInNewWindow
 } from './research-page-window-open'
+import { translate } from '@/i18n/i18n'
 
 /** Right-click on a sidebar page row: the same new window a drag out of the window opens. */
 export function ResearchPageWindowMenu({
@@ -28,7 +29,7 @@ export function ResearchPageWindowMenu({
       <ContextMenuContent>
         <ContextMenuItem onSelect={() => openResearchPageInNewWindow(page)}>
           <AppWindow aria-hidden />
-          Open in New Window
+          {translate('research.tree.openInWindow', 'Open in new window')}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

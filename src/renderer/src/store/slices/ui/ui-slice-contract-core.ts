@@ -123,6 +123,7 @@ export type UiViewHistory =
   | 'skills'
   | 'artifacts'
   | 'mobile'
+  | 'research-hub'
   | 'research-writing'
   | 'research-figures'
   | 'research-rebuttal'

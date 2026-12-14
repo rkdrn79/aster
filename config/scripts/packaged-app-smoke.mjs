@@ -111,6 +111,7 @@ await check('package layout', () => {
     cliLauncher,
     harnessCli,
     join(resources, 'research-harness', 'loop', 'SKILL.md'),
+    join(resources, 'research-harness', 'skills', 'aster-core', 'SKILL.md'),
     join(resources, brand.licenseNoticeFile)
   ]
   if (isWindows) {

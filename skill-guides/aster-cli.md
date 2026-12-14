@@ -1,13 +1,10 @@
 ---
 name: aster-cli
 description: >-
-  Operate Aster-managed worktrees, folder contexts, terminals, repos, automations, artifacts,
-  skill sharing, worktree comments, and Aster's embedded browser through the `aster` CLI. Use
-  when the user says "$aster-cli", "Aster worktree", "child worktree", "spawn codex/claude in a
-  worktree", "read/wait/send Aster terminal", "handoff" / "handover" / "give this to another
-  agent", "Aster browser", "aster artifacts", or "share skills". Prefer it over raw git
-  worktree, ad hoc PTYs, or Computer Use when Aster state is involved. Use Computer Use only
-  when a visible window needs GUI control that a CLI, filesystem, or API cannot do.
+  Operates Aster from an agent through the `aster` CLI: worktrees, terminals, handoffs to
+  another agent, automations, artifacts and the embedded browser. Use when the user says Aster
+  worktree, spawn an agent in a worktree, hand off, read or send to a terminal (워크트리, 터미널,
+  넘겨줘). Not for research records (aster-core).
 ---
 
 # Aster CLI
@@ -227,7 +224,7 @@ Terminal rules:
 - A default send observes for 0 seconds, so a receipt that stops at `input_accepted` is expected and its warning means "unproven", not "failed". Pass `--wait-submit` when you need proof of submission.
 - `--wait-submit <seconds>` only observes the same accepted prompt. A timeout returns queued/input-accepted truth without resending; after an ambiguous transport failure, repeat the exact command with the reported `--retry-request <id>`. Both text and `--json` receipts carry the same `warnings`.
 - An older host reports a legacy `old-host` fallback for an ordinary send and refuses `--wait-submit` or `--retry-request` before input, because it cannot provide durable replay.
-- For structured coordination, invoke the `aster-orchestration` skill; it uses `aster orchestration ...` commands for messages, handoffs, task DAGs, dispatches, inbox/reply flows, and coordinator loops. A receiving agent can run `aster orchestration check --peek --format --json` to render its unread mail in agent-readable form; this checks the caller's inbox and does not remotely deliver input to another terminal.
+- For structured coordination, read `aster skills get aster-orchestration` (a person starts it with `/aster-orchestration`; it is not in the skill list); it uses `aster orchestration ...` commands for messages, handoffs, task DAGs, dispatches, inbox/reply flows, and coordinator loops. A receiving agent can run `aster orchestration check --peek --format --json` to render its unread mail in agent-readable form; this checks the caller's inbox and does not remotely deliver input to another terminal.
 - Start a fresh agent with `agent launch` in the current worktree, or `worktree create --agent` for a separate checkout (see Starting agents).
 - Use `terminal wait --for tui-idle` for agent CLIs such as Claude Code, Gemini, Codex, OMP, Pi, and Grok; always pass `--timeout-ms`.
 - For long output, use cursor reads. After a limited tail preview, page from `oldestCursor`; after a cursor read, continue with `nextCursor` while `limited` is true and `nextCursor !== latestCursor`.

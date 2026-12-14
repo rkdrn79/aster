@@ -45,6 +45,8 @@ type Props = {
   experiments: ExperimentRecord[]
   hostId: string | null
   contextLabel?: string
+  /** -1 when an outer list owns the keyboard stop, as the sidebar tree does. */
+  rowTabIndex?: number
   onSelect: () => void
   onLink?: (experimentId: string | null) => void
   onSplit?: () => void
@@ -57,6 +59,7 @@ export function ResearchConversationRow({
   experiments,
   hostId,
   contextLabel,
+  rowTabIndex,
   onSelect,
   onLink,
   onSplit
@@ -151,6 +154,7 @@ export function ResearchConversationRow({
         variant={active ? 'secondary' : 'ghost'}
         className="h-auto min-w-0 flex-1 justify-start py-1 text-left"
         aria-current={active ? 'true' : undefined}
+        tabIndex={rowTabIndex}
         aria-label={label}
         aria-describedby={detail ? experimentLabelId : undefined}
         title={detail ? `${label} · ${detail}` : label}

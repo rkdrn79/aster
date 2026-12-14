@@ -322,6 +322,7 @@ export const textOutput = {
   'figures preview': (result) =>
     [
       ...(result.problem ? [`WARNING ${result.problem}`] : []),
+      ...(result.note ? [`NOTE ${result.note}`] : []),
       `${result.png}\n(${result.widthPx} × ${result.heightPx} px of exactly what the PDF shows, rendered ${result.renderedAt} from the current file, sha256 ${String(result.sceneSha256).slice(0, 12)}; open it and look)`,
       ...(result.print
         ? [
@@ -459,7 +460,11 @@ the manuscript's figures folder; never copy it there by hand.
                                          then prints its path, the print-size PNG, the PNG with lint
                                          findings boxed (when there are any), and for a recreation
                                          the reference beside it and under it; open them and look.
-                                         Says so at once when Aster is not connected
+                                         Says so at once when Aster is not connected, and says why
+                                         when Aster could not draw the file (a page that came out
+                                         blank although the file holds elements, a file too large to
+                                         move, a host that did not answer); a figure with nothing
+                                         drawn yet gets a note, not a warning: its page is white
   figures publish --figure SLUG [--manuscript PATH] [--replace] [--wait SECONDS]
                                          Copies the figure's PDF to the manuscript's figures folder
                                          (only when the person asks for the figure in the paper).

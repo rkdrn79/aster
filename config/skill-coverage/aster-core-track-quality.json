@@ -1,0 +1,97 @@
+{
+  "skill": "aster-core",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Quality checks and proposals\"",
+  "blocks": [
+    {
+      "lead": "## Quality checks and proposals",
+      "homes": ["references/quality-and-proposals.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Before reporting an Experiment result, run `verify --experiment <slug> --json`; ",
+      "homes": ["references/quality-and-proposals.md"],
+      "spans": [
+        "verify --experiment <slug> --json",
+        "--paper",
+        "checks_clear",
+        "needs_review",
+        "insufficient_evidence",
+        "blocked"
+      ],
+      "coverage": 1
+    },
+    {
+      "lead": "`brief show --experiment <slug>` gives the Experiment's question, primary metric",
+      "homes": ["references/quality-and-proposals.md"],
+      "spans": [
+        "brief show --experiment <slug>",
+        "check --experiment <slug>",
+        "fail",
+        "quality list --experiment <slug>"
+      ],
+      "coverage": 1
+    },
+    {
+      "lead": "Record a problem only judgment finds (leakage, a train/val gap, a wrong split, a",
+      "homes": ["references/quality-and-proposals.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "```bash",
+      "homes": ["references/quality-and-proposals.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Evidence kinds are `metric` (run, metric, split, step), `log` (run, fromLine, to",
+      "homes": ["references/quality-and-proposals.md"],
+      "spans": [
+        "metric",
+        "log",
+        "file",
+        "manifest",
+        "sample",
+        "claim",
+        "accepted",
+        "dismissed",
+        "quality resolve --id <id> --status resolved --by agent --note \"<that Run>\""
+      ],
+      "coverage": 1
+    },
+    {
+      "lead": "To judge outputs against the brief's rubric, record each sample with `rate add -",
+      "homes": ["references/quality-and-proposals.md"],
+      "spans": [
+        "rate add --experiment <slug> --sample <id> --run <ref> [--against <ref>] --verdict good|bad|unsure|a|b|tie --rubric <path> --judge-model <your model ID> --by agent"
+      ],
+      "coverage": 1
+    },
+    {
+      "lead": "A Run the user asks for in the conversation is launched directly with `run exec`",
+      "homes": ["references/quality-and-proposals.md"],
+      "spans": ["run exec"],
+      "coverage": 1
+    },
+    {
+      "lead": "```bash",
+      "homes": ["references/quality-and-proposals.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Under the default `proposals: approval`, end your turn and wait: the user approv",
+      "homes": ["references/quality-and-proposals.md"],
+      "spans": [
+        "proposals: approval",
+        "proposal launched --id <proposal> --run <new ref>",
+        "budgeted",
+        "off",
+        "proposal decide",
+        "--needs-code"
+      ],
+      "coverage": 0.93
+    }
+  ]
+}

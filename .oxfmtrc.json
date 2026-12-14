@@ -9,6 +9,8 @@
     ".anti-slop-plugin/**",
     "src/main/runtime/__fixtures__/*.timing.json",
     "relay/**",
-    "src/research-harness/vendor/**"
+    "src/research-harness/vendor/**",
+    "resources/skills/routing.json",
+    "src/research-harness/research-agent-rules-data.mjs"
   ]
 }

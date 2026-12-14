@@ -27,6 +27,7 @@ import {
 } from './research-figure-prompt-context'
 import { attachFigureTurnSession, beginFigureTurn, failFigureTurn } from './research-figure-turn'
 import { warmFigureCritic } from './research-figure-critic'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 export { figurePromptContext, type FigureRequestHost } from './research-figure-prompt-context'
 
@@ -64,7 +65,8 @@ export async function sendTrackedFigurePrompt(
   })
   const failure = await sendFigurePrompt(host.scope, target?.slug ?? null, input.prompt, {
     contextKey: figureContextKey(figurePromptContext(host)),
-    onSession: (sessionId) => attachFigureTurnSession(id, sessionId)
+    onSession: (sessionId) => attachFigureTurnSession(id, sessionId),
+    skill: RESEARCH_SKILLS.figures
   })
   if (failure) {
     failFigureTurn(id, failure)

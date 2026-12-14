@@ -1,7 +1,8 @@
 import type {
   ResearchRunAgentStatus,
   ResearchRunWatchCreated,
-  ResearchRunWatchSummary
+  ResearchRunWatchSummary,
+  ResearchRunWatchWoken
 } from '../../shared/research/research-run-agent-status'
 import { readInjectedAgentSessionId } from '../../shared/agent-session-caller-env'
 import { describeResearchJobState } from '../../shared/research/research-job-watch'
@@ -11,8 +12,12 @@ import { printResult } from '../format'
 import { RuntimeClientError } from '../runtime-client'
 import { writeStdoutLine } from '../stdout-line'
 import { resolveBundledResearchHarnessCli } from '../bundled-research-harness'
+import { CLI_NAME } from '../../shared/product-brand'
 import { RESEARCH_WATCH_CREATED_NOTE } from '../specs/research-runs'
+import { RESEARCH_MODEL_HANDLERS } from './research-model'
 import { RESEARCH_TOKENS_HANDLERS } from './research-tokens'
+import { RESEARCH_STATE_HANDLERS } from './research-state'
+import { RESEARCH_WAIT_HANDLERS } from './research-wait'
 
 function runTargetFlags(flags: Map<string, string | boolean>, cwd: string) {
   return {
@@ -33,7 +38,9 @@ function watchedThing(watch: ResearchRunWatchSummary): string {
 
 function formatWatch(watch: ResearchRunWatchSummary): string {
   const lines = [
-    `${watch.id}  ${watchedThing(watch)} (${watch.host})  ${watch.state}  on ${watch.conditions.join(', ')}`,
+    `${watch.id}  ${watchedThing(watch)} (${watch.host})  ${watch.state}  on ${watch.conditions.join(', ')}${
+      watch.sweep ? `  · sweep ${watch.sweep.id} (${watch.sweep.until.join(', ')})` : ''
+    }`,
     `  wakes ${watch.owner ?? 'no agent (desktop notification only)'}${
       watch.message ? ` · note: ${watch.message}` : ''
     }`
@@ -48,10 +55,23 @@ function formatWatch(watch: ResearchRunWatchSummary): string {
       }]`
     )
   }
+  if (watch.fired.some((event) => event.delivery.state === 'held')) {
+    lines.push(`  Wake the agent now: ${CLI_NAME} research watch wake ${watch.id}`)
+  }
   return lines.join('\n')
 }
 
 function formatCreated(created: ResearchRunWatchCreated): string {
+  const { sweep } = created
+  if (sweep) {
+    return [
+      `Watching ${sweep.members.length} ${created.watch.kind === 'job' ? 'jobs' : 'Runs'} as sweep ${sweep.id} until ${sweep.until.join(', ')}: ${sweep.members.map((member) => member.id).join(', ')}.`,
+      created.watch.owner
+        ? `One wake-up for the whole set. ${RESEARCH_WATCH_CREATED_NOTE}`
+        : 'No agent will be woken; Aster sends a desktop notification when a member ends.',
+      ...created.warnings
+    ].join('\n')
+  }
   return [
     `Watching ${watchedThing(created.watch)} (${created.watch.host}) as ${created.watch.id}: ${created.watch.conditions.join(', ')}.`,
     created.watch.owner
@@ -92,6 +112,14 @@ function formatStatus(status: ResearchRunAgentStatus): string {
         } per ${status.execution.source ?? 'run.json'} at ${status.execution.observedAt}`
       : 'Run execution: not recorded in run.json'
   )
+  if (status.evidence) {
+    // Why a line of its own: this is what may be said about the Run, whatever its state reads.
+    lines.push(
+      `Evidence: ${status.evidence.label}${
+        status.evidence.reason ? ` (${status.evidence.reason})` : ''
+      }${status.evidence.complete ? '' : '; claim audit not read here'}`
+    )
+  }
   if (status.job) {
     lines.push(
       `${status.job.scheduler === 'slurm' ? 'SLURM job' : 'Job'} ${status.job.jobId}: ${status.job.state}${
@@ -100,6 +128,20 @@ function formatStatus(status: ResearchRunAgentStatus): string {
         status.job.tracked ? '' : ' (no longer polled)'
       }`
     )
+  }
+  if (status.remote) {
+    const { remote } = status
+    lines.push(
+      `Sent to ${remote.server}: ${remote.phase}${remote.runDirectory ? `, its folder there is ${remote.runDirectory}` : ''}${
+        remote.syncedAt ? `; results last copied here at ${remote.syncedAt}` : ''
+      }`
+    )
+    if (remote.error) {
+      lines.push(`  Problem: ${remote.error}`)
+    }
+    if (remote.artifacts.length) {
+      lines.push(`  Left on ${remote.server}: ${remote.artifacts.join(', ')}`)
+    }
   }
   if (status.code?.commit) {
     lines.push(
@@ -147,7 +189,10 @@ function notifyFlag(flags: Map<string, string | boolean>): 'self' | 'none' | und
 }
 
 export const RESEARCH_RUN_HANDLERS: Record<string, CommandHandler> = {
+  ...RESEARCH_MODEL_HANDLERS,
   ...RESEARCH_TOKENS_HANDLERS,
+  ...RESEARCH_STATE_HANDLERS,
+  ...RESEARCH_WAIT_HANDLERS,
   'research harness-path': async ({ json }) => {
     const cli = resolveBundledResearchHarnessCli()
     if (!cli) {
@@ -196,6 +241,22 @@ export const RESEARCH_RUN_HANDLERS: Record<string, CommandHandler> = {
       }
     })
     printResult(result, json, formatCreated)
+  },
+  'research watch wake': async ({ client, flags, json }) => {
+    const id = getOptionalStringFlag(flags, 'id')
+    const all = flags.get('all') === true
+    if (Boolean(id) === all) {
+      throw new RuntimeClientError('invalid_argument', 'Pass a watch or sweep id, or --all.')
+    }
+    const result = await client.call<ResearchRunWatchWoken>('researchRun.watchWake', {
+      id,
+      all: all || undefined
+    })
+    printResult(result, json, ({ released }) =>
+      released
+        ? `Woke the agent for ${released} held event${released === 1 ? '' : 's'}. Each chat gets one message.`
+        : 'Nothing is held for that.'
+    )
   },
   'research watch list': async ({ client, flags, json }) => {
     const result = await client.call<{ watches: ResearchRunWatchSummary[] }>(

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, MessageSquareText, PencilLine, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type {
   ResearchClaimAudit,
@@ -9,15 +10,17 @@ import type {
   ResearchClaimStatus
 } from '../../../../shared/research/research-harness-results'
 import {
-  CLAIM_STATUS_LABELS,
   claimEvidenceValue,
   claimNeedsAttention,
   claimProblemText,
+  claimStatusLabel,
   claimsBySeverity,
   researchClaimsChipText,
   texNumberText
 } from './research-claims-summary'
 import { claimTextUpdate } from './research-claims-text-update'
+import { EvidenceChip } from './EvidenceChip'
+import { researchHostOfflineText } from './research-host-records'
 import type { ResearchClaimsState } from './use-research-claims'
 
 /** Resolves to an error message, or null when the action went through. */
@@ -39,7 +42,7 @@ function ClaimStatus({ status }: { status: ResearchClaimStatus }): React.JSX.Ele
       )}
     >
       <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[status])} />
-      {CLAIM_STATUS_LABELS[status]}
+      {claimStatusLabel(status)}
     </span>
   )
 }
@@ -159,7 +162,10 @@ function ClaimRow({
         className="w-full space-y-2 rounded-lg px-3 py-3 text-left hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:hover:bg-transparent"
         onClick={() => location && onOpen(location.file, location.line ?? 1)}
       >
-        <ClaimStatus status={claim.status} />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <ClaimStatus status={claim.status} />
+          <EvidenceChip phase="Claim" stage={claim.stage} />
+        </div>
         <p className="line-clamp-3 text-[13px] leading-snug">{claim.text}</p>
         {claim.evidence.map((evidence, index) => (
           <p
@@ -208,7 +214,10 @@ export function ResearchClaimsChip({
       {audit?.claims.some((claim) => claimNeedsAttention(claim.status)) ? (
         <span aria-hidden className="size-1.5 rounded-full bg-status-warning" />
       ) : null}
-      {(audit ? researchClaimsChipText(audit.summary) : null) ?? 'Claims'}
+      <span className="tabular-nums">
+        {(audit ? researchClaimsChipText(audit.summary) : null) ??
+          translate('research.claims.label', 'Claims')}
+      </span>
     </Button>
   )
 }
@@ -273,7 +282,15 @@ export function ResearchClaimsPanel({
       <div className="scrollbar-sleek min-h-0 flex-1 space-y-4 overflow-auto p-2">
         {!claims.available ? (
           <p className="px-3 py-2 text-xs text-muted-foreground">
-            Claims can be checked in local projects only
+            {translate(
+              'research.claims.noRuntime',
+              'Claims are checked by Aster where the project lives; this server has no Aster runtime'
+            )}
+          </p>
+        ) : null}
+        {claims.offline ? (
+          <p role="status" className="px-3 py-2 text-xs text-muted-foreground">
+            {researchHostOfflineText()}
           </p>
         ) : null}
         {claims.error ? (

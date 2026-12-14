@@ -28,7 +28,10 @@ export {
 } from '../../shared/agent-status-hooks-setting'
 
 type ManagedHookSettings = Partial<
-  Pick<GlobalSettings, 'agentCmdOverrides' | 'agentStatusHooksEnabled' | 'disabledTuiAgents'>
+  Pick<
+    GlobalSettings,
+    'agentCmdOverrides' | 'agentStatusHooksEnabled' | 'disabledTuiAgents' | 'optionalAsterSkills'
+  >
 > | null
 
 type InstallOptions = {

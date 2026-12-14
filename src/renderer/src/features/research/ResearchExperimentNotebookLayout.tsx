@@ -55,16 +55,17 @@ export function NotebookRow({
   actions?: React.ReactNode
 }): React.JSX.Element {
   return (
-    <li className={cn('flex items-start gap-3 py-3', className)} {...rest}>
+    // Why wraps: in a narrow column (the hub chat) the actions drop under the text instead of squeezing it.
+    <li className={cn('flex flex-wrap items-start gap-x-3 gap-y-2 py-3', className)} {...rest}>
       <span className="flex h-5 w-4 shrink-0 items-center justify-center text-muted-foreground">
         {marker}
       </span>
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 basis-56 space-y-1">
         <div className="min-w-0 text-sm">{title}</div>
         {meta ? <p className="truncate text-xs text-muted-foreground">{meta}</p> : null}
         {children}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
+      {actions ? <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div> : null}
     </li>
   )
 }

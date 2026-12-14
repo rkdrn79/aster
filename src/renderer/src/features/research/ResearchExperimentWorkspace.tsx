@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { useResearchPanelHost, usePublishResearchPanelSubject } from './research-panel-host'
+import { ResearchPanelExperimentPicker } from './ResearchPanelExperimentPicker'
+import { translate } from '@/i18n/i18n'
 import { FlaskConical, FolderSync, MessageSquareText, MoreHorizontal, Plus } from 'lucide-react'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { Badge } from '@/components/ui/badge'
@@ -22,7 +25,7 @@ import { ResearchExperimentDetails } from './ResearchExperimentDetails'
 import { ResearchExperimentNotebook } from './ResearchExperimentNotebook'
 import { ResearchExperimentAgentSplit } from './ResearchExperimentAgentSplit'
 import { ResearchExperimentPageTabs } from './ResearchExperimentPageTabs'
-import { experimentPage } from './research-experiment-page'
+import { experimentPage, type ExperimentPage } from './research-experiment-page'
 import { useResearchExperimentPageShortcut } from './use-research-experiment-page-shortcut'
 import { ResearchWandbExperimentLink } from './ResearchWandbLinks'
 import { researchExperimentStatusView } from '../../../../shared/research/research-experiment-status'
@@ -106,13 +109,44 @@ export function ResearchExperimentWorkspace({
   /** The view that opened the screen: Compare starts on Compare, Runs on the notebook. */
   pageTab: 'runs' | 'compare'
 }): React.JSX.Element {
-  const workspace = useExperimentWorkspace(pageTab)
-  const { experiment, page } = workspace
-  const chatOpen = useExperimentChatPanel((state) =>
+  const pageWorkspace = useExperimentWorkspace(pageTab)
+  const { experiment } = pageWorkspace
+  // Why: in a hub panel the hub chat is the agent, and each panel keeps its own page.
+  const panel = useResearchPanelHost()
+  const [panelPage, setPanelPage] = useState<ExperimentPage>(
+    panel?.kind === 'experiment' ? 'notebook' : 'runs'
+  )
+  const page = panel ? panelPage : pageWorkspace.page
+  const setPage = panel ? setPanelPage : pageWorkspace.setPage
+  // Why: Details and the notebook switch pages through the workspace; a panel keeps its own.
+  const workspace: ExperimentWorkspace = panel
+    ? {
+        ...pageWorkspace,
+        page,
+        setPage,
+        openRun: (runId: string) => {
+          setPanelPage('runs')
+          pageWorkspace.openRun(runId)
+        },
+        openAttach: () => {
+          setPanelPage('runs')
+          pageWorkspace.openAttach()
+        }
+      }
+    : pageWorkspace
+  usePublishResearchPanelSubject(
+    experiment
+      ? page === 'notebook'
+        ? `notebook of experiment "${experiment.name}"`
+        : `${page} of experiment "${experiment.name}"`
+      : null
+  )
+  const savedChatOpen = useExperimentChatPanel((state) =>
     experiment ? !state.closedIds[experiment.id] : false
   )
+  const chatOpen = !panel && savedChatOpen
   const setChatOpen = useExperimentChatPanel((state) => state.setOpen)
-  useResearchExperimentPageShortcut(experiment ? workspace.togglePage : null)
+  useResearchExperimentPageShortcut(experiment && !panel ? workspace.togglePage : null)
   return (
     <section
       className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
@@ -123,7 +157,7 @@ export function ResearchExperimentWorkspace({
         onValueChange={(value) => {
           const next = experimentPage(value)
           if (next) {
-            workspace.setPage(next)
+            setPage(next)
           }
         }}
         className="contents"
@@ -141,17 +175,21 @@ export function ResearchExperimentWorkspace({
           actions={
             experiment ? (
               <>
-                <ResearchExperimentPageTabs />
+                <ResearchExperimentPageTabs compact={Boolean(panel)} />
                 <ResearchWandbExperimentLink experiment={experiment} />
-                <Button
-                  variant={chatOpen ? 'secondary' : 'ghost'}
-                  size="sm"
-                  aria-pressed={chatOpen}
-                  onClick={() => setChatOpen(experiment.id, !chatOpen)}
-                >
-                  <MessageSquareText aria-hidden />
-                  Chat
-                </Button>
+                {panel ? (
+                  <ResearchPanelExperimentPicker selectedId={experiment.id} />
+                ) : (
+                  <Button
+                    variant={chatOpen ? 'secondary' : 'ghost'}
+                    size="sm"
+                    aria-pressed={chatOpen}
+                    onClick={() => setChatOpen(experiment.id, !chatOpen)}
+                  >
+                    <MessageSquareText aria-hidden />
+                    Chat
+                  </Button>
+                )}
                 <MoreActions workspace={workspace} />
               </>
             ) : undefined
@@ -174,18 +212,26 @@ export function ResearchExperimentWorkspace({
               </>
             }
             pane={
-              <ResearchExperimentAgentPane
-                key={experiment.id}
-                experiment={experiment}
-                visible={chatOpen}
-                className="flex-1"
-              />
+              panel ? null : (
+                <ResearchExperimentAgentPane
+                  key={experiment.id}
+                  experiment={experiment}
+                  visible={chatOpen}
+                  className="flex-1"
+                />
+              )
             }
           />
         ) : (
           <ResearchPageBody>
-            <ResearchEmptyState icon={FlaskConical} title="No experiment selected">
-              Choose an experiment in the sidebar
+            <ResearchEmptyState
+              icon={FlaskConical}
+              title="No experiment selected"
+              action={panel ? <ResearchPanelExperimentPicker selectedId={null} /> : undefined}
+            >
+              {panel
+                ? translate('research.panels.experiment.empty', 'Pick an experiment to show here')
+                : 'Choose an experiment in the sidebar'}
             </ResearchEmptyState>
           </ResearchPageBody>
         )}

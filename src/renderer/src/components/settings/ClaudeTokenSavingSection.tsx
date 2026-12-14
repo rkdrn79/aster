@@ -1,6 +1,7 @@
 import type React from 'react'
 import type { GlobalSettings } from '../../../../shared/global-settings-types'
 import {
+  CLAUDE_AGENT_HOOK_FAMILIES,
   normalizeClaudeTokenSaving,
   type ClaudeTokenSavingSettings
 } from '../../../../shared/claude-token-saving'
@@ -125,6 +126,43 @@ export function ClaudeTokenSavingSection({
           checked={current.blockJobPolling}
           onChange={() => update({ blockJobPolling: !current.blockJobPolling })}
         />
+        {CLAUDE_AGENT_HOOK_FAMILIES.map((family) => (
+          <SettingsSwitchRow
+            key={family}
+            label={copy.agentHooks[family].title}
+            description={copy.agentHooks[family].description}
+            checked={current.agentHooks[family]}
+            onChange={() =>
+              update({
+                agentHooks: { ...current.agentHooks, [family]: !current.agentHooks[family] }
+              })
+            }
+          />
+        ))}
+        <SettingsSwitchRow
+          label={copy.handOffTitle}
+          description={copy.handOffDescription}
+          checked={current.handOffLongChats}
+          onChange={() => update({ handOffLongChats: !current.handOffLongChats })}
+        />
+        {current.handOffLongChats ? (
+          <SettingsRow
+            label={copy.handOffAtTitle}
+            description={copy.handOffAtDescription}
+            control={
+              <TokenSavingSelect
+                label={copy.handOffAtTitle}
+                value={current.handOffAt}
+                onChange={(handOffAt) => update({ handOffAt })}
+                options={[
+                  { value: '75', label: copy.percent75 },
+                  { value: '78', label: copy.percent78 },
+                  { value: '80', label: copy.percent80 }
+                ]}
+              />
+            }
+          />
+        ) : null}
       </SearchableSetting>
     </section>
   )

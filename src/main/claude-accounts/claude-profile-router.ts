@@ -50,6 +50,7 @@ export type ClaudeProfileRouterSettings = Pick<
   | 'activeClaudeManagedAccountIdsByRuntime'
   | 'agentStatusHooksEnabled'
   | 'disabledTuiAgents'
+  | 'optionalAsterSkills'
 >
 
 /**
@@ -269,7 +270,8 @@ export class ClaudeProfileRouter {
       userHome: this.userHome,
       userConfigDir: this.userConfigDir(),
       hooks,
-      claudeVersion: claudeVersion ?? undefined
+      claudeVersion: claudeVersion ?? undefined,
+      optionalAsterSkills: this.args.getSettings().optionalAsterSkills
     })
     if (report.outcome === 'refused' || report.warnings.length > 0) {
       console.warn('[claude-profile] Account setup was incomplete:', report)

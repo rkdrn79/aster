@@ -3,6 +3,20 @@ import { BUNDLED_SKILL_GUIDES } from '../bundled-skill-guides'
 import { guideContents, guideSection, WHOLE_GUIDE_MAX_CHARS } from './skill-guide-section'
 
 const PREFIX = 'aster skills get demo'
+const RESEARCH_SKILLS: readonly string[] = [
+  'aster-analysis',
+  'aster-coding',
+  'aster-core',
+  'aster-debug',
+  'aster-experiment-design',
+  'aster-figures',
+  'aster-rebuttal',
+  'aster-research-adopt',
+  'aster-research-loop',
+  'aster-review',
+  'aster-runs',
+  'aster-writing'
+]
 
 function longGuide(): string {
   const filler = `${'x'.repeat(99)}\n`.repeat(Math.ceil(WHOLE_GUIDE_MAX_CHARS / 100))
@@ -52,11 +66,19 @@ describe('guideContents', () => {
     expect(guideContents(longGuide(), PREFIX)?.text).toContain('- Wait with a watch.')
   })
 
-  it('turns the bundled research track guide into a short read', () => {
-    const track = BUNDLED_SKILL_GUIDES.find((guide) => guide.name === 'aster-research-track')
-    const contents = guideContents(track?.markdown ?? '', 'aster skills get aster-research-track')
-    expect(contents?.text.length).toBeLessThan(8_000)
-    expect(contents?.text).toContain('aster research watch --job <slurm-job-id> --on exit')
-    expect(contents?.text).toContain('--section Figures')
+  it('keeps every bundled research skill short enough to print whole', () => {
+    const research = BUNDLED_SKILL_GUIDES.filter((guide) => RESEARCH_SKILLS.includes(guide.name))
+    expect(research).toHaveLength(RESEARCH_SKILLS.length)
+    for (const guide of research) {
+      expect(guide.markdown.length, guide.name).toBeLessThanOrEqual(WHOLE_GUIDE_MAX_CHARS)
+      expect(guideContents(guide.markdown, `aster skills get ${guide.name}`), guide.name).toBeNull()
+    }
+  })
+
+  it('finds the waiting rule in the runs skill by section', () => {
+    const runs = BUNDLED_SKILL_GUIDES.find((guide) => guide.name === 'aster-runs')
+    const section = guideSection(runs?.markdown ?? '', 'Waiting for jobs')
+    expect(section).toContain('aster research watch --run <exp>/<run> --on exit')
+    expect(section).toContain('aster research wait --job')
   })
 })

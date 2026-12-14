@@ -1,6 +1,7 @@
 import './assets/main.css'
-import { StrictMode, useCallback, useEffect, useState } from 'react'
+import { StrictMode, Suspense, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { lazyWithRetry as lazy } from '@/lib/lazy-with-retry'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ConfirmationDialogProvider } from './components/confirmation-dialog'
@@ -23,6 +24,7 @@ import {
 } from '../../shared/research-page-window'
 import { ResearchPreviewPage } from './features/research/ResearchPreviewPage'
 import { ResearchWindowChats } from './features/research/ResearchWindowChats'
+import { researchWindowPageLabel } from './features/research/research-window-page-labels'
 import { ResearchSubtaskInspectDialog } from './features/research/ResearchSubtaskStrip'
 import { isResearchPage } from './features/research/research-navigation'
 import { isResearchWindowState } from './features/research/research-window-state'
@@ -50,6 +52,12 @@ import { selectResearchWorkspaceContext } from './features/research/research-wor
 import { replaceRuntimeEnvironmentRevisions } from './runtime/runtime-environment-revision'
 import { disableStructuredAgentLaunchPersistence } from './lib/structured-agent-session-launch-persistence'
 import { useResearchWindowEditServices } from './features/research/use-research-window-edit-services'
+
+// Why a project window too: with the main window closed it is the only renderer left to draw
+// previews; the main process ticks one leader, so the main window and this one never both render.
+const ResearchFigureBackgroundRenderer = lazy(
+  () => import('./features/research/ResearchFigureBackgroundRenderer')
+)
 
 function ResearchWindowRoot({
   target,
@@ -168,7 +176,7 @@ function ResearchWindowRoot({
         : section
   // A side's sidebar opens its Workbench (its chats) as the main window's does: by the view.
   const showChats = sideId ? activeView === 'terminal' : section === 'research-chats'
-  const pageLabel = RESEARCH_WINDOW_PAGE_LABELS[currentPage]
+  const pageLabel = researchWindowPageLabel(currentPage)
   const openInMain = useCallback(
     () => void window.api.researchWindow.revealInMain({ ...target, page: currentPage }),
     [target, currentPage]
@@ -201,6 +209,11 @@ function ResearchWindowRoot({
         {onRemoteHost ? <ResearchWindowRemoteServices /> : null}
         {/* Why: the Writing editor saves through this; the main window's lives in its terminal view. */}
         <EditorAutosaveController />
+        {ready && settings?.researchUiEnabled !== false ? (
+          <Suspense fallback={null}>
+            <ResearchFigureBackgroundRenderer kind={sideId ? 'side' : 'window'} />
+          </Suspense>
+        ) : null}
         <ConfirmationDialogProvider>
           {/* Why the shell: like the main window, the page is an inset panel under a title bar.
               A side shows its project's sidebar panel beside its page panel instead. */}

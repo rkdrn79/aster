@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import {
   WRITING_SKELETON_SECTIONS,
-  writingCheckResultSchema,
+  writingCheckShown,
   writingCodeFoldersSchema,
   writingSkeletonListSchema,
   writingSkeletonSchema,
@@ -14,8 +14,6 @@ import { authorizedProjectPath, callHarness, handle } from './research-harness-i
 const CHECK_MODULE = 'research-writing-check.mjs'
 const SKELETON_MODULE = 'research-writing-skeleton.mjs'
 const CONTEXT_MODULE = 'research-writing-context.mjs'
-// Why a cap: the panel lists findings to act on; a draft with thousands of hits is unreadable anyway.
-const MAX_FINDINGS_PER_SECTION = 200
 
 const workspaceSchema = z.object({ workspacePath: z.string().min(1).max(4096) }).strict()
 const checkSchema = workspaceSchema.extend({
@@ -28,18 +26,9 @@ const skeletonSetSchema = sectionSchema.extend({
 })
 
 async function writingCheck(project: string, file?: string): Promise<WritingCheckResult> {
-  const result = writingCheckResultSchema.parse(
+  return writingCheckShown(
     await callHarness(CHECK_MODULE, 'checkWriting', project, { file: file ?? null })
   )
-  return {
-    ...result,
-    sections: result.sections.map((section) => ({
-      ...section,
-      errors: section.errors.slice(0, MAX_FINDINGS_PER_SECTION),
-      warnings: section.warnings.slice(0, MAX_FINDINGS_PER_SECTION),
-      notes: section.notes.slice(0, MAX_FINDINGS_PER_SECTION)
-    }))
-  }
 }
 
 /**

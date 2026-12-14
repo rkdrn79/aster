@@ -44,6 +44,9 @@ export type LaunchAgentInNewTabArgs = LaunchAgentInNewTabRequest & {
   onPromptDelivered?: () => void
   /** The caller keeps the prompt's text if it does not go out (notes), so no composer gets it. */
   promptKeptByCaller?: true
+  /** Model by work: the model (and effort) Aster picked for this worker, encoded as session options.
+   *  Only workers Aster starts itself set it; a chat the person starts keeps their own pick. */
+  launchPicks?: Readonly<Record<string, string>>
   /**
    * Called before `onPromptDelivered` when the paste was written without ever observing the
    * agent's composer, so the launch cannot claim the prompt arrived. Fires only on the

@@ -3251,6 +3251,7 @@
         "contextCleared": "Context cleared",
         "continuedOutside": "Continued outside this chat.",
         "continuedOutsideRewound": "Continued outside this chat. Earlier replies above are no longer in this conversation's history.",
+        "handedOff": "Handed off to a fresh session",
         "historyItemTooLarge": "This part of the chat was too large to show.",
         "historyRepaired": "Part of this chat's history couldn't be loaded.",
         "plan": "Plan"
@@ -3346,6 +3347,16 @@
         "runningPreview": "Running {{preview}}",
         "usedManySummary": "Used {{toolCount}} tools",
         "usedOneSummary": "Used 1 tool"
+      },
+      "workers": {
+        "chip": {
+          "subagents_one": "{{count}} subagent",
+          "subagents_other": "{{count}} subagents",
+          "tasks_one": "{{count}} background task",
+          "tasks_other": "{{count}} background tasks",
+          "watches_one": "{{count}} watch",
+          "watches_other": "{{count}} watches"
+        }
       },
       "writeNotice": {
         "agentRefused": "The agent turned this down.",
@@ -3522,15 +3533,56 @@
     }
   },
   "research": {
+    "chatCards": {
+      "figure": {
+        "summary_one": "The agent changed {{count}} element of {{figure}}",
+        "summary_other": "The agent changed {{count}} elements of {{figure}}"
+      },
+      "unbacked": {
+        "asked_one": "Asked the agent to back {{count}} number in the paper",
+        "asked_other": "Asked the agent to back {{count}} numbers in the paper",
+        "left_one": "Left {{count}} number in the paper without a claim",
+        "left_other": "Left {{count}} numbers in the paper without a claim",
+        "summary_one": "{{count}} result number in the paper is not tied to a Run",
+        "summary_other": "{{count}} result numbers in the paper are not tied to a Run"
+      }
+    },
+    "claims": {
+      "count_one": "{{count}} claim",
+      "count_other": "{{count}} claims",
+      "mismatchCount_one": "{{count}} mismatch",
+      "mismatchCount_other": "{{count}} mismatches"
+    },
+    "home": {
+      "label": "{{product}} home"
+    },
+    "hub": {
+      "chooseWorkspace": "Choose a workspace to see its chats",
+      "conversations": "Conversations",
+      "linkFailed": "The Experiment link was not saved. {{reason}}",
+      "noChats": "No chats yet",
+      "pageChats": "From pages"
+    },
+    "mirrors": {
+      "upToGpus_one": "up to {{count}} GPU",
+      "upToGpus_other": "up to {{count}} GPUs"
+    },
     "navigation": {
       "artifacts": "Artifacts",
       "automations": "Automations",
+      "back": "Projects",
+      "collapseHub": "Collapse chats",
       "compare": "Compare",
       "enter": "Open Aster Workbench",
       "exit": "Switch to classic layout",
+      "expandHub": "Expand chats",
       "runs": "Runs",
       "skills": "Skills",
       "tasks": "Tasks"
+    },
+    "proposalRow": {
+      "detailAnswers_one": "answers {{count}} finding",
+      "detailAnswers_other": "answers {{count}} findings"
     },
     "run": {
       "empty": "No run connected"
@@ -3539,6 +3591,11 @@
       "description": "Use the Research Workbench with your existing workspaces, terminals, and editors. Link experiments and observe results from files in the selected workspace.",
       "error": "Research UI preference was not saved. Try again.",
       "title": "Research UI"
+    },
+    "window": {
+      "chats": {
+        "newConversation": "New conversation"
+      }
     },
     "workbench": {
       "changes": "Changes",

@@ -48,7 +48,7 @@ export function initialStructuredLaunchSelection(
 ): StructuredLaunchSelection {
   return {
     seed: intent.seedOptions,
-    held: {},
+    held: intent.launchPicks ?? {},
     ...(intent.target.kind !== 'local' && !intent.seedOptions ? { seedPending: true } : {})
   }
 }

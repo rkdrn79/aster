@@ -1,0 +1,30 @@
+{
+  "skill": "aster-core",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Rules\"",
+  "blocks": [
+    {
+      "lead": "## Rules",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "- Never execute training or evaluation merely to populate records.",
+      "homes": ["SKILL.md", "references/records-and-layout.md"],
+      "spans": [
+        "run.json",
+        "metrics.jsonl",
+        "media.jsonl",
+        "summary.json",
+        "project.json",
+        "claims.json",
+        "validate",
+        "init",
+        ".aster/",
+        "--manuscript",
+        "paper/main.tex"
+      ],
+      "coverage": 0.48
+    }
+  ]
+}

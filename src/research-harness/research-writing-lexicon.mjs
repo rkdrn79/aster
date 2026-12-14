@@ -88,7 +88,7 @@ export const AGGREGATE =
 export const AGGREGATE_SCOPE =
   /\[REF|\bacross \w+|\bover \d|\bon (?:all |\d|[A-Z])|\bamong\b|\bcompared (?:to|with)\b|\bthan\b|\bversus\b|\bvs\.|\bfor \d|\bin \d/
 export const STATS =
-  /p\s*[<=]|confidence interval|\bci\b|\bstd\b|standard (?:deviation|error)|±|\\pm|\bseeds?\b|t-test|wilcoxon|bootstrap|statistically/
+  /p\s*[<=]|confidence interval|\bci\b|\bstd\b|standard (?:deviation|error)|\u00B1|\\pm|\bseeds?\b|t-test|wilcoxon|bootstrap|statistically/
 export const RESTATE_END =
   /^(?:this|these|overall|thus|together|in summary|in short|as a result|consequently|hence|taken together|in this way|by doing so)\b.{0,120}\b(?:ensur\w+|enabl\w+|allow\w*|mak(?:e|es|ing)|demonstrat\w+|highlight\w*|show\w*|underscor\w+|provid\w+|lead\w* to|result\w* in|guarantee\w*|preserv\w+|keep\w*|retain\w*)\b/
 export const PASSIVE =
@@ -134,7 +134,7 @@ export const CLAIM_VERB =
 export const MARKDOWN = [
   [/\*\*[^*\n]{1,80}\*\*/, 'markdown bold'],
   [/(?:^|[\s(])`[^`'\n]{1,60}`(?=[\s.,;:)]|$)/, 'markdown inline code'],
-  [/^\s*[-*•]\s+[A-Za-z][^\\$&]*$/, 'a markdown bullet'],
+  [/^\s*[-*\u2022]\s+[A-Za-z][^\\$&]*$/, 'a markdown bullet'],
   [/^\s*#{1,6}\s+[A-Z][^\\$&]*$/, 'a markdown heading']
 ]
 /** A short bold or italic run-in label opening a paragraph: \textbf{Setup.} or \emph{Key idea:}. */

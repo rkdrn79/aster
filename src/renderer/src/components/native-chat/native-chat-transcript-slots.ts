@@ -40,11 +40,17 @@ import {
 } from './native-chat-subagent-section-slots'
 import { nativeChatRowSpeaksOrActs } from '../../../../shared/native-chat-trailing-run'
 import { nativeChatTranscriptWorkRuns } from './native-chat-transcript-work-runs'
+import {
+  mergeNativeChatHostRows,
+  type NativeChatHostRow,
+  type NativeChatHostRowSlot
+} from './native-chat-host-rows'
 
 export type NativeChatTranscriptSlot =
   | NativeChatMessageSlot
   | NativeChatSubagentSectionSlot
   | NativeChatSubagentEntriesSlot
+  | NativeChatHostRowSlot
 
 export type NativeChatMessageSlot = {
   kind: 'message'
@@ -108,6 +114,10 @@ export type NativeChatTranscriptSlotsInput = {
   subagentChoices?: NativeChatSubagentChoices
   /** The open reasoning block the live activity line discloses: its row takes no slot meanwhile. */
   liveReasoningId?: string | null
+  /** Rows the host draws among the messages by time (cards), not part of the conversation. */
+  hostRows?: readonly NativeChatHostRow[]
+  /** Older history is not loaded yet, so host rows from before the first loaded message wait. */
+  olderHistoryUnloaded?: boolean
 }
 
 export function buildNativeChatTranscriptSlots(
@@ -126,7 +136,9 @@ export function buildNativeChatTranscriptSlots(
     lifecycleWorking,
     subagentSections: sections = NO_NATIVE_CHAT_SUBAGENT_SECTIONS,
     subagentChoices: choices = NO_NATIVE_CHAT_SUBAGENT_CHOICES,
-    liveReasoningId = null
+    liveReasoningId = null,
+    hostRows = [],
+    olderHistoryUnloaded = false
   } = input
   // One pass to decide what each row draws, then the fold over those readings —
   // so "is this the answer" and "does this row render prose" cannot disagree.
@@ -229,7 +241,13 @@ export function buildNativeChatTranscriptSlots(
     sectionSlots.openAnchoredAt(message, roster, turnKey)
   }
   sectionSlots.openBefore(pending, undefined, 0)
-  const drawn = nativeChatTranscriptWorkRuns(slots, typography)
+  // After the work runs, so a card never splits a run of tool calls; before the "continues" pass,
+  // so the row above a card does not pull it up as if the agent's next step followed.
+  const drawn = mergeNativeChatHostRows(
+    nativeChatTranscriptWorkRuns(slots, typography),
+    hostRows,
+    olderHistoryUnloaded
+  )
   for (let index = 0; index < drawn.length - 1; index += 1) {
     const slot = drawn[index]!
     const next = drawn[index + 1]!
@@ -261,6 +279,8 @@ export function nativeChatSlotKey(slot: NativeChatTranscriptSlot): string {
       return `subagent-section:${slot.agentId}`
     case 'subagent-entries':
       return `subagent-entries:${slot.rosterRowId}:${slot.agents[0]?.id}`
+    case 'host':
+      return `host-row:${slot.id}`
   }
 }
 

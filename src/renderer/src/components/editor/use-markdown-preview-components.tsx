@@ -21,6 +21,8 @@ import type { MarkdownPreviewFoundation } from './use-markdown-preview-foundatio
 import type { MarkdownPreviewReviewActions } from './use-markdown-preview-review-actions'
 import type { MarkdownPreviewViewport } from './use-markdown-preview-viewport'
 import { useLocalImageSrc } from './useLocalImageSrc'
+import { MarkdownPreviewVideo } from './MarkdownPreviewVideo'
+import { isPlayableVideoPath } from '../../../../shared/media-file-extensions'
 import { documentResourceAccess } from '@/lib/local-file-access'
 import { MarkdownGitHubCallout } from '@/components/markdown-github-callout'
 import { readGitHubCalloutKind } from '@/lib/remark-github-callouts'
@@ -85,6 +87,41 @@ export function useMarkdownPreviewComponents({
       scrollToAnchor
     }
 
+    function MarkdownImage({
+      src,
+      alt,
+      ...props
+    }: React.ImgHTMLAttributes<HTMLImageElement>): React.JSX.Element {
+      const resolvedSrc = useLocalImageSrc(
+        src,
+        filePath,
+        undefined,
+        imageRuntimeContext,
+        imageAccess
+      )
+      const handleImageClick = (event: React.MouseEvent<HTMLImageElement>): void => {
+        if (!isMarkdownPreviewOpenModifier(event, isMac)) {
+          return
+        }
+
+        if (!src || !sourceRoutingWorktreeId || !worktreeRoot) {
+          return
+        }
+
+        event.preventDefault()
+        event.stopPropagation()
+        void activateMarkdownLink(src, {
+          sourceFilePath: filePath,
+          worktreeId: sourceRoutingWorktreeId,
+          worktreeRoot,
+          runtimeEnvironmentId: resolvedSourceRuntimeEnvironmentId,
+          sourceOwner
+        })
+      }
+
+      return <img {...props} src={resolvedSrc} alt={alt ?? ''} onClick={handleImageClick} />
+    }
+
     return {
       a: ({ href, children, className, ...props }) => {
         const docLinkTarget = parseMarkdownDocLinkHref(href)
@@ -132,35 +169,18 @@ export function useMarkdownPreviewComponents({
           </a>
         )
       },
-      img: function MarkdownImg({ src, alt, ...props }) {
-        const resolvedSrc = useLocalImageSrc(
-          src,
-          filePath,
-          undefined,
-          imageRuntimeContext,
-          imageAccess
+      img: function MarkdownMedia({ src, alt, ...props }) {
+        return src && isPlayableVideoPath(src) ? (
+          <MarkdownPreviewVideo
+            src={src}
+            label={alt}
+            filePath={filePath}
+            runtimeContext={imageRuntimeContext}
+            access={imageAccess}
+          />
+        ) : (
+          <MarkdownImage src={src} alt={alt} {...props} />
         )
-        const handleImageClick = (event: React.MouseEvent<HTMLImageElement>): void => {
-          if (!isMarkdownPreviewOpenModifier(event, isMac)) {
-            return
-          }
-
-          if (!src || !sourceRoutingWorktreeId || !worktreeRoot) {
-            return
-          }
-
-          event.preventDefault()
-          event.stopPropagation()
-          void activateMarkdownLink(src, {
-            sourceFilePath: filePath,
-            worktreeId: sourceRoutingWorktreeId,
-            worktreeRoot,
-            runtimeEnvironmentId: resolvedSourceRuntimeEnvironmentId,
-            sourceOwner
-          })
-        }
-
-        return <img {...props} src={resolvedSrc} alt={alt ?? ''} onClick={handleImageClick} />
       },
       code: ({ className, children, ...props }) => {
         if (/language-mermaid/.test(className || '')) {

@@ -183,7 +183,8 @@ export async function writeTextFileRemoteAtomic(
 
 // ─── Private SFTP primitives ────────────────────────────────────────
 
-function sftpOperation<T>(
+/** One SFTP call as a promise that times out, so a wedged channel never blocks startup. */
+export function sftpOperation<T>(
   label: string,
   run: (callback: (err: unknown, value?: T) => void) => void
 ): Promise<T> {
@@ -265,6 +266,10 @@ async function getRemoteFileModeOrDefault(
   }
 }
 
+export async function renameRemote(sftp: SFTPWrapper, src: string, dst: string): Promise<void> {
+  await rename(sftp, src, dst)
+}
+
 async function rename(sftp: SFTPWrapper, src: string, dst: string): Promise<void> {
   if (typeof sftp.ext_openssh_rename === 'function') {
     try {
@@ -320,7 +325,7 @@ async function mkdir(sftp: SFTPWrapper, remotePath: string): Promise<void> {
   })
 }
 
-async function mkdirpRemote(sftp: SFTPWrapper, remotePath: string): Promise<void> {
+export async function mkdirpRemote(sftp: SFTPWrapper, remotePath: string): Promise<void> {
   if (remotePath === '/' || remotePath === '' || remotePath === '.') {
     return
   }
@@ -356,7 +361,7 @@ function dirnamePosix(p: string): string {
   return p.slice(0, idx)
 }
 
-function isNoEntryError(err: unknown): boolean {
+export function isNoEntryError(err: unknown): boolean {
   if (!err || typeof err !== 'object') {
     return false
   }

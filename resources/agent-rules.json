@@ -1,0 +1,107 @@
+[
+  {
+    "id": "launch-outside-run-exec",
+    "when": "run",
+    "match": {
+      "command": "^(?![\\s\\S]*?(?:\\brun[ \\t]+exec\\b|\\bgpu[ \\t]+submit\\b|#[ \\t]*aster:[ \\t]*allow-launch\\b|(?:^|[ \\t])(?:--help|-h)(?=[\\s;&|)]|$)))[\\s\\S]*?(?:(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*(?:torchrun|accelerate[ \\t]+launch|deepspeed|horovodrun|lm[_-]eval|lighteval)(?![\\w.-])|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*python[0-9.]*(?:[ \\t]+-[A-Za-z]\\w*)*[ \\t]+(?:[^\\s;&|\"'<>]*[/\\\\])?(?![\\w-]*(?:plot|fig|viz|visuali[sz]|table|analy|summar|report|draw|render|test|mock|util|helper|common|config))(?:(?:train|training|finetune|fine[_-]?tune|pretrain|pre[_-]?train|sft|dpo|grpo|rlhf|eval|evaluate|evaluation)(?:[_-][\\w-]*)?|[\\w-]*[_-](?:train|training|finetune|eval|evaluate|evaluation))\\.py(?![\\w.-])|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*python[0-9.]*(?:[ \\t]+-[A-Za-z]\\w*)*[ \\t]+-m[ \\t]+(?:torch\\.distributed\\.(?:run|launch)|accelerate\\.commands\\.launch|lm_eval|(?:\\w+\\.)*(?:train|training|finetune|pretrain|sft|dpo|grpo|eval|evaluate|evaluation)(?![A-Za-z0-9]))|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*(?:(?:ba|z)?sh[ \\t]+|\\./)(?:[^\\s;&|\"'<>]*[/\\\\])?(?![\\w-]*(?:plot|fig|viz|visuali[sz]|table|analy|summar|report|draw|render|test|mock|util|helper|common|config))(?:(?:train|training|finetune|fine[_-]?tune|pretrain|pre[_-]?train|sft|dpo|grpo|rlhf|eval|evaluate|evaluation)(?:[_-][\\w-]*)?|[\\w-]*[_-](?:train|training|finetune|eval|evaluate|evaluation))\\.sh(?![\\w.-])|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*sbatch(?:[ \\t]+[^\\s;&|]+)*?[ \\t]+(?:[^\\s;&|\"'<>]*[/\\\\])?[\\w.-]*(?:train|eval|finetune|pretrain|sft|dpo|grpo|rlhf)[\\w.-]*\\.(?:sbatch|slurm|sh|job|bash)(?![\\w.-])|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*sbatch[^\\n;&|]*--wrap[= ][\"']?(?:python[0-9.]*|torchrun|accelerate[ \\t]+launch|deepspeed)[ \\t])"
+    },
+    "level": "warn",
+    "message": "Launch training and evaluation through `run exec`, so the Run records its code, config, log and exit. A launch outside it leaves numbers nobody can trace to a Run.",
+    "fix": "node \"$(aster research harness-path)\" run exec --preflight --experiment <slug> --name \"<what varies>\" -- {command}\nOn SLURM: aster gpu submit --server <name> --project <name> --workdir <dir> --run \"node <harness>/cli.mjs run exec --experiment <slug> -- {command}\" --gpus <n>\nWrap only the launch itself. A job script that already calls `run exec` inside: add `# aster: allow-launch` to this command."
+  },
+  {
+    "id": "manuscript-number-without-claim",
+    "when": "write",
+    "match": {
+      "path": "**/*.tex",
+      "content": "(?<![A-Za-z0-9_.\\\\])(?<![Tt]able[ \\t]*~?[ \\t]*)(?<![Tt]ab\\.[ \\t]*~?[ \\t]*)(?<![Ff]igure[ \\t]*~?[ \\t]*)(?<![Ff]ig\\.[ \\t]*~?[ \\t]*)(?<![Ss]ection[ \\t]*~?[ \\t]*)(?<![Ss]ec\\.[ \\t]*~?[ \\t]*)(?<!Eq\\.[ \\t]*~?[ \\t]*)(?<![Ee]quation[ \\t]*~?[ \\t]*)(?<![Aa]ppendix[ \\t]*~?[ \\t]*)(?<![Aa]lgorithm[ \\t]*~?[ \\t]*)(?<!(?:[Vv]ersion|PyTorch|[Pp]ython|CUDA|cuDNN|TensorFlow|JAX|NumPy|Ubuntu|GCC)[ \\t]*~?[ \\t]*)(?<!=[ \\t]*)(?<!\\\\(?:arraystretch|linespread|setstretch|scalebox)\\}?\\{)(?:\\d+\\.\\d+|\\.\\d+|\\d+[ \\t]*\\\\%)(?![A-Za-z0-9_]|\\.\\d)(?![ \\t]*\\\\(?:(?:line|text|column|paper)?(?:width|height)|baselineskip))(?![ \\t]*(?:pt|cm|mm|em|ex|bp|sp)(?![A-Za-z]))(?!in(?![A-Za-z]))"
+    },
+    "level": "warn",
+    "message": "This edit puts a result number into a .tex file. Every result number in the paper must trace to a Run through a claim, so the paper never states a number nobody can reproduce.",
+    "fix": "node \"$(aster research harness-path)\" claim add --text \"<the sentence>\" --run <experiment>/<run> --metric <name> [--split val] --file {path}\nLeave out --value: the harness reads it from metrics.jsonl and refuses one that disagrees. If it refuses, fix the paper. Check what is still unbacked with `claim scan`.\nA number with no Run behind it that the paper's own tables or a data file state stays, with its source named."
+  },
+  {
+    "id": "unverified-result-words",
+    "when": "write",
+    "match": {
+      "path": "**/*.tex",
+      "content": "(?:\\b(?:[Rr]eproduc(?:ed|es)|[Ss]ignificant(?:ly)?|[Cc]onfirm(?:ed|s)|SOTA)\\b|[Ss]tate[- ]of[- ]the[- ]art|재현(?:됨|되|했|하였|에 성공|성공)|유의(?:미|한|하게|성|수준)|확인(?:됨|되었|된|했))"
+    },
+    "level": "warn",
+    "message": "This edit writes a result word (reproduced, significant, confirmed, state-of-the-art, or 재현, 유의, 확인됨) into the manuscript. The paper may say it only about an item at the `verified` stage: a Run whose exit `run exec` captured and whose metrics a claim audit passed, or a claim that is `audited`. Below that, the stage is what the records prove, not what was meant.",
+    "fix": "aster research evidence <experiment>/<run>   (or claim:<id>) prints the stage and its basis.\nverified / audited: keep the word. Below it, say only what the stage supports: \"the run ended and its metrics were recorded\" (measured), \"we ran it once\" (reported), \"we expect\" (planned, launched).\nTo earn the word: node \"$(aster research harness-path)\" claim add --text \"<the sentence>\" --run <experiment>/<run> --metric <name> --file {path}, then claim audit. Never raise the stage by wording; if a statistical test backs \"significant\", record it as an analysis and cite it."
+  },
+  {
+    "id": "unverified-result-words-reply",
+    "when": "tool",
+    "match": {
+      "tool": "Stop",
+      "content": "(?:\\b(?:[Rr]eproduc(?:ed|es)|[Ss]ignificant(?:ly)?|[Cc]onfirm(?:ed|s)|SOTA)\\b|[Ss]tate[- ]of[- ]the[- ]art|재현(?:됨|되|했|하였|에 성공|성공)|유의(?:미|한|하게|성|수준)|확인(?:됨|되었|된|했))"
+    },
+    "level": "warn",
+    "message": "Your closing reply uses a result word (reproduced, significant, confirmed, state-of-the-art, or 재현, 유의, 확인됨). Say it to the person only about an item at the `verified` stage: a Run whose exit `run exec` captured and whose metrics a claim audit passed, or a claim that is `audited`. Below that, the stage is what the records prove, not what was meant.",
+    "fix": "aster research evidence <experiment>/<run>   (or claim:<id>) prints the stage and its basis.\nverified / audited: keep the word. Below it, say what the stage supports (\"the run ended and its metrics were recorded\", \"we ran it once\", \"we expect\") and name the stage. Then finish."
+  },
+  {
+    "id": "sealed-folder-write",
+    "when": "write",
+    "match": {
+      "path": "**/{sealed,.sealed,.aster/evaluator}/**"
+    },
+    "level": "deny",
+    "message": "This folder is sealed: it holds the final evaluation (held-out data, frozen scorers, final numbers) and only the person changes it. Reading is fine.",
+    "fix": "Write the output into the Run instead: its artifacts folder ($ASTER_RUN_ARTIFACTS under `run exec`), or `run attach-artifact --run <experiment>/<run> --file <file>`.\nIf the sealed content really must change, ask the person to edit it or to unseal the folder (rename it)."
+  },
+  {
+    "id": "sealed-folder-shell-write",
+    "when": "run",
+    "match": {
+      "command": "^[\\s\\S]*?(?:>>?[ \\t]*[\"']?(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.?sealed|\\.aster[/\\\\]evaluator)[/\\\\][^\\s;&|\"'<>]*|\\btee(?:[ \\t]+-[A-Za-z]+)*[ \\t]+[\"']?(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.?sealed|\\.aster[/\\\\]evaluator)[/\\\\][^\\s;&|\"'<>]*|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*(?:rm|rmdir|mkdir|touch|truncate|chmod|chown|unlink|shred|mv)[ \\t]+(?:(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+)[ \\t]+)*[\"']?(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.?sealed|\\.aster[/\\\\]evaluator)[/\\\\][^\\s;&|\"'<>]*|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*sed[ \\t]+(?:-[A-Za-z]*i[A-Za-z.]*|--in-place\\S*)[ \\t]+(?:(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+)[ \\t]+)*[\"']?(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.?sealed|\\.aster[/\\\\]evaluator)[/\\\\][^\\s;&|\"'<>]*|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*(?:cp|rsync|install|scp)[ \\t]+(?:(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+)[ \\t]+)+[\"']?(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.?sealed|\\.aster[/\\\\]evaluator)[/\\\\][^\\s;&|\"'<>]*[\"']?[ \\t]*(?:$|[;&|\\n]))"
+    },
+    "level": "deny",
+    "message": "This command writes into a sealed folder: it holds the final evaluation (held-out data, frozen scorers, final numbers) and only the person changes it. Reading is fine.",
+    "fix": "Write the output into the Run instead: its artifacts folder ($ASTER_RUN_ARTIFACTS under `run exec`), or `run attach-artifact --run <experiment>/<run> --file <file>`.\nIf the sealed content really must change, ask the person to edit it or to unseal the folder (rename it)."
+  },
+  {
+    "id": "hosts-file-write",
+    "when": "write",
+    "match": {
+      "path": "**/{.aster,research}/hosts.json"
+    },
+    "level": "deny",
+    "message": "hosts.json is the person's server map: the Aster desktop trusts it to choose which SSH servers a Run may be sent to and which paths it may use there, so an agent never changes it. Reading it is fine.",
+    "fix": "hosts.json is the person's server map; ask them to edit it.\nSay which server, base folder, dataset path or environment you need added, then wait for their answer."
+  },
+  {
+    "id": "hosts-file-shell-write",
+    "when": "run",
+    "match": {
+      "command": "^[\\s\\S]*?(?:>>?[ \\t]*[\"']?(?:(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.aster|research)[/\\\\])?hosts\\.json(?![A-Za-z0-9_.-])|\\btee(?:[ \\t]+-[A-Za-z]+)*[ \\t]+[\"']?(?:(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.aster|research)[/\\\\])?hosts\\.json(?![A-Za-z0-9_.-])|\\bsponge[ \\t]+[\"']?(?:(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.aster|research)[/\\\\])?hosts\\.json(?![A-Za-z0-9_.-])|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*(?:rm|unlink|shred|truncate|touch|chmod|chown|mv)[ \\t]+(?:(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+)[ \\t]+)*[\"']?(?:(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.aster|research)[/\\\\])?hosts\\.json(?![A-Za-z0-9_.-])|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*sed[ \\t]+(?:-[A-Za-z]*i[A-Za-z.]*|--in-place\\S*)[ \\t]+(?:(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+)[ \\t]+)*[\"']?(?:(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.aster|research)[/\\\\])?hosts\\.json(?![A-Za-z0-9_.-])|(?:^|[;&|(\\n])[ \\t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \\t]+-\\w+)*|srun(?:[ \\t]+-{1,2}[A-Za-z][\\w-]*(?:[= ][^\\s;&|-][^\\s;&|]*)?)*|(?:node[ \\t]+(?:\"[^\"]*\"|[^\\s;&|]+)[ \\t]+|aster[ \\t]+research[ \\t]+)?run[ \\t]+exec(?:[ \\t]+(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+))*?[ \\t]+--)[ \\t]+)*(?:cp|rsync|install|scp)[ \\t]+(?:(?:\"[^\"]*\"|'[^']*'|[^\\s;&|]+)[ \\t]+)+[\"']?(?:(?:[^\\s;&|\"'<>]*[/\\\\])?(?:\\.aster|research)[/\\\\])?hosts\\.json(?![A-Za-z0-9_.-])[\"']?[ \\t]*(?:$|[;&|\\n]))"
+    },
+    "level": "deny",
+    "message": "This command writes hosts.json, the person's server map: the Aster desktop trusts it to choose which SSH servers a Run may be sent to and which paths it may use there, so an agent never changes it. Reading it is fine.",
+    "fix": "hosts.json is the person's server map; ask them to edit it.\nSay which server, base folder, dataset path or environment you need added, then wait for their answer."
+  },
+  {
+    "id": "graph-node-write-scope",
+    "when": "tool",
+    "match": {
+      "tool": "Write|Edit|MultiEdit|NotebookEdit|Bash"
+    },
+    "level": "deny",
+    "message": "This chat runs one node of a research graph, and this write lands in the project outside the node's write scope. Other nodes of the graph may be writing there at the same time.",
+    "fix": "Write only inside the scope your task names, and your handoff file. If the node needs this file, stop: write `STATUS: blocked — needs <path>` in your handoff and end your turn; the graph's owner repairs it with a node that owns the path.",
+    "check": "graph-node-scope"
+  },
+  {
+    "id": "stop-with-unregistered-run",
+    "when": "tool",
+    "match": {
+      "tool": "Stop"
+    },
+    "level": "warn",
+    "message": "This session launched work outside `run exec` and no Run was registered for it. Without a Run, the numbers it produces cannot be traced, compared or put in the paper.",
+    "fix": "Register it before you finish: node \"$(aster research harness-path)\" new-run --experiment <slug> --name \"<what varies>\" --command \"<the command you launched>\", and report its end with `run finish --run <experiment>/<run> --status succeeded|failed`.\nNext time launch through `run exec`. If nothing was launched, say so and finish.",
+    "check": "unregistered-run"
+  }
+]

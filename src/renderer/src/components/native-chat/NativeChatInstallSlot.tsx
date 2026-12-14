@@ -1,4 +1,6 @@
 import { translate } from '@/i18n/i18n'
+import { cn } from '@/lib/utils'
+import { NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS } from './native-chat-appearance-style'
 import {
   managedRuntimeInstallCard,
   type ManagedRuntimeInstallLayout
@@ -102,7 +104,12 @@ export function NativeChatInstallSlot(props: {
     return null
   }
   return (
-    <div className="min-h-0 shrink overflow-hidden bg-chat-canvas">
+    <div
+      className={cn(
+        'min-h-0 shrink overflow-hidden bg-chat-canvas',
+        NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS
+      )}
+    >
       <div className="mx-auto w-full max-w-(--chat-content-max-width) px-3 pt-2 pb-1 sm:px-4">
         <NativeChatInstallStrip slot={slot} agentLabel={props.agentLabel} />
       </div>

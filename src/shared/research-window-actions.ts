@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { researchDelegationSchema } from './research/research-delegation-record'
 import { isTuiAgent } from './tui-agent-config'
+import { MODEL_WORK_CATEGORIES } from './model-work-categories'
 import type { TuiAgent } from './tui-agent'
 
 /**
@@ -28,7 +29,9 @@ const backgroundLaunchSchema = z
     /** The chat's title; without one it keeps the agent's name. */
     label: id(512).optional(),
     /** A host that declines a chat opens no terminal instead, which would drop the prompt. */
-    noFallbackTerminal: z.boolean().optional()
+    noFallbackTerminal: z.boolean().optional(),
+    /** Model by work: the kind of work, which picks the model of a chat launch. */
+    category: z.enum(MODEL_WORK_CATEGORIES).optional()
   })
   .strict()
 

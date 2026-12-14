@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AgentJournalRenderItem } from '../../../../shared/agent-session-journal-types'
 import {
   agentSessionTranscriptRows,
-  latestAgentSessionContextClearSequence
+  latestAgentSessionTranscriptFloorSequence
 } from '../../../../shared/agent-session-context-clear'
 
 /** Matches the transcript's `duration-150` fade, so the swap happens while it is invisible. */
@@ -27,7 +27,7 @@ export function useNativeChatContextClearFloor(
   epoch: string | null,
   items: readonly AgentJournalRenderItem[]
 ): { rows: readonly AgentJournalRenderItem[]; clearing: boolean; clears: number } {
-  const latest = useMemo(() => latestAgentSessionContextClearSequence(items), [items])
+  const latest = useMemo(() => latestAgentSessionTranscriptFloorSequence(items), [items])
   const [state, setState] = useState<ClearFloorState>(() => ({
     epoch,
     floor: latest,

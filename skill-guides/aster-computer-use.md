@@ -1,5 +1,7 @@
 ---
 name: aster-computer-use
+# Why: user-invoked (/aster-computer-use) to keep the skill listing within 12 skills and 4,000 characters.
+disable-model-invocation: true
 description: >-
   Drives the GUI of a visible local app window through `aster computer`: accessibility
   tree, clicks, typing, menus, dialogs, and screenshots in native apps and external

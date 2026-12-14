@@ -136,11 +136,27 @@ function choseText(result) {
 function reviewText(result) {
   const { slug, rounds } = result
   const retry = command(slug, '--review')
-  if (result.status === 'waiting-for-critic') {
+  if (result.status === 'critic-failed') {
     return [
-      result.ended ? "The art director's chat has ended." : 'This figure has no art director yet.',
-      `Aster is starting this figure's art director (a separate chat) while the Figures page is open; run \`${retry}\` again in about 20 seconds.`,
-      'If it is still missing after a few tries, say so in the chat (the Figures page must be open); never review your own figure in its place.'
+      `Aster could not start this figure's art director: ${result.failure}.`,
+      `Say so in your reply and carry on with the other work; never review your own figure in its place. Once that is fixed, ask again with ${command(slug, '--want-critic')}.`
+    ].join('\n')
+  }
+  if (result.status === 'waiting-for-critic') {
+    const gone = result.ended
+      ? "The art director's chat has ended."
+      : 'This figure has no art director yet.'
+    if (!result.connected) {
+      return [
+        gone,
+        "Aster on the person's computer starts the art director, and it is not connected to this project right now. The request is saved: the art director starts as soon as Aster is running and connected, whichever page the person is on.",
+        'Do not wait on it and never review your own figure in its place: carry on with the other work, and say in your reply that the art director review is waiting for Aster.'
+      ].join('\n')
+    }
+    return [
+      gone,
+      `Aster is starting this figure's art director (a separate chat) in the background; no page needs to be open. Run \`${retry}\` again in about 20 seconds.`,
+      'If it is still missing after a few tries, say so in your reply; never review your own figure in its place.'
     ].join('\n')
   }
   if (result.status === 'shipped') {

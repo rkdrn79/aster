@@ -1,6 +1,7 @@
 import { CLI_NAME } from '../../../../shared/product-brand'
 import { withAsterContext } from '../../../../shared/aster-context-block'
 import { fenced, referenceData, visibleRequest } from './research-agent-review-target'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 import {
   DEFAULT_RESEARCH_AGENT_POLICY,
   type ResearchExperimentBrief
@@ -15,7 +16,9 @@ export type AgentReviewSetup = {
   /** The Experiment's display name, for what the chat shows; the slug when absent. */
   experimentName?: string
   cli: string
-  trackSkill: string
+  coreSkill: string
+  /** Where the Experiment design skill is read when `aster skills get` cannot print it. */
+  designSkill: string
   verifySkill?: string
   brief: ResearchExperimentBrief | null
   /** Why the brief could not be read; the agent then reads it itself. */
@@ -221,8 +224,8 @@ function reviewInstructions(setup: AgentReviewSetup, target: AgentReviewTarget):
     `Project: ${JSON.stringify(setup.projectPath)}`,
     ...(runs.length ? [`Target Runs: ${runs.join(', ')}`] : []),
     `Harness CLI: \`${harness}\` (add --json when you parse output; \`${harness} --help\` lists every command).`,
-    `Follow the aster-research-track skill; if it is not installed, read ${JSON.stringify(setup.trackSkill)} first.`,
-    `Follow the aster-research-verify skill for the evidence gate; if it is not installed, read ${JSON.stringify(setup.verifySkill ?? setup.trackSkill)} first.`,
+    `Follow the ${RESEARCH_SKILLS.core} skill; if it is not in this chat, read ${JSON.stringify(setup.coreSkill)} first.`,
+    `The ${RESEARCH_SKILLS.review} skill holds the evidence gate; if it is not in this chat, read ${JSON.stringify(setup.verifySkill ?? setup.coreSkill)} first.`,
     '',
     ...briefLines(setup, harness),
     '',

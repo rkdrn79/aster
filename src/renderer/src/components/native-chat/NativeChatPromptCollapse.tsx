@@ -1,4 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS } from './native-chat-appearance-style'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ShortcutKeyCombo } from '@/components/ShortcutKeyCombo'
@@ -52,7 +54,7 @@ export function NativeChatPromptStrip({
   const title =
     card.kind === 'approval' ? card.approval.title : (card.prompt.questions[0]?.question ?? '')
   return (
-    <div className="shrink-0 bg-chat-canvas">
+    <div className={cn('shrink-0 bg-chat-canvas', NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS)}>
       <div className="mx-auto w-full max-w-(--chat-content-max-width) px-3 pt-2 sm:px-4">
         <div
           data-native-chat-prompt-strip="true"

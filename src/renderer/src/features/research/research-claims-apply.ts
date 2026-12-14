@@ -3,6 +3,8 @@ import type { ResearchClaimAudit } from '../../../../shared/research/research-ha
 import { getDiskBaselineSignature } from '../../../../shared/disk-baseline-signature'
 import { notifyEditorExternalFileChange } from '@/components/editor/editor-autosave'
 import { isEditorModelDirty } from '@/components/editor/editor-save-disk-precondition'
+import { buildWorkspaceFileContext } from '@/lib/workspace-file-host-routing'
+import { runtimeTargetEnvironmentId } from '@/runtime/runtime-client-target'
 import { writeRuntimeFile } from '@/runtime/runtime-file-mutation-client'
 import { useAppStore } from '@/store'
 import { structuredAgentSessionOwnerForTab } from '@/runtime/structured-agent-session-owner'
@@ -17,7 +19,7 @@ import {
 import { validateWritingAgentBinding } from './research-writing-agent-binding'
 import { launchWritingAgent } from './research-writing-agent-session'
 import { readManuscriptSource, resolveManuscriptFile } from './research-writing-source'
-import { researchHarnessBridge } from './use-research-harness-experiment'
+import { researchRecords } from './research-host-record-routes'
 
 type WorkspaceOwner = Pick<ExperimentRecord, 'hostId' | 'workspaceId' | 'workspacePath'>
 
@@ -30,7 +32,7 @@ export async function updateClaimText(
   claim: ResearchClaimAudit
 ): Promise<string | null> {
   const update = claimTextUpdate(claim)
-  if (!update || owner.hostId !== 'local') {
+  if (!update) {
     return 'This claim has no Run value to write into the paper.'
   }
   try {
@@ -51,12 +53,10 @@ export async function updateClaimText(
     if (next === null) {
       return `Line ${update.line} of ${file.relativePath} no longer states this number. Open it to edit by hand.`
     }
+    // Why the workspace's own context: a project on a server is written there, as the rebuttal is.
+    const context = buildWorkspaceFileContext(owner.workspaceId, owner.workspacePath)
     const written = await writeRuntimeFile(
-      {
-        target: { kind: 'local' },
-        worktreeId: owner.workspaceId,
-        worktreePath: owner.workspacePath
-      },
+      context,
       file.absolutePath,
       next,
       { kind: 'research-workspace', workspacePath: owner.workspacePath },
@@ -70,12 +70,12 @@ export async function updateClaimText(
       worktreeId: owner.workspaceId,
       worktreePath: owner.workspacePath,
       relativePath: file.relativePath,
-      runtimeEnvironmentId: null
+      runtimeEnvironmentId: runtimeTargetEnvironmentId(context.target)
     })
-    const refresh = researchHarnessBridge().claimsRefresh
-    if (refresh) {
-      await refresh({ workspacePath: owner.workspacePath, claim: claim.id })
-    }
+    await researchRecords.claims.refresh(owner, {
+      workspacePath: owner.workspacePath,
+      claim: claim.id
+    })
     return null
   } catch (cause) {
     return researchErrorText(cause)
@@ -112,7 +112,7 @@ export async function askWritingAgentAboutClaim(
       selectedText: text
     }
     const instruction = [
-      `This line states a claim the Aster claims check marks as a mismatch: ${claimProblemText(claim) ?? claim.text}`,
+      `This line states a claim the Aster claims check marks as a mismatch: ${claimProblemText(claim, false) ?? claim.text}`,
       `Evidence: ${claim.evidence.map(claimEvidenceText).join('; ') || 'none recorded'}.`,
       'Make the sentence agree with the current Run value, adjusting any wording that depends on the number.'
     ].join(' ')

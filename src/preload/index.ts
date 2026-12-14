@@ -93,10 +93,12 @@ import { researchProjectLayoutApi } from './api/research-project-layout-bridge'
 import { researchHarnessApi } from './api/research-harness-bridge'
 import { researchBriefApi } from './api/research-brief-bridge'
 import { researchFindingsApi } from './api/research-findings-bridge'
+import { researchMemoryApi } from './api/research-memory-bridge'
 import { researchProposalsApi } from './api/research-proposals-bridge'
 import { researchRatingsApi } from './api/research-ratings-bridge'
 import { researchOrganizeApi } from './api/research-organize-bridge'
 import { researchMediaApi } from './api/research-media-bridge'
+import { mediaPreviewApi } from './api/media-preview-bridge'
 import { phoneRelaySetupApi } from './api/phone-relay-setup-bridge'
 import { researchAnalysisApi } from './api/research-analysis-bridge'
 import { researchWatchesApi } from './api/research-watches-bridge'
@@ -215,10 +217,12 @@ const api = {
   researchHarness: researchHarnessApi,
   researchBrief: researchBriefApi,
   researchFindings: researchFindingsApi,
+  researchMemory: researchMemoryApi,
   researchProposals: researchProposalsApi,
   researchRatings: researchRatingsApi,
   researchOrganize: researchOrganizeApi,
   researchMedia: researchMediaApi,
+  mediaPreview: mediaPreviewApi,
   phoneRelaySetup: phoneRelaySetupApi,
   researchAnalysis: researchAnalysisApi,
   researchWatches: researchWatchesApi,

@@ -12,6 +12,9 @@ import { normalizePRBotAuthorOverrides } from '../pr-bot-author-overrides'
 import { WorktreeVisibilityDefaultsUpdate } from './worktree-visibility-defaults-params'
 import { AGENT_CHAT_PERMISSION_MODES } from '../agent-chat-permission-mode'
 import { normalizeClaudeTokenSaving } from '../claude-token-saving'
+import { normalizeResearchWatchWakeMode } from '../research/research-watch-wake-mode'
+import { normalizeChainTable } from '../model-work-categories'
+import { normalizeOptionalAsterSkills } from '../aster-skill-catalog'
 
 export const TaskProviderParam = z.custom<TaskProvider>(isTaskProvider, {
   message: 'Unknown task provider'
@@ -131,6 +134,21 @@ export const SettingsUpdate = z
     claudeTokenSaving: z
       .unknown()
       .transform((value) => normalizeClaudeTokenSaving(value))
+      .optional(),
+    // Why: the same push carries "When jobs end", so this host's watch service wakes agents as set.
+    researchWatchWakeMode: z
+      .unknown()
+      .transform((value) => normalizeResearchWatchWakeMode(value))
+      .optional(),
+    // Why: the person's "Model by work" chains, so `aster research model resolve` here uses them.
+    researchModelChains: z
+      .unknown()
+      .transform((value) => normalizeChainTable(value).categories)
+      .optional(),
+    // Why: the optional skills switches; this host's skill installer re-runs when the set changes.
+    optionalAsterSkills: z
+      .unknown()
+      .transform((value) => normalizeOptionalAsterSkills(value))
       .optional()
   })
   .strict()

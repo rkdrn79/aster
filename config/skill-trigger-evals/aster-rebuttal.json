@@ -1,0 +1,360 @@
+{
+  "skill": "aster-rebuttal",
+  "invocation": "model",
+  "shouldTrigger": [
+    {
+      "prompt": "Reviewer 2 says our baselines are weak. Help me answer.",
+      "split": "train"
+    },
+    {
+      "prompt": "Import the OpenReview reviews and split them into points.",
+      "split": "train"
+    },
+    {
+      "prompt": "Group the reviewers' concerns and draft a reply for each group.",
+      "split": "train"
+    },
+    {
+      "prompt": "총괄 답변(general response)을 글자 수 제한에 맞게 합쳐줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "리뷰어 3의 지적에 대한 반박문 초안을 써줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "We got three reviews back from ICLR and have a week. Where do we start?",
+      "split": "train"
+    },
+    {
+      "prompt": "리뷰 답변 길이가 5000자를 넘어. 줄여줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Predict what Reviewer 1 will ask next.",
+      "split": "validation"
+    },
+    {
+      "prompt": "R1 wrote back after our reply and doesn't buy the 7B results. Add this round.",
+      "split": "validation"
+    },
+    {
+      "prompt": "리뷰어 2가 요구한 ablation이 이미 논문에 있는 것 같은데 어떻게 답하면 좋을까?",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "Review this pull request for bugs.",
+      "split": "train"
+    },
+    {
+      "prompt": "Write the introduction of my paper.",
+      "split": "train"
+    },
+    {
+      "prompt": "Design the extra experiments for the camera-ready version.",
+      "split": "train"
+    },
+    {
+      "prompt": "Draw the new figure the reviewers requested.",
+      "split": "train"
+    },
+    {
+      "prompt": "Respond to this customer complaint email.",
+      "split": "train"
+    },
+    {
+      "prompt": "Find the papers a reviewer says we missed and get their BibTeX.",
+      "split": "train"
+    },
+    {
+      "prompt": "Fix the typo in the abstract.",
+      "split": "validation"
+    },
+    {
+      "prompt": "코드 리뷰 부탁해.",
+      "split": "validation"
+    },
+    {
+      "prompt": "논문 방법 섹션을 다시 써줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "이 논문 PDF를 쉽게 설명해줘.",
+      "split": "validation"
+    }
+  ],
+  "references": {
+    "records-and-commands": {
+      "shouldTrigger": [
+        {
+          "prompt": "Which command adds a reviewer's pasted text to the rebuttal?"
+        },
+        {
+          "prompt": "What does clusters.json hold and which fields can I set?"
+        },
+        {
+          "prompt": "새 반박 프로젝트를 만들고 리뷰어 2의 리뷰를 붙여넣고 싶어."
+        },
+        {
+          "prompt": "Set the reply limit to 6000 characters for this rebuttal."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Group the points into clusters and keep the IDs."
+        },
+        {
+          "prompt": "Draft the reply for cluster C3."
+        },
+        {
+          "prompt": "Start a new Run with seed 2."
+        },
+        {
+          "prompt": "논문 초록을 200단어로 줄여줘."
+        }
+      ]
+    },
+    "points-and-clusters": {
+      "shouldTrigger": [
+        {
+          "prompt": "Split Reviewer 1's review into atomic points with verbatim quotes."
+        },
+        {
+          "prompt": "Merge clusters C2 and C4; they are the same concern from two reviewers."
+        },
+        {
+          "prompt": "리뷰어들의 지적을 비슷한 것끼리 묶어줘."
+        },
+        {
+          "prompt": "Two reviewers asked about seeds; make one answer for both."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Draft the reply for cluster C2."
+        },
+        {
+          "prompt": "Is this reviewer concern fair, or should we push back?"
+        },
+        {
+          "prompt": "Assemble the replies and check the character limit."
+        },
+        {
+          "prompt": "Group the figure files in this folder by type."
+        }
+      ]
+    },
+    "drafting-and-edits": {
+      "shouldTrigger": [
+        {
+          "prompt": "Write the answer for cluster C3 using the numbers from the last run."
+        },
+        {
+          "prompt": "Revise only the second paragraph of the reply to R2 and keep the rest."
+        },
+        {
+          "prompt": "이 답변을 한국어로도 저장해서 읽을 수 있게 번역해줘."
+        },
+        {
+          "prompt": "The reply says Edited by the agent. How do I undo it?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Split R1's review into points."
+        },
+        {
+          "prompt": "How should I answer a novelty concern?"
+        },
+        {
+          "prompt": "Propose the paper change for the promised ablation."
+        },
+        {
+          "prompt": "Rewrite my method section."
+        }
+      ]
+    },
+    "response-patterns": {
+      "shouldTrigger": [
+        {
+          "prompt": "Reviewer 3 says our work is incremental over X. How should we answer?"
+        },
+        {
+          "prompt": "How do I split 5000 characters between the opener and three reviewers?"
+        },
+        {
+          "prompt": "우호적인 리뷰어에게도 답변을 써야 해? 전략을 알려줘."
+        },
+        {
+          "prompt": "R2 is negative and will not move. Should I concede anything?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Assemble the replies and fix the length."
+        },
+        {
+          "prompt": "What do reviewers at this venue score on?"
+        },
+        {
+          "prompt": "Check that every concern was answered."
+        },
+        {
+          "prompt": "Write a polite email declining a meeting."
+        }
+      ]
+    },
+    "reviewer-guidelines": {
+      "shouldTrigger": [
+        {
+          "prompt": "What do reviewers look for under soundness and originality?"
+        },
+        {
+          "prompt": "Is the reviewer's complaint about missing citations reasonable, or can we ignore it?"
+        },
+        {
+          "prompt": "리뷰어는 어떤 기준으로 점수를 매기는지 알려줘."
+        },
+        {
+          "prompt": "How are papers scored at this venue and what does a 4 mean?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "How should I word the answer to the novelty concern?"
+        },
+        {
+          "prompt": "Check the replies for promises nobody approved."
+        },
+        {
+          "prompt": "Write the limitations section of my paper."
+        },
+        {
+          "prompt": "리뷰어 답변에서 우리 주장이 빠진 곳이 있는지 점검해줘."
+        }
+      ]
+    },
+    "safety-gates": {
+      "shouldTrigger": [
+        {
+          "prompt": "Is the rebuttal ready to submit? Check every concern was answered."
+        },
+        {
+          "prompt": "Check that no reply makes a promise the person did not approve."
+        },
+        {
+          "prompt": "제출 전에 반박문에 빠진 지적이 없는지 점검해줘."
+        },
+        {
+          "prompt": "Make sure every number in the replies traces to a Run."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Assemble the reviewer replies."
+        },
+        {
+          "prompt": "Run claim audit on the paper."
+        },
+        {
+          "prompt": "Draft the reply for C4."
+        },
+        {
+          "prompt": "Is my paper ready to submit? Run the submission checklist."
+        }
+      ]
+    },
+    "followups-and-assemble": {
+      "shouldTrigger": [
+        {
+          "prompt": "Assemble the reviewer replies and tell me which is over the limit."
+        },
+        {
+          "prompt": "Reviewer 1 replied to our rebuttal; add it as round 2 and draft the delta."
+        },
+        {
+          "prompt": "R1이 반박 후에 다시 질문을 남겼어. 2차 라운드로 추가해줘."
+        },
+        {
+          "prompt": "The OpenReview discussion reopened and R3 asked another question."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Split the review into points."
+        },
+        {
+          "prompt": "Predict R3's next question."
+        },
+        {
+          "prompt": "Shorten the abstract to 200 words."
+        },
+        {
+          "prompt": "Check that every concern is covered before we submit."
+        }
+      ]
+    },
+    "paper-changes": {
+      "shouldTrigger": [
+        {
+          "prompt": "Propose the table change we promised to R2 in the reply."
+        },
+        {
+          "prompt": "What did we promise in the rebuttal, and which promises are done?"
+        },
+        {
+          "prompt": "약속한 논문 수정이 카메라레디에 다 들어갔는지 확인해줘."
+        },
+        {
+          "prompt": "We said we would add the 13B row. Is it in the paper yet?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Add a related-work paragraph to main.tex."
+        },
+        {
+          "prompt": "Draft the reply to R2."
+        },
+        {
+          "prompt": "Prepare the camera-ready: de-anonymize and add acknowledgements."
+        },
+        {
+          "prompt": "Assemble the replies for all reviewers."
+        }
+      ]
+    },
+    "simulated-reviewers": {
+      "shouldTrigger": [
+        {
+          "prompt": "Act as Reviewer 1 and tell me what you would ask after reading our reply."
+        },
+        {
+          "prompt": "Predict the next concern each reviewer will raise."
+        },
+        {
+          "prompt": "리뷰어 2 입장에서 우리 답변을 읽고 다음에 뭘 물을지 예측해줘."
+        },
+        {
+          "prompt": "Would R3 raise their score after reading this reply?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the reply to R3's concern."
+        },
+        {
+          "prompt": "Simulate three reviewers on my draft before submission and give a meta-review."
+        },
+        {
+          "prompt": "What do reviewers usually look for?"
+        },
+        {
+          "prompt": "Add the follow-up round from R1."
+        }
+      ]
+    }
+  }
+}

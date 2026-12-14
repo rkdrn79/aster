@@ -5,15 +5,18 @@ import type {
   ResearchUnbackedNumbers
 } from '../../../../shared/research/research-harness-results'
 import { researchErrorText } from './research-error-text'
-import { researchHarnessBridge } from './use-research-harness-experiment'
+import { researchRecords } from './research-host-record-routes'
+import { isResearchHostOffline, researchRecordsReachable } from './research-host-records'
 
 export type ResearchClaimsState = {
-  /** False on SSH workspaces and in windows whose preload predates the harness bridge. */
+  /** False on a server that has no Aster runtime to ask (a direct SSH workspace). */
   available: boolean
   audit: ResearchClaimsAuditResult | null
   scan: ResearchUnbackedNumbers | null
   scanError: string | null
   error: string | null
+  /** The project's server is not connected; nothing was read. */
+  offline: boolean
   checking: boolean
   recheck: () => void
 }
@@ -23,31 +26,35 @@ export function useResearchClaims(
   experiment: ExperimentRecord,
   panelOpen: boolean
 ): ResearchClaimsState {
-  const { claimsAudit, claimsScan } = researchHarnessBridge()
-  const available = experiment.hostId === 'local' && Boolean(claimsAudit && claimsScan)
-  const workspacePath = experiment.workspacePath
+  const { hostId, workspaceId, workspacePath } = experiment
+  const available = researchRecordsReachable(hostId)
   const [audit, setAudit] = useState<ResearchClaimsAuditResult | null>(null)
   const [scan, setScan] = useState<ResearchUnbackedNumbers | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [offline, setOffline] = useState(false)
   const [scanError, setScanError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
   const request = useRef(0)
 
   const read = useCallback(
     async (withScan: boolean): Promise<void> => {
-      const bridge = researchHarnessBridge()
-      if (!available || !bridge.claimsAudit || !bridge.claimsScan) {
+      if (!available) {
         return
       }
+      const host = { hostId, workspaceId }
       const current = ++request.current
       setChecking(true)
       const [nextAudit, nextScan] = await Promise.all([
-        bridge.claimsAudit({ workspacePath }).then(
-          (value) => ({ value, error: null }),
-          (cause: unknown) => ({ value: null, error: researchErrorText(cause) })
+        researchRecords.claims.audit(host, { workspacePath }).then(
+          (value) => ({ value, error: null, offline: false }),
+          (cause: unknown) => ({
+            value: null,
+            error: isResearchHostOffline(cause) ? null : researchErrorText(cause),
+            offline: isResearchHostOffline(cause)
+          })
         ),
         withScan
-          ? bridge.claimsScan({ workspacePath }).then(
+          ? researchRecords.claims.scan(host, { workspacePath }).then(
               (value) => ({ value, error: null }),
               (cause: unknown) => ({ value: null, error: researchErrorText(cause) })
             )
@@ -58,13 +65,14 @@ export function useResearchClaims(
       }
       setAudit(nextAudit.value)
       setError(nextAudit.error)
+      setOffline(nextAudit.offline)
       if (nextScan) {
         setScan(nextScan.value)
         setScanError(nextScan.error)
       }
       setChecking(false)
     },
-    [available, workspacePath]
+    [available, hostId, workspaceId, workspacePath]
   )
 
   useEffect(() => {
@@ -75,5 +83,5 @@ export function useResearchClaims(
   }, [panelOpen, read])
 
   const recheck = useCallback(() => void read(true), [read])
-  return { available, audit, scan, scanError, error, checking, recheck }
+  return { available, audit, scan, scanError, error, offline, checking, recheck }
 }

@@ -11,7 +11,8 @@ describe('research loop prompt', () => {
         directory: '/Apps/Aster/research-harness',
         cli: '/Apps/Aster/research-harness/cli.mjs',
         loopSkill: '/Apps/Aster/research-harness/loop/SKILL.md',
-        trackSkill: '/Apps/Aster/research-harness/track/SKILL.md',
+        coreSkill: '/Apps/Aster/research-harness/skills/aster-core/SKILL.md',
+        designSkill: '/Apps/Aster/research-harness/skills/aster-experiment-design/SKILL.md',
         verifySkill: '/Apps/Aster/research-harness/verify/SKILL.md'
       },
       {

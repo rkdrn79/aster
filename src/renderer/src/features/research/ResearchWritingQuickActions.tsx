@@ -2,6 +2,7 @@ import type * as React from 'react'
 import { ClipboardCheck, FlaskConical, ListTree, Scissors, ScrollText } from 'lucide-react'
 import { ResearchChip } from './research-chip'
 import { ResearchWritingCodeFolderPicker } from './ResearchWritingCodeFolderPicker'
+import type { ResearchRecordsOwner } from './research-host-records'
 import {
   WRITING_STARTER_ACTIONS,
   type WritingQuickAction,
@@ -9,7 +10,7 @@ import {
 } from './research-writing-quick-actions'
 
 type Props = {
-  owner: { hostId: string; workspacePath: string }
+  owner: ResearchRecordsOwner
   actions: readonly WritingQuickAction[]
   sending: WritingQuickActionId | null
   onRun: (id: Exclude<WritingQuickActionId, 'method-from-code'>) => void

@@ -11,9 +11,23 @@ import { useSystemPrefersDark } from '../terminal-pane/use-system-prefers-dark'
 export const NATIVE_CHAT_APPEARANCE_ROOT_CLASS = 'native-chat-appearance bg-chat-canvas'
 // pb clears the last reply's controls, which hang 20px (-mb-5) below the row. px-9 keeps text
 // clear of the message rail, which overlays the right 32px; macOS overlay scrollbars add no gutter.
-export function nativeChatTranscriptOuterClass(railVisible: boolean): string {
+export function nativeChatTranscriptOuterClass(railVisible: boolean, outline = false): string {
+  if (railVisible && outline) {
+    // Clears the outline column (w-52 at right-3) so headings never cover the transcript. That
+    // centres the transcript 25.5 spacing units left of the pane's middle; the stack under it
+    // takes the same axis through the two classes below.
+    return 'pl-9 pr-60 pt-10 pb-10'
+  }
   return railVisible ? 'px-9 pt-10 pb-10' : 'px-3 pt-10 pb-10 sm:px-4'
 }
+// With the outline open, the composer and the strips above it centre on the transcript's axis, not
+// the pane's, so the two read as one column. Put the first class on a wrapper that already carries
+// `sm:px-4` (its 4-unit inset adds to the 51 that moves the axis) and the second on one that has no
+// horizontal padding of its own. The units follow the chat's text size, like the padding above.
+export const NATIVE_CHAT_OUTLINE_AXIS_INSET_CLASS =
+  '[[data-native-chat-root]:has([data-native-chat-outline])_&]:pr-55'
+export const NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS =
+  '[[data-native-chat-root]:has([data-native-chat-outline])_&]:pr-51'
 export const NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS =
   'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-5 px-1'
 

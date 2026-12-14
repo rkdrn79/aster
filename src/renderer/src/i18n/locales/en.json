@@ -503,13 +503,57 @@
           "tokens": "tokens",
           "context": "context",
           "compact": "compact",
-          "cost": "cost"
+          "cost": "cost",
+          "handoff": "handoff"
         },
         "tokens200k": "200k",
         "tokens300k": "300k",
         "tokens500k": "500k",
         "sonnet": "Sonnet",
-        "haiku": "Haiku"
+        "haiku": "Haiku",
+        "hooks": {
+          "compactionTitle": "Keep research state across summaries",
+          "compactionDescription": "When Claude summarizes or resumes a conversation, Aster adds the current research state and tells the summary which IDs and requests to keep.",
+          "trimTitle": "Trim long tool output",
+          "trimDescription": "Results over about 4 KB keep their first, last and error lines. The whole output is saved to a file the agent can open.",
+          "rereadTitle": "Skip unchanged rereads",
+          "rereadDescription": "An agent that reads an unchanged file again gets a short note instead of the same text. Reading it once more still returns the text.",
+          "loopTitle": "Break loops",
+          "loopDescription": "When the same step fails three times, or keeps returning the same result, the agent is told to change course. A job status that has not changed points it to a wait. If it goes on, you get a notification.",
+          "hintsTitle": "Skill hints",
+          "hintsDescription": "Points agents to the matching Aster skill once per conversation, from what you ask and what they run.",
+          "rulesTitle": "Research rules",
+          "rulesDescription": "Applies Aster research rules, such as running training through run exec. A rule can block a step, add a warning, or ask an agent to register a launch as a Run before it finishes. A step blocked three times in a row is reported to you."
+        },
+        "handOffTitle": "Hand off long chats",
+        "handOffDescription": "When a task step ends, such as a Run starting or finishing or a claim being added, and the chat's context is past the point below, Aster continues the chat in a fresh session in the same tab, starting from a short state brief.",
+        "handOffAtTitle": "Hand off at",
+        "handOffAtDescription": "Share of the model's context window the chat uses.",
+        "percent75": "75%",
+        "percent78": "78%",
+        "percent80": "80%"
+      },
+      "optionalSkills": {
+        "title": "Optional skills",
+        "description": "Off by default, because each skill adds its description to every agent's skill list on every turn. A skill you turn on is installed for Claude, Codex, Gemini and Pi on this computer and on connected servers the next time they start.",
+        "jiraTitle": "Jira",
+        "jiraDescription": "Work from a linked Jira issue: search, transitions, completion comments and follow-up issues.",
+        "jiraTicketsTitle": "Jira tickets",
+        "jiraTicketsDescription": "Read and update Jira tickets through Aster's saved Jira connections.",
+        "linearTitle": "Linear",
+        "linearDescription": "Work from a linked Linear issue: search, workflow states, completion comments and follow-up tickets.",
+        "linearTicketsTitle": "Linear tickets",
+        "linearTicketsDescription": "The older name of the Linear skill, for agents and prompts that still call it.",
+        "emulatorTitle": "iOS Simulator",
+        "emulatorDescription": "Drive a booted iOS Simulator on a Mac, with the device shown in Aster's emulator pane.",
+        "emulatorAndroidTitle": "Android emulator",
+        "emulatorAndroidDescription": "Drive an Android emulator or phone over adb, with the device shown in Aster's emulator pane.",
+        "search": {
+          "skill": "skill",
+          "skills": "skills",
+          "tickets": "tickets",
+          "emulator": "emulator"
+        }
       }
     },
     "followSymlinkedDirectoriesKeywords": {
@@ -19081,7 +19125,10 @@
         "orcaStopCrash": "Aster on {{machine}} stopped unexpectedly while this response was in progress.",
         "orcaStopRemote": "Aster on {{machine}} stopped while this response was in progress.",
         "orcaStopCanContinue": "You can continue in this conversation.",
-        "orcaStopUnnamedServer": "the remote server"
+        "orcaStopUnnamedServer": "the remote server",
+        "handedOff": "Handed off to a fresh session",
+        "handedOffSizes": "{{before}} → {{after}} tokens",
+        "handedOffSeedOnly": "{{after}} tokens"
       },
       "composer": {
         "imageUnsupported": "Image paste is not supported for this agent.",
@@ -19681,6 +19728,49 @@
         "label": "More ways to stop",
         "turnOnly": "Stop this turn",
         "withBackground": "Stop background tasks too"
+      },
+      "outlineLabel": "Outline",
+      "outlineTitle": "Outline",
+      "panelLink": {
+        "open": "Open in a panel"
+      },
+      "video": {
+        "unavailable": "Video unavailable",
+        "label": "Video"
+      },
+      "workers": {
+        "steps": "Steps",
+        "answer": "Answer",
+        "noSteps": "No steps yet",
+        "openChat": "Open chat",
+        "subagents": "Subagents",
+        "watches": "Watches",
+        "watch": {
+          "neverChecked": "Not checked yet",
+          "condition": "Condition",
+          "lastCheck": "Last check",
+          "error": "Problem",
+          "lastEvent": "Last event"
+        },
+        "chip": {
+          "subagents": "{{count}} subagents",
+          "subagents_one": "{{count}} subagent",
+          "subagents_other": "{{count}} subagents",
+          "tasksUnknown": "Background tasks",
+          "tasksAtLeast": "{{count}}+ background tasks",
+          "tasks": "{{count}} background tasks",
+          "tasks_one": "{{count}} background task",
+          "tasks_other": "{{count}} background tasks",
+          "watches": "{{count}} watches",
+          "watches_one": "{{count}} watch",
+          "watches_other": "{{count}} watches"
+        },
+        "state": {
+          "working": "Working",
+          "waiting": "Needs input",
+          "failed": "Failed",
+          "done": "Done"
+        }
       }
     },
     "tab": {
@@ -21172,7 +21262,20 @@
       "back": "Projects",
       "project": "Project",
       "adopt": "Organize with agent in background",
-      "migrateLayout": "Move records to .aster/…"
+      "migrateLayout": "Move records to .aster/…",
+      "hub": "Chat",
+      "collapseHub": "Collapse chats",
+      "expandHub": "Expand chats",
+      "figures": "Figures",
+      "rebuttal": "Rebuttal",
+      "experiments": "Experiments",
+      "showIcons": "Show sidebar as icons",
+      "showFull": "Show full sidebar",
+      "projectSidebar": "Project sidebar",
+      "pagesOf": "{{name}} pages",
+      "switchProjectOf": "{{name}}, switch project",
+      "switchProject": "Switch project",
+      "previousProject": "Previous project"
     },
     "run": {
       "empty": "No run connected"
@@ -21216,11 +21319,27 @@
       "figureAgentTitle": "Figure agent",
       "figureAgentDescription": "What a new project's Figure agent starts with; each project changes it in the Figures agent panel.",
       "figureReferencesTitle": "Figure references",
-      "figureReferencesDescription": "Published figures the Figure agent follows, kept on this computer; Aster never bundles them."
+      "figureReferencesDescription": "Published figures the Figure agent follows, kept on this computer; Aster never bundles them.",
+      "watchWakeTitle": "When jobs end",
+      "watchWakeDescription": "What Aster does when a job or Run an agent is watching ends: wake its chat, or only tell you.",
+      "watchWakeBatch": "Batch wake-ups",
+      "watchWakeBatchHint": "Jobs that end within {{value0}} minutes of each other wake a chat once, at most {{value1}} times an hour. What ended while Aster was off waits for you.",
+      "watchWakeImmediate": "Wake right away",
+      "watchWakeImmediateHint": "Wakes the chat for each job the moment it ends, even if several end together.",
+      "watchWakeNotify": "Only notify me",
+      "watchWakeNotifyHint": "Sends a notification and never wakes an agent. You tell the chat yourself."
     },
     "workbench": {
       "changes": "Changes",
-      "files": "Files"
+      "files": "Files",
+      "backgroundTasks": "Background tasks",
+      "backgroundTasksActive": "Background tasks, {{count}} active",
+      "startLoop": "Start research loop",
+      "delegate": "Delegate",
+      "delegateTooltip": "Send a task to an agent on another computer",
+      "delegateConnect": "Connect another computer to delegate",
+      "otherWorkspace": "{{name}} belongs to another workspace.",
+      "openWorkspace": "Open its workspace"
     },
     "home": {
       "label": "{{product}} home",
@@ -21231,7 +21350,655 @@
       "errorTitle": "This window hit an error.",
       "errorDescription": "Close it and open the project again.",
       "waitingForMain": "Waiting for the main window…",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "sections": "Project sections",
+      "pages": {
+        "chats": "Chats",
+        "experiments": "Experiments",
+        "writing": "Writing",
+        "figures": "Figures",
+        "rebuttal": "Rebuttal",
+        "library": "Library"
+      },
+      "palette": {
+        "title": "Go to",
+        "description": "A section or Experiment of this project",
+        "placeholder": "Go to a section or Experiment…",
+        "empty": "Nothing matches",
+        "sections": "Sections",
+        "experiments": "Experiments",
+        "window": "Window"
+      },
+      "chats": {
+        "list": "Chats",
+        "optionsFor": "Chat options for {{name}}",
+        "options": "Chat options",
+        "starting": "Starting chat…",
+        "terminalsStay": "Terminals stay in the main window",
+        "emptyList": "No chats in this project yet. Start one with New chat.",
+        "emptySide": "No chats in this project yet. Start one with New conversation.",
+        "newConversation": "New conversation"
+      }
+    },
+    "chatCards": {
+      "claim": {
+        "updated": "Wrote {{value}} into the paper",
+        "asked": "Asked the agent to fix a claim: {{claim}}",
+        "label": "Claim mismatch",
+        "asking": "Sending…",
+        "ask": "Ask the agent",
+        "updating": "Updating…",
+        "update": "Update text to {{value}}"
+      },
+      "unbacked": {
+        "asked": "Asked the agent to back {{count}} numbers in the paper",
+        "asked_one": "Asked the agent to back {{count}} number in the paper",
+        "asked_other": "Asked the agent to back {{count}} numbers in the paper",
+        "label": "Numbers without a claim",
+        "summary": "{{count}} result numbers in the paper are not tied to a Run",
+        "summary_one": "{{count}} result number in the paper is not tied to a Run",
+        "summary_other": "{{count}} result numbers in the paper are not tied to a Run",
+        "more": "and {{count}} more",
+        "left": "Left {{count}} numbers in the paper without a claim",
+        "left_one": "Left {{count}} number in the paper without a claim",
+        "left_other": "Left {{count}} numbers in the paper without a claim",
+        "leave": "Not now",
+        "ask": "Ask the agent to back them"
+      },
+      "figure": {
+        "undone": "Undid the agent’s changes to {{figure}}",
+        "label": "Figure change",
+        "summary": "The agent changed {{count}} elements of {{figure}}",
+        "summary_one": "The agent changed {{count}} element of {{figure}}",
+        "summary_other": "The agent changed {{count}} elements of {{figure}}",
+        "undo": "Undo",
+        "kept": "Kept the agent’s changes to {{figure}}",
+        "keep": "Keep"
+      },
+      "justNow": "just now",
+      "proposal": {
+        "rejected": "Rejected “{{title}}”",
+        "approved": "Approved “{{title}}”",
+        "label": "Run proposal"
+      },
+      "rebuttal": {
+        "replyAccepted": "Took the suggested change into reply {{slot}}",
+        "replyDiscarded": "Discarded the suggested change to reply {{slot}}",
+        "replyLabel": "Rebuttal reply",
+        "changeApproved": "Applied a rebuttal change to {{file}}",
+        "changeRejected": "Rejected a rebuttal change to {{file}}",
+        "changeLabel": "Rebuttal paper change"
+      },
+      "send": {
+        "notReady": "The chat is still starting. Try again shortly.",
+        "unconfirmed": "Delivery could not be confirmed. Check the chat before retrying.",
+        "refused": "The chat did not accept the request"
+      },
+      "skeleton": {
+        "cannotConfirm": "This window cannot confirm skeletons; reload Aster",
+        "confirmedUntold": "Confirmed the {{title}}; the agent was not told: {{reason}}",
+        "confirmed": "Confirmed the {{title}}",
+        "label": "Writing skeleton",
+        "hidden": "Hid the {{title}} for now"
+      },
+      "watch": {
+        "asked": "Asked the agent to check {{run}}",
+        "label": "Watch could not wake the agent",
+        "summary": "The watch on {{run}} fired ({{when}}), but the agent was not woken",
+        "dismissed": "Dismissed the missed wake-up for {{run}}",
+        "dismiss": "Dismiss",
+        "ask": "Ask the agent to check"
+      },
+      "placement": {
+        "declined": "Declined running “{{title}}” on {{server}}",
+        "approved": "Approved running “{{title}}” on {{server}}",
+        "reasonGpus": "{{gpus}} GPUs (limit {{limit}})",
+        "reasonTime": "{{time}} (limit {{limit}})",
+        "codeDirtyNoCommit": "uncommitted changes shipped as a patch",
+        "codeDirty": "commit {{commit}} + uncommitted changes shipped as a patch",
+        "codeClean": "commit {{commit}}, clean",
+        "notReachable": "not reachable",
+        "notSupported": "not supported",
+        "gpusUnknown": "GPUs unknown",
+        "gpusFreeOnly": "{{free}} GPUs free",
+        "gpusFree": "{{free}}/{{total}} GPUs free",
+        "pending": "{{jobs}} pending",
+        "wait": "~{{wait}} wait",
+        "startsNow": "starts now",
+        "chosen": "Chosen server",
+        "home": "current",
+        "label": "Run placement",
+        "question": "Run “{{title}}” on {{server}}?",
+        "why": "Needs your decision: {{reasons}}",
+        "servers": "Servers compared",
+        "code": "Code",
+        "data": "Data",
+        "dataPresent": "{{id}} present",
+        "dataMissing": "{{id}} missing",
+        "decline": "Decline",
+        "approve": "Approve"
+      },
+      "memory": {
+        "label": "Remember this?",
+        "replaces": "Replaces: {{summary}}",
+        "approved": "Remembered “{{summary}}”",
+        "rejected": "Did not remember “{{summary}}”",
+        "deferred": "Left “{{summary}}” for later"
+      },
+      "mirror": {
+        "label": "Mirror registration",
+        "question": "Let “{{project}}” on {{home}} send Runs to {{server}}?",
+        "explain": "Approve once. {{server}} then accepts only this project's Runs, only inside the folder below, through your own relay, also while this computer is off.",
+        "waits": "A Run waits for this.",
+        "carried": "This time the desktop carried the Run.",
+        "thisServer": "this server",
+        "thisComputer": "This computer",
+        "folder": "Folder on {{server}}",
+        "maxGpus": "Max GPUs",
+        "maxHours": "Max hours",
+        "noLimit": "No limit",
+        "data": "Data",
+        "env": "Environment",
+        "decline": "Decline",
+        "register": "Register",
+        "registered": "Registered a mirror on {{server}} for “{{project}}”",
+        "declined": "Declined a mirror on {{server}}"
+      },
+      "graph": {
+        "dismiss": "Dismiss",
+        "failed": "{{count}} failed",
+        "label": "Research graph",
+        "open": "Open graph",
+        "receipt": "Graph {{name}}: {{state}}"
+      },
+      "graphNode": {
+        "approve": "Approve",
+        "approved": "Approved {{node}} in “{{graph}}”",
+        "decline": "Decline",
+        "declined": "Declined {{node}} in “{{graph}}”",
+        "label": "Graph decision",
+        "next": "then {{nodes}}",
+        "where": "{{node}} in “{{graph}}”"
+      }
+    },
+    "hub": {
+      "startFailed": "The chat could not start. {{reason}}",
+      "linkFailed": "The Experiment link was not saved. {{reason}}",
+      "chooseWorkspace": "Choose a workspace to see its chats",
+      "conversations": "Conversations",
+      "startWith": "Start a chat with",
+      "newChat": "New chat",
+      "noChats": "No chats yet",
+      "pageChats": "From pages",
+      "title": "Chat",
+      "noProject": "No project open",
+      "noProjectHint": "Open a project to talk with its agent",
+      "agentTitle": "Research agent",
+      "noWorkspace": "Choose a workspace first.",
+      "emptyHint": "One chat for the whole project. Open the manuscript, figures, runs and more as panels beside it.",
+      "resizeDock": "Resize chat and panels",
+      "pageWriting": "Writing",
+      "pageFigures": "Figures",
+      "pageRebuttal": "Rebuttal",
+      "pageLibrary": "Library",
+      "pageExperiment": "Experiment",
+      "sendNoChat": "Start a chat beside the panels first.",
+      "sendNotReady": "The chat is still starting. Try again shortly.",
+      "sendUnconfirmed": "Delivery could not be confirmed. Check the chat first.",
+      "sendRefused": "The chat did not accept the request."
+    },
+    "panels": {
+      "failedTitle": "This panel failed to load",
+      "failedDescription": "Retry it. The chat and other panels keep working.",
+      "desktopOnly": "{{panel}} opens in the desktop app",
+      "loading": "Opening {{panel}}…",
+      "tabsLabel": "Panels",
+      "close": "Close {{panel}}",
+      "options": "Panel options",
+      "openBeside": "Open beside",
+      "moveLeft": "Move to the left column",
+      "moveRight": "Move to the right column",
+      "closePanel": "Close panel",
+      "resizeColumns": "Resize panel columns",
+      "add": "Panel",
+      "menuTitle": "Open beside the chat",
+      "isOpen": "Open",
+      "terminal": {
+        "noWorkspace": "Open a project to use its terminals",
+        "pick": "Terminal",
+        "none": "No terminal yet",
+        "new": "New terminal",
+        "starting": "This terminal starts once the Workbench shows it",
+        "empty": "Start a terminal here, or open one in the Workbench",
+        "openWorkbench": "Open Workbench"
+      },
+      "kind": {
+        "manuscript": "Manuscript",
+        "figures": "Figures",
+        "runs": "Runs",
+        "experiment": "Experiment notebook",
+        "library": "Library",
+        "files": "Files",
+        "terminal": "Terminal",
+        "memory": "Project memory",
+        "rebuttal": "Rebuttal",
+        "graph": "Graph"
+      },
+      "experiment": {
+        "switch": "Experiment",
+        "pick": "Show in this panel",
+        "empty": "Pick an experiment to show here"
+      },
+      "openFullPage": "Open full page"
+    },
+    "modelByWork": {
+      "title": "Model by work",
+      "description": "Choose the model for each kind of work Aster starts on its own, such as the art director, reviewers and background agents. Chats you start keep the model you pick. If a provider refuses a model, Aster moves to the next one in the chain.",
+      "subagentTitle": "Claude Code subagents follow Analysis",
+      "subagentDescription": "Claude Code starts its own subagents on a cheaper model. When this is on, they start on the first Claude model of the Analysis row instead: better answers from subagents, at a higher cost for each question. New chats only. Off by default; while it is off, the Token saving subagent model applies.",
+      "columnWork": "Work",
+      "useDefaults": "Use defaults",
+      "addModel": "Add model",
+      "remove": "Remove",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "effortDefault": "Default effort",
+      "modelAria": "{{provider}} model {{number}}",
+      "effortAria": "{{provider}} effort {{number}}",
+      "projectRow": "Project file",
+      "projectRowTitle": "The open project's model-chains file sets this row.",
+      "projectIgnored": "{{path}} was ignored: {{problem}}.",
+      "category": {
+        "orchestrate": "Orchestrate",
+        "orchestrateDetail": "Coordinating other agents and loops",
+        "experimentDesign": "Experiment design",
+        "experimentDesignDetail": "Plans, metrics and pre-mortems",
+        "writing": "Writing",
+        "writingDetail": "Manuscript text and revisions",
+        "figures": "Figures",
+        "figuresDetail": "Drawing figures and the art director",
+        "analysis": "Analysis",
+        "analysisDetail": "Reading Run results and logs",
+        "reviewClaims": "Review claims",
+        "reviewClaimsDetail": "Checking numbers against their Runs",
+        "reviewCross": "Cross review",
+        "reviewCrossDetail": "A second opinion from another provider",
+        "rebuttal": "Rebuttal",
+        "rebuttalDetail": "Answering reviewers",
+        "literature": "Literature",
+        "literatureDetail": "Reading and summarizing papers",
+        "quickEdit": "Quick edit",
+        "quickEditDetail": "Small fixes and renames",
+        "synthesize": "Synthesize",
+        "synthesizeDetail": "Merging notes and results into a summary"
+      }
+    },
+    "compute": {
+      "servers": {
+        "notRead": "Not checked",
+        "waiting": "Waiting",
+        "reading": "Checking…",
+        "reachable": "Reachable",
+        "notConnected": "Not connected",
+        "unreachable": "Not reachable",
+        "unsupported": "Unsupported host",
+        "noGpus": "No GPUs found",
+        "gpusFree": "{{free}}/{{total}} GPUs free",
+        "pending": "{{jobs}} pending",
+        "runsHere": "Runs on this server: {{runs}}",
+        "checkLabel": "Check {{server}}",
+        "check": "Check",
+        "title": "Servers"
+      }
+    },
+    "runRemote": {
+      "slurmJob": "SLURM job {{id}}",
+      "job": "job {{id}}",
+      "sentTo": "Sent to",
+      "problem": "Remote problem",
+      "syncedAt": "Results copied back",
+      "artifacts": "Left on {{server}}",
+      "sending": "Sending to {{server}}",
+      "queued": "Queued on {{server}}",
+      "failedToStart": "could not start on {{server}}",
+      "on": "on {{server}}",
+      "phase": {
+        "placing": "Waiting to be sent",
+        "shipping": "Sending the code",
+        "queued": "Queued",
+        "running": "Running",
+        "ended": "Ended",
+        "failedToStart": "Could not start"
+      },
+      "failedReason": "Why it could not start",
+      "onRelay": "on {{server}} · relay",
+      "route": "Route",
+      "routeRelay": "Through your relay",
+      "routeDesktop": "Through the Aster desktop"
+    },
+    "evidence": {
+      "phase": {
+        "run": "Run",
+        "claim": "Claim",
+        "figure": "Figure",
+        "plan": "Plan",
+        "analysis": "Analysis"
+      },
+      "stage": {
+        "planned": "planned",
+        "launched": "launched",
+        "running": "running",
+        "reported": "reported",
+        "measured": "measured",
+        "verified": "verified",
+        "failed": "failed",
+        "blocked": "blocked",
+        "cancelled": "cancelled",
+        "stale": "stale",
+        "proposed": "proposed",
+        "linked": "linked",
+        "supported": "supported",
+        "audited": "audited"
+      },
+      "prose": {
+        "planned": "planned; nothing has run yet",
+        "launched": "launched; no live process or recorded exit was observed",
+        "running": "running now; Aster observed its process",
+        "reported": "ended; Aster recorded its exit itself; no metrics were checked",
+        "measured": "ended and its metrics file has data; no claim audited it",
+        "verified": "a claim that cites it passed the audit",
+        "failed": "failed",
+        "blocked": "blocked; something is in the way",
+        "cancelled": "cancelled before it finished",
+        "stale": "was verified, but its record or metrics changed since",
+        "proposed": "proposed; no Run backs it yet",
+        "linked": "linked to a Run; its number is not backed by that Run yet",
+        "supported": "its number matches the cited Run's metrics; the paper is not checked",
+        "audited": "audit passed: metrics, record and manuscript agree"
+      }
+    },
+    "relativeTime": {
+      "justNow": "just now",
+      "recently": "recently"
+    },
+    "claims": {
+      "label": "Claims",
+      "count": "{{count}} claims",
+      "count_one": "{{count}} claim",
+      "count_other": "{{count}} claims",
+      "mismatchCount": "{{count}} mismatches",
+      "mismatchCount_one": "{{count}} mismatch",
+      "mismatchCount_other": "{{count}} mismatches",
+      "noEvidenceCount": "{{count}} without evidence",
+      "status": {
+        "verified": "Verified",
+        "mismatch": "Mismatch",
+        "missingEvidence": "No evidence",
+        "stale": "Stale"
+      },
+      "problem": {
+        "changed": "{{run}} now gives {{current}}, not {{recorded}}.",
+        "noLongerStatesValue": "The paper no longer states {{value}} here.",
+        "noLongerStatesNumber": "The paper no longer states this number here.",
+        "stale": "Its metrics changed since it was recorded; the number still matches."
+      },
+      "noRuntime": "Claims are checked by Aster where the project lives; this server has no Aster runtime"
+    },
+    "proposalRow": {
+      "authorUnknown": "an unidentified agent",
+      "proposedBy": "Run proposed by {{author}} · {{when}}",
+      "proposedByNeedsCode": "Run that needs code proposed by {{author}} · {{when}}",
+      "approved": "Approved {{when}} · needs a code change before it runs",
+      "approvedWithNote": "Approved {{when}} · “{{note}}” · needs a code change before it runs",
+      "detailFrom": "from {{runs}}",
+      "detailAnswers": "answers {{count}} findings",
+      "detailAnswers_one": "answers {{count}} finding",
+      "detailAnswers_other": "answers {{count}} findings",
+      "detailIn": "in {{cwd}}",
+      "ariaLabel": "Proposal {{title}}",
+      "identifier": "Proposal {{id}}",
+      "showCommand": "Show command",
+      "copyCommand": "Copy command",
+      "commandCopied": "Command copied",
+      "copyFailed": "Copy failed: {{reason}}",
+      "reject": "Reject",
+      "rejectReason": "Reason for the agent (optional)",
+      "rejectReasonLabel": "Reason for rejecting {{title}}",
+      "cancel": "Cancel",
+      "approve": "Approve",
+      "implement": "Implement in Workbench"
+    },
+    "figures": {
+      "new": "New figure",
+      "focus": "Focus",
+      "firstRun": {
+        "title": "Draw your first figure",
+        "body": "Each figure is an .excalidraw file kept with your project records; Use in paper puts its PDF next to the manuscript. You edit it by hand; the Figure agent draws into the same file.",
+        "describeHint": "Or describe one, for example:",
+        "describeLabel": "Describe: {{description}}",
+        "example": {
+          "method": "A student and an EMA teacher seeing two views of an image patch grid, meeting at a red loss",
+          "architecture": "Encoder → latent → decoder, with the latent drawn as a small token grid",
+          "pipeline": "Data, pretraining, fine-tuning and evaluation as four steps left to right"
+        }
+      },
+      "list": {
+        "empty": "No figures in {{folder}} yet.",
+        "folderFallback": "the figures folder"
+      }
+    },
+    "memory": {
+      "defer": "Defer",
+      "deferWhy": "Why defer?",
+      "reject": "Reject",
+      "rejectWhy": "Why reject?",
+      "approve": "Approve",
+      "waiting": "Waiting for you",
+      "remembered": "Remembered",
+      "empty": "Nothing yet. Agents propose dead ends, server facts, lessons and decisions as they work.",
+      "history": "History",
+      "counts": "{{approved}} remembered · {{pending}} waiting",
+      "title": "Project memory",
+      "intro": "Reviewed facts agents carry between sessions. You decide what stays.",
+      "remote": "This project lives on another machine. Ask the agent to list its memory.",
+      "loading": "Reading project memory…",
+      "deferredBecause": "Deferred: {{reason}}",
+      "editLabel": "Summary",
+      "cancel": "Cancel",
+      "save": "Save",
+      "pinned": "Pinned",
+      "stale": "Not confirmed for 14 days. Keep it, or it is archived after 30.",
+      "keep": "Keep",
+      "unpin": "Unpin",
+      "pin": "Pin",
+      "edit": "Edit",
+      "retire": "Retire",
+      "type": {
+        "claim": "Claim",
+        "decision": "Decision",
+        "lesson": "Lesson",
+        "deadEnd": "Dead end",
+        "assumption": "Assumption",
+        "serverFact": "Server fact"
+      },
+      "reason": {
+        "duplicate": "Already remembered",
+        "incorrectScope": "Wrong scope",
+        "insufficientEvidence": "Not enough evidence",
+        "operatorRequest": "I would rather not keep it",
+        "superseded": "Replaced by something newer",
+        "runNotVerified": "The Run is not verified"
+      },
+      "scope": {
+        "project": "Whole project",
+        "experiment": "Experiment {{name}}",
+        "run": "Run {{name}}",
+        "server": "Server {{name}}"
+      },
+      "source": {
+        "run": "From Run {{ref}}",
+        "claim": "From claim {{ref}}",
+        "person": "From {{ref}}",
+        "chat": "From a chat"
+      },
+      "retention": {
+        "short": "Short-lived: stale after 14 days",
+        "durable": "Kept until replaced"
+      },
+      "retired": {
+        "superseded": "Replaced by {{id}}",
+        "edited": "Earlier wording",
+        "rejected": "Rejected",
+        "expired": "Expired",
+        "retired": "Retired"
+      },
+      "flag": {
+        "runNotVerified": "The Run behind this is not verified yet"
+      }
+    },
+    "mirror": {
+      "homeUnsupported": "This project is not on an Aster server, so it cannot hold a mirror",
+      "serverUnknown": "Aster does not know a server named {{server}}. Connect to it once, then register again",
+      "sameServer": "The project is already on {{server}}; it needs no mirror there",
+      "folderRequired": "Name a folder on the server",
+      "folderAbsolute": "Use a full path that starts with /",
+      "folderPlain": "Use a plain path, without .. or line breaks",
+      "gpusRange": "A whole number from 0 to {{max}}",
+      "hoursRange": "A whole number from 1 to {{max}}",
+      "rollbackFailed": "{{reason}}. {{server}} still lists the mirror; revoke it in Settings, Research"
+    },
+    "mirrors": {
+      "title": "Registered mirrors",
+      "description": "Servers that accept Runs from one of your projects through your own relay, also while this computer is off.",
+      "empty": "No mirrors yet. Aster asks in the chat the first time an agent sends a Run to another server while your relay is on.",
+      "rowTitle": "{{project}} · {{home}} → {{target}}",
+      "registeredOn": "Registered {{date}}",
+      "noGpus": "no GPUs",
+      "upToGpus": "up to {{count}} GPUs",
+      "upToGpus_one": "up to {{count}} GPU",
+      "upToGpus_other": "up to {{count}} GPUs",
+      "hours": "{{hours}} h",
+      "revoke": "Revoke",
+      "revokeLabel": "Revoke the mirror on {{target}}",
+      "cancel": "Cancel",
+      "confirm": "Revoke? {{target}} stops accepting Runs from {{home}}. Runs already running there keep running; their results stop coming back.",
+      "thisComputer": "This computer",
+      "leftOn": "Revoked. {{servers}} could not be reached and still lists it; revoke it there again later.",
+      "unreachable": "Could not reach {{servers}}; mirrors kept only there are not listed."
+    },
+    "tree": {
+      "label": "Projects",
+      "chats": "Chats",
+      "chatCount": "Chats: {{count}}",
+      "experimentCount": "Experiments: {{count}}",
+      "runCount": "Runs: {{count}}",
+      "showMore": "Show {{count}} more",
+      "showFewer": "Show fewer",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "running": "{{count}} running",
+      "needsYou": "{{count}} need you",
+      "closeColumn": "Close {{name}}",
+      "newExperiment": "New experiment",
+      "experimentName": "Experiment name",
+      "createExperiment": "Create",
+      "createFailed": "Could not create the experiment. {{reason}}",
+      "findExperiments": "Find experiments",
+      "matches": "{{shown}} of {{total}}",
+      "agentCount": "Agents: {{count}}",
+      "noAgents": "No agents running",
+      "archived": "Archived",
+      "archivedToast": "Archived {{name}}",
+      "undo": "Undo",
+      "state": {
+        "failed": "Failed run",
+        "running": "Running",
+        "attention": "Needs input",
+        "taskFailed": "Failed",
+        "done": "Done"
+      },
+      "dismissTask": "Dismiss {{name}}",
+      "rename": "Rename",
+      "renameField": "Rename {{name}}",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "openInWindow": "Open in new window",
+      "delete": "Delete…",
+      "actionsFor": "Actions for {{name}}",
+      "experimentOptions": "Experiment options",
+      "showArchived": "Show archived",
+      "shortcutHint": "{{name}} ({{keys}})",
+      "deleteConfirm": {
+        "title": "Delete {{name}}?",
+        "description": "This removes the Experiment, its Runs, and attached Papers from Aster. Project files and running tasks remain. Agent conversations stay available without their Experiment link.",
+        "confirm": "Delete Experiment",
+        "done": "Deleted {{name}} from Aster"
+      }
+    },
+    "graph": {
+      "actionFailed": "That did not work. {{reason}}",
+      "after": "after {{nodes}}",
+      "attempts": "{{count}} tries",
+      "cancel": "Cancel",
+      "counts": "{{done}}/{{total}} done",
+      "criteria": "Criteria",
+      "criticalPath": "Critical path",
+      "empty": "No research graphs in this project yet",
+      "emptyHint": "Ask the agent to plan the work as a graph. Aster runs it from here, and the chat hears when nodes fail or the graph ends.",
+      "gpus": "GPUs: {{count}}",
+      "kind": {
+        "analysis": "Analysis",
+        "audit": "Audit",
+        "figure": "Figure",
+        "run": "Run",
+        "verify": "Verify",
+        "write": "Writing"
+      },
+      "layer": "Layer {{n}}",
+      "layers": "Layers",
+      "loadFailed": "The graphs could not be read. {{reason}}",
+      "loading": "Reading graphs…",
+      "noHost": "The project’s host is not connected.",
+      "node": {
+        "accepted": "Done",
+        "blocked": "Blocked",
+        "cancelled": "Cancelled",
+        "failed": "Failed",
+        "pending": "Waiting",
+        "ready": "Ready",
+        "repaired": "Repaired",
+        "running": "Running",
+        "superseded": "Replaced",
+        "waitingPerson": "Needs you"
+      },
+      "nodeDetail": "Node {{node}}",
+      "openRun": "Open Run",
+      "openWorker": "Open worker",
+      "person": "person",
+      "pick": "Graph",
+      "retry": "Retry",
+      "run": "Run",
+      "scope": "Writes",
+      "state": {
+        "cancelled": "Cancelled",
+        "done": "Done",
+        "needsRepair": "Needs repair",
+        "running": "Running",
+        "stopped": "Stopped"
+      },
+      "stuck": "No progress for {{age}}",
+      "verdict": {
+        "unverified": "Not verified",
+        "verified": "Verified",
+        "verifyFailed": "Verify failed"
+      }
+    },
+    "writingCheck": {
+      "noRuntime": "The writing check runs where the project lives; this server has no Aster runtime"
+    },
+    "hostRecords": {
+      "offline": "Server not connected",
+      "updateNeeded": "This server runs an older Aster. Update it from the desktop (Settings → SSH) to see this here."
     }
   },
   "onboarding": {
@@ -21266,6 +22033,15 @@
   "web": {
     "WebConnect": {
       "homeScreenPaste": "Paste the link you copied from Aster in your browser or on your Mac."
+    }
+  },
+  "agentHooks": {
+    "notice": {
+      "loopGuardTitle": "An agent keeps repeating a failing step",
+      "loopRepeatTitle": "An agent keeps repeating the same step",
+      "loopRepeatHint": "It was told to change course.",
+      "ruleEscalationTitle": "An agent keeps hitting a blocked step",
+      "ruleEscalationHint": "It was told to stop retrying and ask you how to proceed."
     }
   }
 }

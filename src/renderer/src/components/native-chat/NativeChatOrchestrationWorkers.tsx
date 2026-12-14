@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { NATIVE_CHAT_OUTLINE_AXIS_INSET_CLASS } from './native-chat-appearance-style'
 import { useShallow } from 'zustand/react/shallow'
 import { Bot, ChevronDown } from 'lucide-react'
 import { useAppStore } from '@/store'
@@ -36,7 +37,13 @@ export function NativeChatOrchestrationWorkers({
   }
 
   return (
-    <section aria-label="Subagents" className="shrink-0 bg-chat-canvas px-3 pt-2 sm:px-4">
+    <section
+      aria-label="Subagents"
+      className={cn(
+        'shrink-0 bg-chat-canvas px-3 pt-2 sm:px-4',
+        NATIVE_CHAT_OUTLINE_AXIS_INSET_CLASS
+      )}
+    >
       <div className="mx-auto w-full max-w-(--chat-content-max-width) rounded-lg border border-border bg-muted/50 text-xs text-muted-foreground shadow-xs">
         <button
           type="button"

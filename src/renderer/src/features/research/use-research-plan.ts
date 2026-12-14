@@ -8,11 +8,13 @@ import type {
   ResearchPlanSummary
 } from '../../../../shared/research/research-plans'
 import { researchErrorText } from './research-error-text'
+import { researchRecords } from './research-host-record-routes'
+import { researchRecordsPollMs, type ResearchRecordsOwner } from './research-host-records'
 
 const POLL_MS = 10_000
 
 export type ResearchPlanState = {
-  /** False when this build's preload has no Plan API. */
+  /** False when no workspace (here or on a server running Aster) is chosen. */
   available: boolean
   loading: boolean
   plans: ResearchPlanSummary[]
@@ -26,12 +28,14 @@ export type ResearchPlanState = {
   proposeStage: (stage: string) => Promise<ResearchPlanStageResult>
 }
 
-function plansApi() {
-  return window.api.researchPlans ?? null
-}
-
-/** The project's plans and the chosen plan's overview, re-read every 10 s while visible. */
-export function useResearchPlan(workspacePath: string | null): ResearchPlanState {
+/**
+ * The project's plans and the chosen plan's overview, on the host that owns the workspace, re-read
+ * every 10 s (30 s on a server) while visible.
+ */
+export function useResearchPlan(owner: ResearchRecordsOwner | null): ResearchPlanState {
+  const hostId = owner?.hostId ?? null
+  const workspaceId = owner?.workspaceId ?? null
+  const workspacePath = owner?.workspacePath ?? null
   const [plans, setPlans] = useState<ResearchPlanSummary[]>([])
   const [chosen, setChosen] = useState<string | null>(null)
   const [overview, setOverview] = useState<ResearchPlanOverview | null>(null)
@@ -39,29 +43,31 @@ export function useResearchPlan(workspacePath: string | null): ResearchPlanState
   const [loading, setLoading] = useState(true)
   const chosenRef = useRef(chosen)
   chosenRef.current = chosen
-  const available = Boolean(plansApi())
+  const available = Boolean(owner)
   const selected = plans.some((plan) => plan.id === chosen) ? chosen : (plans[0]?.id ?? null)
 
   const read = useCallback(async (): Promise<void> => {
-    const api = plansApi()
-    if (!api || !workspacePath) {
+    if (!hostId || !workspaceId || !workspacePath) {
       setLoading(false)
       return
     }
+    const host = { hostId, workspaceId }
     try {
-      const listed = await api.list({ workspacePath })
+      const listed = await researchRecords.plans.list(host, { workspacePath })
       setPlans(listed.plans)
       const target = listed.plans.some((plan) => plan.id === chosenRef.current)
         ? chosenRef.current
         : (listed.plans[0]?.id ?? null)
-      setOverview(target ? await api.overview({ workspacePath, plan: target }) : null)
+      setOverview(
+        target ? await researchRecords.plans.overview(host, { workspacePath, plan: target }) : null
+      )
       setError(null)
     } catch (cause) {
       setError(researchErrorText(cause))
     } finally {
       setLoading(false)
     }
-  }, [workspacePath])
+  }, [hostId, workspaceId, workspacePath])
 
   useEffect(() => {
     let reading = false
@@ -75,8 +81,11 @@ export function useResearchPlan(workspacePath: string | null): ResearchPlanState
       })
     }
     run()
-    return installWindowVisibilityInterval({ run, intervalMs: POLL_MS })
-  }, [read])
+    return installWindowVisibilityInterval({
+      run,
+      intervalMs: researchRecordsPollMs(hostId ?? 'local', POLL_MS)
+    })
+  }, [hostId, read])
 
   const select = useCallback(
     (plan: string) => {
@@ -89,40 +98,49 @@ export function useResearchPlan(workspacePath: string | null): ResearchPlanState
 
   const stateBudget = useCallback(
     async (gpuHours: number): Promise<void> => {
-      const api = plansApi()
-      if (!api || !workspacePath || !selected) {
+      if (!owner || !selected) {
         return
       }
-      await api.budget({ workspacePath, plan: selected, gpuHours })
+      await researchRecords.plans.budget(owner, {
+        workspacePath: owner.workspacePath,
+        plan: selected,
+        gpuHours
+      })
       await read()
     },
-    [read, selected, workspacePath]
+    [owner, read, selected]
   )
 
   const approve = useCallback(
     async (input: ResearchPlanApproveInput): Promise<ResearchPlanApproveResult> => {
-      const api = plansApi()
-      if (!api || !workspacePath || !selected) {
+      if (!owner || !selected) {
         throw new Error('This build cannot approve plans.')
       }
-      const result = await api.approve({ workspacePath, plan: selected, ...input })
+      const result = await researchRecords.plans.approve(owner, {
+        workspacePath: owner.workspacePath,
+        plan: selected,
+        ...input
+      })
       await read()
       return result
     },
-    [read, selected, workspacePath]
+    [owner, read, selected]
   )
 
   const proposeStage = useCallback(
     async (stage: string): Promise<ResearchPlanStageResult> => {
-      const api = plansApi()
-      if (!api || !workspacePath || !selected) {
+      if (!owner || !selected) {
         throw new Error('This build cannot propose plan stages.')
       }
-      const result = await api.proposeStage({ workspacePath, plan: selected, stage })
+      const result = await researchRecords.plans.proposeStage(owner, {
+        workspacePath: owner.workspacePath,
+        plan: selected,
+        stage
+      })
       await read()
       return result
     },
-    [read, selected, workspacePath]
+    [owner, read, selected]
   )
 
   return {

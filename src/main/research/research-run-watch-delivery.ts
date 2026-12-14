@@ -13,7 +13,10 @@ import { describeResearchJobState } from '../../shared/research/research-job-wat
 import type { RuntimeTerminalAgentStatusState } from '../../shared/runtime-terminal-contracts'
 import type { RuntimeAgentPromptWriteOptions } from '../runtime/runtime-terminal-contracts'
 import { researchRunStatusCommand } from './research-run-watch-advance'
-import { deliverResearchWatchToChat } from './research-watch-chat-delivery'
+import {
+  deliverResearchWatchToChat,
+  type ResearchWatchChatDelivery
+} from './research-watch-chat-delivery'
 
 /** What a watch uses of the Orca runtime: agent status, settlement, the prompt writer, alerts. */
 export type ResearchWatchRuntime = {
@@ -41,8 +44,9 @@ export type ResearchWatchRuntime = {
 
 export type ResearchWatchDeliveryResult =
   | { state: 'delivered'; detail: string }
-  /** Nothing was typed; the next pass tries again. */
-  | { state: 'retry'; detail: string }
+  /** Nothing was typed; the next pass tries again. `waitingFor` says a wait on purpose (not a
+   *  failure): the chat is busy, so the events keep merging into one wake-up. */
+  | { state: 'retry'; detail: string; waitingFor?: 'busy' }
   /** Nothing was typed, and no retry would change that. */
   | { state: 'failed'; detail: string }
 
@@ -132,18 +136,24 @@ async function deliverToTerminal(
   }
 }
 
+/**
+ * `delivery` is how a busy chat is treated (see `ResearchWatchChatDelivery`); a terminal agent
+ * is typed into only between turns whatever it is.
+ */
 export function deliverResearchWatchMessage(
   runtime: ResearchWatchRuntime,
   owner: ResearchWatchOwner,
   operationId: string,
-  text: string
+  text: string,
+  delivery: ResearchWatchChatDelivery = 'queue'
 ): Promise<ResearchWatchDeliveryResult> {
   return owner.agentSessionId
     ? deliverResearchWatchToChat(
         runtime.ensureStructuredAgentSessionHost?.bind(runtime),
         owner.agentSessionId,
         operationId,
-        text
+        text,
+        delivery
       )
     : deliverToTerminal(runtime, owner, text)
 }

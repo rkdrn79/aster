@@ -4,7 +4,7 @@
 // sidebar through the status bridge and the chat strip through the session channel, and both read
 // one child the same way — including once the parent's transport is lost or its row goes stale.
 
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -227,11 +227,21 @@ describe('the switch: both surfaces read the host child records', () => {
     const rendered = render(<Surfaces roster={roster} />)
     await waitFor(() => expect(mocks.subscribeStatus).toHaveBeenCalledOnce())
     act(() => feed()({ type: 'snapshot', sessions: [summary({ children })] }))
-    const header = rendered.container.querySelector('[aria-expanded]')
+    const header = rendered.container.querySelector(
+      '[data-native-chat-background-tasks] [aria-expanded]'
+    )
     if (header) {
       fireEvent.click(header)
     }
     return rendered
+  }
+
+  /** The strip's own header, which a session draws when the chips cannot speak for its rows. */
+  function openStrip(container: HTMLElement): void {
+    const header = container.querySelector('[data-native-chat-background-tasks] [aria-expanded]')
+    if (header?.getAttribute('aria-expanded') === 'false') {
+      fireEvent.click(header)
+    }
   }
 
   it("copies the host's views onto the row and derives the legacy roster from them", async () => {
@@ -287,12 +297,16 @@ describe('the switch: both surfaces read the host child records', () => {
     const { container } = await mountWith(children)
     const live = { dot: 'Working', lead: 'Audit a', trail: 'Bash: npm test' }
     expect(sidebarRows()).toEqual([live])
-    expect(stripRows(container)).toEqual([live])
+    // A live subagent is the chip's: the chat draws its row of chips, not a strip of counts.
+    expect(container.querySelector('[data-native-chat-worker-chips]')).not.toBeNull()
+    expect(container.querySelector('[data-native-chat-background-tasks]')).toBeNull()
 
-    // The status stream drops: the host is not heard from, so neither surface vouches for it.
+    // The status stream drops: the host is not heard from, so neither surface vouches for it. The
+    // chip would still count it as working, so the strip returns to say so.
     act(() => feed()({ type: 'end' }))
     const lost = { dot: 'No recent update', lead: 'Audit a', trail: 'No update in 2m' }
     await waitFor(() => expect(sidebarRows()).toEqual([lost]))
+    openStrip(container)
     expect(stripRows(container)).toEqual([lost])
   })
 
@@ -315,26 +329,39 @@ describe('the switch: both surfaces read the host child records', () => {
     )
     const stale = { dot: 'No recent update', lead: 'Audit a', trail: 'No update in 2m' }
     expect(sidebarRows()).toEqual([stale])
+    openStrip(container)
     expect(stripRows(container)).toEqual([stale])
   })
 
   it('hides the strip and the sidebar rows once nothing runs, on a new host and an older one', async () => {
     const { container, rerender } = await mountWith([view('a')])
-    expect(stripRows(container)).toHaveLength(1)
+    const chips = () => container.querySelector<HTMLElement>('[data-native-chat-worker-chips]')
     const strip = () => container.querySelector('[data-native-chat-background-tasks]')
+    expect(chips()).not.toBeNull()
+    expect(sidebarRows()).toHaveLength(1)
 
     // The child finishes: the host sends no running children, so no roster and no summary rows.
     rerender(<Surfaces roster={null} />)
     act(() => feed()({ type: 'status', session: summary({ children: undefined }) }))
+    expect(chips()).toBeNull()
     expect(strip()).toBeNull()
     expect(sidebarRows()).toEqual([])
 
-    // An older host sends its own task list, and clears it the same way.
+    // An older host sends its own task list, and clears it the same way. Its list opens from the
+    // tasks chip, so the strip is drawn once that chip is opened.
     rerender(
       <Surfaces roster={{ state: 'monitoring', tasks: [{ id: 'task-1', kind: 'command' }] }} />
     )
+    expect(chips()).not.toBeNull()
+    expect(strip()).toBeNull()
+    const chipsRow = chips()
+    if (!chipsRow) {
+      throw new Error('the chips row is not drawn')
+    }
+    fireEvent.click(within(chipsRow).getByRole('button', { name: /background task/ }))
     expect(strip()).not.toBeNull()
     rerender(<Surfaces roster={null} />)
+    expect(chips()).toBeNull()
     expect(strip()).toBeNull()
   })
 })

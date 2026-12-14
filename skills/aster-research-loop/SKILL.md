@@ -1,11 +1,15 @@
 ---
 name: aster-research-loop
-description: Run a budgeted, autonomous experiment loop in an Aster research project — hypothesis, run, result, decision — with every step recorded in its loop ledger and every run launched through the Aster harness. Use when the user asks to keep iterating, tune, sweep, search, optimize a metric, run experiments until a target, or work autonomously or overnight on an experiment in a project with .aster/project.json (or an older research/project.json). Do not use for a single run (use aster-research-track) or for coding without experiments.
+description: 'User-invoked: run a budgeted autonomous experiment loop (hypothesis, run, result, decision) in an Aster research project, every step in the loop ledger and every run through run exec. Start only when the user asks to loop, sweep or iterate toward a target.'
+disable-model-invocation: true
+metadata:
+  display-name: Aster experiment loop
+  short-description: Run a budgeted experiment loop
 ---
 
 # Autonomous experiment loop in Aster
 
-This skill adds a loop protocol on top of `aster-research-track`; follow that skill too. Every launch goes through `run exec`, and every number you put in the paper goes through `claim add`.
+This skill adds a loop protocol on top of `aster-core`; follow that skill too. Every launch goes through `run exec`, and every number you put in the paper goes through `claim add`.
 
 Run `aster research harness-path` on the machine that holds the project; it prints the
 version-matched absolute path to `cli.mjs`. `H` below means its parent directory. An installed
@@ -40,7 +44,7 @@ check does not reserve a GPU or count a Run until a `loop note --kind run` recor
 the ledger current and apply the user's compute policy at the actual launcher too.
 
 - `budgeted`: you launch within the budget, as below.
-- `approval` (the default): for each hypothesis, record `proposal add` with the exact `run exec` command (see aster-research-track) instead of launching, end your turn, and wait for Aster's approval message. Launch only an approved proposal, then record `proposal launched` and the `run` note. Record a rejection as a `decision` note with the user's reason.
+- `approval` (the default): for each hypothesis, record `proposal add` with the exact `run exec` command (see aster-core) instead of launching, end your turn, and wait for Aster's approval message. Launch only an approved proposal, then record `proposal launched` and the `run` note. Record a rejection as a `decision` note with the user's reason.
 - `off`: launch nothing; record a checkpoint and ask the user.
 
 ## 2. Iterate
@@ -48,8 +52,8 @@ the ledger current and apply the user's compute policy at the actual launcher to
 1. Read state with `node H/cli.mjs loop show --experiment <slug> --json` (budget, open hypotheses, recent entries) and `node H/cli.mjs context --experiment <slug>` (best Runs so far). If `budget.exhausted` is true, go to the checkpoint.
 2. State one falsifiable hypothesis that changes one thing: `loop note --kind hypothesis --text "<change> lowers <metric> because <reason>"`. It returns an ID such as `hypothesis-4`.
 3. Launch it (under `approval`, only once its proposal is approved): `run exec --loop-preflight --experiment <slug> --name "<change>" --metric-def <metric>:<direction> -- <command>`. As soon as the harness prints the Run ref, record `loop note --kind run --run <ref> --hypothesis hypothesis-4 --text "<exact change>"` before starting another Run, even when this one is still running.
-4. Wait without burning turns. If `aster research --help` lists `watch`, create `aster research watch --run <ref> --on exit --notify self` (or `--on failed`, `--on metric:<name><op><value>`, `--on stall:<minutes>`), then end your turn. Aster wakes you with the result. Do not start heartbeat or sleep loops; `# aster: allow-wait` is only for a one-off check while debugging, never for waiting. If you are woken by "watch delivery failed" or the user says nothing happened, check `aster research watch list` and `run show <ref>` once, then continue. Without `watch`, check `run show <ref>` at intervals that fit the expected duration. Follow "Token discipline" in aster-research-track (`aster skills get aster-research-track --section "Token discipline"`) for the whole loop: a long loop pays for every line it reads on every later turn.
-5. When it ends, follow "When a Run ends" in aster-research-track (`organize`, `check`, `run show`, `media`, evidence-backed `quality add`, `rate add --by agent` under a rubric, one `run annotate`). Then record the result from those files, never from memory: `loop note --kind result --run <ref> --hypothesis hypothesis-4 --text "val loss 0.41 (best so far 0.39, <ref>)"`. A failed Run is a result. Read `run show <ref> --log-lines 50` before retrying anything.
+4. Wait without burning turns. If `aster research --help` lists `watch`, create `aster research watch --run <ref> --on exit --notify self` (or `--on failed`, `--on metric:<name><op><value>`, `--on stall:<minutes>`), then end your turn. Aster wakes you with the result. Do not start heartbeat or sleep loops; `# aster: allow-wait` is only for a one-off check while debugging, never for waiting. If you are woken by "watch delivery failed" or the user says nothing happened, check `aster research watch list` and `run show <ref>` once, then continue. Without `watch`, check `run show <ref>` at intervals that fit the expected duration. Follow the token-discipline reference of `aster-core` (`aster skills get aster-core --reference token-discipline`) for the whole loop: a long loop pays for every line it reads on every later turn.
+5. When it ends, follow the when-a-run-ends reference of `aster-runs` (`aster skills get aster-runs --reference when-a-run-ends`; `organize`, `check`, `run show`, `media`, evidence-backed `quality add`, `rate add --by agent` under a rubric, one `run annotate`). Then record the result from those files, never from memory: `loop note --kind result --run <ref> --hypothesis hypothesis-4 --text "val loss 0.41 (best so far 0.39, <ref>)"`. A failed Run is a result. Read `run show <ref> --log-lines 50` before retrying anything.
 6. Decide: `loop note --kind decision --hypothesis hypothesis-4 --text "<keep|discard|refine>: <why>; next: <plan>"`.
 7. Check every stop rule before the next iteration.
 
@@ -85,7 +89,7 @@ The coordinator records results and decisions. Count running workers against `ma
 
 ## 5. As an Experiment agent
 
-If Aster started you as an Experiment's research agent ("Experiment agent" in aster-research-track), the loop changes configuration only. Launch config-only hypotheses within the budget. For a hypothesis that needs a code change, record `proposal add --needs-code` and a `checkpoint` note, then continue with the other hypotheses or stop; the user hands that proposal to a Workbench chat, which launches it into this Experiment. Record each comparison you draw across Runs with `analysis add` and cite its ID in the `result` or `decision` note.
+If Aster started you as an Experiment's research agent ("Experiment agent" in `aster-core`, `references/experiment-agent.md`), the loop changes configuration only. Launch config-only hypotheses within the budget. For a hypothesis that needs a code change, record `proposal add --needs-code` and a `checkpoint` note, then continue with the other hypotheses or stop; the user hands that proposal to a Workbench chat, which launches it into this Experiment. Record each comparison you draw across Runs with `analysis add` and cite its ID in the `result` or `decision` note.
 
 ## 6. Finish
 

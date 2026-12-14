@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -38,6 +39,7 @@ export function ResearchWindowChats({
 }: {
   target: ResearchWindowTarget
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const { hostId, chats, selected, created, starting } = useResearchWindowChats(target)
   const awaitingNewChat = useResearchWindowChatSelection((state) => state.awaitingNewChat)
   const showList = researchWindowSideId() === null
@@ -71,7 +73,7 @@ export function ResearchWindowChats({
     <div className="flex min-h-0 flex-1">
       {showList ? (
         <aside
-          aria-label="Chats"
+          aria-label={t('research.window.chats.list', 'Chats')}
           // Why narrower below md: a project window can be under 768px wide.
           className="flex w-44 shrink-0 flex-col border-r border-border bg-muted/20 md:w-60"
         >
@@ -79,13 +81,13 @@ export function ResearchWindowChats({
             <ResearchAgentPicker
               workspaceId={target.workspaceId}
               disabled={starting}
-              label="Start a chat with"
+              label={t('research.hub.startWith', 'Start a chat with')}
               size="xs"
               variant="ghost"
               align="start"
               onPick={(agent) => startResearchWindowChat(target, hostId, chats, agent)}
             >
-              <Plus aria-hidden /> New chat
+              <Plus aria-hidden /> {t('research.hub.newChat', 'New chat')}
             </ResearchAgentPicker>
           </div>
           <nav className="scrollbar-sleek min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
@@ -112,8 +114,14 @@ export function ResearchWindowChats({
                       <Button
                         size="icon-xs"
                         variant="ghost"
-                        aria-label={`Chat options for ${researchWindowChatLabel(tab)}`}
-                        title="Chat options"
+                        aria-label={t(
+                          'research.window.chats.optionsFor',
+                          'Chat options for {{name}}',
+                          {
+                            name: researchWindowChatLabel(tab)
+                          }
+                        )}
+                        title={t('research.window.chats.options', 'Chat options')}
                       >
                         <MoreHorizontal aria-hidden />
                       </Button>
@@ -127,12 +135,12 @@ export function ResearchWindowChats({
             ))}
             {starting ? (
               <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
-                Starting chat…
+                {t('research.window.chats.starting', 'Starting chat…')}
               </p>
             ) : null}
           </nav>
           <p className="border-t border-border px-3 py-2 text-2xs text-muted-foreground">
-            Terminals stay in the main window
+            {t('research.window.chats.terminalsStay', 'Terminals stay in the main window')}
           </p>
         </aside>
       ) : null}
@@ -153,10 +161,16 @@ export function ResearchWindowChats({
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
             <p className="max-w-xs text-sm text-muted-foreground">
               {starting
-                ? 'Starting chat…'
+                ? t('research.window.chats.starting', 'Starting chat…')
                 : showList
-                  ? 'No chats in this project yet. Start one with New chat.'
-                  : 'No chats in this project yet. Start one with New conversation.'}
+                  ? t(
+                      'research.window.chats.emptyList',
+                      'No chats in this project yet. Start one with New chat.'
+                    )
+                  : t(
+                      'research.window.chats.emptySide',
+                      'No chats in this project yet. Start one with New conversation.'
+                    )}
             </p>
           </div>
         )}

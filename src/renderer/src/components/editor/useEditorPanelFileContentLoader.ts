@@ -215,7 +215,8 @@ export function useEditorPanelFileContentLoader({
               includeLocalLogMetadata: isLiveTailLogTab,
               access,
               terminalArtifactGrantId: restoredOpenFile?.terminalArtifactGrantId,
-              pageOversizedBinary: true
+              pageOversizedBinary: true,
+              streamMedia: true
             },
             allowPagedPreview
           )

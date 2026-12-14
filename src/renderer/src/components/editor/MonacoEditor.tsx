@@ -11,7 +11,10 @@ import { useContextualCopySetup } from './useContextualCopySetup'
 import { MonacoGutterContextMenu } from './MonacoGutterContextMenu'
 import { isLinuxUserAgent } from '../terminal-pane/pane-helpers'
 import { MAX_TOKENIZATION_LINE_LENGTH } from '@/lib/monaco-languages/monarch-embed-entry-budget'
-import { buildFileEditorWordWrapOptions } from './file-editor-word-wrap-options'
+import {
+  NARROW_EDITOR_WIDTH_PX,
+  buildFileEditorWordWrapOptions
+} from './file-editor-word-wrap-options'
 import { toEditorModelUri } from './editor-model-uri'
 import { getEditorModelOwnerKey } from './editor-model-owner'
 import { getMonacoAutoHeightForContent, isMonacoAutoHeightCapped } from './monaco-auto-height'
@@ -79,6 +82,17 @@ export default function MonacoEditor({
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null)
   const editorContainerRef = useRef<HTMLDivElement | null>(null)
   const [mountedEditor, setMountedEditor] = useState<editor.IStandaloneCodeEditor | null>(null)
+  // Why: a host that hides this editor with React's Activity runs the effect cleanups, which dispose
+  // the Monaco instance while state still points at it. A new generation mounts a fresh instance
+  // when the host shows it again; on a real unmount the update is a no-op.
+  const [generation, setGeneration] = useState(0)
+  useEffect(
+    () => () => {
+      setMountedEditor(null)
+      setGeneration((current) => current + 1)
+    },
+    []
+  )
   const [autoHeightContentHeight, setAutoHeightContentHeight] = useState<number | null>(null)
   const languageRef = useRef(language)
   languageRef.current = language
@@ -109,6 +123,22 @@ export default function MonacoEditor({
   )
   const editorFontFamily = resolveEditorFontFamily(settings)
   const editorWordWrap = settings?.editorWordWrap
+  // Why measured: the editor's own width decides, not the window's (it can be one narrow panel).
+  const [narrowEditor, setNarrowEditor] = useState(false)
+  useLayoutEffect(() => {
+    const node = editorContainerRef.current
+    if (!node || autoHeight || typeof ResizeObserver === 'undefined') {
+      return undefined
+    }
+    const measure = (): void => {
+      const width = node.getBoundingClientRect().width
+      setNarrowEditor(width > 0 && width < NARROW_EDITOR_WIDTH_PX)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [autoHeight])
   const modelOwnerKey = useAppStore((state) => {
     const file = state.openFiles?.find((entry) => entry.id === fileId)
     return file
@@ -187,13 +217,13 @@ export default function MonacoEditor({
     editorRef.current.updateOptions({
       fontSize: editorFontSize,
       fontFamily: editorFontFamily,
-      ...buildFileEditorWordWrapOptions(editorWordWrap),
+      ...buildFileEditorWordWrapOptions(editorWordWrap, narrowEditor),
       // Keep a retained Monaco instance aligned when a tab changes between
       // a read-only surface and a normal editable file.
       readOnly,
       domReadOnly: readOnly && isWebClientLocation()
     })
-  }, [editorFontFamily, editorFontSize, editorWordWrap, readOnly])
+  }, [editorFontFamily, editorFontSize, editorWordWrap, narrowEditor, readOnly])
 
   const decorations = useMonacoEditorDecorations({
     editorRef,
@@ -283,7 +313,7 @@ export default function MonacoEditor({
         onSubmitMarkdownComment={annotations.handleSubmitMarkdownComment}
       />
       <Editor
-        key={modelUri}
+        key={`${modelUri}#${generation}`}
         height={renderedEditorHeight === null ? '100%' : `${renderedEditorHeight}px`}
         language={language}
         // Why: defaultValue, not controlled value — Orca owns post-mount content sync; a controlled path would double setValue.
@@ -301,7 +331,7 @@ export default function MonacoEditor({
           // Why: only the file editor honors this; Monaco 0.55 DiffEditor hard-overrides minimap.enabled=false on sub-editors (see diffEditorEditors._adjustOptionsForSubEditor).
           minimap: { enabled: settings?.editorMinimapEnabled ?? false },
           scrollBeyondLastLine: false,
-          ...buildFileEditorWordWrapOptions(editorWordWrap),
+          ...buildFileEditorWordWrapOptions(editorWordWrap, narrowEditor),
           fontSize: editorFontSize,
           fontFamily: editorFontFamily,
           lineNumbers: 'on',

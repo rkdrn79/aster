@@ -1,19 +1,25 @@
 import { execFile } from 'node:child_process'
+import { readdirSync } from 'node:fs'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, describe, expect, it } from 'vitest'
+import { composeFullMarkdown } from '../../src/cli/bundled-guide-full-markdown'
 import { BUNDLED_SKILL_GUIDES } from '../../src/cli/bundled-skill-guides'
+import { referenceBody } from './research-skill-projections.mjs'
 import {
   CANONICAL_GUIDE_NAMES,
   GUIDE_ALIASES,
   RESEARCH_GUIDE_SOURCES,
+  RETIRED_SKILL_NAMES,
   STUB_TOPICS,
   assertAliasContract,
+  buildAgentRoots,
   buildArtifacts,
   composeStubProjection,
   frontmatterBlock,
+  guideReferenceRoot,
   guideSourcePath,
   normalizeMarkdown,
   parseFrontmatter,
@@ -27,7 +33,10 @@ import { SHARED_STUB_SOURCE, renderSharedStubBody } from './skill-stub-compositi
 const projectDir = path.resolve(import.meta.dirname, '..', '..')
 const temporaryDirectories = []
 const execFileAsync = promisify(execFile)
-const GUIDE_REFERENCES = {
+// Why: the app guides pin their reference lists by name, so a reference that drifts from the
+// guide's folder fails here. The research skills keep dozens of references each and are listed from
+// their folders; their route tables are pinned in-and-out by the routing and coverage checks.
+const APP_GUIDE_REFERENCES = {
   'aster-orchestration': [
     'coordinator-loop.md',
     'legacy-contract-migration.md',
@@ -46,6 +55,21 @@ const GUIDE_REFERENCES = {
     'windows-scripts.md'
   ]
 }
+function referenceFileNames(name) {
+  try {
+    return readdirSync(guideReferenceRoot(projectDir, name))
+      .filter((file) => file.endsWith('.md'))
+      .sort()
+  } catch {
+    return []
+  }
+}
+const RESEARCH_SKILL_REFERENCES = Object.fromEntries(
+  Object.keys(RESEARCH_GUIDE_SOURCES)
+    .map((name) => [name, referenceFileNames(name)])
+    .filter(([, references]) => references.length > 0)
+)
+const GUIDE_REFERENCES = { ...APP_GUIDE_REFERENCES, ...RESEARCH_SKILL_REFERENCES }
 const GUIDE_REFERENCE_PATHS = Object.entries(GUIDE_REFERENCES).flatMap(([guide, references]) =>
   references.map((reference) => [guide, reference])
 )
@@ -186,12 +210,21 @@ describe('bundled skill guide generator', () => {
 
   it('embeds compact guides, version-matched reference packages, and append-only aliases', async () => {
     expect(Object.keys(RESEARCH_GUIDE_SOURCES).sort()).toEqual([
+      'aster-analysis',
+      'aster-coding',
+      'aster-core',
+      'aster-debug',
+      'aster-experiment-design',
+      'aster-figures',
+      'aster-literature',
+      'aster-rebuttal',
       'aster-research-adopt',
       'aster-research-loop',
-      'aster-research-start',
-      'aster-research-track',
-      'aster-research-verify'
+      'aster-review',
+      'aster-runs',
+      'aster-writing'
     ])
+    expect(CANONICAL_GUIDE_NAMES).not.toContain('aster-research-track')
     expect(BUNDLED_SKILL_GUIDES.map((guide) => guide.name)).toEqual(
       [...CANONICAL_GUIDE_NAMES].sort((left, right) => left.localeCompare(right, 'en'))
     )
@@ -203,8 +236,9 @@ describe('bundled skill guide generator', () => {
       expect(guide.markdown).toBe(source)
       expect(guide.aliases).toEqual(GUIDE_ALIASES[guide.name])
       const references = GUIDE_REFERENCES[guide.name]
+      const fullMarkdown = composeFullMarkdown(guide)
       if (!references) {
-        expect(guide.fullMarkdown).toBe(source)
+        expect(fullMarkdown).toBe(source)
         expect(guide.references).toEqual([])
         continue
       }
@@ -215,33 +249,31 @@ describe('bundled skill guide generator', () => {
       )
       for (const reference of guide.references) {
         expect(reference.markdown).toBe(
-          normalizeMarkdown(
-            await readFile(
-              path.join(
-                projectDir,
-                'skill-guides',
-                guide.name,
-                'references',
-                `${reference.name}.md`
-              ),
-              'utf8'
+          referenceBody(
+            normalizeMarkdown(
+              await readFile(
+                path.join(guideReferenceRoot(projectDir, guide.name), `${reference.name}.md`),
+                'utf8'
+              )
             )
           )
         )
       }
-      expect(guide.fullMarkdown).not.toBe(guide.markdown)
-      expect(guide.fullMarkdown.length).toBeGreaterThan(guide.markdown.length)
-      expect(guide.fullMarkdown.startsWith(source.trimEnd())).toBe(true)
+      expect(fullMarkdown).not.toBe(guide.markdown)
+      expect(fullMarkdown.length).toBeGreaterThan(guide.markdown.length)
+      expect(fullMarkdown.startsWith(source.trimEnd())).toBe(true)
       for (const reference of references) {
         const marker = `<!-- bundled-reference: references/${reference} -->`
-        expect(guide.fullMarkdown.split(marker)).toHaveLength(2)
-        expect(guide.fullMarkdown).toContain(
-          normalizeMarkdown(
-            await readFile(
-              path.join(projectDir, 'skill-guides', guide.name, 'references', reference),
-              'utf8'
+        expect(fullMarkdown.split(marker)).toHaveLength(2)
+        expect(fullMarkdown).toContain(
+          referenceBody(
+            normalizeMarkdown(
+              await readFile(
+                path.join(guideReferenceRoot(projectDir, guide.name), reference),
+                'utf8'
+              )
             )
-          )
+          ).trimEnd()
         )
       }
     }
@@ -262,7 +294,7 @@ describe('bundled skill guide generator', () => {
       const root = await createFixture()
       if (alreadyCrlf) {
         for (const [guide, reference] of GUIDE_REFERENCE_PATHS) {
-          const file = path.join(root, 'skill-guides', guide, 'references', reference)
+          const file = path.join(guideReferenceRoot(root, guide), reference)
           const source = normalizeMarkdown(await readFile(file, 'utf8'))
           await writeFile(file, source.replaceAll('\n', '\r\n'))
         }
@@ -281,7 +313,7 @@ describe('bundled skill guide generator', () => {
       const sharedStubSource = await readFile(sharedStubPath, 'utf8')
       await writeFile(sharedStubPath, normalizeMarkdown(sharedStubSource).replaceAll('\n', '\r\n'))
       for (const [guide, reference] of GUIDE_REFERENCE_PATHS) {
-        const referencePath = path.join(root, 'skill-guides', guide, 'references', reference)
+        const referencePath = path.join(guideReferenceRoot(root, guide), reference)
         const source = await readFile(referencePath, 'utf8')
         await writeFile(referencePath, normalizeMarkdown(source).replaceAll('\n', '\r\n'))
       }
@@ -302,6 +334,178 @@ describe('bundled skill guide generator', () => {
     expect(normalizeMarkdown(attributes)).toContain(
       '/src/cli/bundled-skill-guides.ts text eol=lf\n'
     )
+  })
+
+  it('ships each research skill as a whole package with its references and Codex policy', async () => {
+    for (const name of Object.keys(RESEARCH_GUIDE_SOURCES)) {
+      const packageRoot = path.join(projectDir, 'skills', name)
+      const guide = BUNDLED_SKILL_GUIDES.find((candidate) => candidate.name === name)
+      expect(await readFile(path.join(packageRoot, 'SKILL.md'), 'utf8')).toBe(guide.markdown)
+      const shipped = await readdir(path.join(packageRoot, 'references')).catch(() => [])
+      expect(shipped.sort()).toEqual(guide.references.map((reference) => `${reference.name}.md`))
+      const policy = await readFile(path.join(packageRoot, 'agents', 'openai.yaml'), 'utf8')
+      const userInvoked = ['aster-research-adopt', 'aster-research-loop'].includes(name)
+      expect(policy).toContain(`allow_implicit_invocation: ${!userInvoked}`)
+      expect(guide.markdown.includes('disable-model-invocation: true')).toBe(userInvoked)
+    }
+  })
+
+  it('retires the old track skill: no package, no guide, and a stale copy is reported', async () => {
+    expect(RETIRED_SKILL_NAMES).toEqual([
+      'aster-gpu',
+      'aster-research-start',
+      'aster-research-track',
+      'aster-research-verify'
+    ])
+    expect(BUNDLED_SKILL_GUIDES.map((guide) => guide.name)).not.toContain('aster-research-track')
+    await expect(readdir(path.join(projectDir, 'skills', 'aster-research-track'))).rejects.toThrow()
+    const cliSource = await readFile(
+      path.join(projectDir, 'src', 'cli', 'handlers', 'retired-skill-cleanup.ts'),
+      'utf8'
+    )
+    const cliNames = /RETIRED_SKILL_NAMES[^=]*=\s*\[([^\]]*)\]/u.exec(cliSource)?.[1]
+    expect(cliNames?.match(/'([^']+)'/gu)?.map((name) => name.slice(1, -1))).toEqual(
+      RETIRED_SKILL_NAMES
+    )
+
+    const root = await createFixture()
+    const artifacts = await buildArtifacts(root)
+    await writeArtifacts(artifacts, root)
+    await mkdir(path.join(root, 'skills', 'aster-research-track'), { recursive: true })
+    await writeFile(path.join(root, 'skills', 'aster-research-track', 'SKILL.md'), 'old\n')
+    await expect(verifyArtifacts(artifacts, root)).rejects.toThrow('skills/aster-research-track')
+    await writeArtifacts(artifacts, root)
+    await expect(verifyArtifacts(artifacts, root)).resolves.toBeUndefined()
+  })
+
+  it('reports and removes a shipped reference the source no longer has', async () => {
+    const root = await createFixture()
+    const artifacts = await buildArtifacts(root)
+    await writeArtifacts(artifacts, root)
+    const stray = path.join(root, 'skills', 'aster-figures', 'references', 'dropped.md')
+    await writeFile(stray, 'old\n')
+    await expect(verifyArtifacts(artifacts, root)).rejects.toThrow(
+      'skills/aster-figures/references/dropped.md'
+    )
+    await writeArtifacts(artifacts, root)
+    await expect(readFile(stray, 'utf8')).rejects.toThrow()
+  })
+
+  it('emits the same research skills for .agents/skills and .claude/skills', async () => {
+    const out = await mkdtemp(path.join(tmpdir(), 'aster-skill-roots-'))
+    temporaryDirectories.push(out)
+    const artifacts = await buildAgentRoots(out, projectDir)
+    await writeArtifacts(artifacts, out)
+
+    for (const name of Object.keys(RESEARCH_GUIDE_SOURCES)) {
+      const claude = await readFile(path.join(out, '.claude', 'skills', name, 'SKILL.md'), 'utf8')
+      const agents = await readFile(path.join(out, '.agents', 'skills', name, 'SKILL.md'), 'utf8')
+      const userInvoked = ['aster-research-adopt', 'aster-research-loop'].includes(name)
+      expect(claude.includes('disable-model-invocation: true')).toBe(userInvoked)
+      expect(agents).not.toContain('disable-model-invocation')
+      expect(agents.split('\n---\n')[1]).toBe(claude.split('\n---\n')[1])
+      await expect(
+        readFile(path.join(out, '.agents', 'skills', name, 'agents', 'openai.yaml'), 'utf8')
+      ).resolves.toContain('allow_implicit_invocation')
+      await expect(
+        readFile(path.join(out, '.claude', 'skills', name, 'agents', 'openai.yaml'), 'utf8')
+      ).rejects.toThrow()
+    }
+    const rootReferences = async (root) =>
+      (await readdir(path.join(out, root, 'skills', 'aster-figures', 'references'))).sort()
+    expect(await rootReferences('.agents')).toEqual(await rootReferences('.claude'))
+  })
+
+  it('emits a routing table that names real skills, references and a hint for each', async () => {
+    const routing = JSON.parse(
+      await readFile(path.join(projectDir, 'resources', 'skills', 'routing.json'), 'utf8')
+    )
+    expect(routing.length).toBeGreaterThan(10)
+    for (const entry of routing) {
+      const guide = BUNDLED_SKILL_GUIDES.find((candidate) => candidate.name === entry.skill)
+      expect(guide, entry.skill).toBeDefined()
+      expect(['aster-research-adopt', 'aster-research-loop']).not.toContain(entry.skill)
+      if (entry.reference) {
+        expect(guide.references.map((reference) => reference.name)).toContain(entry.reference)
+      }
+      expect(entry.hint).toContain(entry.skill)
+      expect(entry.hint).not.toContain('\n')
+      expect(Object.keys(entry.triggers).length).toBeGreaterThan(0)
+      for (const pattern of entry.triggers.commands ?? []) {
+        expect(() => new RegExp(pattern)).not.toThrow()
+      }
+    }
+    const kinds = new Set(routing.flatMap((entry) => Object.keys(entry.triggers)))
+    // Skill-level entries come from routing.yaml; kinds and Korean phrases come from reference frontmatter.
+    expect([...kinds].sort()).toEqual(['commands', 'kinds', 'ko', 'paths', 'prompt'])
+    const koreanPhrase = routing.some((entry) =>
+      [...(entry.triggers.prompt ?? []), ...(entry.triggers.ko ?? [])].some((keyword) =>
+        /[\u3131-\uD79D]/u.test(keyword)
+      )
+    )
+    expect(koreanPhrase).toBe(true)
+  })
+
+  it('routes reference frontmatter (kinds and Korean included) and strips it from every copy', async () => {
+    const root = await createFixture()
+    const reference = path.join(
+      root,
+      'src',
+      'research-harness',
+      'skills',
+      'aster-figures',
+      'references',
+      'data-figures.md'
+    )
+    const body = await readFile(reference, 'utf8')
+    await writeFile(
+      reference,
+      `---\nsummary: Data figures from Runs.\nwhen: plotting results\ntriggers:\n  commands: ['figures\\s+plot\\s+new']\n  kinds: [Curves, runs]\n  prompt: [Loss Curve]\n  ko: [학습 곡선]\n---\n\n${body}`
+    )
+    const artifacts = await buildArtifacts(root)
+    const routing = JSON.parse(
+      artifacts.find((artifact) => artifact.path.endsWith('routing.json')).content
+    )
+    const entry = routing.find(
+      (candidate) => candidate.skill === 'aster-figures' && candidate.reference === 'data-figures'
+    )
+    expect(entry.summary).toBe('Data figures from Runs.')
+    expect(entry.when).toBe('plotting results')
+    expect(entry.triggers.kinds).toEqual(['curves', 'runs'])
+    expect(entry.triggers.ko).toEqual(['학습 곡선'])
+    expect(entry.triggers.prompt).toContain('loss curve')
+    const shipped = artifacts.find((artifact) =>
+      artifact.path.endsWith(path.join('skills', 'aster-figures', 'references', 'data-figures.md'))
+    )
+    expect(shipped.content).toBe(body)
+    const embedded = artifacts.find((artifact) => artifact.path.endsWith('bundled-skill-guides.ts'))
+    expect(embedded.content).not.toContain('summary: Data figures from Runs.')
+    await writeFile(reference, `---\nsummary: x\nwhen: y\ntriggers:\n  colour: [z]\n---\n${body}`)
+    await expect(buildArtifacts(root)).rejects.toThrow('unknown trigger kinds colour')
+  })
+
+  it('rejects a routing entry that targets an unknown reference or a user-invoked skill', async () => {
+    const root = await createFixture()
+    const routingPath = path.join(root, 'src', 'research-harness', 'skills', 'routing.yaml')
+    const original = await readFile(routingPath, 'utf8')
+    await writeFile(
+      routingPath,
+      `${original}- skill: aster-figures\n  reference: nope\n  hint: 'Draw with aster-figures.'\n  triggers:\n    prompt:\n      - nope\n`
+    )
+    await expect(buildArtifacts(root)).rejects.toThrow('has no reference "nope"')
+    await writeFile(
+      routingPath,
+      original.replace('- skill: aster-review', '- skill: aster-research-loop')
+    )
+    await expect(buildArtifacts(root)).rejects.toThrow('user-invoked')
+  })
+
+  it('rejects a legacy section whose new home does not exist', async () => {
+    const root = await createFixture()
+    const legacyPath = path.join(root, 'src', 'research-harness', 'skills', 'legacy-topics.yaml')
+    const original = await readFile(legacyPath, 'utf8')
+    await writeFile(legacyPath, original.replace('reference: data-figures', 'reference: gone'))
+    await expect(buildArtifacts(root)).rejects.toThrow('has no reference "gone"')
   })
 
   it('reports stale outputs and write mode repairs all projections', async () => {
@@ -395,59 +599,5 @@ describe('bundled skill guide generator', () => {
     await rm(path.join(referenceRoot, 'notes.txt'))
     await writeFile(path.join(referenceRoot, 'empty.md'), '\n')
     await expect(buildArtifacts(root)).rejects.toThrow('Guide reference is empty')
-  })
-})
-
-// Why generalized: `orchestration-skill-guidance.test.mjs` pins this both-directions routing for
-// orchestration alone. Any guide that grows a `references/` directory needs the same contract, or a
-// reference can ship unroutable or a gate can route a file that does not exist.
-describe('guide reference routing', () => {
-  async function guidesWithReferences() {
-    const guideRoot = path.join(projectDir, 'skill-guides')
-    const entries = await readdir(guideRoot, { withFileTypes: true })
-    const owners = []
-    for (const entry of entries.filter((candidate) => candidate.isDirectory())) {
-      const referenceRoot = path.join(guideRoot, entry.name, 'references')
-      const shipped = await readdir(referenceRoot).catch(() => null)
-      if (shipped === null) {
-        continue
-      }
-      owners.push({
-        name: entry.name,
-        referenceRoot,
-        shipped: shipped.filter((file) => file.endsWith('.md')).sort()
-      })
-    }
-    return owners
-  }
-
-  it('routes every shipped reference from its own guide, in both directions', async () => {
-    const owners = await guidesWithReferences()
-    // A vacuous loop would pass forever; aster-cli is a guide that owns references today.
-    expect(owners.map((owner) => owner.name)).toContain('aster-cli')
-
-    const mismatches = []
-    for (const owner of owners) {
-      const guidePath = path.join(projectDir, 'skill-guides', `${owner.name}.md`)
-      const guide = await readFile(guidePath, 'utf8').catch(() => null)
-      if (guide === null) {
-        mismatches.push(`${owner.name}: references/ exists with no ${owner.name}.md beside it`)
-        continue
-      }
-      const routed = [
-        ...new Set([...guide.matchAll(/`references\/([^`]+\.md)`/gu)].map((match) => match[1]))
-      ].sort()
-      const unshipped = routed.filter((file) => !owner.shipped.includes(file))
-      const unrouted = owner.shipped.filter((file) => !routed.includes(file))
-      if (unshipped.length > 0) {
-        mismatches.push(
-          `${owner.name}: routes references that do not exist: ${unshipped.join(', ')}`
-        )
-      }
-      if (unrouted.length > 0) {
-        mismatches.push(`${owner.name}: ships references no gate routes: ${unrouted.join(', ')}`)
-      }
-    }
-    expect(mismatches).toEqual([])
   })
 })

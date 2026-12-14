@@ -1,5 +1,6 @@
 import { parentPort, workerData } from 'node:worker_threads'
 import { ClaudeHookService } from '../claude/hook-service'
+import { deliverAsterSkillsToClaudeConfigDir } from '../skills/aster-skill-delivery-local'
 import { provisionClaudeAccountProfile } from './claude-profile-setup'
 import type { ClaudeProfileSetupJob } from './claude-profile-setup-worker'
 
@@ -18,7 +19,21 @@ void provisionClaudeAccountProfile({
   installHooks: job.hooks
     ? ({ configDir }) =>
         new ClaudeHookService().install({ configDir, claudeVersion: job.claudeVersion })
-    : null
+    : null,
+  installSkills: async ({ configDir }) => {
+    const reports = await deliverAsterSkillsToClaudeConfigDir(configDir, {
+      optionalAsterSkills: job.optionalAsterSkills
+    })
+    if (reports.some((report) => report.outcome === 'failed')) {
+      throw new Error(reports.map((report) => report.detail).join('; '))
+    }
+    // Why linked: an empty report means the profile shares ~/.claude/skills, filled at startup.
+    return reports.length === 0
+      ? 'linked'
+      : reports.some((report) => report.outcome === 'installed')
+        ? 'synced'
+        : 'unchanged'
+  }
 })
   .then(
     (report) => port.postMessage({ ok: true, report }),

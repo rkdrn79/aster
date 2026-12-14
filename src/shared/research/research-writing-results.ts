@@ -96,6 +96,23 @@ export const writingCheckResultSchema = z.object({
 })
 export type WritingCheckResult = z.infer<typeof writingCheckResultSchema>
 
+// Why a cap: the panel lists findings to act on; a draft with thousands of hits is unreadable anyway.
+const WRITING_FINDINGS_SHOWN_PER_SECTION = 200
+
+/** The harness's check result, at most 200 findings of each kind per section. */
+export function writingCheckShown(raw: unknown): WritingCheckResult {
+  const result = writingCheckResultSchema.parse(raw)
+  return {
+    ...result,
+    sections: result.sections.map((section) => ({
+      ...section,
+      errors: section.errors.slice(0, WRITING_FINDINGS_SHOWN_PER_SECTION),
+      warnings: section.warnings.slice(0, WRITING_FINDINGS_SHOWN_PER_SECTION),
+      notes: section.notes.slice(0, WRITING_FINDINGS_SHOWN_PER_SECTION)
+    }))
+  }
+}
+
 export const writingSkeletonLineSchema = z.object({
   key: z.string(),
   text: z.string().catch(''),

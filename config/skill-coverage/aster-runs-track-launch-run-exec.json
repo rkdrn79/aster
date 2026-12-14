@@ -1,0 +1,103 @@
+{
+  "skill": "aster-runs",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Launch every run through run exec\"",
+  "blocks": [
+    {
+      "lead": "## Launch every run through `run exec`",
+      "homes": ["references/launch-with-run-exec.md"],
+      "spans": ["run exec"],
+      "coverage": 1
+    },
+    {
+      "lead": "Before launching, run `node H/cli.mjs preflight --experiment <slug> --json`. Res",
+      "homes": ["references/launch-with-run-exec.md", "references/gpu-budget-and-submit.md"],
+      "spans": ["node H/cli.mjs preflight --experiment <slug> --json"],
+      "coverage": 0.34
+    },
+    {
+      "lead": "```bash",
+      "homes": ["references/launch-with-run-exec.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "It creates the Run, records the project repository's HEAD, dirty flag and `code.",
+      "homes": ["references/launch-with-run-exec.md"],
+      "spans": [
+        "code.patch",
+        "--cwd",
+        "third_party/x",
+        "code.nested",
+        "train.log",
+        "metrics.jsonl",
+        "run.json"
+      ],
+      "coverage": 0.74
+    },
+    {
+      "lead": "- Make the script print metrics, one line per observation (stdout or stderr):",
+      "homes": ["references/launch-with-run-exec.md"],
+      "spans": [],
+      "coverage": 0
+    },
+    {
+      "lead": " ```python",
+      "homes": ["references/launch-with-run-exec.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "- When the project has W&B turned on (`\"wandb\": {\"enabled\": true, ...}` in `.ast",
+      "homes": ["references/launch-with-run-exec.md"],
+      "spans": [
+        "\"wandb\": {\"enabled\": true, ...}",
+        ".aster/project.json",
+        "run exec",
+        "wandb login",
+        "ASTER_METRIC",
+        "wandb.init()",
+        "WANDB_PROJECT",
+        "WANDB_ENTITY",
+        "WANDB_RUN_GROUP",
+        "WANDB_TAGS",
+        "wandb",
+        "wandb sync --run <ref>"
+      ],
+      "coverage": 0.49
+    },
+    {
+      "lead": "- The command sees `ASTER_RUN_REF`, `ASTER_RUN_DIR`, and `ASTER_RUN_ARTIFACTS`; ",
+      "homes": ["references/launch-with-run-exec.md"],
+      "spans": ["ASTER_RUN_REF", "ASTER_RUN_DIR", "ASTER_RUN_ARTIFACTS", "media.jsonl"],
+      "coverage": 0.41
+    },
+    {
+      "lead": " ```python",
+      "homes": ["references/launch-with-run-exec.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "- Long runs: start it in the background and note the `[aster] started <experimen",
+      "homes": [
+        "references/launch-with-run-exec.md",
+        "SKILL.md",
+        "references/waiting-without-tokens.md"
+      ],
+      "spans": [
+        "[aster] started <experiment>/<run>",
+        "aster research --help",
+        "watch",
+        "aster research watch --run <ref> --on exit --notify self",
+        "run show <ref>",
+        "run list --state running",
+        "split",
+        "train",
+        "val",
+        "test",
+        "--name \"C seed 42\""
+      ],
+      "coverage": 0.42
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { NativeChatPromptEditor } from './NativeChatPromptEditor'
+import { NATIVE_CHAT_OUTLINE_AXIS_INSET_CLASS } from './native-chat-appearance-style'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
 import type { ClipboardEventHandler, KeyboardEventHandler, RefObject } from 'react'
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react'
@@ -228,9 +229,9 @@ export function NativeChatComposerField({
   const focusComposer = useCallback(() => textareaRef.current?.focus(), [textareaRef])
 
   return (
-    <div className="shrink-0 bg-chat-canvas">
+    <div data-native-chat-composer="" className="shrink-0 bg-chat-canvas">
       {/* Extra bottom padding keeps the input box off the window rim. */}
-      <div className="px-3 pt-2 pb-4 sm:px-4">
+      <div className={cn('px-3 pt-2 pb-4 sm:px-4', NATIVE_CHAT_OUTLINE_AXIS_INSET_CLASS)}>
         <div className="relative mx-auto w-full max-w-(--chat-content-max-width)">
           {autocomplete.mode === 'slash' ? (
             <NativeChatPickerMenu

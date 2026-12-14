@@ -7,8 +7,11 @@ import { webContents, type BrowserWindow } from 'electron'
 import {
   DESKTOP_BROWSER_BRIDGE_CANCEL_CAPABILITY,
   DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY,
-  isDesktopBrowserBridgeMethod
+  DESKTOP_RESEARCH_BRIDGE_CAPABILITY,
+  isDesktopBrowserBridgeMethod,
+  isDesktopResearchBridgeMethod
 } from '../../shared/desktop-browser-bridge-protocol'
+import { executeDesktopResearchBridgeRequest } from '../research/remote-run/research-remote-run-bridge'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../shared/electron-remote-runtime-client-capabilities'
 import { subscribeRemoteRuntimeRequest } from '../../shared/remote-runtime-client'
 import { resolveEnvironment } from '../../shared/runtime-environment-store'
@@ -137,43 +140,50 @@ export function installDesktopBrowserBridge(options: {
           clientCapabilities: [
             ...ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES,
             DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY,
-            DESKTOP_BROWSER_BRIDGE_CANCEL_CAPABILITY
+            DESKTOP_BROWSER_BRIDGE_CANCEL_CAPABILITY,
+            DESKTOP_RESEARCH_BRIDGE_CAPABILITY
           ]
         }
       )
     },
     execute: (candidate, request, signal, hostRevoked) =>
-      executeDesktopBrowserBridgeRequest(
-        request,
-        {
-          environmentId: candidate.environmentId,
-          hostLabel: candidate.hostLabel,
-          resolveWorkspace: (scope) =>
-            rendererResolveRemoteCliWorkspace(getMainWindow, {
+      isDesktopResearchBridgeMethod(request.method)
+        ? executeDesktopResearchBridgeRequest(
+            request,
+            { targetId: candidate.targetId, hostLabel: candidate.hostLabel, audit: log },
+            signal
+          )
+        : executeDesktopBrowserBridgeRequest(
+            request,
+            {
               environmentId: candidate.environmentId,
-              ...(scope.workspaceId ? { workspaceId: scope.workspaceId } : {}),
-              ...(scope.page ? { pageId: scope.page } : {})
-            }),
-          markWorkspaceDriven: markRemoteCliDrivenWorkspace,
-          isHostBrowsingRouted: () => isSshTargetBrowsingRouted(candidate.targetId),
-          isGuestRoutedThroughHost: (webContentsId) => {
-            const guest = webContents.fromId(webContentsId)
-            return Boolean(
-              guest &&
-              !guest.isDestroyed() &&
-              localSshBrowserTargetIdForSession(guest.session) === candidate.targetId &&
-              isHostReachableDocument(guest.getURL())
-            )
-          },
-          worktreeIdForPage: (browserPageId) =>
-            browserManager.getWorktreeIdForTab(browserPageId) ?? null,
-          dispatch: (method, params) =>
-            getDispatcher().dispatch({ id: randomUUID(), authToken: '', method, params }),
-          audit: (entry) => log(`audit ${JSON.stringify(entry)}`)
-        },
-        signal,
-        hostRevoked
-      ),
+              hostLabel: candidate.hostLabel,
+              resolveWorkspace: (scope) =>
+                rendererResolveRemoteCliWorkspace(getMainWindow, {
+                  environmentId: candidate.environmentId,
+                  ...(scope.workspaceId ? { workspaceId: scope.workspaceId } : {}),
+                  ...(scope.page ? { pageId: scope.page } : {})
+                }),
+              markWorkspaceDriven: markRemoteCliDrivenWorkspace,
+              isHostBrowsingRouted: () => isSshTargetBrowsingRouted(candidate.targetId),
+              isGuestRoutedThroughHost: (webContentsId) => {
+                const guest = webContents.fromId(webContentsId)
+                return Boolean(
+                  guest &&
+                  !guest.isDestroyed() &&
+                  localSshBrowserTargetIdForSession(guest.session) === candidate.targetId &&
+                  isHostReachableDocument(guest.getURL())
+                )
+              },
+              worktreeIdForPage: (browserPageId) =>
+                browserManager.getWorktreeIdForTab(browserPageId) ?? null,
+              dispatch: (method, params) =>
+                getDispatcher().dispatch({ id: randomUUID(), authToken: '', method, params }),
+              audit: (entry) => log(`audit ${JSON.stringify(entry)}`)
+            },
+            signal,
+            hostRevoked
+          ),
     log
   })
   // Why: turning routing off for a host must detach it (and cancel its waiting commands) at once.

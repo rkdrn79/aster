@@ -18,12 +18,7 @@ import {
 } from './research-source-reader'
 import { ResearchMetricCurve } from './ResearchMetricCurve'
 import { ResearchLogPanel } from './ResearchLogPanel'
-import {
-  effectiveRunStatusFacts,
-  runStatusFactsFromManifest,
-  withRecordedHost,
-  type ResearchRunStatusFacts
-} from './research-run-status-label'
+import { inspectedRunStatusFacts, type ResearchRunStatusFacts } from './research-run-status-label'
 import { observeResearchRunHosts, type ResearchRunHostView } from './research-run-hosts'
 import { ResearchRunHostBadge } from './ResearchRunHostBadge'
 import { researchRunLogNote } from '../../../../shared/research/research-run-host'
@@ -209,10 +204,7 @@ export function RunInspector({
     }
   }, [refresh])
 
-  const status = withRecordedHost(
-    effectiveRunStatusFacts(run, live ?? (manifest ? runStatusFactsFromManifest(manifest) : null)),
-    hostFacts?.recordedOn
-  )
+  const status = inspectedRunStatusFacts(run, live, manifest, hostFacts?.recordedOn)
   const recordedOn = status.recordedOn ?? null
   // Why not a Run recorded elsewhere: nothing here changes, so polling over SSH only costs.
   const running = status.state === 'running' && status.liveness !== 'exited' && !recordedOn
@@ -362,8 +354,8 @@ export function RunInspector({
                       <tr key={key} className="border-t border-border">
                         <td className="py-2 font-mono">{metric}</td>
                         {showSplit ? <td>{split}</td> : null}
-                        <td className="font-mono">{last?.value ?? '—'}</td>
-                        <td>{values.length}</td>
+                        <td className="font-mono tabular-nums">{last?.value ?? '—'}</td>
+                        <td className="tabular-nums">{values.length}</td>
                       </tr>
                     )
                   })}
@@ -412,6 +404,7 @@ export function RunInspector({
         manifest={manifest}
         observation={observation}
         durationMs={status.durationMs ?? null}
+        stage={status.stage}
       />
     </div>
   )

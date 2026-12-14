@@ -126,12 +126,20 @@ export function goLayoutHistory(direction: Direction): void {
   }
 }
 
-/** Reopens a workspace where the Research layout last left it (view, Experiment, page). */
+/**
+ * Reopens a workspace where the Research layout last left it (view, Experiment, page); a project
+ * with nothing saved, or saved before the hub existed, opens on its hub chat.
+ */
 export function resumeResearchLocation(workspaceId: string): void {
-  const saved = lastResearchLocation(workspaceId)
-  if (!saved || saved.view === 'terminal' || !researchUiEnabled()) {
+  if (!researchUiEnabled()) {
     return
   }
+  const remembered = lastResearchLocation(workspaceId)
+  // Why 'terminal' too: it was the default page before the hub, so it says nothing about a choice.
+  const saved: ResearchLocation =
+    remembered && remembered.view !== 'terminal'
+      ? remembered
+      : { workspaceId, view: 'research-hub', experimentId: null, page: null }
   const experiments = useResearchRecords.getState().document?.experiments
   const gone =
     saved.experimentId !== null &&

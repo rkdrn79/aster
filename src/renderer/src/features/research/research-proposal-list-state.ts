@@ -12,7 +12,8 @@ import {
   type ProposalDelivery
 } from './research-proposal-delivery'
 import { researchErrorText } from './research-error-text'
-import { harnessExperimentSlug } from './use-research-harness-experiment'
+import { researchRecords } from './research-host-record-routes'
+import { researchRecordsPollMs, researchRecordsSlug } from './research-host-records'
 
 const POLL_MS = 10_000
 const NO_PROPOSALS: ResearchProposal[] = []
@@ -24,13 +25,18 @@ export type ResearchProposalsState = {
   replace: (proposal: ResearchProposal) => void
 }
 
-/** proposals.jsonl of one local catalog Experiment, re-read every 10 s while the window is visible. */
+/**
+ * proposals.jsonl of one catalog Experiment, here or on its server, re-read every 10 s (30 s on a
+ * server) while the window is visible.
+ */
 export function useResearchProposals(
   experiment: ExperimentRecord | undefined
 ): ResearchProposalsState {
-  const slug = harnessExperimentSlug(experiment)
+  const slug = researchRecordsSlug(experiment)
   const workspacePath = experiment?.workspacePath ?? null
-  const owner = JSON.stringify([workspacePath, slug])
+  const hostId = experiment?.hostId ?? null
+  const workspaceId = experiment?.workspaceId ?? null
+  const owner = JSON.stringify([hostId, workspaceId, workspacePath, slug])
   const [snapshot, setSnapshot] = useState<{
     owner: string
     proposals: ResearchProposal[]
@@ -38,10 +44,10 @@ export function useResearchProposals(
   } | null>(null)
 
   useEffect(() => {
-    const list = (window.api.researchProposals ?? {}).list
-    if (!slug || !workspacePath || !list) {
+    if (!slug || !workspacePath || !hostId || !workspaceId) {
       return
     }
+    const host = { hostId, workspaceId }
     let active = true
     let reading = false
     const read = async (): Promise<void> => {
@@ -50,7 +56,11 @@ export function useResearchProposals(
       }
       reading = true
       try {
-        const { proposals } = await list({ workspacePath, experiment: slug, state: 'all' })
+        const { proposals } = await researchRecords.proposals.list(host, {
+          workspacePath,
+          experiment: slug,
+          state: 'all'
+        })
         if (active) {
           setSnapshot({ owner, proposals, error: null })
         }
@@ -66,12 +76,15 @@ export function useResearchProposals(
         reading = false
       }
     }
-    const stop = installWindowVisibilityInterval({ run: () => void read(), intervalMs: POLL_MS })
+    const stop = installWindowVisibilityInterval({
+      run: () => void read(),
+      intervalMs: researchRecordsPollMs(hostId, POLL_MS)
+    })
     return () => {
       active = false
       stop()
     }
-  }, [owner, slug, workspacePath])
+  }, [owner, hostId, slug, workspaceId, workspacePath])
 
   const replace = useCallback(
     (proposal: ResearchProposal) =>
@@ -137,7 +150,7 @@ export function useResearchProposalDecisions(
 ): ResearchProposalDecisions {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const slug = harnessExperimentSlug(experiment)
+  const slug = researchRecordsSlug(experiment)
 
   /** One action at a time; a failure shows on the proposal's Needs-you row, or as a toast. */
   async function run(
@@ -174,12 +187,11 @@ export function useResearchProposalDecisions(
     busyId,
     errors,
     decide: (proposal, decision, note) => {
-      const decideProposal = (window.api.researchProposals ?? {}).decide
-      if (!experiment || !slug || !decideProposal) {
+      if (!experiment || !slug) {
         return
       }
       void run(proposal, async () => {
-        const { proposal: decided } = await decideProposal({
+        const { proposal: decided } = await researchRecords.proposals.decide(experiment, {
           workspacePath: experiment.workspacePath,
           experiment: slug,
           id: proposal.id,

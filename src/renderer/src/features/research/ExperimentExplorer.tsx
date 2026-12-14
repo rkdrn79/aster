@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { toast } from 'sonner'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAppStore } from '@/store'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
 import { useResearchRecords } from './research-records-store'
-import { createBrowserUuid } from '@/lib/browser-uuid'
-import { selectResearchExperiment } from '../../../../shared/research/research-selection'
-import { createCatalogExperiment } from './research-experiment-catalog-import'
+import { createResearchExperiment } from './research-experiment-create'
 import { ResearchExperimentList } from './ResearchExperimentList'
 import { ResearchExperimentActions } from './ResearchExperimentActions'
 import { openResearchView } from './research-navigation'
@@ -19,7 +16,7 @@ import { openProjectAgentPage } from './research-project-agent-page'
 import { useResearchLibrary } from './research-library-store'
 import { requestWritingAgentFocus } from './research-writing-agent-focus'
 import { projectWritingRecordId } from './research-writing-project'
-import { useCatalogExperimentSync } from './use-catalog-experiment-sync'
+import { useResearchExperimentSync } from './use-research-experiment-sync'
 import { researchErrorText } from './research-error-text'
 import { linkResearchConversation } from './research-conversation-link'
 import type { ResearchConversationDrag } from './research-conversation-drag'
@@ -32,6 +29,10 @@ import { selectResearchExperimentRecord } from './research-experiment-select'
 import { useResearchExperimentSidebarStatus } from './use-research-experiment-sidebar-status'
 import { groupExperimentConversations } from './research-experiment-conversations'
 import { useDeleteResearchExperiment } from './research-experiment-delete'
+import {
+  renameResearchExperiment,
+  toggleArchiveResearchExperiment
+} from './research-experiment-manage'
 
 const NO_TABS: Tab[] = []
 const NO_RUNS: ResearchRunRecord[] = []
@@ -63,13 +64,8 @@ export function ExperimentExplorer({
   const [actionOwner, setActionOwner] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
-  const lastWorkspaceScope = useRef<string | null>(null)
   const renameSettled = useRef(false)
   const activeView = useAppStore((state) => state.activeView)
-  const scopeKey =
-    context.hostId && context.workspaceId
-      ? JSON.stringify([context.hostId, context.workspaceId])
-      : null
   const workspaceIdentity = JSON.stringify([
     context.hostId,
     context.workspaceId,
@@ -93,108 +89,25 @@ export function ExperimentExplorer({
   useEffect(() => {
     void useResearchRecords.getState().load()
   }, [])
-  const catalogSyncIssue = useCatalogExperimentSync(context, Boolean(document))
-
-  useEffect(() => {
-    if (!document || !scopeKey || lastWorkspaceScope.current === scopeKey) {
-      return
-    }
-    lastWorkspaceScope.current = scopeKey
-    void useResearchRecords
-      .getState()
-      .update((current) => {
-        const active = selectResearchWorkspaceContext(useAppStore.getState())
-        if (JSON.stringify([active.hostId, active.workspaceId]) !== scopeKey) {
-          return current
-        }
-        const previous = current.experiments.find(
-          (experiment) => experiment.id === current.selectedExperimentId
-        )
-        const saved = { ...current.selectedExperimentByWorkspace }
-        if (previous) {
-          saved[JSON.stringify([previous.hostId, previous.workspaceId])] = previous.id
-        }
-        const selected =
-          current.experiments.find(
-            (experiment) =>
-              experiment.id === saved[scopeKey] &&
-              experiment.hostId === active.hostId &&
-              experiment.workspaceId === active.workspaceId
-          ) ??
-          current.experiments.find(
-            (experiment) =>
-              experiment.hostId === active.hostId &&
-              experiment.workspaceId === active.workspaceId &&
-              !experiment.archived
-          )
-        if (selected) {
-          saved[scopeKey] = selected.id
-          return selectResearchExperiment(
-            { ...current, selectedExperimentByWorkspace: saved },
-            selected.id
-          )
-        }
-        delete saved[scopeKey]
-        return {
-          ...current,
-          selectedExperimentByWorkspace: saved,
-          selectedExperimentId: null,
-          selectedRunId: null
-        }
-      })
-      .catch(() => {
-        // The store keeps the save failure visible.
-      })
-  }, [document, scopeKey])
+  const catalogSyncIssue = useResearchExperimentSync()
 
   async function create(event: React.FormEvent): Promise<void> {
     event.preventDefault()
-    const { workspaceId, workspacePath, hostId } = context
-    if (!name.trim() || !workspaceId || !workspacePath || !hostId) {
+    if (!name.trim()) {
       return
     }
-    if (hostId === 'local') {
-      setCreating(true)
-      setActionError(null)
-      setActionOwner(workspaceIdentity)
-      try {
-        await createCatalogExperiment(context, name.trim())
+    setCreating(true)
+    setActionError(null)
+    setActionOwner(workspaceIdentity)
+    try {
+      if (await createResearchExperiment(context, name)) {
         setName('')
         setAdding(false)
-      } catch (cause) {
-        setActionError(`Could not create the experiment. ${researchErrorText(cause)}`)
-      } finally {
-        setCreating(false)
       }
-      return
-    }
-    const now = new Date().toISOString()
-    const experiment = {
-      id: createBrowserUuid(),
-      name: name.trim(),
-      projectId: context.projectId,
-      workspaceId,
-      workspacePath,
-      hostId,
-      archived: false,
-      createdAt: now,
-      updatedAt: now
-    }
-    try {
-      await useResearchRecords.getState().update((current) => ({
-        ...current,
-        experiments: [...current.experiments, experiment],
-        selectedExperimentByWorkspace: {
-          ...current.selectedExperimentByWorkspace,
-          [JSON.stringify([experiment.hostId, experiment.workspaceId])]: experiment.id
-        },
-        selectedExperimentId: experiment.id,
-        selectedRunId: null
-      }))
-      setName('')
-      setAdding(false)
-    } catch {
-      // The store keeps the save failure visible.
+    } catch (cause) {
+      setActionError(`Could not create the experiment. ${researchErrorText(cause)}`)
+    } finally {
+      setCreating(false)
     }
   }
 
@@ -203,44 +116,6 @@ export function ExperimentExplorer({
       await selectResearchExperimentRecord(id)
     } catch {
       // The store keeps the save failure visible.
-    }
-  }
-
-  async function archive(target: ExperimentRecord): Promise<void> {
-    const { id } = target
-    const wasSelected = useResearchRecords.getState().document?.selectedExperimentId === id
-    try {
-      await useResearchRecords.getState().update((current) => ({
-        ...current,
-        experiments: current.experiments.map((experiment) =>
-          experiment.id === id
-            ? { ...experiment, archived: !experiment.archived, updatedAt: new Date().toISOString() }
-            : experiment
-        ),
-        selectedExperimentByWorkspace: Object.fromEntries(
-          Object.entries(current.selectedExperimentByWorkspace).filter(
-            ([, selectedId]) => selectedId !== id
-          )
-        ),
-        selectedExperimentId:
-          current.selectedExperimentId === id ? null : current.selectedExperimentId,
-        selectedRunId: current.selectedExperimentId === id ? null : current.selectedRunId
-      }))
-    } catch {
-      // The store keeps the save failure visible.
-      return
-    }
-    if (!target.archived) {
-      // Why: archive sits one click from rename, so it must be one click to take back.
-      toast(`Archived ${target.name}`, {
-        action: {
-          label: 'Undo',
-          onClick: () =>
-            void archive({ ...target, archived: true }).then(() =>
-              wasSelected ? select(id) : undefined
-            )
-        }
-      })
     }
   }
 
@@ -267,16 +142,7 @@ export function ExperimentExplorer({
     if (!name || name === scopedExperiments.find((entry) => entry.id === id)?.name) {
       return
     }
-    try {
-      await useResearchRecords.getState().update((current) => ({
-        ...current,
-        experiments: current.experiments.map((entry) =>
-          entry.id === id ? { ...entry, name, updatedAt: new Date().toISOString() } : entry
-        )
-      }))
-    } catch {
-      // The store keeps the save failure visible.
-    }
+    await renameResearchExperiment(id, name)
   }
 
   /** A docked chat opens beside its notebook, a Writing chat in Writing, others in Workbench. */
@@ -387,7 +253,7 @@ export function ExperimentExplorer({
           const page = experimentSwitchPage()
           void select(id).then(() => openResearchExperimentPage(id, page))
         }}
-        onArchive={(experiment) => void archive(experiment)}
+        onArchive={(experiment) => void toggleArchiveResearchExperiment(experiment)}
         onDelete={(experiment) => void deleteExperiment(experiment)}
         onLinkConversation={(source, experimentId) => void linkConversation(source, experimentId)}
         conversationsByExperiment={conversationsByExperiment}

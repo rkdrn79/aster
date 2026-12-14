@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { ArrowRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { translate } from '@/i18n/i18n'
 import { openResearchHome } from './research-navigation'
 import { useConferenceDeadlines } from './conference-deadlines-store'
 import { buildDeadlineEntries, isActionableDeadline } from './research-deadline-timeline'
@@ -96,13 +97,18 @@ export function ResearchHomeDeadlines(): React.JSX.Element {
           : null
 
   return (
-    <section aria-label="Deadlines" className={cn(RAISED_CARD, 'min-w-0 overflow-hidden')}>
+    <section
+      aria-label={translate('research.navigation.deadlines', 'Deadlines')}
+      className={cn(RAISED_CARD, 'min-w-0 overflow-hidden')}
+    >
       <button
         type="button"
         className={HOME_CARD_HEADER}
         onClick={() => openResearchHome('research-deadlines')}
       >
-        <span className="flex-1 text-sm font-medium">Deadlines</span>
+        <span className="flex-1 text-sm font-medium">
+          {translate('research.navigation.deadlines', 'Deadlines')}
+        </span>
         <ArrowRight className={HOME_CARD_ARROW} aria-hidden />
       </button>
       {upcoming.length > 0 ? (

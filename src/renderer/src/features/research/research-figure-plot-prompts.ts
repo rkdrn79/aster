@@ -1,6 +1,13 @@
 // What the Figure agent hears about plots (Python data figures drawn with aster_plot.py): the
 // open plot's files, the plot commands, and the two plot quick requests.
 
+import {
+  RESEARCH_SKILLS,
+  RESEARCH_SKILL_REFERENCES,
+  skillFallbackLine,
+  skillReferenceLine
+} from './research-skill-pointers'
+
 /** Quick requests that make or edit a plot (a Python data figure) rather than a diagram. */
 export const PLOT_QUICK_REQUESTS: ReadonlySet<string> = new Set(['plot', 'plot-dist'])
 /** Quick requests that need no open diagram: they start a figure or a plot themselves. */
@@ -38,7 +45,7 @@ export function plotHeaderLines(
     'You are the Figure agent of this research project. Data figures (plots) are Python scripts that draw with aster_plot.py (numpy and matplotlib), kept beside them; Aster shows the PNG each run writes on its Figures page.',
     `Plot "${plot.slug}": script ${JSON.stringify(plot.scriptPath)}, the source of truth (committed). Running it writes ${JSON.stringify(plot.pdfPath)} (vector, page-true), its SVGs, ${JSON.stringify(plot.pngPath)} and ${JSON.stringify(plot.manifestPath)} (size, panels and what the checks found); never write those yourself.`,
     ...parts.manuscript,
-    `Before your first plot in this chat, read the Figures guide, its Data figures part above all: \`aster skills get aster-research-track --section Figures\` (read all of it, in parts if your tool shortens long output). Run \`aster research harness-path\` for H. \`node H/cli.mjs figures plot kit\` lists aster_plot's functions with their options and the starter kinds; \`figures plot style\` the colours.`,
+    `${skillFallbackLine(RESEARCH_SKILLS.figures)} ${skillReferenceLine(RESEARCH_SKILL_REFERENCES.dataFigures)} Read it before the first plot. Run \`aster research harness-path\` for H. \`node H/cli.mjs figures plot kit\` lists aster_plot's functions with their options and the starter kinds; \`figures plot style\` the colours.`,
     PLOT_STYLE_LINE,
     parts.paperRule,
     plotCheckLine(plot.slug),

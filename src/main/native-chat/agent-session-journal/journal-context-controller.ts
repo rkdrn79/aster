@@ -1,5 +1,6 @@
 import type { AgentJournalCursor } from '../../../shared/agent-session-journal-types'
 import type { AgentSessionProviderContextBoundary } from '../../../shared/agent-session-provider-context'
+import type { AgentSessionHandoffMark } from '../../../shared/agent-session-handoff'
 import { latestAgentSessionContextClearSequence } from '../../../shared/agent-session-context-clear'
 import { appendJournalContextClear } from './journal-context-clear'
 import { rewindJournalContext } from './journal-context-rewind'
@@ -26,9 +27,16 @@ export class JournalContextController {
   clear(
     boundary: AgentSessionProviderContextBoundary,
     receipt: JournalOperationReceipt,
-    settledByOp: string
+    settledByOp: string,
+    handoff?: AgentSessionHandoffMark
   ) {
-    return appendJournalContextClear({ ...this.deps, boundary, receipt, settledByOp })
+    return appendJournalContextClear({
+      ...this.deps,
+      boundary,
+      receipt,
+      settledByOp,
+      ...(handoff ? { handoff } : {})
+    })
   }
 
   rewind(

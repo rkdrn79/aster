@@ -4,13 +4,9 @@ import { PanelLeftClose, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { ResearchHomeProject } from './research-home-projects'
-import { ResearchProjectRowMenu } from './ResearchProjectRowMenu'
 import { ResearchProjectSwitcher, ResearchProjectSwitcherButton } from './ResearchProjectSwitcher'
-import { MAIN_COLUMN } from './research-split-layout'
-import { closeResearchSplitMainColumn } from './research-split-open'
-import { useResearchSplit } from './research-split-store'
 import { toggleResearchSideSidebar } from './research-side-sidebar'
-import { researchWindowSideId } from './research-window-surface'
+import { translate } from '@/i18n/i18n'
 
 /** Whether the main window gave this side the keyboard; it alone knows which column has it. */
 export const useResearchSideFocus = create<{ focused: boolean }>(() => ({ focused: false }))
@@ -38,7 +34,7 @@ export function ResearchColumnFocusMark({ shown }: { shown: boolean }): React.JS
   ) : null
 }
 
-function CloseColumnButton({
+export function CloseColumnButton({
   label,
   onClose
 }: {
@@ -71,16 +67,18 @@ function SideProjectRow({ project }: { project: ResearchHomeProject }): React.JS
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label="Show sidebar as icons"
+              aria-label={translate('research.navigation.showIcons', 'Show sidebar as icons')}
               onClick={toggleResearchSideSidebar}
             >
               <PanelLeftClose aria-hidden />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="bottom">Show sidebar as icons</TooltipContent>
+          <TooltipContent side="bottom">
+            {translate('research.navigation.showIcons', 'Show sidebar as icons')}
+          </TooltipContent>
         </Tooltip>
         <CloseColumnButton
-          label={`Close ${project.name}`}
+          label={translate('research.tree.closeColumn', 'Close {{name}}', { name: project.name })}
           onClose={() => void window.api.researchWindow.sideCommand({ kind: 'close' })}
         />
       </div>
@@ -94,37 +92,11 @@ function SideProjectRow({ project }: { project: ResearchHomeProject }): React.JS
   )
 }
 
-/** The main column's name row; beside other projects it also marks focus and can close. */
-function MainProjectRow({ project }: { project: ResearchHomeProject }): React.JSX.Element {
-  const split = useResearchSplit((state) => state.sides.length > 0)
-  const focused = useResearchSplit((state) => state.focused === MAIN_COLUMN)
-  return (
-    <div className="relative">
-      <ResearchColumnFocusMark shown={split && focused} />
-      <ResearchProjectRowMenu project={project} showTrigger className="gap-1">
-        <ResearchProjectSwitcher>
-          <ResearchProjectSwitcherButton project={project} />
-        </ResearchProjectSwitcher>
-        {split ? (
-          <CloseColumnButton
-            label={`Close ${project.name}`}
-            onClose={closeResearchSplitMainColumn}
-          />
-        ) : null}
-      </ResearchProjectRowMenu>
-    </div>
-  )
-}
-
-/** The open project's name at the top of a project sidebar, in the main window or a side. */
+/** A side's project name at the top of its sidebar; the main column names its project in the tree. */
 export function ResearchNavigationProjectRow({
   project
 }: {
   project: ResearchHomeProject
 }): React.JSX.Element {
-  return researchWindowSideId() ? (
-    <SideProjectRow project={project} />
-  ) : (
-    <MainProjectRow project={project} />
-  )
+  return <SideProjectRow project={project} />
 }

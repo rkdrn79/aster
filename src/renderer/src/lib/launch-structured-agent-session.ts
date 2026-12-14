@@ -52,6 +52,8 @@ export type StructuredAgentSessionLaunchIntent = {
   surfaceAddress?: StructuredLaunchSurfaceAddress
   /** The saved selection create seeds, read when the intent is built. */
   seedOptions?: Readonly<Record<string, string>>
+  /** Model by work: picks a worker was started with, held like a person's pick made before publish. */
+  launchPicks?: Readonly<Record<string, string>>
 }
 
 type LaunchSeed = Readonly<Record<string, string>> | undefined

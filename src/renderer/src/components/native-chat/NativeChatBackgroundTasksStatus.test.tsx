@@ -197,6 +197,45 @@ describe('NativeChatBackgroundTasksStatus stop affordances', () => {
   })
 })
 
+describe('background-tasks list folded into the chips', () => {
+  function renderListOnly(expanded: boolean) {
+    const onStop = vi.fn()
+    const view = render(
+      <NativeChatBackgroundTasksStatus
+        isVisible
+        tasks={TASKS}
+        settledTasks={[]}
+        indicatorActive
+        supportsTaskStop
+        offersStopAll={false}
+        stoppingTaskIds={new Set()}
+        stoppingAll={false}
+        expanded={expanded}
+        onExpandedChange={vi.fn()}
+        onStop={onStop}
+        listOnly
+        listId="tasks-list"
+      />
+    )
+    return { ...view, onStop }
+  }
+
+  it('draws nothing while the chip that opens it is closed: no second row of counts', () => {
+    const { container } = renderListOnly(false)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('draws only the list when opened, under the id its chip controls, with no header to click', () => {
+    const { container, onStop } = renderListOnly(true)
+    expect(container.querySelector('#tasks-list')).not.toBeNull()
+    expect(screen.queryByRole('button', { expanded: true })).toBeNull()
+    fireEvent.click(screen.getByLabelText('Stop sleep 90'))
+    expect(onStop).toHaveBeenCalledWith('codex-command:exec-1')
+    // Still a strip for the goal tab to sit on.
+    expect(container.querySelector('[data-native-chat-background-tasks]')).not.toBeNull()
+  })
+})
+
 describe('background-tasks strip header', () => {
   function renderHeader(tasks: AgentSessionBackgroundTask[]): HTMLElement {
     render(

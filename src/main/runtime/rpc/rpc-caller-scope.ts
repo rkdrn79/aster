@@ -6,6 +6,7 @@
  * reachable only when its declared permission is in the row.
  */
 import { MOBILE_RPC_METHOD_ALLOWLIST } from '../runtime-rpc/runtime-rpc-mobile-method-allowlist'
+import { RESEARCH_MIRROR_PEER_METHOD_PREFIX } from '../../../shared/research/research-mirror'
 import type { RpcMethodPermission, RuntimeDeviceGrant } from './rpc-method-permission'
 
 export type { RuntimeDeviceGrant }
@@ -17,6 +18,8 @@ export type RpcCallerScope =
   | { kind: 'mobile'; delegated?: boolean }
   /** `phoneAccess`: a phone that paired from a phone-access QR or link (phoneRelay.pair). */
   | { kind: 'runtime-paired'; grants: readonly RuntimeDeviceGrant[]; phoneAccess?: boolean }
+  /** Another of the person's servers, sending Runs into a mirror registered here; nothing else. */
+  | { kind: 'mirror-peer' }
 
 export const OWNER_RPC_CALLER_SCOPE: RpcCallerScope = { kind: 'owner' }
 
@@ -35,6 +38,7 @@ const RUNTIME_PAIRED_STANDARD: ReadonlySet<RpcMethodPermission> = new Set([
 ])
 
 const PHONE_RELAY_METHOD_PREFIX = 'phoneRelay.'
+const RESEARCH_MIRROR_METHOD_PREFIX = 'researchMirror.'
 
 /**
  * Returns the refusal message, or null when the caller may invoke the method. `permission` is
@@ -54,12 +58,24 @@ export function denyRpcMethodForCaller(
       ? `Method '${methodName}' is not available to a phone connected through a paired desktop`
       : null
   }
+  // Why before everything else: a mirror credential is held by another server's runtime, where
+  // its agents could read it, so it reaches the mirror methods and nothing else, by name.
+  if (scope.kind === 'mirror-peer') {
+    return methodName.startsWith(RESEARCH_MIRROR_PEER_METHOD_PREFIX)
+      ? null
+      : `Method '${methodName}' is not available to another server sending Runs into a mirror.`
+  }
   if (scope.kind === 'owner' || permission === undefined) {
     return null
   }
-  // Why: phoneRelay.* mints pairings, revokes phones and repoints every phone's relay; only the
-  // desktop managing this host does that, and a phone's UI never calls it.
-  if (scope.phoneAccess && methodName.startsWith(PHONE_RELAY_METHOD_PREFIX)) {
+  // Why: phoneRelay.* mints pairings, revokes phones and repoints every phone's relay, and
+  // researchMirror.* registers which servers may send Runs here; only the desktop managing this
+  // host does that, and a phone's UI never calls it.
+  if (
+    scope.phoneAccess &&
+    (methodName.startsWith(PHONE_RELAY_METHOD_PREFIX) ||
+      methodName.startsWith(RESEARCH_MIRROR_METHOD_PREFIX))
+  ) {
     return `Method '${methodName}' is not available to a phone paired through phone access. Manage phone access from the desktop that manages this server.`
   }
   return !RUNTIME_PAIRED_STANDARD.has(permission) &&

@@ -16,11 +16,14 @@ const PANE_TAB_LABELS = ['Writing agent', 'TeX source', 'PDF reader'] as const
 /** Narrow windows show one Writing pane at a time, picked from this segmented control. */
 export function ResearchWritingPaneTabs({
   wide,
+  withoutAgent = false,
   order,
   activePane,
   onSelect
 }: {
   wide: boolean
+  /** In a hub panel the hub chat is the agent, so there is no agent pane to pick. */
+  withoutAgent?: boolean
   order: WritingPaneOrder
   activePane: (typeof PANES)[number]
   onSelect: (pane: (typeof PANES)[number]) => void
@@ -32,21 +35,23 @@ export function ResearchWritingPaneTabs({
       aria-label="Writing panes"
     >
       <ResearchSegmentedTrack enabled={!wide} className="w-full max-w-md">
-        {order.map((index) => {
-          const active = activePane === PANES[index]
-          return (
-            <button
-              key={PANES[index]}
-              type="button"
-              aria-current={active ? 'page' : undefined}
-              data-state={active ? 'active' : 'inactive'}
-              className={researchSegmentClass(active, 'h-7 flex-1')}
-              onClick={() => onSelect(PANES[index])}
-            >
-              {PANE_TAB_LABELS[index]}
-            </button>
-          )
-        })}
+        {order
+          .filter((index) => !withoutAgent || index !== 0)
+          .map((index) => {
+            const active = activePane === PANES[index]
+            return (
+              <button
+                key={PANES[index]}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                data-state={active ? 'active' : 'inactive'}
+                className={researchSegmentClass(active, 'h-7 flex-1')}
+                onClick={() => onSelect(PANES[index])}
+              >
+                {PANE_TAB_LABELS[index]}
+              </button>
+            )
+          })}
       </ResearchSegmentedTrack>
     </nav>
   )
@@ -54,12 +59,15 @@ export function ResearchWritingPaneTabs({
 
 export function ResearchWritingPanelToggles({
   wide,
+  withoutAgent = false,
   visiblePanes,
   order = DEFAULT_WRITING_PANE_ORDER,
   onToggle,
   onReorder
 }: {
   wide: boolean
+  /** In a hub panel the hub chat is the agent, so only TeX and PDF toggle. */
+  withoutAgent?: boolean
   visiblePanes: WritingPaneVisibility
   order?: WritingPaneOrder
   onToggle: (index: WritingPaneIndex) => void
@@ -76,68 +84,71 @@ export function ResearchWritingPanelToggles({
 
   return (
     <div
-      className="items-center gap-0.5 rounded-full bg-muted p-0.5"
+      className="items-center gap-0.5 rounded-lg bg-muted p-0.5"
       style={{ display: wide ? 'flex' : 'none' }}
       role="group"
       aria-label="Writing panels"
     >
-      {order.map((index) => (
-        <span
-          key={index}
-          className={dropTarget === index ? 'rounded-full ring-2 ring-ring' : undefined}
-        >
-          <button
-            type="button"
-            // Why raised, not a slide: any of the panes can be on at once, so each shown pane lifts.
-            className="group/pane-toggle inline-flex h-7 items-center gap-1 rounded-full pr-3 pl-2 text-xs font-medium whitespace-nowrap text-muted-foreground transition-[color,background-color,box-shadow] duration-(--duration-fast) outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-raised aria-pressed:text-foreground aria-pressed:shadow-raised"
-            aria-pressed={visiblePanes[index]}
-            data-state={visiblePanes[index] ? 'on' : 'off'}
-            aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
-            title={`${visiblePanes[index] ? 'Hide' : 'Show'} ${PANE_LABELS[index]}. Drag to reorder.`}
-            disabled={visiblePanes[index] && openCount === 1}
-            onClick={() => onToggle(index)}
-            draggable={wide && Boolean(onReorder)}
-            onDragStart={(event) => {
-              dragSource.current = index
-              event.dataTransfer.effectAllowed = 'move'
-              event.dataTransfer.setData('text/plain', String(index))
-            }}
-            onDragOver={(event) => {
-              if (dragSource.current === null || dragSource.current === index) {
-                return
-              }
-              event.preventDefault()
-              setDropTarget(index)
-            }}
-            onDragLeave={() => setDropTarget(null)}
-            onDrop={(event) => {
-              event.preventDefault()
-              if (dragSource.current !== null && dragSource.current !== index) {
-                onReorder?.(dragSource.current, index)
-              }
-              clearDrag()
-            }}
-            onDragEnd={clearDrag}
-            onKeyDown={(event) => {
-              if (!event.altKey || !onReorder) {
-                return
-              }
-              const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
-              const adjacent = order[order.indexOf(index) + direction]
-              if (direction !== 0 && adjacent !== undefined) {
-                event.preventDefault()
-                onReorder(index, adjacent)
-              }
-            }}
+      {order
+        .filter((index) => !withoutAgent || index !== 0)
+        .map((index) => (
+          <span
+            key={index}
+            className={dropTarget === index ? 'rounded-md ring-2 ring-ring' : undefined}
           >
-            <GripVertical
-              className="size-4 opacity-0 transition-opacity duration-(--duration-fast) group-hover/pane-toggle:opacity-50 group-focus-visible/pane-toggle:opacity-50"
-              aria-hidden
-            />
-            {PANE_LABELS[index]}
-          </button>
-        </span>
-      ))}
+            <button
+              type="button"
+              // Why raised, not a slide: any of the panes can be on at once, so each shown pane lifts.
+              className="group/pane-toggle inline-flex h-7 items-center gap-1 rounded-md pr-3 pl-2 text-xs font-medium whitespace-nowrap text-muted-foreground transition-[color,background-color,box-shadow] duration-(--duration-fast) ease-out-quint outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-raised aria-pressed:text-foreground aria-pressed:shadow-raised"
+              aria-pressed={visiblePanes[index]}
+              data-state={visiblePanes[index] ? 'on' : 'off'}
+              aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+              title={`${visiblePanes[index] ? 'Hide' : 'Show'} ${PANE_LABELS[index]}. Drag to reorder.`}
+              disabled={visiblePanes[index] && openCount === 1}
+              onClick={() => onToggle(index)}
+              draggable={wide && Boolean(onReorder)}
+              onDragStart={(event) => {
+                dragSource.current = index
+                event.dataTransfer.effectAllowed = 'move'
+                event.dataTransfer.setData('text/plain', String(index))
+              }}
+              onDragOver={(event) => {
+                if (dragSource.current === null || dragSource.current === index) {
+                  return
+                }
+                event.preventDefault()
+                setDropTarget(index)
+              }}
+              onDragLeave={() => setDropTarget(null)}
+              onDrop={(event) => {
+                event.preventDefault()
+                if (dragSource.current !== null && dragSource.current !== index) {
+                  onReorder?.(dragSource.current, index)
+                }
+                clearDrag()
+              }}
+              onDragEnd={clearDrag}
+              onKeyDown={(event) => {
+                if (!event.altKey || !onReorder) {
+                  return
+                }
+                const direction =
+                  event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+                const adjacent = order[order.indexOf(index) + direction]
+                if (direction !== 0 && adjacent !== undefined) {
+                  event.preventDefault()
+                  onReorder(index, adjacent)
+                }
+              }}
+            >
+              <GripVertical
+                className="size-4 opacity-0 transition-opacity duration-(--duration-fast) group-hover/pane-toggle:opacity-50 group-focus-visible/pane-toggle:opacity-50"
+                aria-hidden
+              />
+              {PANE_LABELS[index]}
+            </button>
+          </span>
+        ))}
     </div>
   )
 }

@@ -111,6 +111,8 @@ const segmentIndicatorVariants = cva('', {
     variant: {
       // A raised pill on a track: tabs and single-choice segmented controls.
       pill: 'rounded-full bg-raised shadow-raised',
+      // The same highlight as a squared segment (8 px, inside a 10 px track with 2 px padding).
+      box: 'rounded-md bg-raised shadow-raised',
       // Only the bottom edge, for line tabs.
       line: 'after:absolute after:inset-x-0 after:-bottom-[5px] after:h-0.5 after:rounded-full after:bg-foreground group-data-[orientation=vertical]/tabs:after:inset-x-auto group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:bottom-auto group-data-[orientation=vertical]/tabs:after:h-auto group-data-[orientation=vertical]/tabs:after:w-0.5'
     }

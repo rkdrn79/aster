@@ -192,9 +192,9 @@ const commentMarkdownSanitizeSchema = {
   },
   protocols: {
     ...defaultSchema.protocols,
-    // Why: native chat opts into file URI links after sanitize; the URL
+    // Why: native chat opts into file URI and Aster panel links after sanitize; the URL
     // transform below still strips them for all other markdown surfaces.
-    href: [...(defaultSchema.protocols?.href ?? []), 'file'],
+    href: [...(defaultSchema.protocols?.href ?? []), 'file', 'aster'],
     src: [...(defaultSchema.protocols?.src ?? []), 'data', 'blob', 'orca-jira-image']
   }
 }
@@ -214,6 +214,8 @@ export type CommentMarkdownExtension = {
   /** Run after sanitize and word wrapping, so they must emit only markup they trust. */
   rehypePlugins?: MarkdownPlugins
   components: Components
+  /** Link targets this surface renders itself, kept past the URL transform (e.g. panel links). */
+  allowHref?: (href: string) => boolean
 }
 
 function extensionRehypePlugins(extension: CommentMarkdownExtension): MarkdownPlugins {
@@ -325,6 +327,18 @@ const CommentMarkdown = React.memo(
       const withExtension = extension ? [...plugins, ...extension.remarkPlugins] : plugins
       return githubRepo ? [...withExtension, remarkGitHubReferences(githubRepo)] : withExtension
     }, [extension, fileLinkExists, githubRepo])
+    const urlTransform = React.useMemo<UrlTransform>(() => {
+      const base = allowFileUriLinks
+        ? commentMarkdownFileUriUrlTransform
+        : commentMarkdownUrlTransform
+      const allowHref = extension?.allowHref
+      return allowHref
+        ? (value, key, node) =>
+            key === 'href' && node?.tagName === 'a' && allowHref(value)
+              ? value
+              : base(value, key, node)
+        : base
+    }, [allowFileUriLinks, extension])
     const blocks = useMarkdownBlocks(content, growing)
     const [hadWordFade, setHadWordFade] = React.useState(fadeWords)
     if (fadeWords && !hadWordFade) {
@@ -359,11 +373,7 @@ const CommentMarkdown = React.memo(
                   remarkPlugins={activeRemarkPlugins}
                   rehypePlugins={wrapsWords ? fadingRehypePlugins : activeRehypePlugins}
                   components={wrapsWords ? fadingComponents : components}
-                  urlTransform={
-                    allowFileUriLinks
-                      ? commentMarkdownFileUriUrlTransform
-                      : commentMarkdownUrlTransform
-                  }
+                  urlTransform={urlTransform}
                 >
                   {growing && index === blocks.length - 1
                     ? remend(block.text, { linkMode: 'text-only' })

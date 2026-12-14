@@ -8,6 +8,8 @@ import type {
   ResearchWindowActionResult
 } from '../../../../shared/research-window-actions'
 import { nameResearchChat } from './research-chat-label'
+import { launchPicksFor } from './research-worker-launch'
+import { projectOwnerFor, registerWorkerRoute, resolveWorkerRoute } from './research-model-route'
 import { trackDelegationLaunch } from './research-delegation-launch'
 import { useResearchRecords } from './research-records-store'
 import { researchWindowSurfaceTarget } from './research-window-surface'
@@ -40,6 +42,18 @@ export async function runResearchBackgroundAgent(
   if (!host) {
     return { ok: false, stage: 'launch', error: 'This host cannot start an agent.' }
   }
+  // Model by work: a chat Aster starts on its own gets the model for its kind of work.
+  const route =
+    launch.category &&
+    launch.surface === 'chat' &&
+    (launch.agent === 'claude' || launch.agent === 'codex')
+      ? await resolveWorkerRoute({
+          category: launch.category,
+          provider: launch.agent,
+          owner: projectOwnerFor(launch.workspaceId)
+        }).catch(() => null)
+      : null
+  const launchPicks = route && !route.exhausted ? launchPicksFor(launch.agent, route) : undefined
   const result = launchAgentInNewTab({
     requestId: newAgentLaunchRequestId(),
     requestedSurface: launch.surface,
@@ -50,6 +64,7 @@ export async function runResearchBackgroundAgent(
     promptDelivery: launch.promptDelivery,
     // Why: the fallback terminal of a background launch drops the prompt, so record a failure.
     ...(launch.noFallbackTerminal ? { onStructuredHostDeclined: () => ({ opened: false }) } : {}),
+    ...(launchPicks ? { launchPicks } : {}),
     activate: false
   })
   if (!result) {
@@ -76,5 +91,18 @@ export async function runResearchBackgroundAgent(
     return { ok: false, stage: 'record', error: String(cause) }
   }
   trackDelegationLaunch(record.id, result)
+  if (route && launchPicks) {
+    // Once the chat exists, the host learns which chain it is on, so it can move on a refused model.
+    void result.structuredSettlement?.then((settled) =>
+      settled.kind === 'structured'
+        ? registerWorkerRoute({
+            hostId: launch.hostId,
+            sessionId: settled.sessionId,
+            route,
+            chain: route.entries
+          })
+        : undefined
+    )
+  }
   return { ok: true, delegationId: record.id }
 }

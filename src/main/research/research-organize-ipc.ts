@@ -4,6 +4,7 @@ import {
   type ResearchRunMediaIndex
 } from '../../shared/research/research-run-media'
 import {
+  researchRunSummaryListOf,
   researchRunSummarySchema,
   type ResearchRunSummary,
   type ResearchRunSummaryList
@@ -29,9 +30,6 @@ const organizeSchema = z
   .strict()
   .refine((input) => Boolean(input.run) !== Boolean(input.experiment))
 const runSchema = z.object({ workspacePath, run: runReference }).strict()
-const storedSummariesSchema = z.object({
-  runs: z.array(z.object({ run: z.string(), summary: z.unknown() }))
-})
 const organizedSchema = z.object({ organized: z.number().int().nonnegative() })
 const noteText = z.string().trim().min(1).max(2000)
 const noteAt = z.string().min(1).max(64)
@@ -58,7 +56,7 @@ async function runSummaries(
   workspace: string,
   experiment: string
 ): Promise<ResearchRunSummaryList> {
-  const { runs } = storedSummariesSchema.parse(
+  return researchRunSummaryListOf(
     await callHarness(
       SUMMARY_MODULE,
       'readRunSummaries',
@@ -66,12 +64,6 @@ async function runSummaries(
       experiment
     )
   )
-  return {
-    runs: runs.map(({ run, summary }) => {
-      const parsed = researchRunSummarySchema.safeParse(summary)
-      return { run, summary: parsed.success ? parsed.data : null }
-    })
-  }
 }
 
 /** Local catalog projects only; organizing is deterministic and records nobody's judgment. */

@@ -2,6 +2,7 @@
 // run `pnpm run generate:rpc-params-catalog`.
 import type { z } from 'zod'
 import { AgentSessionBranchParamsSchema } from '../agent-session-branch'
+import { AgentSessionHandOffParamsSchema } from '../agent-session-handoff'
 import { AgentSkillShareRequestSchema } from '../agent-skill-sharing-contract'
 import {
   AiVaultSearchRequestSchema,
@@ -53,6 +54,16 @@ import {
   ResearchLibraryTitleSearchParams
 } from '../research/research-library-rpc'
 import { researchLibraryDocumentSchema } from '../research/research-library'
+import {
+  researchMirrorAdmitParamsSchema,
+  researchMirrorAdoptParamsSchema,
+  researchMirrorLaunchParamsSchema,
+  researchMirrorPreflightParamsSchema,
+  researchMirrorReadParamsSchema,
+  researchMirrorRevokeParamsSchema,
+  researchMirrorRunParamsSchema,
+  researchMirrorUploadParamsSchema
+} from '../research/research-mirror'
 import {
   ResearchProjectLatexCompileParams,
   ResearchProjectReadParams,
@@ -543,10 +554,55 @@ import {
   ResearchGpuSubmitParams
 } from './research-gpu-params'
 import {
+  ResearchGraphCancelParams,
+  ResearchGraphDecideParams,
+  ResearchGraphDefineParams,
+  ResearchGraphExtendParams,
+  ResearchGraphListParams,
+  ResearchGraphRepairParams,
+  ResearchGraphReportParams,
+  ResearchGraphRetryParams,
+  ResearchGraphSettleParams,
+  ResearchGraphTrackParams
+} from './research-graph-params'
+import { ResearchModelRegisterParams } from './research-model-params'
+import {
+  ResearchAnalysisReadParams,
+  ResearchBriefCheckParams,
+  ResearchBriefUpdateParams,
+  ResearchClaimsRefreshParams,
+  ResearchExperimentParams,
+  ResearchFindingsAddParams,
+  ResearchFindingsListParams,
+  ResearchFindingsSetStatusParams,
+  ResearchMemoryDecideParams,
+  ResearchMemoryEditParams,
+  ResearchMemoryListParams,
+  ResearchMemoryRetireParams,
+  ResearchOrganizeParams,
+  ResearchPlansProposeStageParams,
+  ResearchProposalsHandoffParams,
+  ResearchRatingsAddParams,
+  ResearchRatingsListParams,
+  ResearchRatingsRubricParams,
+  ResearchRatingsSummaryParams,
+  ResearchWorkspaceParams,
+  ResearchWritingCheckParams,
+  ResearchWritingSkeletonConfirmParams,
+  ResearchWritingSkeletonSetParams
+} from './research-records-params'
+import {
+  ResearchRemoteRunCancelParams,
+  ResearchRemoteRunLaunchParams,
+  ResearchRemoteRunPlanParams
+} from './research-remote-run-params'
+import {
   ResearchRunStatusParams,
+  ResearchRunWaitPollParams,
   ResearchRunWatchCancelParams,
   ResearchRunWatchListParams,
-  ResearchRunWatchParams
+  ResearchRunWatchParams,
+  ResearchRunWatchWakeParams
 } from './research-run-params'
 import { BrowserTarget } from './rpc-param-primitives'
 import { ClientCapabilitiesUpdate } from './runtime-client-capabilities-params'
@@ -767,6 +823,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.createSupport': CreateSupportParams,
   'agentSession.currentRequests': CurrentRequestsParams,
   'agentSession.ensure': AttachParams,
+  'agentSession.handOff': AgentSessionHandOffParamsSchema,
   'agentSession.handoffStatus': HandoffStatusParams,
   'agentSession.history': HistoryParams,
   'agentSession.hold': HoldParams,
@@ -1333,21 +1390,61 @@ export const RPC_PARAMS_BY_METHOD = {
   'repo.update': RepoUpdate,
   'research.records.read': null,
   'research.run.logTail': researchRunLogTailParamsSchema,
+  'researchAnalysis.list': ResearchExperimentParams,
+  'researchAnalysis.read': ResearchAnalysisReadParams,
+  'researchBrief.check': ResearchBriefCheckParams,
+  'researchBrief.show': ResearchExperimentParams,
+  'researchBrief.update': ResearchBriefUpdateParams,
+  'researchClaims.audit': ResearchWorkspaceParams,
+  'researchClaims.refresh': ResearchClaimsRefreshParams,
+  'researchClaims.scan': ResearchWorkspaceParams,
   'researchCompute.status': null,
   'researchDeadlines.read': ResearchDeadlinesReadParams,
   'researchDeadlines.update': ResearchDeadlinesUpdateParams,
+  'researchFindings.add': ResearchFindingsAddParams,
+  'researchFindings.list': ResearchFindingsListParams,
+  'researchFindings.setStatus': ResearchFindingsSetStatusParams,
   'researchGpu.applyHostPolicy': ResearchGpuHostPolicyParams,
   'researchGpu.status': ResearchGpuStatusParams,
   'researchGpu.submit': ResearchGpuSubmitParams,
+  'researchGraph.cancel': ResearchGraphCancelParams,
+  'researchGraph.decide': ResearchGraphDecideParams,
+  'researchGraph.define': ResearchGraphDefineParams,
+  'researchGraph.extend': ResearchGraphExtendParams,
+  'researchGraph.list': ResearchGraphListParams,
+  'researchGraph.repair': ResearchGraphRepairParams,
+  'researchGraph.report': ResearchGraphReportParams,
+  'researchGraph.retry': ResearchGraphRetryParams,
+  'researchGraph.settle': ResearchGraphSettleParams,
+  'researchGraph.track': ResearchGraphTrackParams,
   'researchLibrary.lookupArxiv': ResearchLibraryReferenceParams,
   'researchLibrary.lookupDoi': ResearchLibraryReferenceParams,
   'researchLibrary.read': null,
   'researchLibrary.save': researchLibraryDocumentSchema,
   'researchLibrary.searchTitle': ResearchLibraryTitleSearchParams,
+  'researchMemory.decide': ResearchMemoryDecideParams,
+  'researchMemory.edit': ResearchMemoryEditParams,
+  'researchMemory.list': ResearchMemoryListParams,
+  'researchMemory.retire': ResearchMemoryRetireParams,
+  'researchMirror.admit': researchMirrorAdmitParamsSchema,
+  'researchMirror.adopt': researchMirrorAdoptParamsSchema,
+  'researchMirror.list': null,
+  'researchMirror.peer.cancel': researchMirrorRunParamsSchema,
+  'researchMirror.peer.launch': researchMirrorLaunchParamsSchema,
+  'researchMirror.peer.preflight': researchMirrorPreflightParamsSchema,
+  'researchMirror.peer.read': researchMirrorReadParamsSchema,
+  'researchMirror.peer.status': researchMirrorRunParamsSchema,
+  'researchMirror.peer.upload': researchMirrorUploadParamsSchema,
+  'researchMirror.revoke': researchMirrorRevokeParamsSchema,
+  'researchModel.register': ResearchModelRegisterParams,
+  'researchModel.userChains': null,
+  'researchOrganize.organize': ResearchOrganizeParams,
+  'researchOrganize.summaries': ResearchExperimentParams,
   'researchPlans.approve': ResearchPlansApproveParams,
   'researchPlans.budget': ResearchPlansBudgetParams,
   'researchPlans.list': ResearchPlansListParams,
   'researchPlans.overview': ResearchPlansOverviewParams,
+  'researchPlans.proposeStage': ResearchPlansProposeStageParams,
   'researchProject.claimsAudit': ResearchProjectClaimsAuditParams,
   'researchProject.downloadArxivPdf': ResearchProjectDownloadArxivPdfParams,
   'researchProject.latexCompile': ResearchProjectLatexCompileParams,
@@ -1357,11 +1454,26 @@ export const RPC_PARAMS_BY_METHOD = {
   'researchProject.runRead': ResearchProjectRunReadParams,
   'researchProject.tokenUsage': ResearchProjectTokenUsageParams,
   'researchProposals.decide': ResearchProposalsDecideParams,
+  'researchProposals.handoff': ResearchProposalsHandoffParams,
   'researchProposals.list': ResearchProposalsListParams,
+  'researchRatings.add': ResearchRatingsAddParams,
+  'researchRatings.list': ResearchRatingsListParams,
+  'researchRatings.rubric': ResearchRatingsRubricParams,
+  'researchRatings.summary': ResearchRatingsSummaryParams,
+  'researchRemote.cancel': ResearchRemoteRunCancelParams,
+  'researchRemote.launch': ResearchRemoteRunLaunchParams,
+  'researchRemote.plan': ResearchRemoteRunPlanParams,
   'researchRun.status': ResearchRunStatusParams,
+  'researchRun.waitPoll': ResearchRunWaitPollParams,
   'researchRun.watch': ResearchRunWatchParams,
   'researchRun.watchCancel': ResearchRunWatchCancelParams,
   'researchRun.watchList': ResearchRunWatchListParams,
+  'researchRun.watchWake': ResearchRunWatchWakeParams,
+  'researchWriting.check': ResearchWritingCheckParams,
+  'researchWriting.codeFolders': ResearchWorkspaceParams,
+  'researchWriting.skeletonConfirm': ResearchWritingSkeletonConfirmParams,
+  'researchWriting.skeletonSet': ResearchWritingSkeletonSetParams,
+  'researchWriting.skeletons': ResearchWorkspaceParams,
   'runtime.automaticWork.resume': null,
   'runtime.automaticWork.status': null,
   'runtime.clientCapabilities.update': ClientCapabilitiesUpdate,

@@ -9,6 +9,8 @@ import { ipcOrRuntimeTargetForHostId } from '@/runtime/runtime-client-target'
 import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
 import { launchResearchBackgroundAgent } from './research-background-agent-launch'
+import { withResearchSkill } from './research-skill-invocation'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 // Why: the bundled adopt guide supports these agents; never silently switch to Claude.
 const SKILL_AGENTS = new Set<TuiAgent>(['claude', 'codex'])
@@ -24,8 +26,8 @@ export type ResearchAdoptTarget = {
 
 /** Unattended: the user is not watching this chat, so the skill works on its own branch. */
 const ADOPT_PROMPT =
-  'Use the aster-research-adopt skill on this host. If it is not installed, read its full guide ' +
-  'with this host\'s Aster CLI (`"$ORCA_CLI_COMMAND" skills get aster-research-adopt --full` ' +
+  `The ${RESEARCH_SKILLS.adopt} skill is loaded for this job. If it is not in this chat, read its full guide ` +
+  `with this host's Aster CLI (\`"$ORCA_CLI_COMMAND" skills get ${RESEARCH_SKILLS.adopt} --full\` ` +
   'on Unix) before changing files. If the guide is ' +
   "unavailable, stop and report that instead of guessing. Follow it in unattended mode to reorganize this project into Aster's " +
   '.aster/ layout. I started this from a button in Aster and am not watching this chat, so do ' +
@@ -97,10 +99,11 @@ export async function startResearchAdoptInBackground(target?: ResearchAdoptTarge
       hostId,
       workspaceId,
       surface: 'chat',
-      prompt: ADOPT_PROMPT,
+      prompt: withResearchSkill(ADOPT_PROMPT, { hostId, agent, skill: RESEARCH_SKILLS.adopt }),
       promptDelivery: 'auto-submit',
       label: ADOPT_DELEGATION_TASK,
-      noFallbackTerminal: true
+      noFallbackTerminal: true,
+      category: 'analysis'
     },
     {
       id: createBrowserUuid(),

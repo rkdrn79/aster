@@ -462,6 +462,23 @@ describe('chat-image requests', () => {
     ).toBe('denied')
   })
 
+  it.each(['clip.mp4', 'clip.m4v', 'clip.mov', 'clip.webm', 'CLIP.MP4'])(
+    'read the video %s a chat plays',
+    async (name) => {
+      await writeFile(join(outside, name), 'video')
+      expect(
+        await settles(resolveLocalFileRequestPath(join(outside, name), CHAT_IMAGE, makeStore({})))
+      ).toBe('ok')
+    }
+  )
+
+  it.each(['song.mp3', 'take.wav', 'voice.m4a'])('refuse the audio file %s', async (name) => {
+    await writeFile(join(outside, name), 'audio')
+    expect(
+      await settles(resolveLocalFileRequestPath(join(outside, name), CHAT_IMAGE, makeStore({})))
+    ).toBe('denied')
+  })
+
   it('refuse a relative path, a device and a PDF', async () => {
     const store = makeStore({})
     await writeFile(join(outside, 'doc.pdf'), '%PDF')
@@ -479,6 +496,7 @@ describe('chat-image requests', () => {
     'refuse an image-named link to a text file or a device',
     async () => {
       await symlink(join(outside, 'notes.txt'), join(outside, 'secret.png'))
+      await symlink(join(outside, 'notes.txt'), join(outside, 'secret.mp4'))
       await symlink('/dev/zero', join(outside, 'zero.png'))
       const store = makeStore({})
 
@@ -487,6 +505,9 @@ describe('chat-image requests', () => {
       ).toBe('denied')
       expect(
         await settles(resolveLocalFileRequestPath(join(outside, 'zero.png'), CHAT_IMAGE, store))
+      ).toBe('denied')
+      expect(
+        await settles(resolveLocalFileRequestPath(join(outside, 'secret.mp4'), CHAT_IMAGE, store))
       ).toBe('denied')
     }
   )

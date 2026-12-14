@@ -1,0 +1,221 @@
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useShallow } from 'zustand/react/shallow'
+import { translate } from '@/i18n/i18n'
+import { isWebClientLocation } from '@/lib/web-client-location'
+import { useAppStore } from '@/store'
+import { TreeRowView, type RowHandlers } from './ResearchSidebarTreeItems'
+import { focusTreeRow, focusTreeRowInput } from './research-sidebar-tree-focus'
+import { emptyResearchHomeActivity } from './research-home-activity'
+import { selectResearchInsideProject } from './research-navigation'
+import {
+  followResearchPanelDockFromOtherWindows,
+  useResearchPanelDockLayout
+} from './research-panel-dock-store'
+import {
+  openResearchConversation,
+  openResearchExperiment,
+  openResearchExperimentChat,
+  openResearchWorkbenchAgent,
+  openResearchWorkbenchTask,
+  openResearchExperiments,
+  openResearchProjectHub,
+  openResearchSpace,
+  openResearchTreeHome,
+  researchProjectWorkspace
+} from './research-sidebar-open'
+import { researchTreeKeyAction, researchTreeTabStop } from './research-sidebar-tree-keys'
+import { researchTreeRowCurrent } from './research-sidebar-tree-current'
+import {
+  followResearchSidebarTreeFromOtherWindows,
+  setResearchSidebarTreeOpen
+} from './research-sidebar-tree-state'
+import type { ResearchTreeRow } from './research-sidebar-tree'
+import { useResearchExperimentSync } from './use-research-experiment-sync'
+import { useResearchHomeActivity } from './use-research-home-activity'
+import { useResearchSidebarTreeRows } from './use-research-sidebar-tree'
+import { researchWindowSideId } from './research-window-surface'
+
+/**
+ * Every project with what is in it, as one ARIA tree. A project opens to its chats, Experiments
+ * and spaces; a space or chat opens in that project's hub. Up and Down walk the rows, Left and
+ * Right fold, Enter opens.
+ */
+export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.Element {
+  useTranslation()
+  const withHome = !pinned && researchWindowSideId() === null
+  const { rows, projects, activeProject, activeWorkspaceId, hubSessionId } =
+    useResearchSidebarTreeRows({ withHome, pinned })
+  const activity = useResearchHomeActivity(projects)
+  const { activeView, insideProject } = useAppStore(
+    useShallow((state) => ({
+      activeView: state.activeView,
+      insideProject: selectResearchInsideProject(state)
+    }))
+  )
+  const layout = useResearchPanelDockLayout(activeProject?.key ?? null)
+  const [focusedId, setFocusedId] = useState<string | null>(null)
+  const [pickerFor, setPickerFor] = useState<string | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const tabStopId = researchTreeTabStop(rows, focusedId, activeProject?.key ?? null)
+
+  const syncIssue = useResearchExperimentSync()
+  useEffect(() => {
+    followResearchSidebarTreeFromOtherWindows()
+    followResearchPanelDockFromOtherWindows()
+  }, [])
+
+  function toggle(row: ResearchTreeRow): void {
+    setResearchSidebarTreeOpen(row.id, row.kind === 'more' ? !row.showingAll : !row.expanded)
+  }
+
+  function activate(row: ResearchTreeRow): void {
+    // Why nothing for a note: "No agents running" is not a place.
+    if (row.kind === 'workbench-empty') {
+      return
+    }
+    switch (row.kind) {
+      case 'home':
+      case 'planning':
+      case 'compute':
+        openResearchTreeHome(row.kind)
+        return
+      case 'project':
+        setResearchSidebarTreeOpen(row.id, true)
+        openResearchProjectHub(researchProjectWorkspace(row.project, activeWorkspaceId))
+        return
+      case 'chats':
+      case 'more':
+        toggle(row)
+        return
+      case 'new-chat':
+      case 'new-experiment':
+        setPickerFor(row.id)
+        return
+      case 'conversation':
+        openResearchConversation(row.project, row.conversation.tab)
+        return
+      case 'experiments':
+        // Why: a browser has no Runs panel; the row only opens its list.
+        if (isWebClientLocation()) {
+          toggle(row)
+        } else {
+          openResearchExperiments(row.project)
+        }
+        return
+      case 'experiment':
+        openResearchExperiment(row.project, row.experiment)
+        return
+      case 'experiment-chat':
+        openResearchExperimentChat(row.project, row.experiment, row.conversation.tab)
+        return
+      case 'experiment-filter':
+        focusTreeRowInput(rootRef.current, row.id)
+        return
+      case 'workbench-worktree':
+        toggle(row)
+        return
+      case 'workbench-agent':
+        openResearchWorkbenchAgent(row.project, row.agent)
+        return
+      case 'workbench-task':
+        openResearchWorkbenchTask(row.project, row.task)
+        return
+      case 'space':
+        openResearchSpace(row.project, row.space)
+    }
+  }
+
+  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
+    const root = rootRef.current
+    const target = event.target
+    // Why the containment check: React also delivers keys from menus portaled out of the tree.
+    if (!root || !(target instanceof Element) || !root.contains(target)) {
+      return
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return
+    }
+    // Why: a field in a row keeps its own keys; only its Up and Down leave it for the next row.
+    if (
+      (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) &&
+      !(target.hasAttribute('data-tree-nav') && /^Arrow(Up|Down)$/.test(event.key))
+    ) {
+      return
+    }
+    const item = target.closest('[role=treeitem]')
+    if (!(item instanceof HTMLElement)) {
+      return
+    }
+    // Why: Enter on a button inside a row is that button's own, not the row's.
+    if (target !== item && (event.key === 'Enter' || event.key === ' ')) {
+      return
+    }
+    const action = researchTreeKeyAction(rows, item.dataset.treeId ?? null, event.key)
+    if (!action) {
+      return
+    }
+    event.preventDefault()
+    if (action.kind === 'focus') {
+      setFocusedId(action.id)
+      focusTreeRow(root, action.id)
+    } else if (action.kind === 'open') {
+      setResearchSidebarTreeOpen(action.id, action.open)
+    } else {
+      const row = rows.find((entry) => entry.id === action.id)
+      if (row) {
+        activate(row)
+      }
+    }
+  }
+
+  const handlers: RowHandlers = {
+    tabStopId,
+    onFocusRow: setFocusedId,
+    onActivate: activate,
+    onToggle: toggle
+  }
+  return (
+    <>
+      <div
+        ref={rootRef}
+        role="tree"
+        aria-label={translate('research.tree.label', 'Projects')}
+        className="flex flex-col gap-0.5"
+        onKeyDown={onKeyDown}
+      >
+        {rows.map((row, index) => (
+          <div key={row.id} className="contents">
+            {row.kind === 'project' && rows[index - 1]?.kind === 'compute' ? (
+              <div role="none" className="my-2 h-px bg-worktree-sidebar-border" />
+            ) : null}
+            <TreeRowView
+              row={row}
+              current={researchTreeRowCurrent(row, {
+                insideProject,
+                activeView,
+                activeProjectKey: activeProject?.key ?? null,
+                hubSessionId,
+                layout
+              })}
+              activity={
+                row.kind === 'project'
+                  ? (activity.get(row.project.key) ?? emptyResearchHomeActivity())
+                  : undefined
+              }
+              activeProjectKey={activeProject?.key ?? null}
+              pickerOpen={pickerFor === row.id}
+              onPickerOpenChange={(id, open) => setPickerFor(open ? id : null)}
+              handlers={handlers}
+            />
+          </div>
+        ))}
+      </div>
+      {syncIssue ? (
+        <p role="alert" className="px-2 pt-2 text-xs text-destructive">
+          {syncIssue}
+        </p>
+      ) : null}
+    </>
+  )
+}

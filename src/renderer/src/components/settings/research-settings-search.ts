@@ -18,6 +18,40 @@ export const getResearchDefaultAgentSearchEntry = createLocalizedCatalog(
   })
 )
 
+export const getModelByWorkSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate('research.modelByWork.title', 'Model by work'),
+  description: translate(
+    'research.modelByWork.description',
+    'Choose the model for each kind of work Aster starts on its own, such as the art director, reviewers and background agents. Chats you start keep the model you pick. If a provider refuses a model, Aster moves to the next one in the chain.'
+  ),
+  keywords: [
+    'model',
+    'chain',
+    'fallback',
+    'review',
+    'writing',
+    'figures',
+    'rebuttal',
+    'claude',
+    'codex',
+    'effort',
+    'subagent'
+  ],
+  targetSectionId: 'research-model-by-work'
+}))
+
+export const getModelByWorkSubagentSearchEntry = createLocalizedCatalog(
+  (): SettingsSearchEntry => ({
+    title: translate('research.modelByWork.subagentTitle', 'Claude Code subagents follow Analysis'),
+    description: translate(
+      'research.modelByWork.subagentDescription',
+      'Claude Code starts its own subagents on a cheaper model. When this is on, they start on the first Claude model of the Analysis row instead: better answers from subagents, at a higher cost for each question. New chats only. Off by default; while it is off, the Token saving subagent model applies.'
+    ),
+    keywords: ['subagent', 'claude code', 'token', 'cost', 'analysis', 'model'],
+    targetSectionId: 'research-model-by-work-subagents'
+  })
+)
+
 export const getResearchDeadlineZoneSearchEntry = createLocalizedCatalog(
   (): SettingsSearchEntry => ({
     title: translate('research.settings.deadlineZoneTitle', 'Deadline time zone'),
@@ -52,6 +86,30 @@ export const getResearchChatPapersSearchEntry = createLocalizedCatalog((): Setti
   targetSectionId: 'research-chat-papers'
 }))
 
+export const getResearchWatchWakeSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate('research.settings.watchWakeTitle', 'When jobs end'),
+  description: translate(
+    'research.settings.watchWakeDescription',
+    'What Aster does when a job or Run an agent is watching ends: wake its chat, or only tell you.'
+  ),
+  keywords: [
+    'job',
+    'jobs',
+    'run',
+    'watch',
+    'wake',
+    'notify',
+    'notification',
+    'batch',
+    'finish',
+    'end',
+    'slurm',
+    'agent',
+    'token'
+  ],
+  targetSectionId: 'research-watch-wake'
+}))
+
 export const getResearchComputeSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate('research.settings.computeTitle', 'Compute hosts'),
   description: translate(
@@ -60,6 +118,16 @@ export const getResearchComputeSearchEntry = createLocalizedCatalog((): Settings
   ),
   keywords: ['compute', 'gpu', 'ssh', 'server', 'cluster', 'slurm', 'host'],
   targetSectionId: 'research-compute'
+}))
+
+export const getResearchMirrorsSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate('research.mirrors.title', 'Registered mirrors'),
+  description: translate(
+    'research.mirrors.description',
+    'Servers that accept Runs from one of your projects through your own relay, also while this computer is off.'
+  ),
+  keywords: ['mirror', 'relay', 'server', 'run', 'remote', 'revoke', 'gpu', 'phone'],
+  targetSectionId: 'research-mirrors'
 }))
 
 export const getResearchFigureAgentSearchEntry = createLocalizedCatalog(
@@ -99,12 +167,16 @@ export function getResearchSettingsSearchEntries(): SettingsSearchEntry[] {
   return [
     getResearchUiSearchEntry(),
     getResearchDefaultAgentSearchEntry(),
+    getModelByWorkSearchEntry(),
+    getModelByWorkSubagentSearchEntry(),
     getResearchDeadlineZoneSearchEntry(),
     getResearchReadingLanguageSearchEntry(),
     getResearchChatPapersSearchEntry(),
     getResearchFigureAgentSearchEntry(),
     getResearchFigureReferencesSearchEntry(),
-    getResearchComputeSearchEntry()
+    getResearchWatchWakeSearchEntry(),
+    getResearchComputeSearchEntry(),
+    getResearchMirrorsSearchEntry()
   ]
 }
 

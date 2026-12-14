@@ -74,4 +74,7 @@ export type RuntimeClientSettingsUpdate = Pick<
   | 'machineName'
   | 'nativeChatPermissionMode'
   | 'claudeTokenSaving'
+  | 'researchWatchWakeMode'
+  | 'researchModelChains'
+  | 'optionalAsterSkills'
 >

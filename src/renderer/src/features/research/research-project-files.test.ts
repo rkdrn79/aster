@@ -30,6 +30,7 @@ vi.mock('@/runtime/runtime-file-mutation-client', () => ({
 import {
   ProjectWriteConflict,
   writeProjectBinary,
+  writeProjectLargeText,
   writeProjectText
 } from './research-project-files'
 
@@ -133,6 +134,58 @@ describe('writeProjectBinary', () => {
     await expect(
       writeProjectBinary(owner, 'paper/figures/x.pdf', new Uint8Array([1]))
     ).rejects.toThrow(/Aster server/)
+  })
+})
+
+describe('writeProjectLargeText', () => {
+  it('sends a small text the usual way', async () => {
+    context.current = remote()
+    await writeProjectLargeText(owner, 'paper/figures/method.svg', '<svg/>')
+    expect(writeRuntimeFile).toHaveBeenCalledTimes(1)
+    expect(callRuntimeFileMutation).not.toHaveBeenCalled()
+  })
+
+  it('sends an SVG past the server’s one-request limit as bytes, in slices', async () => {
+    context.current = remote()
+    // A 7.5 MB export of a scene with embedded photos: one text write would be refused.
+    const svg = `<svg>${'a'.repeat(900 * 1024)}</svg>`
+    await writeProjectLargeText(owner, 'paper/figures/method.svg', svg)
+    expect(writeRuntimeFile).not.toHaveBeenCalled()
+    const methods = callRuntimeFileMutation.mock.calls.map((call) => call[1])
+    expect(methods).toEqual([
+      'files.writeBase64Chunk',
+      'files.writeBase64Chunk',
+      'files.writeBase64Chunk'
+    ])
+    expect(renameRuntimePath).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.stringMatching(/\.method\.svg\..+\.tmp$/),
+      '/srv/proj/paper/figures/method.svg'
+    )
+  })
+
+  it('keeps writing big texts to this Mac as one write', async () => {
+    context.current = { target: { kind: 'local' } }
+    await writeProjectLargeText(owner, 'paper/figures/method.svg', 'a'.repeat(2 * 1024 * 1024))
+    expect(writeRuntimeFile).toHaveBeenCalledTimes(1)
+    expect(callRuntimeFileMutation).not.toHaveBeenCalled()
+  })
+
+  it('stops sending slices once the render that wanted them timed out', async () => {
+    context.current = remote()
+    const controller = new AbortController()
+    callRuntimeFileMutation.mockImplementationOnce(async () => {
+      controller.abort(new Error('timed out'))
+      return { ok: true }
+    })
+    await expect(
+      writeProjectBinary(owner, 'paper/figures/big.pdf', new Uint8Array(900 * 1024), {
+        signal: controller.signal
+      })
+    ).rejects.toThrow('timed out')
+    expect(callRuntimeFileMutation).toHaveBeenCalledTimes(1)
+    expect(renameRuntimePath).not.toHaveBeenCalled()
+    expect(deleteRuntimePath).toHaveBeenCalledTimes(1)
   })
 })
 

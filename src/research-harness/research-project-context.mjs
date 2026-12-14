@@ -3,6 +3,7 @@ import path from 'node:path'
 import { contextAnalyses } from './research-analysis.mjs'
 import { auditClaims, readClaimsLedger } from './research-claims.mjs'
 import { readCatalog } from './research-catalog.mjs'
+import { runStages } from './research-evidence.mjs'
 import { derivedExperimentStatus, readExperimentBrief } from './research-experiment-brief.mjs'
 import { experimentSlug, loopLedgerPath, runPaths, runReference } from './research-layout.mjs'
 import { readLoopLedger } from './research-loop-ledger.mjs'
@@ -46,18 +47,22 @@ export async function listRuns(projectPath, { experiment: selected = null, state
   const experiment = experimentFilter(selected)
   const catalog = await readCatalog(project)
   const runs = []
+  const evidence = []
   for (const group of catalog.experiments) {
     if (experiment && group.slug !== experiment) {
       continue
     }
     for (const entry of group.runs ?? []) {
-      const { row } = await loadRun(project, group.slug, entry)
+      const { row, manifest } = await loadRun(project, group.slug, entry)
       if (!state || row.state === state) {
         runs.push(row)
+        evidence.push({ ref: row.ref, paths: runPaths(project, group.slug, entry.id), manifest })
       }
     }
   }
-  return { project, runs }
+  // Why here: every list of Runs shows the evidence stage beside the state (plan 4.6-1).
+  const stages = await runStages(project, evidence)
+  return { project, runs: runs.map((row) => ({ ...row, stage: stages.get(row.ref) ?? 'planned' })) }
 }
 
 async function metricSummary(paths, manifest) {

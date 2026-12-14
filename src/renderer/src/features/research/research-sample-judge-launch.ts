@@ -7,7 +7,9 @@ import { useResearchRecords } from './research-records-store'
 import { launchResearchBackgroundAgent } from './research-background-agent-launch'
 import { researchErrorText } from './research-error-text'
 import { sampleJudgePrompt, type SampleJudgeTarget } from './research-sample-judge-prompt'
-import { researchHarnessBridge } from './use-research-harness-experiment'
+import { researchRecords } from './research-host-record-routes'
+import type { ResearchRecordsOwner } from './research-host-records'
+import { projectHarnessCli } from './research-project-harness-cli'
 import { researchChatTitle } from './research-chat-label'
 
 // Why: these match agentIdentityFromEnvironment's provider names, so judge groups line up.
@@ -19,19 +21,19 @@ function judgeAgent(): TuiAgent {
 }
 
 async function briefRubric(
-  workspacePath: string,
+  project: ResearchRecordsOwner,
   experiment: string
 ): Promise<{ rubric: string | null; rubricIssue: string | null }> {
-  const show = window.api.researchBrief?.show
-  if (!show) {
-    return { rubric: null, rubricIssue: 'This build cannot read the Experiment brief.' }
-  }
+  const { workspacePath } = project
   try {
-    const { brief } = await show({ workspacePath, experiment })
+    const { brief } = await researchRecords.brief.show(project, { workspacePath, experiment })
     if (!brief?.rubric) {
       return { rubric: null, rubricIssue: `The brief of ${experiment} names no rubric.` }
     }
-    const file = await window.api.researchRatings.rubric({ workspacePath, path: brief.rubric })
+    const file = await researchRecords.ratings.rubric(project, {
+      workspacePath,
+      path: brief.rubric
+    })
     return file
       ? { rubric: file.path, rubricIssue: null }
       : { rubric: null, rubricIssue: `The brief names ${brief.rubric}, but that file is missing.` }
@@ -50,12 +52,8 @@ export async function launchSampleJudge(input: {
   workspacePath: string
   target: SampleJudgeTarget
 }): Promise<string | null> {
-  const location = researchHarnessBridge().location
-  if (!location) {
-    return 'This build does not include the research harness.'
-  }
   try {
-    const harness = await location()
+    const cli = await projectHarnessCli(input.hostId)
     const target = input.target
     const experiment = target.mode === 'pairwise' ? target.b.experiment : target.runs[0]?.experiment
     if (!experiment) {
@@ -74,14 +72,15 @@ export async function launchSampleJudge(input: {
         workspaceId: input.workspaceId,
         surface: 'chat',
         prompt: sampleJudgePrompt({
-          cli: harness.cli,
+          cli,
           provider: JUDGE_PROVIDERS[agent] ?? agent,
-          ...(await briefRubric(input.workspacePath, experiment)),
+          ...(await briefRubric(input, experiment)),
           target
         }),
         promptDelivery: 'auto-submit',
         label: researchChatTitle('Judge', experiment),
-        noFallbackTerminal: true
+        noFallbackTerminal: true,
+        category: 'analysis'
       },
       {
         id: createBrowserUuid(),

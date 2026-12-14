@@ -1,0 +1,240 @@
+{
+  "skill": "aster-analysis",
+  "invocation": "model",
+  "shouldTrigger": [
+    {
+      "prompt": "Is A's gain over B significant? Here are 5 seeds each.",
+      "split": "train"
+    },
+    {
+      "prompt": "Give confidence intervals for the accuracy table in .aster/experiments/lora-sft/analysis/results.csv.",
+      "split": "train"
+    },
+    {
+      "prompt": "두 모델 성능 차이가 유의한지 검정해줘. 시드는 각각 3개야.",
+      "split": "train"
+    },
+    {
+      "prompt": "Design a human eval with 3 annotators; how many items do I need to detect a 60% win rate?",
+      "split": "train"
+    },
+    {
+      "prompt": "방금 끝난 런 5개 metrics.jsonl 먼저 훑어보고 이상한 거 없는지 알려줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "our val acc went 71.2 -> 72.0 after adding the aux loss, is that worth reporting?",
+      "split": "train"
+    },
+    {
+      "prompt": "시드 2개 돌렸는데 std가 0.1이야. 이 정도면 충분해?",
+      "split": "validation"
+    },
+    {
+      "prompt": "I ran the ablation with seeds 0-4 for all 8 variants. Which one is actually best, and can I say so?",
+      "split": "validation"
+    },
+    {
+      "prompt": "baseline이랑 같은 epoch 기준으로 비교한 결과 표 만들어줘. run 이름은 전체로 적어서.",
+      "split": "validation"
+    },
+    {
+      "prompt": "The agent judged 200 samples as an LLM judge. Before I trust it, how do I check it against my own ratings?",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "Plot the loss curves for the last three runs and put them in one figure.",
+      "split": "train"
+    },
+    {
+      "prompt": "Write the results paragraph for Section 5 from Table 2.",
+      "split": "train"
+    },
+    {
+      "prompt": "Run the evaluation on the test split with the best checkpoint.",
+      "split": "train"
+    },
+    {
+      "prompt": "논문 Figure 2 막대그래프 색이랑 범례 좀 바꿔줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "Why did the loss spike at epoch 3 in run C? Find the cause.",
+      "split": "train"
+    },
+    {
+      "prompt": "리뷰어 2가 통계 검정이 없다고 지적했어. 답변 초안 써줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "Check that every number in my abstract matches the Runs.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Tighten the experiments paragraph; it is 40% too long.",
+      "split": "validation"
+    },
+    {
+      "prompt": "3 seeds 더 클러스터에 올려서 돌려줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "다른 모델한테 이 실험 계획 리뷰시켜줘.",
+      "split": "validation"
+    }
+  ],
+  "references": {
+    "data-first-look": {
+      "shouldTrigger": [
+        {
+          "prompt": "Summarize what these 6 runs show before I write anything."
+        },
+        {
+          "prompt": "metrics.jsonl에 뭐가 들어있는지 먼저 확인하고 이상한 값 있는지 알려줘."
+        },
+        {
+          "prompt": "Look at .aster/experiments/lora-sft/runs/ and tell me if anything looks odd in the results."
+        },
+        {
+          "prompt": "per-seed 결과가 서로 너무 다른데 데이터부터 봐줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Is the 1.2 point gain over the baseline significant?"
+        },
+        {
+          "prompt": "Plot the validation curves of the three runs."
+        },
+        {
+          "prompt": "Launch the next run with lr 1e-4."
+        },
+        {
+          "prompt": "이 NaN이 왜 생겼는지 원인 찾아줘."
+        }
+      ]
+    },
+    "statistics-and-significance": {
+      "shouldTrigger": [
+        {
+          "prompt": "Do a paired bootstrap for the accuracy difference between A and B over the 2,000 test examples."
+        },
+        {
+          "prompt": "McNemar 검정으로 두 시스템의 정답 차이를 비교해줘."
+        },
+        {
+          "prompt": "We got 7 of 10 successes; what is the confidence interval?"
+        },
+        {
+          "prompt": "I tried 40 hyperparameter settings and the best beats the baseline with p=0.03. Is that real?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Build the LaTeX table of main results with the baseline row."
+        },
+        {
+          "prompt": "How many seeds should I run for the main table?"
+        },
+        {
+          "prompt": "Write the sentence that reports the significance in the paper."
+        },
+        {
+          "prompt": "A/B 사람 평가에 문항이 몇 개 필요한지 계산해줘."
+        }
+      ]
+    },
+    "seed-variance-protocol": {
+      "shouldTrigger": [
+        {
+          "prompt": "How many seeds do I need if the expected gain is about one std?"
+        },
+        {
+          "prompt": "시드 3개 돌렸는데 시드마다 부호가 갈려. 어떻게 보고해야 해?"
+        },
+        {
+          "prompt": "One of my 5 seeds diverged to NaN. Can I drop it and report the other four?"
+        },
+        {
+          "prompt": "Set min-seeds for this experiment and tell me what check flags."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Is the difference between A and B significant under Welch or paired?"
+        },
+        {
+          "prompt": "Make the seed 42 run reproduce bit for bit."
+        },
+        {
+          "prompt": "Submit seeds 0-4 as a SLURM array."
+        },
+        {
+          "prompt": "시드별 loss 곡선을 한 그림에 그려줘."
+        }
+      ]
+    },
+    "tables-from-runs": {
+      "shouldTrigger": [
+        {
+          "prompt": "Build the main results table comparing C against the baseline at the same step."
+        },
+        {
+          "prompt": "결과 표 LaTeX로 만들어줘. 숫자는 전부 claim으로 연결해서."
+        },
+        {
+          "prompt": "Compare run B at epoch 11 with the baseline. Is B behind?"
+        },
+        {
+          "prompt": "Make an ablation table with one row per removed component and deltas to the full model."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the paragraph that discusses Table 2."
+        },
+        {
+          "prompt": "Plot accuracy against model size as a bar chart."
+        },
+        {
+          "prompt": "Verify that the numbers in Table 2 match the Runs."
+        },
+        {
+          "prompt": "표 캡션 문장 좀 다듬어줘."
+        }
+      ]
+    },
+    "human-evaluation": {
+      "shouldTrigger": [
+        {
+          "prompt": "Design a human eval with 3 annotators and tell me how many items I need."
+        },
+        {
+          "prompt": "LLM judge 점수를 믿어도 되는지 사람 평가로 검증하는 방법 알려줘."
+        },
+        {
+          "prompt": "Which agreement metric should I use when 95% of the labels are 'good'?"
+        },
+        {
+          "prompt": "How do I record blind A/B ratings in Aster and see user-agent agreement?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Summarize what these 10 sampled outputs look like."
+        },
+        {
+          "prompt": "Run a Welch test on the seed accuracies of A and B."
+        },
+        {
+          "prompt": "Answer reviewer 3's complaint that we have no human evaluation."
+        },
+        {
+          "prompt": "평가 데이터셋 라벨 중복이 있는지 확인해줘."
+        }
+      ]
+    }
+  }
+}

@@ -77,6 +77,9 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
       </div>
     )
   }
+  if (slot.kind === 'host') {
+    return <div data-native-chat-host-row={slot.id}>{slot.node}</div>
+  }
   if (slot.kind === 'subagent-entries') {
     return (
       <NativeChatSubagentEntries

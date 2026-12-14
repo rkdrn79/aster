@@ -74,3 +74,14 @@ export function splitAsterContext(markdown: string): AsterContextMessage | null 
 export function asterContextRequestText(markdown: string): string {
   return splitAsterContext(markdown)?.request ?? markdown
 }
+
+/** Aster's own messages (watch wake-ups, proposal verdicts, handoff seeds) open with this tag. */
+const ASTER_AUTHORED_MESSAGE = /^\[Aster\b/u
+
+/**
+ * A user-role message Aster wrote rather than the person: a handoff seed, a watch wake-up, a
+ * verdict on a proposal. The outline and rail map what the person asked, so they leave these out.
+ */
+export function isAsterAuthoredMessageText(text: string): boolean {
+  return ASTER_AUTHORED_MESSAGE.test(text.trimStart())
+}

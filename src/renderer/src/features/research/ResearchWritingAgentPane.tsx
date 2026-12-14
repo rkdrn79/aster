@@ -18,7 +18,7 @@ import {
 } from './research-writing-agent-requests'
 import { writingQuickActions, type WritingQuickActionId } from './research-writing-quick-actions'
 import { useWritingTexSelection } from './research-writing-tex-selection'
-import { researchHarnessBridge } from './use-research-harness-experiment'
+import { researchRecordsReachable } from './research-host-records'
 import { useResearchWritingSkeletons } from './use-research-writing-skeletons'
 
 export const WRITING_COMPOSER_PLACEHOLDER = 'Ask for a draft, a revision or a check…'
@@ -53,7 +53,7 @@ export function ResearchWritingAgentPane({
   const actions = writingQuickActions({
     hasManuscript: Boolean(experiment.manuscript),
     hasSelection: Boolean(selection),
-    harness: experiment.hostId === 'local' && Boolean(researchHarnessBridge().writingCheck)
+    harness: researchRecordsReachable(experiment.hostId)
   }).map((action) =>
     action.id === 'check' && !onOpenCheck
       ? { ...action, disabledReason: 'Open the Writing page to check the manuscript.' }
@@ -96,7 +96,11 @@ export function ResearchWritingAgentPane({
 
   const method = (folders: string[]): Promise<string | null> =>
     request('method-from-code', { kind: 'method-from-code', folders })
-  const owner = { hostId: experiment.hostId, workspacePath: experiment.workspacePath }
+  const owner = {
+    hostId: experiment.hostId,
+    workspaceId: experiment.workspaceId,
+    workspacePath: experiment.workspacePath
+  }
   const errorLine = error ? (
     <p role="alert" className="mt-2 text-xs text-destructive">
       {error}

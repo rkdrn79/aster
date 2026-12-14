@@ -12,8 +12,30 @@ export type FigureRenderJob<T> = {
 /** A job's answer: done, or try again later (an editor has it open and may render it itself). */
 export type FigureRenderOutcome = 'done' | { retryInMs: number }
 
+/** A render that ran past its time; the queue gives up on it so the next one can start. */
+export class RenderTimeoutError extends Error {
+  readonly afterMs: number
+
+  constructor(afterMs: number) {
+    super(`The render did not finish within ${Math.round(afterMs / 1000)} s.`)
+    this.name = 'RenderTimeoutError'
+    this.afterMs = afterMs
+  }
+}
+
 export type FigureRenderQueueOptions<T> = {
-  run: (job: FigureRenderJob<T>) => Promise<FigureRenderOutcome>
+  /** Renders one job. `signal` aborts when the job times out: stop writing then. */
+  run: (job: FigureRenderJob<T>, signal: AbortSignal) => Promise<FigureRenderOutcome>
+  /**
+   * A job threw or timed out: what to do with it (retry later, or done). Without it a failed job is
+   * dropped, to be tried again when its scene changes.
+   */
+  onFailure?: (
+    job: FigureRenderJob<T>,
+    error: unknown
+  ) => FigureRenderOutcome | Promise<FigureRenderOutcome>
+  /** A job that runs longer than this is given up on, so one stuck render cannot hold the queue. */
+  timeoutMs?: number
   now?: () => number
   /** Renders at once; one keeps memory to one scene and one export at a time. */
   concurrency?: number
@@ -25,7 +47,14 @@ export type FigureRenderQueueOptions<T> = {
   maxWaitMs?: number
 }
 
-type Rerun<T> = { value: T; priority: number }
+type Rerun<T> = { value: T; priority: number; delayMs: number }
+type Running<T> = {
+  job: FigureRenderJob<T>
+  controller: AbortController
+  startedAt: number
+  /** Set once the queue has moved on, so a late answer from a timed-out render is ignored. */
+  settled: boolean
+}
 
 /**
  * The background renderer's queue: debounced per figure, highest priority first, a bounded number
@@ -38,8 +67,9 @@ export function createFigureRenderQueue<T>(options: FigureRenderQueueOptions<T>)
   const maxPending = options.maxPending ?? 64
   const debounceMs = options.debounceMs ?? 1200
   const maxWaitMs = options.maxWaitMs ?? 6000
+  const timeoutMs = options.timeoutMs ?? 5 * 60_000
   const pending = new Map<string, FigureRenderJob<T>>()
-  const running = new Set<string>()
+  const running = new Map<string, Running<T>>()
   const reruns = new Map<string, Rerun<T>>()
 
   function trim(): void {
@@ -58,7 +88,12 @@ export function createFigureRenderQueue<T>(options: FigureRenderQueueOptions<T>)
   ): void {
     if (running.has(key)) {
       const rerun = reruns.get(key)
-      reruns.set(key, { value, priority: Math.max(priority, rerun?.priority ?? priority) })
+      reruns.set(key, {
+        value,
+        priority: Math.max(priority, rerun?.priority ?? priority),
+        // Why the shortest: a harness request that came in mid-render must not wait out a debounce.
+        delayMs: Math.min(delayMs, rerun?.delayMs ?? delayMs)
+      })
       return
     }
     const at = now()
@@ -80,7 +115,7 @@ export function createFigureRenderQueue<T>(options: FigureRenderQueueOptions<T>)
     const rerun = reruns.get(job.key)
     reruns.delete(job.key)
     if (rerun) {
-      schedule(job.key, rerun.value, { priority: rerun.priority })
+      schedule(job.key, rerun.value, { priority: rerun.priority, delayMs: rerun.delayMs })
     } else if (outcome && outcome !== 'done') {
       schedule(job.key, job.value, {
         priority: job.priority,
@@ -108,20 +143,66 @@ export function createFigureRenderQueue<T>(options: FigureRenderQueueOptions<T>)
     return best
   }
 
+  async function failed(
+    job: FigureRenderJob<T>,
+    error: unknown
+  ): Promise<FigureRenderOutcome | null> {
+    if (!options.onFailure) {
+      return null
+    }
+    try {
+      return await options.onFailure(job, error)
+    } catch {
+      return null
+    }
+  }
+
+  /** Gives up on renders past their time. Why here: pump runs on the unthrottled tick. */
+  function expire(at: number): void {
+    for (const entry of running.values()) {
+      if (entry.settled || at - entry.startedAt <= timeoutMs) {
+        continue
+      }
+      entry.settled = true
+      const error = new RenderTimeoutError(timeoutMs)
+      entry.controller.abort(error)
+      void failed(entry.job, error).then((outcome) => finish(entry.job, outcome))
+      // Why now: the slot is free for the next render while the handler writes its note.
+      running.delete(entry.job.key)
+    }
+  }
+
   function pump(): void {
+    expire(now())
     while (running.size < concurrency) {
       const job = next(now())
       if (!job) {
         return
       }
       pending.delete(job.key)
-      running.add(job.key)
+      const entry: Running<T> = {
+        job,
+        controller: new AbortController(),
+        startedAt: now(),
+        settled: false
+      }
+      running.set(job.key, entry)
       void Promise.resolve()
-        .then(() => options.run(job))
+        .then(() => options.run(job, entry.controller.signal))
         .then(
-          (outcome) => finish(job, outcome),
-          // Why dropped: a failed render is tried again when its scene changes or is asked for.
-          () => finish(job, null)
+          (outcome) => {
+            if (!entry.settled) {
+              entry.settled = true
+              finish(job, outcome)
+            }
+          },
+          async (error: unknown) => {
+            if (!entry.settled) {
+              entry.settled = true
+              // Why the failure handler: a failed render is told to the agent and retried, not lost.
+              finish(job, await failed(job, error))
+            }
+          }
         )
     }
   }
@@ -132,6 +213,19 @@ export function createFigureRenderQueue<T>(options: FigureRenderQueueOptions<T>)
     cancel: (key: string) => {
       pending.delete(key)
       reruns.delete(key)
+    },
+    /**
+     * Drops what waits and abandons what runs (its answer is ignored, its writes stop): this window
+     * no longer leads, and the one that does starts over.
+     */
+    stop: () => {
+      pending.clear()
+      reruns.clear()
+      for (const entry of running.values()) {
+        entry.settled = true
+        entry.controller.abort(new Error('The render was handed to another window.'))
+      }
+      running.clear()
     },
     size: () => pending.size + running.size,
     has: (key: string) => pending.has(key) || running.has(key)

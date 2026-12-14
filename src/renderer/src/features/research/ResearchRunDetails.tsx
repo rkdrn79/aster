@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { getIntlLocale } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import { relativePathInsideRoot } from '../../../../shared/cross-platform-path'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import {
@@ -8,7 +8,12 @@ import {
   type ResearchRunManifest
 } from '../../../../shared/research/research-run-manifest'
 import type { RunObservation } from './research-source-reader'
+import {
+  researchRunRemotePhaseLabel,
+  researchRunRemoteRouteLabel
+} from './research-run-remote-text'
 import { formatRunDuration, researchRunStatusLabel } from './research-run-status-label'
+import { EvidenceChip } from './EvidenceChip'
 import { ResearchDetails } from './ResearchPageLayout'
 import { ResearchRunPatchDialog } from './ResearchRunPatchDialog'
 
@@ -37,6 +42,32 @@ function slurmJob(manifest: ResearchRunManifest | null): string | null {
     : `${scheduler} ${job.jobId} · ${job.state.replaceAll('_', ' ')}`
 }
 
+/** `Beta · Queued · SLURM job 4821`: where a Run sent to another server is, and how far. */
+function remoteRunSummary(remote: NonNullable<ResearchRunManifest['remote']>): string {
+  const job = remote.jobId
+    ? remote.launcher === 'slurm'
+      ? translate('research.runRemote.slurmJob', 'SLURM job {{id}}', { id: remote.jobId })
+      : translate('research.runRemote.job', 'job {{id}}', { id: remote.jobId })
+    : null
+  return [remote.server, researchRunRemotePhaseLabel(remote.phase), job].filter(Boolean).join(' · ')
+}
+
+/**
+ * The big files a remote Run left on its server, as `path@server`. They stay there, so each is
+ * only named: Aster copies the small results back and offers no download of these.
+ */
+function remoteArtifacts(artifacts: readonly string[]): React.ReactNode {
+  return (
+    <ul className="space-y-0.5">
+      {artifacts.map((artifact) => (
+        <li key={artifact} className="font-mono">
+          {artifact}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** `third_party/lewam at 83c4703`: repositories other than the project's the cwd sat in. */
 function nestedCode(manifest: ResearchRunManifest | null): string | null {
   const nested = manifest?.code?.nested ?? []
@@ -63,12 +94,15 @@ export function ResearchRunDetails({
   run,
   manifest,
   observation,
-  durationMs
+  durationMs,
+  stage
 }: {
   run: ResearchRunRecord
   manifest: ResearchRunManifest | null
   observation: RunObservation | null
   durationMs: number | null
+  /** What the Run's records prove; a Run sent elsewhere reports it through the sync. */
+  stage?: string
 }): React.JSX.Element {
   const [patchOpen, setPatchOpen] = useState(false)
   const dataset = manifest?.evaluation?.datasetId
@@ -81,6 +115,8 @@ export function ResearchRunDetails({
       ? code.patch
       : null
   const commit = code?.commit ? code.commit.slice(0, 7) : null
+  const remote = manifest?.remote
+  const artifacts = remote?.artifacts ?? []
   const rows: [string, React.ReactNode][] = [
     ['Launched by', launchedBy(manifest)],
     [
@@ -92,6 +128,35 @@ export function ResearchRunDetails({
       ) : null
     ],
     ['Host', launch?.host],
+    [
+      translate('research.runRemote.sentTo', 'Sent to'),
+      remote ? (
+        <span key="remote" className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+          {remoteRunSummary(remote)}
+          <EvidenceChip phase="Run" stage={stage} />
+        </span>
+      ) : null
+    ],
+    [
+      translate('research.runRemote.route', 'Route'),
+      remote ? researchRunRemoteRouteLabel(remote.route) : null
+    ],
+    [
+      remote?.phase === 'failed-to-start'
+        ? translate('research.runRemote.failedReason', 'Why it could not start')
+        : translate('research.runRemote.problem', 'Remote problem'),
+      remote?.error ?? null
+    ],
+    [
+      translate('research.runRemote.syncedAt', 'Results copied back'),
+      remote?.syncedAt ? new Date(remote.syncedAt).toLocaleString(getIntlLocale()) : null
+    ],
+    [
+      remote
+        ? translate('research.runRemote.artifacts', 'Left on {{server}}', { server: remote.server })
+        : '',
+      artifacts.length && remote ? remoteArtifacts(artifacts) : null
+    ],
     [
       'Started',
       launch?.startedAt ? new Date(launch.startedAt).toLocaleString(getIntlLocale()) : null

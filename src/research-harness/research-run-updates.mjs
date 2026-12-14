@@ -22,6 +22,8 @@ import {
   updateRunManifest
 } from './research-run-manifest.mjs'
 import { organizeEndedRun } from './research-run-summary.mjs'
+import { writeRunDigest } from './research-log-digest.mjs'
+import { logExtent } from './research-log-scan.mjs'
 
 const finishStates = new Set(['succeeded', 'failed', 'cancelled'])
 const artifactModes = new Set(['copy', 'reference'])
@@ -99,6 +101,12 @@ export async function finishRun(projectPath, reference, input, { notice = stderr
       : {}),
     harness: { ...current.harness, status: 'reported' }
   }))
+  // Why only with a log: a Run launched elsewhere (a SLURM job) has one here when the folder is shared.
+  if (await logExtent(run.paths.log)) {
+    await writeRunDigest(run).catch((error) =>
+      notice(`could not write the log digest of ${run.ref}: ${error.message}`)
+    )
+  }
   await organizeEndedRun(project, run.ref, notice)
   return { ref: run.ref, execution: manifest.execution }
 }

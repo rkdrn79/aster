@@ -1,0 +1,345 @@
+{
+  "skill": "aster-runs",
+  "invocation": "model",
+  "shouldTrigger": [
+    {
+      "prompt": "Launch the LoRA r16 run on the GPU box and tell me when it finishes.",
+      "split": "train"
+    },
+    {
+      "prompt": "Submit this sbatch script under my GPU budget and tie it to the Run.",
+      "split": "train"
+    },
+    {
+      "prompt": "My job has been PD for two hours, why?",
+      "split": "train"
+    },
+    {
+      "prompt": "학습 시작하고 끝나면 알려줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "The cluster killed my job at the time limit; how do I make it resume from the last checkpoint?",
+      "split": "train"
+    },
+    {
+      "prompt": "슬럼 잡이 계속 pending인데 이유를 알려줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "베이스라인 시드 1부터 5까지 돌리고 다 끝나면 알려줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Do we have free GPUs on any server right now, or should this run on the other cluster?",
+      "split": "validation"
+    },
+    {
+      "prompt": "멀티노드로 학습 돌리는 sbatch 스크립트 만들어줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "The run finished. Record its result and compare against the baseline.",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "My training loss went NaN at step 4,200 and I don't know why.",
+      "split": "train"
+    },
+    {
+      "prompt": "Is A's gain over B significant? Here are 5 seeds each.",
+      "split": "train"
+    },
+    {
+      "prompt": "Plan the experiments for my submission, with a budget.",
+      "split": "train"
+    },
+    {
+      "prompt": "논문에 넣을 loss 곡선 그래프를 그려줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "Write the experiments section of the paper.",
+      "split": "train"
+    },
+    {
+      "prompt": "학습이 갑자기 발산하는데 원인을 찾아줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "CUDA out of memory in the eval loop; how do I fit this model on one 24 GB GPU?",
+      "split": "validation"
+    },
+    {
+      "prompt": "Explain how SLURM schedules jobs in general.",
+      "split": "validation"
+    },
+    {
+      "prompt": "두 모델 성능 차이가 유의한지 검정해줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "이 파이썬 함수를 리팩터링해줘.",
+      "split": "validation"
+    }
+  ],
+  "references": {
+    "launch-with-run-exec": {
+      "shouldTrigger": [
+        {
+          "prompt": "Start the baseline training with seed 42 through the harness."
+        },
+        {
+          "prompt": "What flags does run exec need so the metrics land in the Run?"
+        },
+        {
+          "prompt": "How do I make my script report metrics and images to Aster?"
+        },
+        {
+          "prompt": "학습 스크립트를 run exec으로 돌리는 명령 만들어줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Run the unit tests for the data loader."
+        },
+        {
+          "prompt": "Explain what torchrun does."
+        },
+        {
+          "prompt": "Add a cosine scheduler to train.py."
+        },
+        {
+          "prompt": "파이썬 가상환경을 만들어줘."
+        }
+      ]
+    },
+    "waiting-without-tokens": {
+      "shouldTrigger": [
+        {
+          "prompt": "Wait for the job to finish and wake me when it ends."
+        },
+        {
+          "prompt": "I have three jobs running; tell me when all of them are done."
+        },
+        {
+          "prompt": "How should I wait for a 10 hour run without burning tokens?"
+        },
+        {
+          "prompt": "끝날 때까지 기다렸다가 결과 알려줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Explain how sleep works in bash."
+        },
+        {
+          "prompt": "Add a retry with backoff to my HTTP client."
+        },
+        {
+          "prompt": "Show me the current GPU utilization graph."
+        },
+        {
+          "prompt": "타이머 앱 UI를 만들어줘."
+        }
+      ]
+    },
+    "gpu-budget-and-submit": {
+      "shouldTrigger": [
+        {
+          "prompt": "How many GPUs are left in my budget on the cluster?"
+        },
+        {
+          "prompt": "Do a dry run of this gpu submit to see whether it would be held."
+        },
+        {
+          "prompt": "Link this sbatch job to the existing Run lora-r16/seed-42."
+        },
+        {
+          "prompt": "GPU 예산 안에서 잡 제출해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Which GPU should I buy for deep learning at home?"
+        },
+        {
+          "prompt": "Write a Dockerfile with CUDA support."
+        },
+        {
+          "prompt": "Estimate how many GPU hours my plan needs."
+        },
+        {
+          "prompt": "내 맥북에서 GPU 쓸 수 있게 설정해줘."
+        }
+      ]
+    },
+    "slurm-triage": {
+      "shouldTrigger": [
+        {
+          "prompt": "Why is job 48213 stuck with reason QOSMaxGRESPerUser?"
+        },
+        {
+          "prompt": "sacct says OUT_OF_MEMORY; how much --mem should I ask for?"
+        },
+        {
+          "prompt": "sbatch fails with 'Invalid generic resource (gres) specification'."
+        },
+        {
+          "prompt": "잡이 TIMEOUT으로 죽었는데 어떻게 해야 해?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Explain what a cron job is."
+        },
+        {
+          "prompt": "Why does my web server return 502?"
+        },
+        {
+          "prompt": "How do I write an Airflow DAG?"
+        },
+        {
+          "prompt": "리눅스 서버 디스크 용량이 부족해."
+        }
+      ]
+    },
+    "checkpoint-and-resume": {
+      "shouldTrigger": [
+        {
+          "prompt": "Make my training script resume exactly after a preemption."
+        },
+        {
+          "prompt": "What state must a checkpoint hold so resume matches the uninterrupted run?"
+        },
+        {
+          "prompt": "After resuming, the loss has a kink at the resume step; what did I miss?"
+        },
+        {
+          "prompt": "체크포인트에서 이어서 학습하는 코드 점검해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Convert this checkpoint to safetensors for inference."
+        },
+        {
+          "prompt": "Save the best model by validation accuracy at the end."
+        },
+        {
+          "prompt": "Explain git checkpoints in VS Code."
+        },
+        {
+          "prompt": "게임 저장 기능을 만들어줘."
+        }
+      ]
+    },
+    "multi-node-launch": {
+      "shouldTrigger": [
+        {
+          "prompt": "Write an sbatch script for 2 nodes with 8 GPUs each."
+        },
+        {
+          "prompt": "How do I set MASTER_ADDR from the SLURM node list?"
+        },
+        {
+          "prompt": "Ranks never connect in my multi-node job; what do I check?"
+        },
+        {
+          "prompt": "두 노드에서 분산 학습을 띄우는 방법 알려줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Run my training on one GPU."
+        },
+        {
+          "prompt": "Explain data parallel versus model parallel in general."
+        },
+        {
+          "prompt": "Write a Kubernetes job spec for a web service."
+        },
+        {
+          "prompt": "로드밸런서를 여러 대로 구성해줘."
+        }
+      ]
+    },
+    "when-a-run-ends": {
+      "shouldTrigger": [
+        {
+          "prompt": "The run finished; what should I record before reporting?"
+        },
+        {
+          "prompt": "Register this SLURM job that ran outside the harness as a Run and close it."
+        },
+        {
+          "prompt": "Attach the final checkpoint to the Run by reference."
+        },
+        {
+          "prompt": "런이 끝났으니 결과 정리하고 메모 남겨줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the results paragraph for the paper."
+        },
+        {
+          "prompt": "Compute the confidence interval over seeds."
+        },
+        {
+          "prompt": "Delete the old logs to free disk space."
+        },
+        {
+          "prompt": "회의 끝나고 메모 정리해줘."
+        }
+      ]
+    },
+    "other-server-runs": {
+      "shouldTrigger": [
+        {
+          "prompt": "The home GPUs are all busy; can this run go to the other server?"
+        },
+        {
+          "prompt": "Run it on the other cluster with run exec --on."
+        },
+        {
+          "prompt": "What does the placement card show when a run moves to another server?"
+        },
+        {
+          "prompt": "다른 서버에서 이 실험을 돌릴 수 있어?"
+        },
+        {
+          "prompt": "Compare free GPUs on every server with gpu status --all before I pick where to run."
+        },
+        {
+          "prompt": "The launch said it is waiting for the person's decision; the placement card is up. What do I do next?"
+        },
+        {
+          "prompt": "hosts.json에 서버 항목이 없다고 나오는데 다른 서버에서 돌리려면 어떻게 해?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Connect to my laptop over SSH."
+        },
+        {
+          "prompt": "Copy my dataset to a USB drive."
+        },
+        {
+          "prompt": "Move my website to a new hosting provider."
+        },
+        {
+          "prompt": "서버 두 대로 로드밸런싱 해줘."
+        },
+        {
+          "prompt": "Show the GPU utilisation of this machine right now."
+        },
+        {
+          "prompt": "Email the final PDF to my advisor."
+        }
+      ]
+    }
+  }
+}

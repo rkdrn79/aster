@@ -61,6 +61,7 @@ const PAGE_TITLES: Record<Exclude<TopLevelView, 'terminal'>, string> = {
   skills: 'Skills',
   artifacts: 'Artifacts',
   mobile: 'Phone',
+  'research-hub': 'Chat',
   'research-writing': 'Writing',
   'research-figures': 'Figures',
   'research-rebuttal': 'Rebuttal',

@@ -1,3 +1,4 @@
+import { deliverLocalAsterSkills } from '../skills/aster-skill-delivery-local'
 import { recordManagedHookInstallFailure } from './install-telemetry'
 import {
   installManagedAgentHooks,
@@ -13,6 +14,9 @@ export function reconcileStartupManagedAgentHooks(host: {
   isQuitting: () => boolean
   shouldHydrateShellPath: boolean
 }): void {
+  // Why before the hook switch: skills are not status hooks, and every start (an orcad start is
+  // also every auto-update) must bring the host's skill folders up to this version.
+  void deliverLocalAsterSkills(host.getSettings())
   // Why skip rather than remove when the off switch is set: the hook files are user-global but this
   // decision reads only THIS profile's settings, so removing here deletes the hooks every other Orca
   // instance depends on (STA-5679). Skipping already keeps removed hooks from reappearing on launch.

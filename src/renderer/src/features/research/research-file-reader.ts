@@ -1,6 +1,12 @@
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import { getRelativePathInsideWorktree } from '@/runtime/runtime-file-routing'
-import { readRuntimeFileRange, statRuntimeReadTarget } from '@/runtime/runtime-file-range-client'
+import {
+  readRuntimeFileRange,
+  statRuntimeReadTarget,
+  type RuntimeRemoteFileAddress
+} from '@/runtime/runtime-file-range-client'
+import { pinRemoteFileAddress } from '@/runtime/runtime-paged-file-read'
+import { toRuntimeWorktreeSelector } from '@/runtime/runtime-worktree-selector'
 import { runtimeRpcTargetForAuthorityKey } from '@/runtime/runtime-client-target'
 import { authorityKey, parseHostAuthorityKey } from '../../../../shared/host-authority'
 import { parseExecutionHostId } from '../../../../shared/execution-host'
@@ -58,6 +64,25 @@ function researchReadTarget(run: ResearchWorkspaceReadScope, path: string) {
       : {}),
     access: { kind: 'research-workspace' as const, workspacePath: run.workspacePath }
   }
+}
+
+export const RESEARCH_MEDIA_NEEDS_PAIRED_SERVER =
+  'Video and audio play from local projects and from projects on a paired server.'
+
+/** The Run's media file on its paired server, or null when the host has no range-read route. */
+export function researchRemoteMediaAddress(
+  run: ResearchWorkspaceReadScope,
+  path: string
+): RuntimeRemoteFileAddress | null {
+  const args = researchReadTarget(run, resolveRuntimePath(run.workspacePath, path))
+  if (args.target.kind !== 'environment' || args.connectionId || !args.worktreeId) {
+    return null
+  }
+  return pinRemoteFileAddress({
+    target: args.target,
+    worktree: toRuntimeWorktreeSelector(args.worktreeId),
+    relativePath: args.relativePath
+  })
 }
 
 export async function researchFileExists(

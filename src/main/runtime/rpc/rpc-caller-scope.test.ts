@@ -153,3 +153,41 @@ describe('a pinned in-process bridge dispatcher', () => {
     expect(errorCode(response)).toBe('forbidden')
   })
 })
+
+describe('another server holding a mirror credential', () => {
+  const MIRROR: RpcCallerScope = { kind: 'mirror-peer' }
+
+  it('is what a mirror-peer device row authenticates as, even with a runtime scope', () => {
+    expect(
+      callerScopeOf({
+        deviceId: 'peer',
+        name: 'Mirror from A',
+        token: 't',
+        scope: 'runtime',
+        pairedAt: 1,
+        lastSeenAt: 2,
+        pairingOrigin: 'mirror-peer'
+      })
+    ).toEqual(MIRROR)
+  })
+
+  it('reaches the mirror methods and nothing else, not even the mirror admin', async () => {
+    for (const method of [
+      'terminal.list',
+      'status.get',
+      'researchMirror.admit',
+      'phoneRelay.pair'
+    ]) {
+      expect(errorCode(await dispatchAs(MIRROR, method, {}))).toBe('forbidden')
+    }
+    expect(
+      errorCode(await dispatchAs(MIRROR, 'researchMirror.peer.status', { mirrorId: 'x' }))
+    ).not.toBe('forbidden')
+  })
+
+  it('keeps a phone paired through phone access away from registering mirrors', async () => {
+    const phone: RpcCallerScope = { kind: 'runtime-paired', grants: [], phoneAccess: true }
+    expect(errorCode(await dispatchAs(phone, 'researchMirror.admit', {}))).toBe('forbidden')
+    expect(errorCode(await dispatchAs(phone, 'researchMirror.revoke', {}))).toBe('forbidden')
+  })
+})

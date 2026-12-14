@@ -1,12 +1,12 @@
 import { readingLanguageInfo, type ReadingLanguageId } from './research-reading-language'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
+import { RESEARCH_SKILLS, skillFallbackLine } from './research-skill-pointers'
 
 // Lines of the author-side prompts that depend on settings: where to read the guide, whether
 // edits apply directly, and the reading language.
 
-/** Where every rebuttal agent reads its guide: the CLI prints the copy matching this Aster. */
-export const REBUTTAL_GUIDE_LINE =
-  'Read the Rebuttal guide first: `aster skills get aster-research-track --section Rebuttal` prints the version that matches this Aster. An installed aster-research-track skill may be missing or older. On an older CLI without `--section`, read the `## Rebuttal` part of `aster skills get aster-research-track`.'
+/** The Rebuttal skill, loaded by the call that opens a Rebuttal job; the CLI copy is the fallback. */
+export const REBUTTAL_GUIDE_LINE = skillFallbackLine(RESEARCH_SKILLS.rebuttal)
 
 export function applies(snapshot: RebuttalSnapshot): boolean {
   return snapshot.bundle.meta.agentEdits !== 'ask'

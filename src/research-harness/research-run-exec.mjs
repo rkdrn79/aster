@@ -23,9 +23,11 @@ import {
   updateRunManifest
 } from './research-run-manifest.mjs'
 import { organizeEndedRun } from './research-run-summary.mjs'
+import { digestLines, writeRunDigest } from './research-log-digest.mjs'
 import { prepareRunWandbMirror } from './research-wandb-mirror.mjs'
 
 const forwardedSignals = ['SIGINT', 'SIGTERM', 'SIGHUP']
+const STDERR_TAIL_LINES = 20
 
 export function shellQuotedCommand(argv) {
   return argv
@@ -72,7 +74,7 @@ function closeStream(stream) {
   })
 }
 
-async function assertExperimentExists(project, experiment) {
+export async function assertExperimentExists(project, experiment) {
   const slug = experimentSlug(experiment)
   const metadata = path.join(experimentPaths(project, slug).experiment, 'experiment.json')
   const found = await lstat(metadata).then(
@@ -206,7 +208,18 @@ export async function execRun(projectPath, options, io) {
     }
   }
   const stdoutLines = lineReader(recordLine(true))
-  const stderrLines = lineReader(recordLine(false))
+  // Why kept here: the log merges both streams, and the digest shows the last stderr lines.
+  const stderrTail = []
+  const recordStderrLine = recordLine(false)
+  const stderrLines = lineReader((line) => {
+    if (line.trim()) {
+      stderrTail.push(line)
+      if (stderrTail.length > STDERR_TAIL_LINES) {
+        stderrTail.shift()
+      }
+    }
+    recordStderrLine(line)
+  })
 
   const child = spawn(argv[0], argv.slice(1), {
     cwd,
@@ -327,6 +340,15 @@ export async function execRun(projectPath, options, io) {
       },
       harness: { ...current.harness, status: 'observed' }
     }))
+    const digest = await writeRunDigest({ ref, paths }, { stderrLines: stderrTail }).catch(
+      (error) => {
+        io.notice(`could not write the log digest of ${ref}: ${error.message}`)
+        return null
+      }
+    )
+    if (digest && state !== 'succeeded') {
+      io.notice(`${digestLines(digest).slice(0, 4).join('\n')}\nMore: log show --run ${ref}`)
+    }
     await organizeEndedRun(project, ref, io.notice)
     // Why after the exit is recorded: watchers see the Run end while the upload finishes.
     const wandb = await mirror?.finish({ state, exitCode: outcome.exitCode })

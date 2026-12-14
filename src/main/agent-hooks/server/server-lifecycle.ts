@@ -17,6 +17,7 @@ import { clearAllListenerCaches } from '../../../shared/agent-hook-listener/list
 import { trackEmptyPaneKeyHook } from './server-transport-rules'
 import { AgentHookServerStatusHookLifecycle } from './server-status-hook-lifecycle'
 import { OPENCODE_STARTUP_PROMPT_CLAIM_PATH } from '../../../shared/opencode-startup-prompt'
+import { AGENT_HOOK_NOTICE_PATHNAME, parseAgentHookNotice } from '../../../shared/agent-hook-notice'
 
 type HookServerStartOptions = {
   env?: string
@@ -100,6 +101,14 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerStatusHook
               ...(claim === 'pending' ? { pending: true } : {})
             })
           )
+          return
+        }
+        if (pathname === AGENT_HOOK_NOTICE_PATHNAME) {
+          const notice = parseAgentHookNotice(body)
+          if (notice) {
+            this.onAgentHookNotice?.(notice)
+          }
+          res.writeHead(204).end()
           return
         }
         if (!isStatusCurrent()) {
@@ -260,6 +269,7 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerStatusHook
     this.env = 'production'
     this.onAgentStatus = null
     this.onClaudeStatusLine = null
+    this.onAgentHookNotice = null
     this.clearStartupPromptClaims?.()
     this.clearStartupPromptClaims = null
     this.onStartupPromptClaim = null

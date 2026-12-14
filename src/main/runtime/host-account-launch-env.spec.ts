@@ -5,7 +5,7 @@ import { RuntimeAccountController, type RuntimeAccountServices } from './runtime
 import { withHostAccountLaunchEnv } from './runtime-agent-terminal-startup'
 import { OrcaRuntimeService } from './orca-runtime'
 import { PRODUCT_NAME } from '../../shared/product-brand'
-import { claudeTokenSavingEnv } from '../../shared/claude-token-saving'
+import { claudeTokenSavingEnv, DEFAULT_CLAUDE_TOKEN_SAVING } from '../../shared/claude-token-saving'
 
 export function registerHostAccountLaunchEnvTests(): void {
   const LAUNCH_ENV = HostAccountLaunchEnvParams.parse({
@@ -150,10 +150,13 @@ export function registerHostAccountLaunchEnvTests(): void {
       const settings = {
         agentDefaultEnv: { claude: { CLAUDE_CODE_SUBAGENT_MODEL: 'opus' } },
         claudeTokenSaving: {
+          ...DEFAULT_CLAUDE_TOKEN_SAVING,
           autoCompactWindow: '200k',
           subagentModel: 'haiku',
           commandOutputCap: 'default',
-          blockJobPolling: false
+          blockJobPolling: false,
+          handOffLongChats: true,
+          handOffAt: '78'
         } as const
       }
       expect(runtime['structuredAgentLaunchEnv']('claude', settings)).toMatchObject({

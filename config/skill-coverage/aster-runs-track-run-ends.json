@@ -1,0 +1,41 @@
+{
+  "skill": "aster-runs",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## When a Run ends\"",
+  "blocks": [
+    {
+      "lead": "## When a Run ends",
+      "homes": ["references/when-a-run-ends.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "After `run exec` returns, or when an `aster research watch --on exit` notice wak",
+      "homes": ["references/when-a-run-ends.md"],
+      "spans": ["run exec", "aster research watch --on exit", "run finish"],
+      "coverage": 0.13
+    },
+    {
+      "lead": "1. `organize --run <ref> --json` refreshes `summary.json` (`run exec` and `run f",
+      "homes": ["references/when-a-run-ends.md"],
+      "spans": [
+        "organize --run <ref> --json",
+        "summary.json",
+        "run exec",
+        "run finish",
+        "check --run <ref>",
+        "run show <ref>",
+        "media --run <ref>",
+        "quality add",
+        "rate add --by agent",
+        "run annotate --run <ref> --text \"<what changed>; <primary metric> <value> vs baseline <value> (<n> seeds); <anything odd>\""
+      ],
+      "coverage": 0.9
+    },
+    {
+      "lead": "Then follow the brief's `agentPolicy` for the next Run.",
+      "homes": ["references/when-a-run-ends.md"],
+      "spans": ["agentPolicy"],
+      "coverage": 0.67
+    }
+  ]
+}

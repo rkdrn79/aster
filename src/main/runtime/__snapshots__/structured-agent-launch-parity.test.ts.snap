@@ -9,6 +9,7 @@ exports[`native-chat launch parity > antigravity floating fresh 1`] = `
     "env": {
       "AGY_ACP_FORCE_FILE_STORAGE": "1",
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "BROWSER": "'/bin/sh' '-c' 'exec /usr/bin/env ELECTRON_RUN_AS_NODE=1 "$(printf %b '"'"'<node>'"'"')" -e '"'"'process.stderr.on("error",()=>process.exit(0)).write("__ORCA_ANTIGRAVITY_AUTH_URL__"+JSON.stringify(process.argv[1])+"\\n",()=>process.exit(0))'"'"' -- "$1"' '--' '%s'",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
@@ -82,6 +83,7 @@ exports[`native-chat launch parity > antigravity floating resumed 1`] = `
     "env": {
       "AGY_ACP_FORCE_FILE_STORAGE": "1",
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "BROWSER": "'/bin/sh' '-c' 'exec /usr/bin/env ELECTRON_RUN_AS_NODE=1 "$(printf %b '"'"'<node>'"'"')" -e '"'"'process.stderr.on("error",()=>process.exit(0)).write("__ORCA_ANTIGRAVITY_AUTH_URL__"+JSON.stringify(process.argv[1])+"\\n",()=>process.exit(0))'"'"' -- "$1"' '--' '%s'",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
@@ -153,6 +155,7 @@ exports[`native-chat launch parity > antigravity worktree fresh 1`] = `
     "env": {
       "AGY_ACP_FORCE_FILE_STORAGE": "1",
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "BROWSER": "'/bin/sh' '-c' 'exec /usr/bin/env ELECTRON_RUN_AS_NODE=1 "$(printf %b '"'"'<node>'"'"')" -e '"'"'process.stderr.on("error",()=>process.exit(0)).write("__ORCA_ANTIGRAVITY_AUTH_URL__"+JSON.stringify(process.argv[1])+"\\n",()=>process.exit(0))'"'"' -- "$1"' '--' '%s'",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
@@ -224,6 +227,7 @@ exports[`native-chat launch parity > antigravity worktree fresh configured 1`] =
     "env": {
       "AGY_ACP_FORCE_FILE_STORAGE": "1",
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "BROWSER": "'/bin/sh' '-c' 'exec /usr/bin/env ELECTRON_RUN_AS_NODE=1 "$(printf %b '"'"'<node>'"'"')" -e '"'"'process.stderr.on("error",()=>process.exit(0)).write("__ORCA_ANTIGRAVITY_AUTH_URL__"+JSON.stringify(process.argv[1])+"\\n",()=>process.exit(0))'"'"' -- "$1"' '--' '%s'",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
@@ -294,6 +298,7 @@ exports[`native-chat launch parity > antigravity worktree fresh worker 1`] = `
     "env": {
       "AGY_ACP_FORCE_FILE_STORAGE": "1",
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "BROWSER": "'/bin/sh' '-c' 'exec /usr/bin/env ELECTRON_RUN_AS_NODE=1 "$(printf %b '"'"'<node>'"'"')" -e '"'"'process.stderr.on("error",()=>process.exit(0)).write("__ORCA_ANTIGRAVITY_AUTH_URL__"+JSON.stringify(process.argv[1])+"\\n",()=>process.exit(0))'"'"' -- "$1"' '--' '%s'",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
@@ -365,6 +370,7 @@ exports[`native-chat launch parity > antigravity worktree resumed 1`] = `
     "env": {
       "AGY_ACP_FORCE_FILE_STORAGE": "1",
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "BROWSER": "'/bin/sh' '-c' 'exec /usr/bin/env ELECTRON_RUN_AS_NODE=1 "$(printf %b '"'"'<node>'"'"')" -e '"'"'process.stderr.on("error",()=>process.exit(0)).write("__ORCA_ANTIGRAVITY_AUTH_URL__"+JSON.stringify(process.argv[1])+"\\n",()=>process.exit(0))'"'"' -- "$1"' '--' '%s'",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
@@ -436,6 +442,7 @@ exports[`native-chat launch parity > antigravity worktree resumed configured 1`]
     "env": {
       "AGY_ACP_FORCE_FILE_STORAGE": "1",
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "BROWSER": "'/bin/sh' '-c' 'exec /usr/bin/env ELECTRON_RUN_AS_NODE=1 "$(printf %b '"'"'<node>'"'"')" -e '"'"'process.stderr.on("error",()=>process.exit(0)).write("__ORCA_ANTIGRAVITY_AUTH_URL__"+JSON.stringify(process.argv[1])+"\\n",()=>process.exit(0))'"'"' -- "$1"' '--' '%s'",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
@@ -528,6 +535,8 @@ exports[`native-chat launch parity > claude floating fresh 1`] = `
     "command": "<root>/bin/claude",
     "cwd": "<root>/floating",
     "env": {
+      "ASTER_AGENT_HOOKS": "compaction,trim,reread,loop,hints,rules",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "ASTER_POLL_GUARD": "1",
       "BASH_MAX_OUTPUT_LENGTH": "15000",
       "CLAUDE_AGENT_SDK_VERSION": "<dependency>",
@@ -620,6 +629,8 @@ exports[`native-chat launch parity > claude floating resumed 1`] = `
     "command": "<root>/bin/claude",
     "cwd": "<root>/floating-pinned",
     "env": {
+      "ASTER_AGENT_HOOKS": "compaction,trim,reread,loop,hints,rules",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "ASTER_POLL_GUARD": "1",
       "BASH_MAX_OUTPUT_LENGTH": "15000",
       "CLAUDE_AGENT_SDK_VERSION": "<dependency>",
@@ -710,6 +721,8 @@ exports[`native-chat launch parity > claude worktree fresh 1`] = `
     "command": "<root>/bin/claude",
     "cwd": "<root>/worktree",
     "env": {
+      "ASTER_AGENT_HOOKS": "compaction,trim,reread,loop,hints,rules",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "ASTER_POLL_GUARD": "1",
       "BASH_MAX_OUTPUT_LENGTH": "15000",
       "CLAUDE_AGENT_SDK_VERSION": "<dependency>",
@@ -802,6 +815,8 @@ exports[`native-chat launch parity > claude worktree fresh configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOKS": "compaction,trim,reread,loop,hints,rules",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "ASTER_POLL_GUARD": "1",
       "BASH_MAX_OUTPUT_LENGTH": "15000",
       "CLAUDE_AGENT_SDK_VERSION": "<dependency>",
@@ -885,6 +900,8 @@ exports[`native-chat launch parity > claude worktree fresh worker 1`] = `
     "command": "<root>/bin/claude",
     "cwd": "<root>/worktree",
     "env": {
+      "ASTER_AGENT_HOOKS": "compaction,trim,reread,loop,hints,rules",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "ASTER_POLL_GUARD": "1",
       "BASH_MAX_OUTPUT_LENGTH": "15000",
       "CLAUDE_AGENT_SDK_VERSION": "<dependency>",
@@ -974,6 +991,8 @@ exports[`native-chat launch parity > claude worktree resumed 1`] = `
     "command": "<root>/bin/claude",
     "cwd": "<root>/worktree",
     "env": {
+      "ASTER_AGENT_HOOKS": "compaction,trim,reread,loop,hints,rules",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "ASTER_POLL_GUARD": "1",
       "BASH_MAX_OUTPUT_LENGTH": "15000",
       "CLAUDE_AGENT_SDK_VERSION": "<dependency>",
@@ -1066,6 +1085,8 @@ exports[`native-chat launch parity > claude worktree resumed configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOKS": "compaction,trim,reread,loop,hints,rules",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "ASTER_POLL_GUARD": "1",
       "BASH_MAX_OUTPUT_LENGTH": "15000",
       "CLAUDE_AGENT_SDK_VERSION": "<dependency>",
@@ -1134,6 +1155,7 @@ exports[`native-chat launch parity > codex floating fresh 1`] = `
     "cwd": "<root>/floating",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "<root>/accounts/codex",
@@ -1208,6 +1230,7 @@ exports[`native-chat launch parity > codex floating resumed 1`] = `
     "cwd": "<root>/floating-pinned",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "<root>/accounts/codex",
@@ -1280,6 +1303,7 @@ exports[`native-chat launch parity > codex worktree fresh 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "<root>/accounts/codex",
@@ -1352,6 +1376,7 @@ exports[`native-chat launch parity > codex worktree fresh configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "<root>/accounts/codex",
@@ -1423,6 +1448,7 @@ exports[`native-chat launch parity > codex worktree fresh worker 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "<root>/accounts/codex",
@@ -1495,6 +1521,7 @@ exports[`native-chat launch parity > codex worktree resumed 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "<root>/accounts/codex",
@@ -1567,6 +1594,7 @@ exports[`native-chat launch parity > codex worktree resumed configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "<root>/accounts/codex",
@@ -1639,6 +1667,7 @@ exports[`native-chat launch parity > grok floating fresh 1`] = `
     "cwd": "<root>/floating",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -1711,6 +1740,7 @@ exports[`native-chat launch parity > grok floating resumed 1`] = `
     "cwd": "<root>/floating-pinned",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -1781,6 +1811,7 @@ exports[`native-chat launch parity > grok worktree fresh 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -1852,6 +1883,7 @@ exports[`native-chat launch parity > grok worktree fresh configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -1919,6 +1951,7 @@ exports[`native-chat launch parity > grok worktree fresh worker 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -1989,6 +2022,7 @@ exports[`native-chat launch parity > grok worktree resumed 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2060,6 +2094,7 @@ exports[`native-chat launch parity > grok worktree resumed configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2128,6 +2163,7 @@ exports[`native-chat launch parity > omp floating fresh 1`] = `
     "cwd": "<root>/floating",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2199,6 +2235,7 @@ exports[`native-chat launch parity > omp floating resumed 1`] = `
     "cwd": "<root>/floating-pinned",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2268,6 +2305,7 @@ exports[`native-chat launch parity > omp worktree fresh 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2337,6 +2375,7 @@ exports[`native-chat launch parity > omp worktree fresh configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2403,6 +2442,7 @@ exports[`native-chat launch parity > omp worktree fresh worker 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2472,6 +2512,7 @@ exports[`native-chat launch parity > omp worktree resumed 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2541,6 +2582,7 @@ exports[`native-chat launch parity > omp worktree resumed configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2607,6 +2649,7 @@ exports[`native-chat launch parity > opencode floating fresh 1`] = `
     "cwd": "<root>/floating",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2683,6 +2726,7 @@ exports[`native-chat launch parity > opencode floating resumed 1`] = `
     "cwd": "<root>/floating-pinned",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2757,6 +2801,7 @@ exports[`native-chat launch parity > opencode worktree fresh 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2831,6 +2876,7 @@ exports[`native-chat launch parity > opencode worktree fresh configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2904,6 +2950,7 @@ exports[`native-chat launch parity > opencode worktree fresh worker 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -2977,6 +3024,7 @@ exports[`native-chat launch parity > opencode worktree resumed 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3051,6 +3099,7 @@ exports[`native-chat launch parity > opencode worktree resumed configured 1`] = 
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3124,6 +3173,7 @@ exports[`native-chat launch parity > opencode2 floating fresh 1`] = `
     "cwd": "<root>/floating",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3200,6 +3250,7 @@ exports[`native-chat launch parity > opencode2 floating resumed 1`] = `
     "cwd": "<root>/floating-pinned",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3274,6 +3325,7 @@ exports[`native-chat launch parity > opencode2 worktree fresh 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3348,6 +3400,7 @@ exports[`native-chat launch parity > opencode2 worktree fresh configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3421,6 +3474,7 @@ exports[`native-chat launch parity > opencode2 worktree fresh worker 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3494,6 +3548,7 @@ exports[`native-chat launch parity > opencode2 worktree resumed 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3568,6 +3623,7 @@ exports[`native-chat launch parity > opencode2 worktree resumed configured 1`] =
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3642,6 +3698,7 @@ exports[`native-chat launch parity > pi floating fresh 1`] = `
     "cwd": "<root>/floating",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3714,6 +3771,7 @@ exports[`native-chat launch parity > pi floating resumed 1`] = `
     "cwd": "<root>/floating-pinned",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3782,6 +3840,7 @@ exports[`native-chat launch parity > pi worktree fresh 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3850,6 +3909,7 @@ exports[`native-chat launch parity > pi worktree fresh configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3917,6 +3977,7 @@ exports[`native-chat launch parity > pi worktree fresh worker 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -3987,6 +4048,7 @@ exports[`native-chat launch parity > pi worktree resumed 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",
@@ -4057,6 +4119,7 @@ exports[`native-chat launch parity > pi worktree resumed configured 1`] = `
     "cwd": "<root>/worktree",
     "env": {
       "ANTHROPIC_API_KEY": "parent-api-key",
+      "ASTER_AGENT_HOOK_NODE": "<node>",
       "CLAUDE_CODE_SESSION_ID": "parent-claude-session",
       "CLAUDE_CONFIG_DIR": "/parent/claude",
       "CODEX_HOME": "/parent/codex",

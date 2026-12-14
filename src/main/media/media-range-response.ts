@@ -2,7 +2,7 @@ import { MAX_FILE_RANGE_READ_BYTES } from '../../shared/file-range-read'
 
 type MediaReader = {
   size: number
-  read: (offset: number, length: number) => Promise<Uint8Array>
+  read: (offset: number, length: number, signal?: AbortSignal) => Promise<Uint8Array>
   close: () => Promise<void>
 }
 
@@ -75,7 +75,11 @@ export async function createMediaRangeResponse(
         if (request.signal.aborted || closed) {
           throw new Error('Media request cancelled')
         }
-        const bytes = await reader.read(start, Math.min(MAX_FILE_RANGE_READ_BYTES, end - start + 1))
+        const bytes = await reader.read(
+          start,
+          Math.min(MAX_FILE_RANGE_READ_BYTES, end - start + 1),
+          request.signal
+        )
         if (closed) {
           return
         }

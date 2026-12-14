@@ -118,6 +118,7 @@ export const TopLevelViewSchema = z.enum([
   'skills',
   'artifacts',
   'mobile',
+  'research-hub',
   'research-writing',
   'research-figures',
   'research-rebuttal',

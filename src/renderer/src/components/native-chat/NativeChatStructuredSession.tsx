@@ -12,7 +12,6 @@ import { structuredAgentSessionDraftScopeKey } from './native-chat-composer-draf
 import { NativeChatEmptyState } from './NativeChatEmptyState'
 import { NativeChatEmptyPane } from './NativeChatEmptyPane'
 import { NativeChatLoadingCue } from './NativeChatLoadingCue'
-import { NativeChatMessageList } from './NativeChatMessageList'
 import { NativeChatContextClearFade } from './NativeChatContextClearFade'
 import { useStructuredNativeChatSubmitReveal } from './use-structured-native-chat-submit-reveal'
 import { useStructuredPromptResponseHold } from './use-structured-prompt-response-hold'
@@ -32,7 +31,8 @@ import { useStructuredAgentSession } from './use-structured-agent-session'
 import { useNativeChatImageRuntimeContext } from './native-chat-image-runtime-context'
 import { useStructuredNativeChatPaneCommands } from './use-structured-native-chat-pane-commands'
 import type { NativeChatStructuredViewProps } from './native-chat-view-types'
-import { NativeChatStructuredSessionStatus } from './NativeChatStructuredSessionStatus'
+import { NativeChatStructuredSessionTranscript } from './NativeChatStructuredSessionTranscript'
+import { NativeChatStructuredSessionWorkers } from './NativeChatStructuredSessionWorkers'
 import { useNativeChatLaunchDraftSignal } from './use-native-chat-launch-draft-adoption'
 import { useNativeChatInterruptedContinuation } from './NativeChatInterruptedContinue'
 import { NativeChatOrcaStopContext } from './native-chat-orca-stop-context'
@@ -302,27 +302,16 @@ export function NativeChatStructuredSession(
             <NativeChatRewindContext.Provider value={controller.rewind.surface}>
               <NativeChatOrcaStopContext.Provider value={continuation.view}>
                 <NativeChatClaudeSignInContext.Provider value={claudeSignIn}>
-                  <NativeChatMessageList
-                    // A rewind or a /clear replaces the conversation; nothing the old one held carries over.
-                    key={`${controller.epoch}:${controller.contextClear.clears}`}
+                  <NativeChatStructuredSessionTranscript
                     ref={submits.messageListRef}
+                    sessionId={props.sessionId}
+                    workspaceId={ownerWorktreeId}
+                    controller={controller}
                     session={session}
-                    journalItems={controller.journalItems}
-                    journalSubmissions={controller.submissions}
-                    journalLatestTurn={controller.latestTurn}
-                    journalHostWork={controller.hostWork}
-                    subagentRoster={controller.subagentRoster}
-                    railOutline={controller.railOutline}
                     isVisible={props.isVisible}
-                    isWorking={controller.isWorking}
-                    expandSignal={false}
-                    workingStartedAt={controller.workingStartedAt}
-                    settledTurns={controller.settledTurns}
                     awaitingInput={prompt === null ? null : 'shown'}
-                    turnActivity={controller.turnActivity}
                     stopping={stopControls.stopping}
                     onLinkClick={onLinkClick}
-                    allowFileUriLinks={onLinkClick !== undefined}
                     runtimeContext={imageRuntimeContext}
                     deliveryNotices={deliveryNotices}
                   />
@@ -345,12 +334,11 @@ export function NativeChatStructuredSession(
             />
             <ResearchSubtaskStrip {...props} workspaceId={ownerWorktreeId} />
             <ResearchChatPaperPrompt {...props} workspaceId={ownerWorktreeId} session={session} />
-            <NativeChatStructuredSessionStatus
-              sessionId={props.sessionId}
+            <NativeChatStructuredSessionWorkers
+              {...props}
               paneKey={paneKey}
-              isVisible={props.isVisible}
-              backgroundTasks={controller.backgroundTasks}
-              stopBackgroundTask={controller.stopBackgroundTask}
+              session={session}
+              controller={controller}
             />
             {prompt ? null : (
               <NativeChatStructuredGoalStrip

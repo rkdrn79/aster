@@ -6,6 +6,7 @@
 
 import { createHash } from 'node:crypto'
 import type { AgentSessionWireRefusal } from '../../shared/agent-session-wire-refusals'
+import type { StructuredAgentSessionHost } from '../native-chat/agent-session-wire/structured-agent-session-host'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/structured-agent-session-registry'
 import {
   sendAgentTurn,
@@ -37,6 +38,32 @@ export function researchWatchOperationId(
     .slice(0, 32)
   return `${stamp}-${digest}`
 }
+
+/**
+ * The wake-up for one chat, from a set of events (and so one message), is stable across retries
+ * of that set: the same events name the same id, a changed set names a new one.
+ */
+export function researchWatchGroupOperationId(
+  ownerKey: string,
+  parts: readonly string[],
+  stampMs: number
+): string {
+  const stamp = String(Math.max(0, Math.trunc(stampMs))).padStart(13, '0')
+  const digest = createHash('sha256')
+    .update(`${ownerKey}:${[...parts].sort().join('|')}`)
+    .digest('hex')
+    .slice(0, 32)
+  return `${stamp}-${digest}`
+}
+
+/**
+ * How a wake-up meets a chat that is mid-turn:
+ * - `queue`: the host holds it as a draft its queue sends when the turn ends;
+ * - `steer-or-queue`: an agent that takes steering gets it in the running turn, else `queue`;
+ * - `steer-or-hold`: as above, but a chat that cannot be steered is not sent anything, so the
+ *   events keep merging into one wake-up that goes out when its turn ends.
+ */
+export type ResearchWatchChatDelivery = 'queue' | 'steer-or-queue' | 'steer-or-hold'
 
 export type ResearchWatchRefusalVerdict = 'delivered' | 'retry' | 'failed'
 
@@ -89,7 +116,10 @@ function refusalResult(refusal: AgentSessionWireRefusal): ResearchWatchDeliveryR
   }
 }
 
-function sentResult(outcome: StructuredSessionTurnOutcome): ResearchWatchDeliveryResult {
+function sentResult(
+  outcome: StructuredSessionTurnOutcome,
+  steered: boolean
+): ResearchWatchDeliveryResult {
   switch (outcome.kind) {
     case 'refused':
       return refusalResult(outcome.refusal)
@@ -104,8 +134,9 @@ function sentResult(outcome: StructuredSessionTurnOutcome): ResearchWatchDeliver
       }
       return {
         state: 'delivered',
-        detail:
-          submission?.dispatchState === 'pending'
+        detail: steered
+          ? 'steered into the running turn'
+          : submission?.dispatchState === 'pending'
             ? 'sent; the chat is still starting its agent'
             : 'sent'
       }
@@ -138,6 +169,25 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+type ChatTurnState = 'idle' | 'steerable' | 'busy'
+
+/**
+ * Whether a send made now starts a turn, joins the running one, or must wait for it: the host's
+ * own projection of the chat, and what its agent declares it does with a message mid-turn.
+ */
+function chatTurnState(host: StructuredAgentSessionHost, sessionId: string): ChatTurnState {
+  const summary = host.readStatusSummary(sessionId)
+  if (summary?.status !== 'working' && summary?.status !== 'attention') {
+    return 'idle'
+  }
+  const steering = host.agentDefinitions().find((entry) => entry.agent === summary.agent)
+    ?.capabilities.steering
+  // Why `working` only: a chat waiting on a person's answer holds the turn until it is given.
+  return summary.status === 'working' && steering === 'inject' && !summary.stopping
+    ? 'steerable'
+    : 'busy'
+}
+
 /**
  * `ensureHost` builds this runtime's chat host when nothing has yet: orcad builds it only when a
  * client first asks, and a server with no window attached must still wake its agents.
@@ -146,7 +196,8 @@ export async function deliverResearchWatchToChat(
   ensureHost: (() => Promise<void>) | undefined,
   sessionId: string,
   operationId: string,
-  text: string
+  text: string,
+  delivery: ResearchWatchChatDelivery = 'queue'
 ): Promise<ResearchWatchDeliveryResult> {
   if (!getStructuredAgentSessionHost() && ensureHost) {
     await ensureHost().catch((error: unknown) =>
@@ -161,6 +212,15 @@ export async function deliverResearchWatchToChat(
   if (target.kind === 'answer') {
     return target.result
   }
+  const turnState = delivery === 'queue' ? 'idle' : chatTurnState(host, target.sessionId)
+  if (turnState === 'busy' && delivery === 'steer-or-hold') {
+    return {
+      state: 'retry',
+      detail: 'the chat is busy; one wake-up goes out when its turn ends',
+      waitingFor: 'busy'
+    }
+  }
+  const steer = turnState === 'steerable'
   try {
     const outcome = await sendAgentTurn({
       kind: 'structured-session',
@@ -172,10 +232,12 @@ export async function deliverResearchWatchToChat(
         body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text }] },
         operationId,
         expectedRuntimeFence: target.fence,
-        delivery: 'queue'
+        // Why `queue` for an idle chat too: a turn that starts between the read and the send
+        // must hold the message, not steer it.
+        delivery: steer ? 'now' : 'queue'
       }
     })
-    return sentResult(outcome)
+    return sentResult(outcome, steer)
   } catch (error) {
     return { state: 'retry', detail: errorText(error).slice(0, 300) }
   }

@@ -20,11 +20,13 @@ import { registerResearchLoopStartIpcHandler } from '../research/research-harnes
 import { registerResearchWritingIpcHandlers } from '../research/research-writing-ipc'
 import { registerResearchBriefIpcHandlers } from '../research/research-brief-ipc'
 import { registerResearchFindingsIpcHandlers } from '../research/research-findings-ipc'
+import { registerResearchMemoryIpcHandlers } from '../research/research-memory-ipc'
 import { registerResearchProposalsIpcHandlers } from '../research/research-proposals-ipc'
 import { registerResearchPlansIpcHandlers } from '../research/research-plans-ipc'
 import { registerResearchRatingsIpcHandlers } from '../research/research-ratings-ipc'
 import { registerResearchOrganizeIpcHandlers } from '../research/research-organize-ipc'
 import { registerResearchMediaIpcHandlers } from '../research/research-media-ipc'
+import { registerRemoteMediaIpcHandlers } from '../media/remote-media-ipc'
 import { registerResearchAnalysisIpcHandlers } from '../research/research-analysis-ipc'
 import { registerConferenceDeadlinesIpcHandlers } from '../research/conference-deadlines-ipc'
 import { registerResearchLibraryIpcHandlers } from '../research/research-library-ipc'
@@ -45,11 +47,13 @@ export function registerMainProcessIpcHandlers(): void {
   registerResearchWritingIpcHandlers()
   registerResearchBriefIpcHandlers()
   registerResearchFindingsIpcHandlers()
+  registerResearchMemoryIpcHandlers()
   registerResearchProposalsIpcHandlers()
   registerResearchPlansIpcHandlers()
   registerResearchRatingsIpcHandlers()
   registerResearchOrganizeIpcHandlers()
   registerResearchMediaIpcHandlers()
+  registerRemoteMediaIpcHandlers()
   registerResearchAnalysisIpcHandlers()
   registerConferenceDeadlinesIpcHandlers()
   registerResearchLibraryIpcHandlers()

@@ -23,6 +23,7 @@ import type {
   RuntimeReadableFileContent
 } from '@/runtime/runtime-file-client-types'
 import { getDiskBaselineSignature } from '../../../../shared/disk-baseline-signature'
+import { REMOTE_RUNTIME_MAX_FILE_WRITE_CONTENT_BYTES } from '../../../../shared/remote-runtime-memory-limits'
 import { resolveRuntimePath } from '../../../../shared/cross-platform-path'
 import type { DirEntry } from '../../../../shared/filesystem-entry-types'
 
@@ -177,6 +178,26 @@ export async function writeProjectText(
   }
 }
 
+/**
+ * Writes text that may be big (an SVG export with embedded photos runs to megabytes). A server's
+ * text write takes one request of at most ~720 KB, so a big text goes there as bytes, in slices;
+ * this Mac and small texts keep the plain write.
+ */
+export async function writeProjectLargeText(
+  owner: ProjectFileOwner,
+  relativePath: string,
+  content: string,
+  options: { signal?: AbortSignal } = {}
+): Promise<void> {
+  const remote = getRemoteFileArgs(fileContext(owner), projectAbsolutePath(owner, relativePath))
+  // Why a margin: one UTF-16 unit escapes to up to 6 bytes in the request, and the cap counts that.
+  if (remote && content.length * 6 + 2 > REMOTE_RUNTIME_MAX_FILE_WRITE_CONTENT_BYTES) {
+    await writeProjectBinary(owner, relativePath, new TextEncoder().encode(content), options)
+    return
+  }
+  await writeProjectText(owner, relativePath, content)
+}
+
 /** Moves or renames a file inside the project, making the target's folder first. */
 export async function moveProjectPath(
   owner: ProjectFileOwner,
@@ -257,7 +278,8 @@ function temporaryBinaryPath(relativePath: string): string {
 export async function writeProjectBinary(
   owner: ProjectFileOwner,
   relativePath: string,
-  bytes: Uint8Array
+  bytes: Uint8Array,
+  { signal }: { signal?: AbortSignal } = {}
 ): Promise<void> {
   const folder = parentFolder(relativePath)
   if (folder) {
@@ -283,6 +305,8 @@ export async function writeProjectBinary(
         )
       } else {
         for (let offset = 0; offset < bytes.length; offset += BINARY_SLICE_BYTES) {
+          // Why: a timed-out render must stop sending, not finish an upload nobody waits for.
+          signal?.throwIfAborted()
           const slice = bytes.subarray(offset, offset + BINARY_SLICE_BYTES)
           await callRuntimeFileMutation(
             remote.target,
@@ -296,6 +320,7 @@ export async function writeProjectBinary(
           )
         }
       }
+      signal?.throwIfAborted()
       await deleteRuntimePath(context, absolutePath)
       await renameRuntimePath(context, tempAbsolute, absolutePath)
     } catch (cause) {

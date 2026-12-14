@@ -23,6 +23,7 @@ import type { FigureTarget } from './research-figures-export'
 import { openFigureSlug } from './research-figures-store'
 import { projectAbsolutePath, type ProjectFileOwner } from './research-project-files'
 import { currentFigurePromptModes } from './research-figure-reference-library'
+import { RESEARCH_SKILLS, type ResearchSkill } from './research-skill-pointers'
 
 /** How a new figure starts; everything but Blank asks the Figure agent right after creating it. */
 export type FigureStart = 'blank' | 'describe' | 'method' | 'template' | 'image' | 'plot'
@@ -74,7 +75,7 @@ export type FigureSendTrack = { target: FigureTarget; beforeText: string | null;
  */
 async function sendTracked(
   scope: FiguresAgentScope,
-  input: { request: string; prompt: string; key?: string },
+  input: { request: string; prompt: string; key?: string; skill?: ResearchSkill },
   track: FigureSendTrack | null,
   slug: string | null
 ): Promise<string | null> {
@@ -88,7 +89,8 @@ async function sendTracked(
   })
   const failure = await sendFigurePrompt(scope, slug, input.prompt, {
     contextKey: input.key,
-    onSession: (sessionId) => attachFigureTurnSession(id, sessionId)
+    onSession: (sessionId) => attachFigureTurnSession(id, sessionId),
+    ...(input.skill ? { skill: input.skill } : {})
   })
   if (failure) {
     failFigureTurn(id, failure)
@@ -178,7 +180,8 @@ function sendStart(
         {
           request: 'Draw from the method section',
           prompt: buildFigureQuickPrompt(context, 'draw-method'),
-          key
+          key,
+          skill: RESEARCH_SKILLS.figures
         },
         track,
         context.figure?.slug ?? null
@@ -189,7 +192,8 @@ function sendStart(
         {
           request: `Start from the ${start.template} template`,
           prompt: templatePrompt(context, start.template),
-          key
+          key,
+          skill: RESEARCH_SKILLS.figures
         },
         track,
         context.figure?.slug ?? null
@@ -205,7 +209,8 @@ function sendStart(
           prompt: plotStartPrompt(
             buildFigureQuickPrompt({ ...context, figure: null }, words ? 'plot-dist' : 'plot'),
             { slug, words, size: page ? `${page.widthIn}x${page.heightIn}` : null }
-          )
+          ),
+          skill: RESEARCH_SKILLS.figures
         },
         track,
         slug

@@ -5,7 +5,7 @@ import {
 import { NativeChatJumpToLatest } from './NativeChatJumpToLatest'
 import { NativeChatNewRowsAnnouncement } from './NativeChatNewRowsMarker'
 import { useNativeChatRowTypography } from './use-native-chat-row-typography'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useMemo, useRef, useState } from 'react'
 import type { CommentMarkdownLinkClickHandler } from '@/components/sidebar/CommentMarkdown'
 import { translate } from '@/i18n/i18n'
 import type { NativeChatLiveSession } from './use-native-chat-live-session'
@@ -44,6 +44,10 @@ import { useNativeChatOlderHistoryAutoload } from './use-native-chat-older-histo
 import { NativeChatOlderHistoryRow } from './NativeChatOlderHistoryRow'
 import { useNativeChatMessageRail } from './use-native-chat-message-rail'
 import { NativeChatMessageRail } from './NativeChatMessageRail'
+import {
+  NATIVE_CHAT_OUTLINE_MIN_ITEMS,
+  NativeChatSurfaceOptionsContext
+} from './native-chat-surface-options-context'
 import type {
   NativeChatRailItem,
   NativeChatRailOutlineEntry
@@ -63,6 +67,7 @@ import type { NativeChatSettledTurns } from '../../../../shared/native-chat-turn
 import type { NativeChatDiffReveal, NativeChatDiffTarget } from './native-chat-turn-diffs'
 import { useNativeChatTurnDiffs } from './use-native-chat-turn-diffs'
 import { transcriptTailRow } from './native-chat-transcript-tail-row'
+import { NativeChatHostRowsContext } from './native-chat-host-rows'
 
 /** The turn is blocked on the reader. `shown`: the pane draws the prompt itself, as a card;
  *  `unshown`: it cannot (the prompt is only in the agent's terminal). */
@@ -195,6 +200,8 @@ export function NativeChatMessageList({
   // The transcript tail: what the running turn is doing, or that it waits on a
   // prompt nothing else on screen shows. A prompt card says so itself.
   const tailRow = transcriptTailRow(isWorking, awaitingInput)
+  // Cards the host places among the messages by time; none for a chat whose host draws none.
+  const hostRows = useContext(NativeChatHostRowsContext)
   const lifecycleWorking = session.transcriptLifecycle?.state === 'working'
   const { measureContent, typography } = useNativeChatRowTypography(contentRef)
   const { slots: allSlots, liveLine } = useNativeChatTranscriptSlots({
@@ -210,6 +217,8 @@ export function NativeChatMessageList({
     lifecycleWorking,
     subagentSections,
     subagentChoices,
+    hostRows,
+    olderHistoryUnloaded: showOlderHistory,
     line: {
       draws: tailRow === 'activity',
       thinking: turnStatuses.active?.thinking === true,
@@ -275,6 +284,11 @@ export function NativeChatMessageList({
     virtualItems: transcriptWindow.virtualItems,
     outline: railOutline
   })
+  // Why a minimum: an outline earns its column only once a chat is long enough to navigate.
+  const showOutline =
+    useContext(NativeChatSurfaceOptionsContext).outline &&
+    rail.outlineFits &&
+    rail.items.length >= NATIVE_CHAT_OUTLINE_MIN_ITEMS
   const requestRailJump = useCallback((item: NativeChatRailItem) => {
     navigationSequence.current += 1
     const requestId = navigationSequence.current
@@ -374,7 +388,7 @@ export function NativeChatMessageList({
                 loadingEarlier={loadingEarlier}
               />
             ) : null}
-            <div className={nativeChatTranscriptOuterClass(rail.visible)}>
+            <div className={nativeChatTranscriptOuterClass(rail.visible, showOutline)}>
               <div
                 ref={measureContent}
                 data-native-chat-transcript-column
@@ -408,6 +422,7 @@ export function NativeChatMessageList({
             onSelect={selectRailItem}
             onReaderScroll={readerInput.railWheel}
             pendingId={railHistoryJump.pendingId}
+            outline={showOutline}
           />
           <NativeChatJumpToLatest visible={showJump} onJump={jumpToLatest} />
           <NativeChatNewRowsAnnouncement marked={newRowsMarker !== undefined} />

@@ -1,5 +1,7 @@
 ---
 name: aster-orchestration
+# Why: user-invoked (/aster-orchestration) to keep the skill listing within 12 skills and 4,000 characters.
+disable-model-invocation: true
 description: >-
   Consult an existing Aster agent from the current chat and return its answer,
   or coordinate supervised Aster workers: threaded messages, blocking ask/reply,

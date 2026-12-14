@@ -1,22 +1,12 @@
 import { useMemo } from 'react'
-import {
-  BookOpen,
-  FilePenLine,
-  FlaskConical,
-  MessageSquareReply,
-  PanelLeftOpen,
-  PanelsTopLeft,
-  Shapes,
-  X,
-  type LucideIcon
-} from 'lucide-react'
+import { FlaskConical, MessageSquareText, PanelLeftOpen, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useSystemPrefersDark } from '@/components/terminal-pane/use-system-prefers-dark'
 import { resolveLeftSidebarStyleVariables } from '@/lib/left-sidebar-appearance'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
-import type { TopLevelView } from '../../../../shared/ui-chrome-types'
 import { ResearchComputeProjectDot } from './ResearchComputeProjectDot'
 import { ResearchNavigation } from './ResearchNavigation'
 import { ResearchProjectSwitcher } from './ResearchProjectSwitcher'
@@ -24,26 +14,13 @@ import { ResearchWorkspaceShortcut } from './ResearchWorkspaceShortcut'
 import { useResearchSideFocus } from './ResearchNavigationProjectRow'
 import { useResearchActiveProject } from './research-home-projects'
 import { useRemoteHostLabel } from './research-host-label'
-import { openResearchView, type ResearchPage } from './research-navigation'
+import { openResearchView } from './research-navigation'
+import { useResearchPanelDockLayout } from './research-panel-dock-store'
+import { openResearchExperiments, openResearchSpace } from './research-sidebar-open'
+import { RESEARCH_SPACES } from './research-sidebar-tree'
+import { researchExperimentsCurrent, researchSpaceCurrent } from './research-sidebar-tree-current'
+import { RESEARCH_SPACE_ICONS, researchSpaceLabel } from './ResearchSidebarTreeRow'
 import { toggleResearchSideSidebar, useResearchSideSidebarCollapsed } from './research-side-sidebar'
-
-const RAIL_PAGES: readonly { view: 'terminal' | ResearchPage; label: string; Icon: LucideIcon }[] =
-  [
-    { view: 'terminal', label: 'Workbench', Icon: PanelsTopLeft },
-    { view: 'research-experiments', label: 'Experiments', Icon: FlaskConical },
-    { view: 'research-writing', label: 'Writing', Icon: FilePenLine },
-    { view: 'research-figures', label: 'Figures', Icon: Shapes },
-    { view: 'research-rebuttal', label: 'Rebuttal', Icon: MessageSquareReply },
-    { view: 'research-library', label: 'Library', Icon: BookOpen }
-  ]
-
-/** An Experiment's own pages (runs, compare) still mark Experiments as the current one. */
-function railCurrent(view: TopLevelView, entry: 'terminal' | ResearchPage): boolean {
-  if (entry === 'research-experiments') {
-    return view === entry || view === 'research-runs' || view === 'research-compare'
-  }
-  return view === entry
-}
 
 function RailButton({
   label,
@@ -80,13 +57,30 @@ function ResearchSideRail(): React.JSX.Element {
   const hostLabel = useRemoteHostLabel(workspace?.executionHostId)
   const activeView = useAppStore((state) => state.activeView)
   const focused = useResearchSideFocus((state) => state.focused)
-  const name = project?.name ?? workspace?.name ?? 'Project'
+  const name =
+    project?.name ?? workspace?.name ?? translate('research.navigation.project', 'Project')
+  const layout = useResearchPanelDockLayout(project?.key ?? null)
+  const place = {
+    insideProject: true,
+    activeView,
+    activeProjectKey: project?.key ?? null,
+    hubSessionId: undefined,
+    layout
+  }
+  const shownSpace =
+    researchExperimentsCurrent(place) ||
+    RESEARCH_SPACES.some((space) => researchSpaceCurrent(space, place))
   return (
-    <nav aria-label={`${name} pages`} className="flex min-h-0 flex-1 flex-col items-center gap-1">
+    <nav
+      aria-label={translate('research.navigation.pagesOf', '{{name}} pages', { name })}
+      className="flex min-h-0 flex-1 flex-col items-center gap-1"
+    >
       <ResearchProjectSwitcher>
         <button
           type="button"
-          aria-label={`${name}, switch project`}
+          aria-label={translate('research.navigation.switchProjectOf', '{{name}}, switch project', {
+            name
+          })}
           title={hostLabel ? `${name} · ${hostLabel}` : name}
           className={cn(
             'flex size-8 items-center justify-center rounded-lg outline-none transition-colors duration-(--duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent',
@@ -97,22 +91,46 @@ function ResearchSideRail(): React.JSX.Element {
         </button>
       </ResearchProjectSwitcher>
       <span aria-hidden className="my-1 h-px w-6 bg-worktree-sidebar-border" />
-      {RAIL_PAGES.map(({ view, label, Icon }) => (
-        <RailButton
-          key={view}
-          label={label}
-          current={railCurrent(activeView, view)}
-          onClick={() => openResearchView(view)}
-        >
-          <Icon aria-hidden />
-        </RailButton>
-      ))}
+      <RailButton
+        label={translate('research.navigation.hub', 'Chat')}
+        current={activeView === 'research-hub' && !shownSpace}
+        onClick={() => openResearchView('research-hub')}
+      >
+        <MessageSquareText aria-hidden />
+      </RailButton>
+      {project ? (
+        <>
+          <RailButton
+            label={translate('research.navigation.experiments', 'Experiments')}
+            current={researchExperimentsCurrent(place)}
+            onClick={() => openResearchExperiments(project)}
+          >
+            <FlaskConical aria-hidden />
+          </RailButton>
+          {RESEARCH_SPACES.map((space) => {
+            const Icon = RESEARCH_SPACE_ICONS[space]
+            return (
+              <RailButton
+                key={space}
+                label={researchSpaceLabel(space)}
+                current={researchSpaceCurrent(space, place)}
+                onClick={() => openResearchSpace(project, space)}
+              >
+                <Icon aria-hidden />
+              </RailButton>
+            )
+          })}
+        </>
+      ) : null}
       <span className="mt-auto" />
-      <RailButton label="Show full sidebar" onClick={toggleResearchSideSidebar}>
+      <RailButton
+        label={translate('research.navigation.showFull', 'Show full sidebar')}
+        onClick={toggleResearchSideSidebar}
+      >
         <PanelLeftOpen aria-hidden />
       </RailButton>
       <RailButton
-        label={`Close ${name}`}
+        label={translate('research.tree.closeColumn', 'Close {{name}}', { name })}
         onClick={() => void window.api.researchWindow.sideCommand({ kind: 'close' })}
       >
         <X aria-hidden />
@@ -136,7 +154,7 @@ export function ResearchSideSidebar(): React.JSX.Element {
   )
   return (
     <aside
-      aria-label="Project sidebar"
+      aria-label={translate('research.navigation.projectSidebar', 'Project sidebar')}
       data-research-side-sidebar={collapsed ? 'icons' : 'full'}
       className={cn(
         'left-sidebar-tokens scrollbar-sleek-parent flex min-h-0 shrink-0 flex-col overflow-hidden rounded-[14px] bg-worktree-sidebar text-worktree-sidebar-foreground',

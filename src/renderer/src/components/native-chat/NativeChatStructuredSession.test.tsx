@@ -508,13 +508,12 @@ describe('NativeChatStructuredSession', () => {
       claudeSessionView('structured-tab-background', 'session-background')
     )
 
-    const disclosure = screen.getByRole('button', { name: '1 agent · 1 shell' })
-    const status = disclosure.closest('[data-native-chat-background-tasks="true"]')
+    // One row: the chips count the work, so the strip of counts ("1 agent · 1 shell") is not
+    // drawn beside them. Its list opens from the tasks chip.
+    expect(screen.queryByRole('button', { name: '1 agent · 1 shell' })).toBeNull()
+    expect(document.querySelector('[data-native-chat-background-tasks="true"]')).toBeNull()
+    const disclosure = screen.getByRole('button', { name: /1 background task/ })
     const composer = screen.getByTestId('structured-composer')
-    if (!status) {
-      throw new Error('background task status was not rendered')
-    }
-    expect(status.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(mocks.composerProps?.isWorking).toBe(false)
     expect(screen.queryByRole('list', { name: 'Agents' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Stop / })).toBeNull()
@@ -522,6 +521,12 @@ describe('NativeChatStructuredSession', () => {
     expect(disclosure.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(disclosure)
     expect(disclosure.getAttribute('aria-expanded')).toBe('true')
+    const status = document.querySelector('[data-native-chat-background-tasks="true"]')
+    if (!status) {
+      throw new Error('background task status was not rendered')
+    }
+    // Above the usable composer, like the chips.
+    expect(status.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Agents' })).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Shell' })).toBeTruthy()
     expect(screen.getByText('sleep 180')).toBeTruthy()
@@ -561,9 +566,9 @@ describe('NativeChatStructuredSession', () => {
     expect(mocks.composerProps?.onStop).toBeUndefined()
   })
 
-  it('keeps the strip mounted through a running turn, with the turn owning the voice', () => {
+  it('keeps the chips through a running turn, with the strip behind the tasks chip', () => {
     // The strip stands for work that OUTLIVES a turn, so `show` is true while
-    // `isMonitoring` is false: mounted, but not speaking as the live indicator.
+    // `isMonitoring` is false: its work is counted, but it does not speak as the live indicator.
     mocks.showBackgroundTasks = true
     mocks.monitoringBackgroundTasks = false
     mocks.isWorking = true
@@ -572,14 +577,14 @@ describe('NativeChatStructuredSession', () => {
 
     render(claudeSessionView('structured-tab-midturn', 'session-midturn'))
 
+    // The chip row stays through the turn; its tasks chip opens the strip's list.
+    expect(document.querySelector('[data-native-chat-worker-chips="true"]')).not.toBeNull()
+    expect(mocks.composerProps?.isWorking).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /1 background task/ }))
     const status = document.querySelector('[data-native-chat-background-tasks="true"]')
     if (!status) {
       throw new Error('background task status was not rendered during a running turn')
     }
-    expect(mocks.composerProps?.isWorking).toBe(true)
-    // Dimmed monitor amber is the turn-owns-the-voice treatment.
-    expect(status.querySelector('.lucide-activity')?.classList).toContain('text-status-warning/40')
-    fireEvent.click(screen.getByRole('button', { name: '1 monitor — monitoring' }))
     expect(screen.getByText('watcher')).toBeTruthy()
   })
 
@@ -606,7 +611,7 @@ describe('NativeChatStructuredSession', () => {
     const { rerender } = render(
       claudeSessionView('structured-tab-concurrent-background', 'session-concurrent-background')
     )
-    fireEvent.click(screen.getByRole('button', { name: '2 shells — 2 working' }))
+    fireEvent.click(screen.getByRole('button', { name: /2 background tasks/ }))
     const firstStop = screen.getByRole('button', { name: 'Stop First task' })
     const secondStop = screen.getByRole('button', { name: 'Stop Second task' })
 
@@ -658,12 +663,12 @@ describe('NativeChatStructuredSession', () => {
         })
     )
     const { rerender } = render(claudeSessionView('structured-tab-stale-background', 'session-old'))
-    fireEvent.click(screen.getByRole('button', { name: '1 shell command — working' }))
+    fireEvent.click(screen.getByRole('button', { name: /1 background task/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Stop Shared task' }))
 
     rerender(claudeSessionView('structured-tab-stale-background', 'session-current'))
     // The disclosure is keyed by session, so a new session opens collapsed.
-    fireEvent.click(screen.getByRole('button', { name: '1 shell command — working' }))
+    fireEvent.click(screen.getByRole('button', { name: /1 background task/ }))
     const currentStop = screen.getByRole('button', { name: 'Stop Shared task' })
     expect((currentStop as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(currentStop)

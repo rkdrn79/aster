@@ -34,7 +34,8 @@ function setup(overrides: Partial<AgentReviewSetup> = {}): AgentReviewSetup {
     projectPath: '/work/sst2',
     experiment: 'lora-r16',
     cli: '/Apps/Aster/research-harness/cli.mjs',
-    trackSkill: '/Apps/Aster/research-harness/track/SKILL.md',
+    coreSkill: '/Apps/Aster/research-harness/skills/aster-core/SKILL.md',
+    designSkill: '/Apps/Aster/research-harness/skills/aster-experiment-design/SKILL.md',
     verifySkill: '/Apps/Aster/research-harness/verify/SKILL.md',
     brief: brief(),
     briefError: null,
@@ -69,7 +70,7 @@ describe('agent review prompts', () => {
       expect(prompt).toContain('Project: "/work/sst2"')
       expect(prompt).toContain(`${harness} check --experiment lora-r16`)
       expect(prompt).toContain(`${harness} verify --experiment lora-r16`)
-      expect(prompt).toContain('aster-research-verify skill')
+      expect(prompt).toContain('The aster-review skill holds the evidence gate')
       expect(prompt).toContain(
         `${harness} quality add --experiment lora-r16 --check <kind> --severity info|warn|fail`
       )

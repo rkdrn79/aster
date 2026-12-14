@@ -1,8 +1,19 @@
-import { constants } from 'node:fs'
-import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { constants, existsSync, readFileSync, readdirSync } from 'node:fs'
+import { access, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { parse } from 'yaml'
+import {
+  ROUTING_OUTPUT,
+  SKILLS_SOURCE_DIRECTORY,
+  buildAgentRootArtifacts,
+  buildLegacyTopics,
+  buildOpenAiYaml,
+  buildRoutingJson,
+  isUserInvoked,
+  referenceBody,
+  withoutClaudeOnlyFrontmatter
+} from './research-skill-projections.mjs'
 import {
   SHARED_STUB_SOURCE,
   parseSharedStubBlocks,
@@ -12,36 +23,93 @@ import {
 const SCRIPT_DIR = import.meta.dirname
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..')
 
-const CANONICAL_GUIDE_NAMES = [
+// Why a fixed list: these app guides live in skill-guides/ and the generator checks that folder
+// matches it exactly. Research skills are found on disk (below), so a content change adds a skill
+// by adding its folder.
+const APP_GUIDE_NAMES = [
   'aster-cli',
   'aster-computer-use',
   'aster-emulator',
   'aster-emulator-android',
-  'aster-gpu',
   'aster-jira',
   'aster-jira-tickets',
   'aster-linear',
   'aster-linear-tickets',
   'aster-orchestration',
-  'aster-per-workspace-env',
-  'aster-research-adopt',
-  'aster-research-loop',
-  'aster-research-start',
-  'aster-research-track',
-  'aster-research-verify'
+  'aster-per-workspace-env'
 ]
 
-const RESEARCH_GUIDE_SOURCES = {
+// Why: these four predate the src/research-harness/skills/<name>/ layout and keep their old homes.
+const LEGACY_RESEARCH_GUIDE_SOURCES = {
   'aster-research-adopt': 'src/research-harness/SKILL.md',
   'aster-research-loop': 'src/research-harness/loop/SKILL.md',
   'aster-research-start': 'src/research-harness/start/SKILL.md',
-  'aster-research-track': 'src/research-harness/track/SKILL.md',
   'aster-research-verify': 'src/research-harness/verify/SKILL.md'
 }
+
+/** Every `src/research-harness/skills/<name>/SKILL.md`; read once when the module loads. */
+function discoverResearchGuideSources(repoRoot) {
+  const root = path.join(repoRoot, ...SKILLS_SOURCE_DIRECTORY.split('/'))
+  let entries = []
+  try {
+    entries = readdirSync(root, { withFileTypes: true })
+  } catch {
+    return {}
+  }
+  return Object.fromEntries(
+    entries
+      .filter((entry) => entry.isDirectory() && existsSync(path.join(root, entry.name, 'SKILL.md')))
+      .map((entry) => [entry.name, `${SKILLS_SOURCE_DIRECTORY}/${entry.name}/SKILL.md`])
+  )
+}
+
+// Why: the split skills keep `references/` beside their SKILL.md and install with it; the four
+// older research skills are single files. A retired one leaves once its source file is gone.
+const RESEARCH_GUIDE_SOURCES = Object.fromEntries(
+  Object.entries({
+    ...discoverResearchGuideSources(REPO_ROOT),
+    ...Object.fromEntries(
+      Object.entries(LEGACY_RESEARCH_GUIDE_SOURCES).filter(([, source]) =>
+        existsSync(path.join(REPO_ROOT, ...source.split('/')))
+      )
+    )
+  }).sort(([left], [right]) => left.localeCompare(right, 'en'))
+)
+
+const CANONICAL_GUIDE_NAMES = [...APP_GUIDE_NAMES, ...Object.keys(RESEARCH_GUIDE_SOURCES)]
+
+// Why: a retired package must not linger in skills/, or the manifest and `skills install --all` keep
+// shipping it. Every legacy topic is retired too, so retiring a skill is: delete its source, add its
+// legacy topic.
+function legacyTopicNames(repoRoot) {
+  try {
+    const topics = parse(
+      readFileSync(
+        path.join(repoRoot, 'src', 'research-harness', 'skills', 'legacy-topics.yaml'),
+        'utf8'
+      )
+    )
+    return Array.isArray(topics)
+      ? topics.map((topic) => topic?.name).filter((name) => typeof name === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
+
+const RETIRED_SKILL_NAMES = [
+  ...new Set(['aster-research-track', ...legacyTopicNames(REPO_ROOT)])
+].sort((left, right) => left.localeCompare(right, 'en'))
 
 function guideSourcePath(repoRoot, name) {
   const source = RESEARCH_GUIDE_SOURCES[name] ?? `skill-guides/${name}.md`
   return path.join(repoRoot, ...source.split('/'))
+}
+
+function guideReferenceRoot(repoRoot, name) {
+  return RESEARCH_GUIDE_SOURCES[name]
+    ? path.join(path.dirname(guideSourcePath(repoRoot, name)), 'references')
+    : path.join(repoRoot, 'skill-guides', name, 'references')
 }
 
 // Why: old discovery stubs can outlive a rename indefinitely, so aliases are
@@ -49,22 +117,19 @@ function guideSourcePath(repoRoot, name) {
 // resolve `skills get`/`--skill` lookups to the canonical name; installs always use it,
 // so an alias never writes a package under an upstream product's skill name.
 const GUIDE_ALIASES = {
+  ...Object.fromEntries(Object.keys(RESEARCH_GUIDE_SOURCES).map((name) => [name, []])),
   'aster-cli': ['orca-cli'],
   'aster-computer-use': ['computer-use'],
   'aster-emulator': ['orca-emulator'],
   'aster-emulator-android': ['orca-emulator-android'],
-  'aster-gpu': ['orca-gpu'],
   'aster-jira': ['orca-jira'],
   'aster-jira-tickets': ['jira-tickets'],
   'aster-linear': ['orca-linear'],
   'aster-linear-tickets': ['linear-tickets'],
   'aster-orchestration': ['orchestration'],
   'aster-per-workspace-env': ['orca-per-workspace-env'],
-  'aster-research-adopt': [],
-  'aster-research-loop': [],
-  'aster-research-start': [],
-  'aster-research-track': [],
-  'aster-research-verify': []
+  // Why: `aster-gpu` merged into `aster-runs`; its older `orca-gpu` name keeps resolving.
+  'aster-runs': ['orca-gpu']
 }
 
 // Why: a stubbed topic ships a hybrid discovery stub as its installable projection while
@@ -77,7 +142,6 @@ const STUB_TOPICS = [
   'aster-computer-use',
   'aster-emulator',
   'aster-emulator-android',
-  'aster-gpu',
   'aster-jira',
   'aster-jira-tickets',
   'aster-linear',
@@ -159,10 +223,6 @@ function constantName(name) {
   return `${name.replace(/-/g, '_').toUpperCase()}_MARKDOWN`
 }
 
-function fullConstantName(name) {
-  return `${name.replace(/-/g, '_').toUpperCase()}_FULL_MARKDOWN`
-}
-
 function referenceConstantName(guideName, referenceName) {
   return `${`${guideName}_${referenceName}`.replace(/-/g, '_').toUpperCase()}_REFERENCE_MARKDOWN`
 }
@@ -184,6 +244,15 @@ function composeFullMarkdown(markdown, references) {
   return `${markdown.trimEnd()}${packageHeader}${documents}`
 }
 
+// Why a module of its own: `skills get` reads it only for a retired topic, and the guide table stays one import.
+function serializeLegacyTopicsModule(legacyTopics) {
+  return `// Generated by config/scripts/generate-bundled-skill-guides.mjs. Do not edit.\n\nexport type LegacyGuideSection = {\n  readonly heading: string\n  readonly guide: string\n  readonly section?: string\n  readonly reference?: string\n}\n\nexport type LegacyGuideTopic = {\n  readonly name: string\n  /** Older names of the retired skill (e.g. \`orca-gpu\` for \`aster-gpu\`). */\n  readonly aliases: readonly string[]\n  readonly summary: string\n  readonly replacedBy: readonly string[]\n  readonly sections: readonly LegacyGuideSection[]\n}\n\n// oxfmt-ignore\nexport const LEGACY_GUIDE_TOPICS = ${JSON.stringify(legacyTopics, null, 2)} as const satisfies readonly LegacyGuideTopic[]\n`
+}
+
+function installConstantName(name, agent) {
+  return `${name.replace(/-/g, '_').toUpperCase()}_${agent}_INSTALL_MARKDOWN`
+}
+
 function serializeEmbeddedModule(guides) {
   const referenceConstants = guides.flatMap((guide) =>
     guide.references.map((reference) => referenceConstantName(guide.name, reference.name))
@@ -193,15 +262,29 @@ function serializeEmbeddedModule(guides) {
   if (new Set(referenceConstants).size !== referenceConstants.length) {
     throw new Error(`Guide reference constant names collide: ${referenceConstants.join(', ')}`)
   }
+  // Why constants per distinct text: the installed copies mostly equal the guide, so they reuse
+  // its constant instead of repeating hundreds of kilobytes.
+  const installConstant = (guide, agent) => {
+    const text = guide.install[agent === 'CLAUDE' ? 'claude' : 'agents']
+    if (text === guide.markdown) {
+      return constantName(guide.name)
+    }
+    if (agent === 'AGENTS' && text === guide.install.claude) {
+      return installConstant(guide, 'CLAUDE')
+    }
+    return installConstantName(guide.name, agent)
+  }
   const markdownConstants = guides
     .flatMap((guide) => {
       const constants = [
         `// oxfmt-ignore\nconst ${constantName(guide.name)} = ${JSON.stringify(guide.markdown)}`
       ]
-      if (guide.fullMarkdown !== guide.markdown) {
-        constants.push(
-          `// oxfmt-ignore\nconst ${fullConstantName(guide.name)} = ${JSON.stringify(guide.fullMarkdown)}`
-        )
+      for (const agent of ['CLAUDE', 'AGENTS']) {
+        const name = installConstant(guide, agent)
+        if (name === installConstantName(guide.name, agent)) {
+          const text = guide.install[agent === 'CLAUDE' ? 'claude' : 'agents']
+          constants.push(`// oxfmt-ignore\nconst ${name} = ${JSON.stringify(text)}`)
+        }
       }
       for (const reference of guide.references) {
         constants.push(
@@ -225,19 +308,20 @@ function serializeEmbeddedModule(guides) {
         `    name: ${JSON.stringify(guide.name)},`,
         `    description: ${JSON.stringify(guide.description)},`,
         `    markdown: ${markdownConstant},`,
-        `    fullMarkdown: ${guide.fullMarkdown === guide.markdown ? markdownConstant : fullConstantName(guide.name)},`,
         `    aliases: ${JSON.stringify(guide.aliases)},`,
-        `    references: [${referenceEntries}]`,
+        `    references: [${referenceEntries}],`,
+        `    install: { claude: ${installConstant(guide, 'CLAUDE')}, agents: ${installConstant(guide, 'AGENTS')}, openaiYaml: ${JSON.stringify(guide.install.openaiYaml)}, userInvoked: ${guide.install.userInvoked}, withReferences: ${guide.install.withReferences} }`,
         '  }'
       ].join('\n')
     })
     .join(',\n')
 
-  return `// Generated by config/scripts/generate-bundled-skill-guides.mjs. Do not edit.\n\nexport type BundledSkillGuideReference = {\n  readonly name: string\n  readonly markdown: string\n}\n\nexport type BundledSkillGuide = {\n  readonly name: string\n  readonly description: string\n  readonly markdown: string\n  readonly fullMarkdown: string\n  readonly aliases: readonly string[]\n  readonly references: readonly BundledSkillGuideReference[]\n}\n\n${markdownConstants}\n\n// oxfmt-ignore\nexport const BUNDLED_SKILL_GUIDES = [\n${guideEntries}\n] as const satisfies readonly BundledSkillGuide[]\n`
+  return `// Generated by config/scripts/generate-bundled-skill-guides.mjs. Do not edit.\n\nexport type BundledSkillGuideReference = {\n  readonly name: string\n  readonly markdown: string\n}\n\n/** What Aster's installer writes for this skill: SKILL.md per agent root, and Codex's policy. */\nexport type BundledSkillGuideInstall = {\n  /** SKILL.md for ~/.claude/skills: the discovery stub for stubbed topics, Claude-only keys kept. */\n  readonly claude: string\n  /** SKILL.md for ~/.agents/skills (Codex, Gemini, Pi): the same without Claude-only keys. */\n  readonly agents: string\n  /** agents/openai.yaml for the ~/.agents copy. */\n  readonly openaiYaml: string\n  /** Claude never lists it; Codex never picks it implicitly. */\n  readonly userInvoked: boolean\n  /** The references install beside SKILL.md (research skills); stubs point at \`skills get\`. */\n  readonly withReferences: boolean\n}\n\n/** \`fullMarkdown\` (guide plus references) is built on demand by src/cli/bundled-guide-full-markdown.ts. */\nexport type BundledSkillGuide = {\n  readonly name: string\n  readonly description: string\n  readonly markdown: string\n  readonly aliases: readonly string[]\n  readonly references: readonly BundledSkillGuideReference[]\n  readonly install: BundledSkillGuideInstall\n}\n\n${markdownConstants}\n\n// oxfmt-ignore\nexport const BUNDLED_SKILL_GUIDES: readonly BundledSkillGuide[] = [\n${guideEntries}\n]\n`
 }
 
 async function readGuideReferences(repoRoot, guideName) {
-  const referenceRoot = path.join(repoRoot, 'skill-guides', guideName, 'references')
+  const referenceRoot = guideReferenceRoot(repoRoot, guideName)
+  const referenceDirectory = toPosixRelativePath(repoRoot, referenceRoot)
   let entries
   try {
     entries = await readdir(referenceRoot, { withFileTypes: true })
@@ -250,7 +334,7 @@ async function readGuideReferences(repoRoot, guideName) {
   const unsupported = entries.find((entry) => !entry.isFile() || !entry.name.endsWith('.md'))
   if (unsupported) {
     throw new Error(
-      `Guide references must be Markdown files: skill-guides/${guideName}/references/${unsupported.name}`
+      `Guide references must be Markdown files: ${referenceDirectory}/${unsupported.name}`
     )
   }
   return Promise.all(
@@ -259,10 +343,16 @@ async function readGuideReferences(repoRoot, guideName) {
       .map(async (entry) => {
         const sourcePath = path.join(referenceRoot, entry.name)
         const markdown = normalizeMarkdown(await readFile(sourcePath, 'utf8'))
-        if (!markdown.trim()) {
+        if (!referenceBody(markdown).trim()) {
           throw new Error(`Guide reference is empty: ${toPosixRelativePath(repoRoot, sourcePath)}`)
         }
-        return { name: entry.name.slice(0, -3), relativePath: `references/${entry.name}`, markdown }
+        // Why both: agents read the body; the routing frontmatter above it is data for the generator.
+        return {
+          name: entry.name.slice(0, -3),
+          relativePath: `references/${entry.name}`,
+          markdown: referenceBody(markdown),
+          sourceMarkdown: markdown
+        }
       })
   )
 }
@@ -350,19 +440,6 @@ async function buildArtifacts(repoRoot = REPO_ROOT) {
     const references = await readGuideReferences(repoRoot, name)
     // Why: the embedded table always carries the full guide (served by `skills get`);
     // only the installable projection thins to a stub once a topic is in STUB_TOPICS.
-    guides.push({
-      name,
-      description: frontmatter.description,
-      markdown,
-      fullMarkdown: composeFullMarkdown(markdown, references),
-      aliases,
-      // Why: `skills get --reference` serves one of these alone, so it keeps the
-      // per-file identity that fullMarkdown's concatenation erases.
-      references: references.map(({ name: referenceName, markdown: referenceMarkdown }) => ({
-        name: referenceName,
-        markdown: referenceMarkdown
-      }))
-    })
     const stubPath = path.join(repoRoot, 'skill-stubs', `${name}.md`)
     const content = stubTopics.has(name)
       ? composeStubProjection(
@@ -372,32 +449,152 @@ async function buildArtifacts(repoRoot = REPO_ROOT) {
           { sharedBlocks }
         )
       : markdown
-    projections.push({
-      path: path.join(repoRoot, 'skills', name, 'SKILL.md'),
-      content
+    // Why: the embedded table always carries the full guide (served by `skills get`);
+    // only the installable projection thins to a stub once a topic is in STUB_TOPICS.
+    guides.push({
+      name,
+      description: frontmatter.description,
+      markdown,
+      fullMarkdown: composeFullMarkdown(markdown, references),
+      aliases,
+      // Why: `skills get --reference` serves one of these alone, so it keeps the
+      // per-file identity that fullMarkdown's concatenation erases.
+      references: references.map((reference) => ({
+        name: reference.name,
+        markdown: reference.markdown,
+        sourceMarkdown: reference.sourceMarkdown
+      })),
+      // Why: Aster's own installer writes these into ~/.claude/skills and ~/.agents/skills on
+      // every host, so the per-agent copies ship inside the CLI and the app like the guide.
+      install: {
+        claude: content,
+        agents: withoutClaudeOnlyFrontmatter(content),
+        openaiYaml: buildOpenAiYaml(markdown),
+        userInvoked: isUserInvoked(markdown),
+        withReferences: Boolean(RESEARCH_GUIDE_SOURCES[name])
+      }
     })
+    const packageRoot = path.join(repoRoot, 'skills', name)
+    projections.push({ path: path.join(packageRoot, 'SKILL.md'), content })
+    projections.push({
+      path: path.join(packageRoot, 'agents', 'openai.yaml'),
+      content: buildOpenAiYaml(markdown)
+    })
+    if (RESEARCH_GUIDE_SOURCES[name]) {
+      projections.push(...researchPackageExtras(packageRoot, references))
+    }
   }
   assertAliasContract(guides)
+  const researchGuides = guides.filter((guide) => RESEARCH_GUIDE_SOURCES[guide.name])
+  const retired = RETIRED_SKILL_NAMES.map((name) => ({
+    path: path.join(repoRoot, 'skills', name),
+    retired: true
+  }))
 
   return [
     {
       path: path.join(repoRoot, 'src', 'cli', 'bundled-skill-guides.ts'),
       content: serializeEmbeddedModule(guides)
     },
-    ...projections
+    {
+      path: path.join(repoRoot, 'src', 'cli', 'bundled-legacy-skill-topics.ts'),
+      content: serializeLegacyTopicsModule(await buildLegacyTopics(repoRoot, researchGuides))
+    },
+    {
+      path: path.join(repoRoot, ...ROUTING_OUTPUT.split('/')),
+      content: await buildRoutingJson(repoRoot, researchGuides)
+    },
+    ...projections,
+    ...retired
   ]
 }
 
-async function writeArtifacts(artifacts) {
+// Why: a research package installs whole, so its references ship beside SKILL.md.
+function researchPackageExtras(packageRoot, references) {
+  return references.map((reference) => ({
+    path: path.join(packageRoot, 'references', `${reference.name}.md`),
+    content: reference.markdown
+  }))
+}
+
+/** The research skills laid out for `.agents/skills` and `.claude/skills` under `rootDirectory`. */
+async function buildAgentRoots(rootDirectory, repoRoot = REPO_ROOT) {
+  const packages = []
+  for (const name of Object.keys(RESEARCH_GUIDE_SOURCES).sort()) {
+    packages.push({
+      name,
+      markdown: normalizeMarkdown(await readFile(guideSourcePath(repoRoot, name), 'utf8')),
+      references: await readGuideReferences(repoRoot, name)
+    })
+  }
+  return buildAgentRootArtifacts(rootDirectory, packages)
+}
+
+async function exists(target) {
+  try {
+    await access(target, constants.F_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function filesUnder(directory) {
+  const entries = await readdir(directory, { withFileTypes: true }).catch(() => [])
+  const nested = await Promise.all(
+    entries.map((entry) =>
+      entry.isDirectory()
+        ? filesUnder(path.join(directory, entry.name))
+        : [path.join(directory, entry.name)]
+    )
+  )
+  return nested.flat()
+}
+
+// Why: a research package is owned whole, so a reference dropped from the source must leave the shipped copy too.
+function ownedPackageRoots(artifacts, repoRoot) {
+  const skillsRoot = path.join(repoRoot, 'skills') + path.sep
+  const roots = new Set()
   for (const artifact of artifacts) {
+    if (artifact.content !== undefined && artifact.path.startsWith(skillsRoot)) {
+      const [name] = artifact.path.slice(skillsRoot.length).split(path.sep)
+      if (RESEARCH_GUIDE_SOURCES[name]) {
+        roots.add(path.join(skillsRoot, name))
+      }
+    }
+  }
+  return [...roots]
+}
+
+async function orphanFiles(artifacts, repoRoot) {
+  const expected = new Set(artifacts.map((artifact) => artifact.path))
+  const found = await Promise.all(ownedPackageRoots(artifacts, repoRoot).map(filesUnder))
+  return found.flat().filter((file) => !expected.has(file))
+}
+
+async function writeArtifacts(artifacts, repoRoot = REPO_ROOT) {
+  for (const artifact of artifacts) {
+    if (artifact.retired) {
+      await rm(artifact.path, { recursive: true, force: true })
+      continue
+    }
     await mkdir(path.dirname(artifact.path), { recursive: true })
     await writeFile(artifact.path, artifact.content, 'utf8')
+  }
+  for (const orphan of await orphanFiles(artifacts, repoRoot)) {
+    await rm(orphan, { force: true })
   }
 }
 
 async function verifyArtifacts(artifacts, repoRoot = REPO_ROOT) {
   const stale = []
   for (const artifact of artifacts) {
+    if (artifact.retired) {
+      if (await exists(artifact.path)) {
+        stale.push(artifact.path)
+      }
+      continue
+    }
     try {
       await access(artifact.path, constants.R_OK)
       if ((await readFile(artifact.path, 'utf8')) !== artifact.content) {
@@ -407,6 +604,7 @@ async function verifyArtifacts(artifacts, repoRoot = REPO_ROOT) {
       stale.push(artifact.path)
     }
   }
+  stale.push(...(await orphanFiles(artifacts, repoRoot)))
   if (stale.length > 0) {
     throw new Error(
       `Generated bundled skill guides are stale:\n${stale
@@ -417,6 +615,16 @@ async function verifyArtifacts(artifacts, repoRoot = REPO_ROOT) {
 }
 
 async function main() {
+  const emitFlag = process.argv.indexOf('--emit')
+  if (emitFlag !== -1) {
+    const target = process.argv[emitFlag + 1]
+    if (!target || target.startsWith('--')) {
+      throw new Error('Usage: generate-bundled-skill-guides.mjs --emit <directory>')
+    }
+    // Why: the emitted roots are agent-readable trees for projects and evals, never the checked-in packages.
+    await writeArtifacts(await buildAgentRoots(path.resolve(target)), path.resolve(target))
+    return
+  }
   const artifacts = await buildArtifacts()
   await (process.argv.includes('--write') ? writeArtifacts : verifyArtifacts)(artifacts)
 }
@@ -432,6 +640,9 @@ export {
   CANONICAL_GUIDE_NAMES,
   GUIDE_ALIASES,
   RESEARCH_GUIDE_SOURCES,
+  RETIRED_SKILL_NAMES,
+  buildAgentRoots,
+  guideReferenceRoot,
   guideSourcePath,
   STUB_TOPICS,
   assertAliasContract,

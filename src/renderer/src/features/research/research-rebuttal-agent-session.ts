@@ -4,6 +4,8 @@ import type { ResearchDocument } from '../../../../shared/research/research-reco
 import type { TuiAgent } from '../../../../shared/tui-agent'
 import { researchConversationHomeKey, writingAgentScopeKey } from './research-conversation-home'
 import { useResearchRecords } from './research-records-store'
+import { withResearchChatSkill } from './research-skill-invocation'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 export type RebuttalAgentScope = { hostId: string; workspaceId: string }
 
@@ -80,7 +82,8 @@ export async function launchRebuttalAgent(
     agent,
     ...(prompt ? { prompt } : {}),
     label: 'Rebuttal agent',
-    activate: false
+    activate: false,
+    skill: RESEARCH_SKILLS.rebuttal
   })
   if ('error' in result) {
     return result.error
@@ -120,7 +123,11 @@ export async function sendRebuttalPrompt(
   const result = await sendMessageToAgent({
     worktreeId: scope.workspaceId,
     target: { kind: 'structured-session', sessionId },
-    prompt
+    prompt: withResearchChatSkill(prompt, {
+      workspaceId: scope.workspaceId,
+      sessionId,
+      skill: RESEARCH_SKILLS.rebuttal
+    })
   })
   if (result.status === 'sent') {
     return null

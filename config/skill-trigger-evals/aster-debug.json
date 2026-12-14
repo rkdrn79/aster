@@ -1,0 +1,300 @@
+{
+  "skill": "aster-debug",
+  "invocation": "model",
+  "shouldTrigger": [
+    {
+      "prompt": "My training loss went NaN at step 4,200 and I don't know why.",
+      "split": "train"
+    },
+    {
+      "prompt": "The same seed gives a different eval accuracy every run. Find out why.",
+      "split": "train"
+    },
+    {
+      "prompt": "학습이 갑자기 발산하는데 원인을 찾아줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "The dataloader test fails one run in five on the cluster.",
+      "split": "train"
+    },
+    {
+      "prompt": "lora-r16/seed-42 죽었어. 로그 보니까 CUDA out of memory인데 어제는 됐거든.",
+      "split": "train"
+    },
+    {
+      "prompt": "Training became 3x slower since yesterday; find the bottleneck.",
+      "split": "train"
+    },
+    {
+      "prompt": "val accuracy가 99.6%인데 말이 안 돼. 스플릿이 새는 거 아닐까?",
+      "split": "validation"
+    },
+    {
+      "prompt": "8 GPUs, job's been at step 1200 for 40 min, nothing new in the log and squeue still says R. whats going on",
+      "split": "validation"
+    },
+    {
+      "prompt": "loss curve is fine for 3k steps, then one spike and it never comes back. no idea what changed since the last good run",
+      "split": "validation"
+    },
+    {
+      "prompt": "멀티 gpu로 돌렸더니 로그가 멈췄어. nccl timeout 같은데 어디서 막힌 건지 봐줘.",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "Add a cosine scheduler to train.py.",
+      "split": "train"
+    },
+    {
+      "prompt": "Explain what NaN means in floating point.",
+      "split": "train"
+    },
+    {
+      "prompt": "Launch the next seed.",
+      "split": "train"
+    },
+    {
+      "prompt": "이 에러 메시지가 무슨 뜻인지만 설명해줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "squeue로 내 잡이 아직 PD인지 보고, 끝나면 알려줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "Is A's gain over B significant? Here are 5 seeds each.",
+      "split": "train"
+    },
+    {
+      "prompt": "Check that every number in my results section has a claim and matches the Runs.",
+      "split": "validation"
+    },
+    {
+      "prompt": "논문 표에 넣을 결과 평균이랑 표준편차 계산해줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Plot the loss curves for the last three runs in outputs/ablation.",
+      "split": "validation"
+    },
+    {
+      "prompt": "체크포인트에서 이어서 학습 돌려줘.",
+      "split": "validation"
+    }
+  ],
+  "references": {
+    "training-failure-tree": {
+      "shouldTrigger": [
+        {
+          "prompt": "loss=nan shows up around step 812 of lora-r16/seed-42. What is causing it?"
+        },
+        {
+          "prompt": "Loss spikes every ~2k steps and sometimes never recovers. grad_norm in the log goes up right before."
+        },
+        {
+          "prompt": "fp16 학습인데 GradScaler scale이 계속 줄어들고 step이 skip돼요."
+        },
+        {
+          "prompt": "initial loss is 14 for a 10-class problem, something is off"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Training is stuck at step 1200 with no error and all ranks idle."
+        },
+        {
+          "prompt": "Same seed gives loss 0.412 vs 0.415 on two runs. Why?"
+        },
+        {
+          "prompt": "CUDA out of memory on the very first step."
+        },
+        {
+          "prompt": "val 점수가 너무 높게 나오는데 데이터 누수일까?"
+        }
+      ]
+    },
+    "nondeterminism-first-divergence": {
+      "shouldTrigger": [
+        {
+          "prompt": "Two runs with seed 1234 give different loss after step 3. Find the first op that differs."
+        },
+        {
+          "prompt": "I set CUBLAS_WORKSPACE_CONFIG and use_deterministic_algorithms(True) and results still differ run to run."
+        },
+        {
+          "prompt": "시드 고정했는데 GPU 4장이랑 8장에서 결과가 달라. 버그인가?"
+        },
+        {
+          "prompt": "Is my dataloader seeded properly? worker_init_fn and generator, I think shuffle order changes between runs"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Loss turns NaN at step 900 and I want to know why."
+        },
+        {
+          "prompt": "Report the mean and std over 5 seeds for the results table."
+        },
+        {
+          "prompt": "Run the baseline with seed 2 and seed 3."
+        },
+        {
+          "prompt": "시드별 결과가 유의하게 다른지 검정해줘."
+        }
+      ]
+    },
+    "evidence-first-diagnosis": {
+      "shouldTrigger": [
+        {
+          "prompt": "This check fails about one run in five on the cluster. How do I find out why?"
+        },
+        {
+          "prompt": "I tried three different fixes and the metric is still wrong. Where do I go from here?"
+        },
+        {
+          "prompt": "가끔만 실패하는 학습 스크립트야. 재현부터 어떻게 해야 해?"
+        },
+        {
+          "prompt": "Works on the login node but the same script fails inside the sbatch job."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "My job has been PD in the queue for two hours, why?"
+        },
+        {
+          "prompt": "Fix this TypeError in dataset.py."
+        },
+        {
+          "prompt": "Loss goes NaN at step 4200."
+        },
+        {
+          "prompt": "이 에러 메시지가 무슨 뜻인지 설명해줘."
+        }
+      ]
+    },
+    "eval-leakage-and-splits": {
+      "shouldTrigger": [
+        {
+          "prompt": "Check whether any test ids also appear in the train split for this dataset."
+        },
+        {
+          "prompt": "Our val accuracy is 99.6% and the original paper reports 91. Is the split leaking?"
+        },
+        {
+          "prompt": "정규화 평균·표준편차를 전체 데이터로 구했는데 이거 누수야?"
+        },
+        {
+          "prompt": "I picked the best checkpoint by test accuracy. Is that a problem?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Is the 1.2 point gain significant? 5 seeds each."
+        },
+        {
+          "prompt": "Check that every claim in section 4 matches the Runs."
+        },
+        {
+          "prompt": "Write the limitations paragraph about our dataset."
+        },
+        {
+          "prompt": "논문 표의 숫자가 Run이랑 맞는지 확인해줘."
+        }
+      ]
+    },
+    "distributed-hangs": {
+      "shouldTrigger": [
+        {
+          "prompt": "torchrun on 8 GPUs hangs at step 1200 and the watchdog says collective operation timeout."
+        },
+        {
+          "prompt": "DDP error: Expected to have finished reduction in the prior iteration before starting a new one."
+        },
+        {
+          "prompt": "멀티 노드 학습이 시작하자마자 멈춰. NCCL_SOCKET_IFNAME 어떻게 잡아?"
+        },
+        {
+          "prompt": "Rank 0 runs eval and every other rank hangs at the next all_reduce."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Submit a 4-GPU job and tell me when it ends."
+        },
+        {
+          "prompt": "Step time went up 30% going from 4 to 8 GPUs."
+        },
+        {
+          "prompt": "Only rank 3 runs out of memory."
+        },
+        {
+          "prompt": "내 잡이 큐에서 안 올라와, 왜 그런지 봐줘."
+        }
+      ]
+    },
+    "oom-and-memory": {
+      "shouldTrigger": [
+        {
+          "prompt": "RuntimeError: CUDA out of memory. Tried to allocate 2.00 GiB on the first step."
+        },
+        {
+          "prompt": "Will a 13B model with Adam fit on one 80GB GPU? Do the arithmetic."
+        },
+        {
+          "prompt": "메모리가 step마다 조금씩 늘어나다가 3천 step쯤에서 터져."
+        },
+        {
+          "prompt": "sacct says OUT_OF_MEMORY and my job got exit 137."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Training is slow and GPU utilization is only 30%."
+        },
+        {
+          "prompt": "Request 2 GPUs for the next run."
+        },
+        {
+          "prompt": "Loss turns into NaN after I switched to fp16."
+        },
+        {
+          "prompt": "GPU 예산이 얼마나 남았는지 알려줘."
+        }
+      ]
+    },
+    "research-code-performance": {
+      "shouldTrigger": [
+        {
+          "prompt": "Training became 3x slower since yesterday; find the bottleneck."
+        },
+        {
+          "prompt": "GPU utilization hovers around 30% with 8 dataloader workers. Is the loader the bottleneck?"
+        },
+        {
+          "prompt": "torch.compile이 계속 recompile 돼서 느려. 왜 그런지 봐줘."
+        },
+        {
+          "prompt": "Profile one training step and tell me which ops dominate."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Run the next ablation with seed 3."
+        },
+        {
+          "prompt": "Out of memory at batch size 64."
+        },
+        {
+          "prompt": "Is the speedup of B over A significant over 5 runs?"
+        },
+        {
+          "prompt": "GPU 4장짜리 잡 제출해줘."
+        }
+      ]
+    }
+  }
+}

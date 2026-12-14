@@ -22,20 +22,24 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { chatImageAccess } from '@/lib/local-file-access'
-import { runtimeTargetEnvironmentId } from '@/runtime/runtime-client-target'
 import { basename } from '@/lib/path'
 import { translate } from '@/i18n/i18n'
 import type { LinkAction } from '@/components/link-actions/link-action-request'
 import { jiraImageReference } from '../../../../shared/jira-attachment-image'
+import { isPlayableVideoPath } from '../../../../shared/media-file-extensions'
 import { filesystemPathToFileUri } from '../../../../shared/file-uri-path'
 import {
   createNativeChatFileHref,
   routeNativeChatHref
 } from '../../../../shared/native-chat-href-routing'
-import { NativeChatMarkdownImageOwnerContext } from './native-chat-markdown-image-owner'
+import {
+  NativeChatMarkdownImageOwnerContext,
+  nativeChatMarkdownFileLinkContext
+} from './native-chat-markdown-image-owner'
 import { nativeChatLinkActions } from './native-chat-link-target-actions'
 import { copyableNativeChatImageSrc, keepPreviewOpenForChatMenu } from './native-chat-image-copy'
 import { resolveNativeChatFileLink } from './native-chat-file-link'
+import { NativeChatMarkdownVideo } from './NativeChatMarkdownVideo'
 import { useNativeChatFileLinkClick } from './use-native-chat-file-link-click'
 import { observeTranscriptVisibility } from './NativeChatTranscriptChrome'
 
@@ -52,6 +56,9 @@ export function NativeChatMarkdownImage(props: MarkdownImageProps): React.JSX.El
   const owner = useContext(NativeChatMarkdownImageOwnerContext)
   if (!props.src) {
     return props.alt ? <span>{props.alt}</span> : null
+  }
+  if (isPlayableVideoPath(props.src)) {
+    return <NativeChatMarkdownVideo src={props.src} label={props.alt} />
   }
   const src =
     props.src.startsWith('//') && /^https?:$/.test(window.location.protocol)
@@ -94,15 +101,7 @@ function NativeChatMarkdownImagePreview({
   const [failedSrc, setFailedSrc] = useState<string>()
   const handingOff = useRef(false)
   const runtimeContext = owner?.runtimeContext ?? null
-  const fileLinkContext =
-    runtimeContext?.worktreePath && owner?.fileLinkContext
-      ? {
-          ...owner.fileLinkContext,
-          worktreeId: runtimeContext.worktreeId ?? owner.fileLinkContext.worktreeId,
-          worktreePath: runtimeContext.worktreePath,
-          runtimeEnvironmentId: runtimeTargetEnvironmentId(runtimeContext.target)
-        }
-      : null
+  const fileLinkContext = nativeChatMarkdownFileLinkContext(owner)
   const route = routeNativeChatHref(src)
   const imageHref =
     route.kind === 'file' ? createNativeChatFileHref(route.pathText, 'literal') : src

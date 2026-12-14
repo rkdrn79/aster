@@ -1,5 +1,7 @@
 ---
 name: aster-per-workspace-env
+# Why: user-invoked (/aster-per-workspace-env) to keep the skill listing within 12 skills and 4,000 characters.
+disable-model-invocation: true
 description: >-
   Set up, review, debug, or validate an Aster per-workspace environment recipe: the
   on-demand, disposable runtime (cloud sandbox, VM, SSH host, or local container)

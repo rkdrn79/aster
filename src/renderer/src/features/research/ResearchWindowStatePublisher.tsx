@@ -39,6 +39,7 @@ export async function launchChatForResearchWindow(
     agent,
     ...(options.prompt ? { prompt: options.prompt } : {}),
     ...(options.resumeFrom ? { resumeFrom: options.resumeFrom } : {}),
+    ...(options.launchPicks ? { launchPicks: options.launchPicks } : {}),
     label: options.label ?? formatAgentTypeLabel(agent),
     activate: false
   }).catch((cause: unknown) => ({ error: `The chat could not start. ${String(cause)}` }))

@@ -17,6 +17,7 @@ const MAX_SAVED_WORKSPACES = 200
 type SavedLocation = Omit<ResearchLocation, 'workspaceId'>
 
 const PROJECT_VIEWS: readonly ResearchLocation['view'][] = [
+  'research-hub',
   'terminal',
   'research-writing',
   'research-figures',

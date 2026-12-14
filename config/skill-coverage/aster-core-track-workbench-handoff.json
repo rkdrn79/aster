@@ -1,0 +1,35 @@
+{
+  "skill": "aster-core",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Workbench handoff\"",
+  "blocks": [
+    {
+      "lead": "## Workbench handoff",
+      "homes": ["references/experiment-agent.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "When the user approves a `--needs-code` proposal and hands it to a Workbench cod",
+      "homes": ["references/experiment-agent.md"],
+      "spans": ["--needs-code"],
+      "coverage": 1
+    },
+    {
+      "lead": "1. Read the proposal (`proposal list --experiment <slug>`) and `brief show --exp",
+      "homes": ["references/experiment-agent.md"],
+      "spans": [
+        "proposal list --experiment <slug>",
+        "brief show --experiment <slug>",
+        "run exec --experiment <slug>",
+        "proposal launched --id <proposal> --experiment <slug> --run <new ref>"
+      ],
+      "coverage": 0.96
+    },
+    {
+      "lead": "Never run `proposal handoff`; only the user hands work over, in Aster.",
+      "homes": ["references/experiment-agent.md"],
+      "spans": ["proposal handoff"],
+      "coverage": 1
+    }
+  ]
+}

@@ -1,8 +1,6 @@
 import { z } from 'zod'
 import {
-  RESEARCH_EXPERIMENT_STATUSES,
-  RESEARCH_PROPOSAL_POLICIES,
-  RESEARCH_TRIAGE_POLICIES,
+  researchExperimentBriefPatchSchema,
   researchExperimentBriefResultSchema,
   type ResearchExperimentBriefResult
 } from '../../shared/research/research-experiment-brief'
@@ -15,8 +13,6 @@ import { authorizedProjectPath, callHarness, handle } from './research-harness-i
 const BRIEF_MODULE = 'research-experiment-brief.mjs'
 // Same limits as the harness, so a refused request never reaches experiment.json.
 const EXPERIMENT_SLUG = /^[\p{L}\p{N}][\p{L}\p{N}-]{0,63}$/u
-const text = z.string().max(4000).nullable().optional()
-const name = z.string().max(200)
 
 const experimentSchema = z
   .object({
@@ -24,45 +20,7 @@ const experimentSchema = z
     experiment: z.string().regex(EXPERIMENT_SLUG)
   })
   .strict()
-const patchSchema = z
-  .object({
-    question: text,
-    hypothesis: text,
-    status: z.enum(RESEARCH_EXPERIMENT_STATUSES).nullable().optional(),
-    primaryMetric: z
-      .object({
-        name: name.min(1),
-        split: name.nullable(),
-        direction: z.enum(['minimize', 'maximize'])
-      })
-      .strict()
-      .nullable()
-      .optional(),
-    evaluation: z
-      .object({
-        datasetId: name.min(1),
-        datasetRevision: name.nullable(),
-        split: name.nullable(),
-        evaluatorRevision: name.nullable()
-      })
-      .strict()
-      .nullable()
-      .optional(),
-    baseline: z.string().max(160).nullable().optional(),
-    minSeeds: z.number().int().min(1).max(20).nullable().optional(),
-    rubric: z.string().max(4096).nullable().optional(),
-    agentPolicy: z
-      .object({
-        triage: z.enum(RESEARCH_TRIAGE_POLICIES),
-        proposals: z.enum(RESEARCH_PROPOSAL_POLICIES)
-      })
-      .strict()
-      .nullable()
-      .optional(),
-    conclusion: text
-  })
-  .strict()
-const updateSchema = experimentSchema.extend({ patch: patchSchema }).strict()
+const updateSchema = experimentSchema.extend({ patch: researchExperimentBriefPatchSchema }).strict()
 const checkSchema = experimentSchema
   .extend({ run: z.string().trim().min(1).max(160).optional() })
   .strict()

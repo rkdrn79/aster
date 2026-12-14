@@ -14,3 +14,10 @@ export function approvePlan(
     by: 'user'
   }
 ): Promise<unknown>
+
+/** The person's proposal of the next stage of a plan; refused unless `by` is `'user'`. */
+export function proposePlanStage(
+  projectPath: string,
+  id: string,
+  input: { stage: string; by: 'user' }
+): Promise<unknown>

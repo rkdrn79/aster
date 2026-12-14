@@ -44,6 +44,7 @@ export function runPaths(
   manifest: string
   metrics: string
   log: string
+  digest: string
   config: string
   artifacts: string
 }
@@ -86,4 +87,29 @@ export function localStatePaths(projectPath: string): {
   root: string
   workbench: string
   attachments: string
+  /** The latest state brief (`state brief`), Markdown and JSON. */
+  stateBrief: string
+  stateBriefJson: string
+  /** The agent-filled brief sections (`state note`). */
+  stateNotes: string
+}
+
+/** The project's host map and the per-machine staging folder for Runs sent to other servers. */
+export function remoteRunPaths(projectPath: string): {
+  /** `<record root>/hosts.json`, schema `aster_hosts/v1`. */
+  hosts: string
+  /** Under local state (git-ignored); holds `<run-id>/code.bundle` while a launch is carried over. */
+  staging: string
+}
+
+/** The project's reviewed memory folders (`.aster/memory/`); committed with the record tree. */
+export function memoryPaths(projectPath: string): {
+  root: string
+  /** Proposed and deferred records waiting for the person. */
+  candidates: string
+  /** Approved records agents recall. */
+  records: string
+  /** Replaced, retired, rejected and expired records, one file per revision. */
+  history: string
+  lock: string
 }

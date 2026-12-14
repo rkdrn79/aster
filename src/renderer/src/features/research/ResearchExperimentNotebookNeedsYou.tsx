@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { ResearchFinding } from '../../../../shared/research/research-quality-findings'
-import { failedRunPrompt } from './research-experiment-agent-chat'
+import { experimentChatSkill, failedRunPrompt } from './research-experiment-agent-chat'
 import {
   ResearchAskExperimentAgent,
   ResearchExperimentChatButton
@@ -131,6 +131,7 @@ function NeedsYouEntry({
                   <ResearchExperimentChatButton
                     experiment={experiment}
                     build={(setup) => failedRunPrompt(setup, reference)}
+                    skill={experimentChatSkill('explain-failure')}
                     onSent={onSent}
                   >
                     Ask agent

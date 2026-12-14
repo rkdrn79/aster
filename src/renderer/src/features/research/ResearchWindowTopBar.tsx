@@ -8,9 +8,9 @@ import { getShortcutPlatform } from '@/lib/shortcut-platform'
 import { uiZoomFactorFromLevel } from '../../../../shared/ui-zoom-level'
 import {
   RESEARCH_WINDOW_PAGES,
-  RESEARCH_WINDOW_PAGE_LABELS,
   type ResearchWindowPage
 } from '../../../../shared/research-page-window'
+import { researchWindowPageLabel } from './research-window-page-labels'
 
 /** Keeps `--ui-zoom-factor` current here; the main window publishes its own, this window follows it. */
 function useZoomFactorVariable(): void {
@@ -60,7 +60,7 @@ export function ResearchWindowTopBar({
       <span className="min-w-0 max-w-56 truncate text-[13px] font-medium">{title}</span>
       <nav
         ref={setNav}
-        aria-label="Project sections"
+        aria-label={t('research.window.sections', 'Project sections')}
         className="group/pages relative flex min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-none [-webkit-app-region:no-drag]"
       >
         <SegmentIndicator />
@@ -80,7 +80,7 @@ export function ResearchWindowTopBar({
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              {RESEARCH_WINDOW_PAGE_LABELS[page]}
+              {researchWindowPageLabel(page)}
             </button>
           )
         })}

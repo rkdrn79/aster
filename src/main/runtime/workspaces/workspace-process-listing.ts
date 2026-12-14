@@ -59,6 +59,8 @@ import {
   withoutHiddenHosts
 } from '../runtime-visible-catalog'
 import { isWorkspaceNotificationMuted } from '../workspace-notification-mute'
+import { listResearchRunWatches } from '../../research/research-run-agent-api'
+import { installStructuredChatHandoff } from '../structured-agent-session-handoff-install'
 
 export abstract class OrcaRuntimeWithGetWorktreePs extends OrcaRuntimeWithWorktreePsDependencies {
   async getWorktreePs(
@@ -249,7 +251,7 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends OrcaRuntimeWithWorktr
         logger
       )
     )
-    await installStructuredAgentSessionHost({
+    const host = await installStructuredAgentSessionHost({
       stateDirectory: getProfileUserDataPath(),
       hostId: LOCAL_EXECUTION_HOST_ID,
       claimKeyId: this.agentSessionClaimSigner.keyId,
@@ -316,6 +318,10 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends OrcaRuntimeWithWorktr
       // its agent running. No database answers no.
       hasOpenDispatch: (record) =>
         structuredWorkerOwesWork(this.getOrchestrationDbIfAvailable?.() ?? null, record)
+    })
+    installStructuredChatHandoff(host, {
+      readSettings: () => this.requireStore().getSettings().claudeTokenSaving,
+      readWatches: async () => (await listResearchRunWatches({})).watches
     })
   }
 }

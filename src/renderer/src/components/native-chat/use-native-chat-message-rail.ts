@@ -30,6 +30,9 @@ export const NATIVE_CHAT_RAIL_IDLE_MS = 120
  *  so the whole rail stands down rather than half-working in a split pane. */
 export const NATIVE_CHAT_RAIL_MIN_WIDTH_PX = 512
 
+/** Narrower than this an outline of headings would crowd the transcript; the ticks stay instead. */
+export const NATIVE_CHAT_OUTLINE_MIN_WIDTH_PX = 880
+
 export type NativeChatMessageRailState = {
   ticks: readonly NativeChatRailItem[]
   items: readonly NativeChatRailItem[]
@@ -37,6 +40,8 @@ export type NativeChatMessageRailState = {
   /** Light a tick now, ahead of the scroll that is taking the reader to it. */
   onActivate: (id: string) => void
   visible: boolean
+  /** The transcript is wide enough to sit beside an outline of headings. */
+  outlineFits: boolean
   /** The item whose preview is open, if any. */
   previewId: string | null
   /** The item whose tick holds keyboard focus, if any. */
@@ -68,6 +73,7 @@ export function useNativeChatMessageRail({
 }): NativeChatMessageRailState {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [wideEnough, setWideEnough] = useState(true)
+  const [outlineFits, setOutlineFits] = useState(false)
   const [maxTicks, setMaxTicks] = useState(NATIVE_CHAT_RAIL_ROOMY_TICKS)
 
   const previousItemsRef = useRef<readonly NativeChatRailItem[]>([])
@@ -170,6 +176,7 @@ export function useNativeChatMessageRail({
     }
     const measure = (): void => {
       setWideEnough(element.clientWidth >= NATIVE_CHAT_RAIL_MIN_WIDTH_PX)
+      setOutlineFits(element.clientWidth >= NATIVE_CHAT_OUTLINE_MIN_WIDTH_PX)
       setMaxTicks(nativeChatRailTickCapacity(element.clientHeight))
     }
     measure()
@@ -203,12 +210,13 @@ export function useNativeChatMessageRail({
       activeId,
       onActivate,
       visible: wideEnough && items.length > 0,
+      outlineFits,
       previewId,
       previewReply,
       onPreview: setPreviewId,
       focusId,
       onFocusItem: setFocusId
     }),
-    [ticks, items, activeId, onActivate, wideEnough, previewId, previewReply, focusId]
+    [ticks, items, activeId, onActivate, wideEnough, outlineFits, previewId, previewReply, focusId]
   )
 }

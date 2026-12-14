@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { useCompactViewport, useLeftSidebarDocked } from '@/app-shell/use-compact-viewport'
 import { ResearchSplitButton } from './ResearchSplitButton'
 import { isResearchWindowSurface } from './research-window-surface'
+import { useResearchPanelHost } from './research-panel-host'
 
 type ResearchPageHeaderProps = {
   title: string
@@ -19,6 +20,28 @@ export function ResearchPageHeader({
 }: ResearchPageHeaderProps): React.JSX.Element {
   const sidebarOpen = useLeftSidebarDocked()
   const compactViewport = useCompactViewport()
+  const inPanel = useResearchPanelHost() !== null
+
+  if (inPanel) {
+    // Why: inside a hub panel the tab names the page and no window controls float over it.
+    return (
+      <header
+        data-research-page-header=""
+        data-research-panel-header=""
+        className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1"
+      >
+        <div className="flex min-w-0 flex-[1_1_8rem] items-baseline gap-2">
+          <h2 className="max-w-full shrink-0 truncate text-[13px] font-medium">{title}</h2>
+          {context ? (
+            <span className="min-w-0 truncate text-xs text-muted-foreground">{context}</span>
+          ) : null}
+        </div>
+        <div data-research-page-actions="" className="flex min-w-0 flex-wrap items-center gap-2">
+          {actions}
+        </div>
+      </header>
+    )
+  }
 
   return (
     <header
@@ -66,7 +89,7 @@ export function ResearchPageHeader({
         />
       ) : null}
       <div className="flex min-w-0 flex-[1_1_12rem] items-baseline gap-2">
-        <h1 className="max-w-full shrink-0 truncate text-base font-semibold leading-tight">
+        <h1 className="max-w-full shrink-0 truncate text-base font-medium leading-tight">
           {title}
         </h1>
         {context ? (
@@ -89,8 +112,15 @@ export function ResearchPageBody({
   className?: string
   children: React.ReactNode
 }): React.JSX.Element {
+  const inPanel = useResearchPanelHost() !== null
   return (
-    <div className={cn('scrollbar-sleek min-h-0 flex-1 overflow-auto px-6 py-5', className)}>
+    <div
+      className={cn(
+        'scrollbar-sleek min-h-0 flex-1 overflow-auto',
+        inPanel ? 'px-4 py-4' : 'px-6 py-5',
+        className
+      )}
+    >
       {children}
     </div>
   )
@@ -101,15 +131,23 @@ export function ResearchEmptyState({
   icon: Icon,
   title,
   children,
-  action
+  action,
+  className
 }: {
   icon?: LucideIcon
   title: string
   children?: React.ReactNode
   action?: React.ReactNode
+  /** Lets a narrow host trim the padding and the frame. */
+  className?: string
 }): React.JSX.Element {
   return (
-    <div className="flex flex-col items-center rounded-lg border border-dashed border-border px-6 py-12 text-center">
+    <div
+      className={cn(
+        'flex flex-col items-center rounded-lg border border-dashed border-border px-6 py-12 text-center',
+        className
+      )}
+    >
       {Icon ? <Icon className="mb-3 size-4.5 text-muted-foreground" aria-hidden /> : null}
       <h2 className="text-sm font-medium">{title}</h2>
       {children ? <p className="mt-2 max-w-md text-sm text-muted-foreground">{children}</p> : null}

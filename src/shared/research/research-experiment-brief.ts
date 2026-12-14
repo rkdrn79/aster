@@ -69,3 +69,47 @@ export const researchExperimentBriefResultSchema = z.object({
   brief: researchExperimentBriefSchema.nullable()
 })
 export type ResearchExperimentBriefResult = z.infer<typeof researchExperimentBriefResultSchema>
+
+// Same limits as the harness, so a refused request never reaches experiment.json.
+const patchText = z.string().max(4000).nullable().optional()
+const patchName = z.string().max(200)
+
+/** What the person may change in a brief from a page; omitted keys stay, `null` clears. */
+export const researchExperimentBriefPatchSchema = z
+  .object({
+    question: patchText,
+    hypothesis: patchText,
+    status: z.enum(RESEARCH_EXPERIMENT_STATUSES).nullable().optional(),
+    primaryMetric: z
+      .object({
+        name: patchName.min(1),
+        split: patchName.nullable(),
+        direction: z.enum(['minimize', 'maximize'])
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    evaluation: z
+      .object({
+        datasetId: patchName.min(1),
+        datasetRevision: patchName.nullable(),
+        split: patchName.nullable(),
+        evaluatorRevision: patchName.nullable()
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    baseline: z.string().max(160).nullable().optional(),
+    minSeeds: z.number().int().min(1).max(20).nullable().optional(),
+    rubric: z.string().max(4096).nullable().optional(),
+    agentPolicy: z
+      .object({
+        triage: z.enum(RESEARCH_TRIAGE_POLICIES),
+        proposals: z.enum(RESEARCH_PROPOSAL_POLICIES)
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    conclusion: patchText
+  })
+  .strict()

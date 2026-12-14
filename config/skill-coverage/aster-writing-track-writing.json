@@ -1,0 +1,271 @@
+{
+  "skill": "aster-writing",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Writing\"",
+  "blocks": [
+    {
+      "lead": "## Writing",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "When the person asks you to write or revise paper text (Aster's Writing page and",
+      "homes": ["references/strong-papers.md", "references/skeleton.md"],
+      "spans": [],
+      "coverage": 0.79
+    },
+    {
+      "lead": "Inside a full manuscript (its bibliography, labels and other sections in reach) ",
+      "homes": ["references/ground-rules.md", "references/revision-pass.md", "SKILL.md"],
+      "spans": [],
+      "coverage": 0.72
+    },
+    {
+      "lead": "Over-caution loses too. In 20 drafts written with this guide, copying, lists and",
+      "homes": [
+        "references/ground-rules.md",
+        "references/citations-and-numbers.md",
+        "references/figures-and-tables-in-text.md"
+      ],
+      "spans": ["\\todo", "data/"],
+      "coverage": 0.7
+    },
+    {
+      "lead": "```bash",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 0.86
+    },
+    {
+      "lead": "### Ground rules",
+      "homes": ["references/ground-rules.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "1. **Argue, do not describe.** Every paragraph has one job. Its first sentence s",
+      "homes": [
+        "references/ground-rules.md",
+        "SKILL.md",
+        "references/intro.md",
+        "references/related-work.md"
+      ],
+      "spans": [
+        "\\ref",
+        "\\cref{tab:main}",
+        "\\cref{sec:ablation}",
+        "% source: tab:main",
+        "\\cite{TODO:what-it-must-show}",
+        "\\todo{evidence: what is needed}",
+        "\\todo{Figure: what it must show}",
+        ".bib",
+        "writing check",
+        "BUDGET:",
+        "\\paragraph{}"
+      ],
+      "coverage": 0.74
+    },
+    {
+      "lead": "### The 5-line skeleton",
+      "homes": ["references/skeleton.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Before drafting, write or receive five lines and get the person's confirmation:",
+      "homes": ["references/skeleton.md"],
+      "spans": [],
+      "coverage": 0.33
+    },
+    {
+      "lead": "```",
+      "homes": ["references/skeleton.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Optional lines: `BUDGET` (words and paragraphs for the slot, from ground rule 8)",
+      "homes": ["references/skeleton.md", "references/intro.md"],
+      "spans": [
+        "BUDGET",
+        "CONTEXT",
+        "LOSES",
+        "TERM",
+        "VARIANT",
+        "CONTRIBUTIONS",
+        "ORDER",
+        "OMIT",
+        "QUESTIONS"
+      ],
+      "coverage": 0.72
+    },
+    {
+      "lead": "```",
+      "homes": ["references/skeleton.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Save it with `writing skeleton set --section <s> --file -` (the lines, then free",
+      "homes": ["references/skeleton.md", "SKILL.md", "references/figures-and-tables-in-text.md"],
+      "spans": [
+        "writing skeleton set --section <s> --file -",
+        "writing skeleton confirm",
+        "skeleton set"
+      ],
+      "coverage": 0.71
+    },
+    {
+      "lead": "### What strong papers do (and the lint checks)",
+      "homes": ["references/strong-papers.md"],
+      "spans": [],
+      "coverage": 0.4
+    },
+    {
+      "lead": "- **Show the gap** with a number, a figure, a construction or a cited failure; n",
+      "homes": ["references/strong-papers.md", "references/intro.md"],
+      "spans": ["\\ref", "\\cite", "where"],
+      "coverage": 0.89
+    },
+    {
+      "lead": "### Citations and numbers",
+      "homes": ["references/citations-and-numbers.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "- Cite only keys `writing bib` lists. Never write a key you have not seen there,",
+      "homes": ["references/citations-and-numbers.md", "SKILL.md", "references/related-work.md"],
+      "spans": ["writing bib", "\\cite{TODO:what-it-must-show}", "claim list", "data/"],
+      "coverage": 0.77
+    },
+    {
+      "lead": " Copy it as printed there: same value and rounding, same condition (model, datas",
+      "homes": ["references/citations-and-numbers.md"],
+      "spans": ["\\cref{tab:main}", "\\todo{evidence: ...}", "writing check", "\\todo"],
+      "coverage": 0.77
+    },
+    {
+      "lead": "- A number you take from a Run goes through `claim add` right after you write it",
+      "homes": ["SKILL.md", "references/citations-and-numbers.md"],
+      "spans": ["claim add", "claim scan"],
+      "coverage": 0.61
+    },
+    {
+      "lead": "### Workflow: code → method",
+      "homes": ["references/method.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "1. `writing context --code <the folders>`; read the code. In the chat, write the",
+      "homes": ["references/method.md"],
+      "spans": [
+        "writing context --code <the folders>",
+        "where",
+        "\\cref{sec:ablation}",
+        "\\todo{}",
+        "writing check --section method"
+      ],
+      "coverage": 0.77
+    },
+    {
+      "lead": "### Workflow: skeleton → introduction",
+      "homes": ["references/intro.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Confirm the skeleton, then write paragraph by paragraph from its plan (4-8 parag",
+      "homes": ["references/intro.md", "references/abstract.md"],
+      "spans": ["writing check --section intro"],
+      "coverage": 0.38
+    },
+    {
+      "lead": "### Workflow: Runs and claims → experiments",
+      "homes": ["references/experiments-setup.md", "references/results-and-analysis.md"],
+      "spans": [],
+      "coverage": 0
+    },
+    {
+      "lead": "1. Read `context`, `claim list` and the Runs (`run show`), and the tables and da",
+      "homes": ["references/results-and-analysis.md", "references/experiments-setup.md"],
+      "spans": [
+        "context",
+        "claim list",
+        "run show",
+        "data/",
+        "claim add",
+        "% source:",
+        "writing check --section experiments"
+      ],
+      "coverage": 0.5
+    },
+    {
+      "lead": "### Workflow: abstract",
+      "homes": ["references/abstract.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Write it last, from the confirmed skeleton and the body: one paragraph, 5-9 sent",
+      "homes": ["references/abstract.md"],
+      "spans": [],
+      "coverage": 0.3
+    },
+    {
+      "lead": "- **Coverage before depth.** Give every contribution the introduction lists a cl",
+      "homes": ["references/abstract.md", "SKILL.md"],
+      "spans": ["% source:", "\\todo", "\\ref", "\\cref", "\\cite"],
+      "coverage": 0.59
+    },
+    {
+      "lead": "### Workflow: related work",
+      "homes": ["references/related-work.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Group prior work into 3-6 families by mechanism, not chronology, with a run-in h",
+      "homes": ["references/related-work.md"],
+      "spans": ["\\paragraph{Masked image encoding.}"],
+      "coverage": 0.38
+    },
+    {
+      "lead": "### Workflow: tightening a selection",
+      "homes": ["references/revision-pass.md"],
+      "spans": [],
+      "coverage": 0
+    },
+    {
+      "lead": "Edit only the selected passage. Run `writing check` on its file and list the fin",
+      "homes": ["references/revision-pass.md"],
+      "spans": ["writing check"],
+      "coverage": 0.37
+    },
+    {
+      "lead": "### Self-critique and hand-off",
+      "homes": ["references/self-critique.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "After `writing check`, score each item 0 (fails), 1 (partly) or 2 (passes) with ",
+      "homes": ["references/self-critique.md"],
+      "spans": ["writing check"],
+      "coverage": 1
+    },
+    {
+      "lead": "| # | Question |",
+      "homes": ["references/self-critique.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Hand-off, briefly: the skeleton and variant used; the length against its budget;",
+      "homes": ["references/self-critique.md"],
+      "spans": ["writing check"],
+      "coverage": 0.9
+    }
+  ]
+}

@@ -3,7 +3,8 @@ import { getNonDeletedElements, restore } from '@excalidraw/excalidraw'
 import { figureFilePaths } from '../../../../research-harness/research-figures-model.mjs'
 import { parseFigureText, sceneSha256 } from './research-figure-document'
 import { keepFigurePersonEdits } from './research-figure-person-edits'
-import { readFigurePreviewHash } from './research-figure-preview'
+import { FIGURE_PREVIEW_PX_PER_UNIT, readFigurePreviewSidecar } from './research-figure-preview'
+import { FigureRenderError, previewSidecarSound } from './research-figure-preview-check'
 import { figureSceneData } from './research-figure-scene-data'
 import {
   writeFigureExports,
@@ -50,16 +51,37 @@ export function figureExportSource(text: string): FigureExportSource {
   }
 }
 
-export type BackgroundRenderResult = 'rendered' | 'current' | 'invalid' | 'deferred'
+export type BackgroundRenderResult =
+  | 'rendered'
+  | 'current'
+  | 'invalid'
+  | 'deferred'
+  /** This version already failed in a way another try would repeat; the scene must change first. */
+  | 'known-failure'
+
+/** What a render learned before it ended, so a failure can name the scene version it was about. */
+export type BackgroundRenderProgress = { sceneSha256?: string }
 
 /**
  * Renders one figure's exports and preview with no page open: puts the person's edits back on
  * what an agent wrote, then exports exactly as the editor does. An open editor gets the first
  * go (`deferred`); after its grace it is rendered anyway, leaving the person's edits to it.
+ * `requestId` is the `figures preview` call waiting on this render: an unreadable file is then an
+ * error to tell it, not a half-written file to skip. `signal` stops a render that timed out.
  */
 export async function renderFigureInBackground(
   target: FigureTarget,
-  { editorGraceOver = false }: { editorGraceOver?: boolean } = {}
+  {
+    editorGraceOver = false,
+    requestId,
+    signal,
+    progress
+  }: {
+    editorGraceOver?: boolean
+    requestId?: string
+    signal?: AbortSignal
+    progress?: BackgroundRenderProgress
+  } = {}
 ): Promise<BackgroundRenderResult> {
   const open = figureEditorOpen(target)
   if (open && !editorGraceOver) {
@@ -69,13 +91,30 @@ export async function renderFigureInBackground(
   if (!open) {
     text = (await keepFigurePersonEdits(target, text)).text
   }
-  if (parseFigureText(text).issues.length) {
+  const parsed = parseFigureText(text)
+  const hash = await sceneSha256(text)
+  if (progress) {
+    progress.sceneSha256 = hash
+  }
+  if (parsed.issues.length) {
+    if (requestId) {
+      throw new FigureRenderError('invalid', `the file does not open: ${parsed.issues[0]}`, false)
+    }
     return 'invalid'
   }
-  const hash = await sceneSha256(text)
-  if ((await readFigurePreviewHash(target.owner, target.slug, readProjectText)) === hash) {
+  const sidecar = await readFigurePreviewSidecar(target.owner, target.slug, readProjectText)
+  const failure = sidecar?.failure
+  if (failure?.sceneSha256 === hash && !failure.retryable && !requestId) {
+    return 'known-failure'
+  }
+  // Why not the hash alone: an older Aster stamped a blank, tiny preview with the right hash, and
+  // trusting it would leave the agent looking at nothing for good.
+  if (
+    sidecar?.sceneSha256 === hash &&
+    previewSidecarSound(sidecar, parsed.elements, FIGURE_PREVIEW_PX_PER_UNIT)
+  ) {
     return 'current'
   }
-  await writeFigureExports(figureExportSource(text), target, text, 'background')
+  await writeFigureExports(figureExportSource(text), target, text, 'background', { signal })
   return 'rendered'
 }

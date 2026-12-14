@@ -11,7 +11,7 @@ import {
   parseAnalysisTable,
   type AnalysisTable
 } from './research-analysis-preview'
-import { experimentChatPrompt } from './research-experiment-agent-chat'
+import { experimentChatPrompt, experimentChatSkill } from './research-experiment-agent-chat'
 import { formatMetricInColumn, metricColumnDecimals } from './research-metric-column-format'
 import { researchRelativeTime } from './research-relative-time'
 import { ResearchExperimentChatButton } from './ResearchExperimentAgentPane'
@@ -22,7 +22,7 @@ import { useNearViewport, useResearchMediaUrl } from './research-media-url'
 import { openResearchView } from './research-navigation'
 import { requestWritingAgentFocus } from './research-writing-agent-focus'
 import { NotebookSection } from './ResearchExperimentNotebookLayout'
-import { researchAnalysisBridge } from './use-research-analysis'
+import { researchRecords } from './research-host-record-routes'
 import { catalogRunReference } from './use-research-harness-experiment'
 
 const TABLE_ROWS = 5
@@ -69,14 +69,13 @@ function useAnalysisText(
   wanted: boolean
 ): FileText | null {
   const [text, setText] = useState<FileText | null>(null)
-  const { workspacePath } = experiment
+  const { hostId, workspaceId, workspacePath } = experiment
   useEffect(() => {
-    const read = researchAnalysisBridge().read
-    if (!wanted || !read) {
+    if (!wanted) {
       return
     }
     let active = true
-    read({ workspacePath, path }).then(
+    researchRecords.analysis.read({ hostId, workspaceId }, { workspacePath, path }).then(
       (result) => {
         if (active) {
           setText({ path, content: result.content, truncated: result.truncated, error: null })
@@ -91,7 +90,7 @@ function useAnalysisText(
     return () => {
       active = false
     }
-  }, [path, wanted, workspacePath])
+  }, [hostId, path, wanted, workspaceId, workspacePath])
   return text?.path === path ? text : null
 }
 
@@ -303,6 +302,7 @@ export function ResearchExperimentNotebookAnalysis({
             experiment={experiment}
             variant="outline"
             build={(setup) => experimentChatPrompt('analyze', setup)}
+            skill={experimentChatSkill('analyze')}
           >
             Ask the agent to analyze
           </ResearchExperimentChatButton>

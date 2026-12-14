@@ -30,7 +30,9 @@ export function useNativeChatTranscriptSlots({
     isWorking,
     lifecycleWorking,
     subagentSections,
-    subagentChoices
+    subagentChoices,
+    hostRows,
+    olderHistoryUnloaded
   } = input
   const { draws, thinking, stopping = false, activityText } = line
   const liveLine = useMemo(
@@ -76,10 +78,14 @@ export function useNativeChatTranscriptSlots({
         lifecycleWorking,
         subagentSections,
         subagentChoices,
-        liveReasoningId
+        liveReasoningId,
+        hostRows,
+        olderHistoryUnloaded
       }),
     [
       expandedTurnKeys,
+      hostRows,
+      olderHistoryUnloaded,
       isWorking,
       lifecycleWorking,
       liveReasoningId,

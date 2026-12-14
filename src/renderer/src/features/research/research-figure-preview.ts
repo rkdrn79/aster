@@ -4,11 +4,19 @@ import { buildPdfJsDocumentOptions } from '@/components/editor/pdf-js-document-o
 import { lintFigureScene } from '../../../../research-harness/research-figures-lint.mjs'
 import {
   figureFilePaths,
-  figurePreviewPaths
+  figurePreviewPaths,
+  type FigureElement
 } from '../../../../research-harness/research-figures-model.mjs'
 import { canvasPng, writeFigureCompare } from './research-figure-compare'
 import { drawLintMarks, lintMarks } from './research-figure-lint-marks'
 import { parseFigureText, sceneSha256 } from './research-figure-document'
+import {
+  FigureRenderError,
+  canvasIsBlank,
+  previewProblem,
+  previewSidecarSound,
+  type FigureRenderFailure
+} from './research-figure-preview-check'
 import {
   listProjectDirectory,
   projectRecordRoot,
@@ -21,6 +29,8 @@ import {
 export const FIGURE_PREVIEW_DPI = 216
 // Why 150: the figure at about the size it has on paper, where small labels stop being legible.
 export const FIGURE_PRINT_DPI = 150
+/** The preview's pixels per scene unit (a unit is 1/144 in). */
+export const FIGURE_PREVIEW_PX_PER_UNIT = FIGURE_PREVIEW_DPI / 144
 
 // Why here too: the PDF viewer sets the same worker, but the preview may render before it loads.
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
@@ -41,6 +51,8 @@ export type FigurePreviewSidecar = {
   lintFindings?: number
   /** The open editor, or Aster's background renderer; absent in previews from before 1.2.3. */
   renderer?: 'editor' | 'background'
+  /** Why the latest version of the scene could not be drawn; the fields above then show an older one. */
+  failure?: FigureRenderFailure
 }
 
 async function renderPage(page: pdfjs.PDFPageProxy, dpi: number) {
@@ -48,7 +60,10 @@ async function renderPage(page: pdfjs.PDFPageProxy, dpi: number) {
   const canvas = document.createElement('canvas')
   canvas.width = Math.ceil(viewport.width)
   canvas.height = Math.ceil(viewport.height)
-  await page.render({ canvas, viewport, background: '#ffffff' }).promise
+  // Why the print intent: the default one schedules every step on requestAnimationFrame, which a
+  // minimized or covered window never runs, so a background render would wait forever. The print
+  // intent draws the same pixels without it (a figure PDF has no annotations to leave out).
+  await page.render({ canvas, viewport, background: '#ffffff', intent: 'print' }).promise
   return canvas
 }
 
@@ -91,6 +106,29 @@ async function lintPng(sceneText: string, canvas: HTMLCanvasElement) {
   return { png: await canvasPng(drawLintMarks(canvas, marks, FIGURE_PREVIEW_DPI)), count }
 }
 
+export type RenderedFigurePreview = Awaited<ReturnType<typeof renderPdfPreview>>
+
+/**
+ * Draws the exported PDF as the preview and checks it: a blank page, or one far smaller than the
+ * figure's page, throws instead of standing in for the scene (an agent would judge from it).
+ */
+export async function renderFigurePreview(
+  pdf: Uint8Array,
+  sceneText: string
+): Promise<RenderedFigurePreview> {
+  const preview = await renderPdfPreview(pdf)
+  const problem = previewProblem({
+    elements: parseFigureText(sceneText).elements,
+    size: { width: preview.widthPx, height: preview.heightPx },
+    blank: () => canvasIsBlank(preview.canvas),
+    pxPerUnit: FIGURE_PREVIEW_PX_PER_UNIT
+  })
+  if (problem) {
+    throw new FigureRenderError('blank', `Aster drew nothing usable: ${problem}`, false)
+  }
+  return preview
+}
+
 /** The agent's eyes: the PNG and a sidecar naming the scene version it shows, never committed. */
 export async function writeFigurePreview(
   owner: ProjectFileOwner,
@@ -99,21 +137,27 @@ export async function writeFigurePreview(
   sceneText: string,
   {
     referencePath = null,
-    renderer = 'editor'
-  }: { referencePath?: string | null; renderer?: 'editor' | 'background' } = {}
+    renderer = 'editor',
+    rendered,
+    signal
+  }: {
+    referencePath?: string | null
+    renderer?: 'editor' | 'background'
+    /** The preview `renderFigurePreview` already drew from this PDF. */
+    rendered?: RenderedFigurePreview
+    /** Stops the writes of a render that timed out. */
+    signal?: AbortSignal
+  } = {}
 ): Promise<FigurePreviewSidecar> {
   const paths = figurePreviewPaths(await projectRecordRoot(owner), target.slug)
-  const preview = await renderPdfPreview(pdf)
-  await writeProjectBinary(owner, paths.png, preview.png)
-  await writeProjectBinary(owner, paths.print, preview.print)
+  const preview = rendered ?? (await renderFigurePreview(pdf, sceneText))
+  await writeProjectBinary(owner, paths.png, preview.png, { signal })
+  await writeProjectBinary(owner, paths.print, preview.print, { signal })
   const linted = await lintPng(sceneText, preview.canvas)
   if (linted) {
-    await writeProjectBinary(owner, paths.lint, linted.png)
+    await writeProjectBinary(owner, paths.lint, linted.png, { signal })
   }
-  const entries = await listProjectDirectory(owner, paths.directory)
-  if (!entries?.some((entry) => entry.name === '.gitignore')) {
-    await writeProjectText(owner, `${paths.directory}/.gitignore`, '*\n')
-  }
+  await ensureCacheIgnored(owner, paths.directory)
   // Why before the sidecar: the agent waits on the sidecar, so the comparison is ready with it.
   const compared = referencePath
     ? await writeFigureCompare(owner, paths, referencePath, preview.canvas)
@@ -130,23 +174,71 @@ export async function writeFigurePreview(
     ...(linted ? { lint: paths.lint, lintFindings: linted.count } : {}),
     renderer
   }
+  signal?.throwIfAborted()
   await writeProjectText(owner, paths.sidecar, `${JSON.stringify(sidecar, null, 2)}\n`)
   return sidecar
 }
 
-/** The scene hash the current preview was rendered from, or null when there is none. */
-export async function readFigurePreviewHash(
+async function ensureCacheIgnored(owner: ProjectFileOwner, directory: string): Promise<void> {
+  const entries = await listProjectDirectory(owner, directory)
+  if (!entries?.some((entry) => entry.name === '.gitignore')) {
+    await writeProjectText(owner, `${directory}/.gitignore`, '*\n')
+  }
+}
+
+/** The preview sidecar as written, or null when there is none or it does not read. */
+export async function readFigurePreviewSidecar(
   owner: ProjectFileOwner,
   slug: string,
   read: (owner: ProjectFileOwner, path: string) => Promise<string>
-): Promise<string | null> {
+): Promise<Partial<FigurePreviewSidecar> | null> {
   try {
     const paths = figurePreviewPaths(await projectRecordRoot(owner), slug)
     const value: unknown = JSON.parse(await read(owner, paths.sidecar))
-    const hash: unknown =
-      value && typeof value === 'object' ? Reflect.get(value, 'sceneSha256') : null
-    return typeof hash === 'string' ? hash : null
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null
   } catch {
     return null
   }
+}
+
+/**
+ * Says in the sidecar why this version of the scene could not be drawn, keeping what is there of
+ * the last good preview, so `figures preview` tells the agent at once instead of waiting it out.
+ */
+export async function writeFigureRenderFailure(
+  owner: ProjectFileOwner,
+  target: { folder: string; slug: string },
+  failure: Omit<FigureRenderFailure, 'at'>,
+  read: (owner: ProjectFileOwner, path: string) => Promise<string>
+): Promise<void> {
+  const paths = figurePreviewPaths(await projectRecordRoot(owner), target.slug)
+  const previous = await readFigurePreviewSidecar(owner, target.slug, read)
+  await ensureCacheIgnored(owner, paths.directory)
+  const next = {
+    scene: figureFilePaths(target.folder, target.slug).scene,
+    ...previous,
+    failure: { ...failure, at: new Date().toISOString() }
+  }
+  await writeProjectText(owner, paths.sidecar, `${JSON.stringify(next, null, 2)}\n`)
+}
+
+/**
+ * The scene hash the current preview was rendered from, or null when there is none. With `scene`
+ * (the figure's elements) a preview that cannot stand for it (a recorded failure, or one far
+ * smaller than the page: an older Aster stamped blank ones with the right hash) counts as none.
+ */
+export async function readFigurePreviewHash(
+  owner: ProjectFileOwner,
+  slug: string,
+  read: (owner: ProjectFileOwner, path: string) => Promise<string>,
+  scene?: { elements: readonly FigureElement[] }
+): Promise<string | null> {
+  const value = await readFigurePreviewSidecar(owner, slug, read)
+  const hash: unknown = value?.sceneSha256
+  if (typeof hash !== 'string') {
+    return null
+  }
+  return scene && !previewSidecarSound(value, scene.elements, FIGURE_PREVIEW_PX_PER_UNIT)
+    ? null
+    : hash
 }

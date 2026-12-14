@@ -1,12 +1,7 @@
+import path from 'node:path'
 import { ipcMain } from 'electron'
 import { researchComputeLinksDocumentSchema } from '../../shared/research/research-compute-links'
-import {
-  buildResearchComputeProbeCommand,
-  researchComputeSampleParamsSchema,
-  type ResearchComputeSample,
-  type ResearchComputeSampleParams
-} from '../../shared/research/research-compute-probe'
-import { parseResearchComputeProbeOutput } from '../../shared/research/research-compute-probe-output'
+import { researchComputeSampleParamsSchema } from '../../shared/research/research-compute-probe'
 import { researchGpuPolicySchema } from '../../shared/research/research-gpu-policy'
 import { researchProjectTransferRequestSchema } from '../../shared/research/research-project-transfer'
 import {
@@ -23,13 +18,13 @@ import {
   readResearchComputeLinks,
   saveResearchComputeLinks
 } from './research-compute-links-repository'
-import { runResearchComputeCommand, type ResearchComputeVia } from './research-compute-transport'
+import { runResearchComputeCommand } from './research-compute-transport'
+import { sampleResearchComputeHost } from './research-compute-sample'
 import { readResearchGpuPolicy, saveResearchGpuPolicy } from './research-gpu-policy-repository'
 import { pushChangedResearchGpuPolicies } from './research-gpu-policy-push'
 import {
   dispatchAllHeldResearchGpuJobs,
   releaseAllHeldResearchGpuJobs,
-  rememberResearchGpuProjectFolders,
   startResearchGpuDispatcher,
   submitResearchSlurmJobWithBudget
 } from './research-gpu-scheduler'
@@ -42,65 +37,16 @@ import { researchRunHostQuerySchema } from '../../shared/research/research-run-h
 import { authorizedResearchRunHostQuery } from './research-run-host-ipc'
 import { observeResearchRunHosts } from './research-run-host'
 import { startResearchRunWatchService } from './research-run-watch-service'
+import { startResearchGraphService } from './graph/research-graph-service'
+import { researchHarnessDirectory } from './research-harness-ipc'
+import {
+  setResearchRemoteHarnessDirectory,
+  startResearchRemoteRunSync
+} from './remote-run/research-remote-run-service'
+import { installAgentHookNoticeDelivery } from '../agent-hooks/agent-hook-notice-delivery'
 
-const COMPUTE_PROBE_TIMEOUT_MS = 25_000
 const SLURM_ACTION_TIMEOUT_MS = 30_000
 const UNSUPPORTED_HOST_MESSAGE = 'Compute runs POSIX shell commands and needs a Linux host.'
-
-export async function sampleResearchComputeHost({
-  targetId,
-  workspacePaths,
-  projectFolders,
-  dial = false
-}: ResearchComputeSampleParams): Promise<ResearchComputeSample> {
-  const base: ResearchComputeSample = {
-    targetId,
-    capturedAt: new Date().toISOString(),
-    status: 'ok',
-    via: null,
-    message: null,
-    remoteUser: null,
-    gpu: { status: 'missing', message: null, devices: [], processes: [] },
-    slurm: {
-      status: 'missing',
-      message: null,
-      version: null,
-      jobs: [],
-      queue: [],
-      queueTruncated: false,
-      nodes: []
-    },
-    resolvedWorkspacePaths: {}
-  }
-  if (knownSshHostPlatform(targetId)?.os === 'win32') {
-    return { ...base, status: 'unsupported-host', message: UNSUPPORTED_HOST_MESSAGE }
-  }
-  const result = await runResearchComputeCommand(
-    targetId,
-    dial,
-    buildResearchComputeProbeCommand(workspacePaths),
-    COMPUTE_PROBE_TIMEOUT_MS
-  )
-  if (result.status === 'not-connected') {
-    return { ...base, status: 'not-connected' }
-  }
-  if (result.status !== 'ok') {
-    return { ...base, via: sampleVia(result.via), status: 'error', message: result.message }
-  }
-  const parsed = parseResearchComputeProbeOutput(result.stdout)
-  if (projectFolders) {
-    rememberResearchGpuProjectFolders(targetId, {
-      folders: projectFolders,
-      resolvedPaths: parsed.resolvedWorkspacePaths
-    })
-  }
-  return { ...base, via: sampleVia(result.via), ...parsed }
-}
-
-/** The desktop samples hosts over SSH; `local` only happens inside orcad. */
-function sampleVia(via: ResearchComputeVia): ResearchComputeSample['via'] {
-  return via === 'local' ? null : via
-}
 
 async function runSlurmAction(
   targetId: string,
@@ -174,6 +120,18 @@ export function registerResearchComputeIpcHandlers(): void {
     )
   )
   startResearchGpuDispatcher()
+  // Runs sent to other servers: the harness they ship, and the copy-back of what they produce.
+  setResearchRemoteHarnessDirectory(researchHarnessDirectory)
+  startResearchRemoteRunSync()
   registerResearchRunWatchIpcHandlers()
-  startResearchRunWatchService(() => mainProcessState.runtime)
+  startResearchRunWatchService(() => mainProcessState.runtime, {
+    getWakeMode: () => mainProcessState.store?.getSettings().researchWatchWakeMode
+  })
+  startResearchGraphService({
+    getRuntime: () => mainProcessState.runtime,
+    getWakeMode: () => mainProcessState.store?.getSettings().researchWatchWakeMode,
+    getUserChains: () => mainProcessState.store?.getSettings().researchModelChains,
+    harnessCli: () => path.join(researchHarnessDirectory(), 'cli.mjs')
+  })
+  installAgentHookNoticeDelivery(() => mainProcessState.runtime)
 }

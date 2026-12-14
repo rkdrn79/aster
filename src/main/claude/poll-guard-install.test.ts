@@ -19,6 +19,8 @@ import { OPENCLAUDE_HOOK_SETTINGS } from './hook-settings'
 import { getClaudePollGuardScript } from './poll-guard-script'
 import { getClaudePollGuardHook } from './poll-guard-settings'
 
+const GUARD_MATCHER = 'Bash|BashOutput|TaskOutput|Read'
+
 const CURRENT_CLAUDE = { claudeVersion: '2.1.261 (Claude Code)' }
 
 type Definition = { matcher?: string; hooks?: { command: string }[] }
@@ -48,7 +50,7 @@ function guardEntries(definitions: Definition[] | undefined): Definition[] {
 }
 
 describe.skipIf(process.platform === 'win32')('poll guard install', () => {
-  it('adds its own Bash PreToolUse entry and script beside the status hook, once', () => {
+  it('adds its own PreToolUse entry and script beside the status hook, once', () => {
     const user: Definition = { matcher: 'Bash', hooks: [{ command: '/usr/local/bin/my-check' }] }
     writeFileSync(
       join(home, '.claude', 'settings.json'),
@@ -60,7 +62,7 @@ describe.skipIf(process.platform === 'win32')('poll guard install', () => {
     const preToolUse = settings().hooks.PreToolUse
     expect(preToolUse[0]).toEqual(user)
     expect(guardEntries(preToolUse)).toEqual([
-      { matcher: 'Bash', hooks: [getClaudePollGuardHook()] }
+      { matcher: GUARD_MATCHER, hooks: [getClaudePollGuardHook()] }
     ])
     // The status hook keeps its own catch-all entry.
     expect(
@@ -73,6 +75,32 @@ describe.skipIf(process.platform === 'win32')('poll guard install', () => {
     const script = join(home, '.orca', 'agent-hooks', 'claude-poll-guard.sh')
     expect(readFileSync(script, 'utf8')).toBe(getClaudePollGuardScript())
     expect(statSync(script).mode & 0o111).toBeTruthy()
+  })
+
+  it('sees Bash, BashOutput, TaskOutput and Read, so a background task read is counted', () => {
+    new ClaudeHookService().install(CURRENT_CLAUDE)
+    const [entry] = guardEntries(settings().hooks.PreToolUse)
+    const names = entry.matcher?.split('|') ?? []
+    expect(names).toEqual(['Bash', 'BashOutput', 'TaskOutput', 'Read'])
+    for (const tool of ['Bash', 'BashOutput', 'TaskOutput', 'Read']) {
+      expect(new RegExp(`^(?:${entry.matcher})$`).test(tool)).toBe(true)
+    }
+    expect(new RegExp(`^(?:${entry.matcher})$`).test('Edit')).toBe(false)
+  })
+
+  it('replaces the Bash-only entry an older Aster wrote, leaving one guard entry', () => {
+    const user: Definition = { matcher: 'Bash', hooks: [{ command: '/usr/local/bin/my-check' }] }
+    const older: Definition = { matcher: 'Bash', hooks: [getClaudePollGuardHook()] }
+    writeFileSync(
+      join(home, '.claude', 'settings.json'),
+      JSON.stringify({ hooks: { PreToolUse: [user, older] } })
+    )
+    new ClaudeHookService().install(CURRENT_CLAUDE)
+    const preToolUse = settings().hooks.PreToolUse
+    expect(preToolUse[0]).toEqual(user)
+    expect(guardEntries(preToolUse)).toEqual([
+      { matcher: GUARD_MATCHER, hooks: [getClaudePollGuardHook()] }
+    ])
   })
 
   it('leaves with the managed hooks on remove(), keeping user entries', () => {

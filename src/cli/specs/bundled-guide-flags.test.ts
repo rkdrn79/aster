@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { composeFullMarkdown } from '../bundled-guide-full-markdown'
 import { BUNDLED_SKILL_GUIDES } from '../bundled-skill-guides'
 import { validateCommandAndFlags, type CommandSpec } from '../args'
 import { COMMAND_SPECS } from './index'
@@ -28,7 +29,7 @@ function findSpecForInvocation(invocation: string): CommandSpec | undefined {
 function collectGuideInvocations(): GuideInvocation[] {
   const found: GuideInvocation[] = []
   for (const guide of BUNDLED_SKILL_GUIDES) {
-    for (const match of guide.fullMarkdown.matchAll(CLI_INVOCATION)) {
+    for (const match of composeFullMarkdown(guide).matchAll(CLI_INVOCATION)) {
       const invocation = match[1].trim()
       const spec = findSpecForInvocation(invocation)
       if (!spec) {

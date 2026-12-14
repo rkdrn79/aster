@@ -1,0 +1,42 @@
+{
+  "skill": "aster-core",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Every number in the paper gets a claim\"",
+  "blocks": [
+    {
+      "lead": "## Every number in the paper gets a claim",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Whenever you write a result number into the manuscript, record it right after:",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "```bash",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Leave out `--value`: the harness reads it from `metrics.jsonl` and refuses a `--",
+      "homes": ["SKILL.md"],
+      "spans": ["--value", "metrics.jsonl", "--supporting", "claim add-evidence --id <claim>"],
+      "coverage": 0.95
+    },
+    {
+      "lead": "Before you report results or finish a writing task, run `claim audit` (exit 1 on",
+      "homes": ["SKILL.md"],
+      "spans": [
+        "claim audit",
+        "mismatch",
+        "missing-evidence",
+        "claim scan",
+        "claim refresh --id <claim>"
+      ],
+      "coverage": 0.92
+    }
+  ]
+}

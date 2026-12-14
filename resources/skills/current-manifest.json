@@ -2,41 +2,411 @@
   "schemaVersion": 3,
   "skills": [
     {
-      "name": "aster-cli",
-      "sourcePath": "skills/aster-cli",
-      "packageDigest": "20f6ac38f29230a045c949b4cae8dcce51efe7cd591ddc34f353ba56786a9fdd",
+      "name": "aster-analysis",
+      "sourcePath": "skills/aster-analysis",
+      "packageDigest": "57d7ac9c59ae4916b11e164158e2b7d77dd708a4d8f4b4b04abbae2f35627677",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 2261,
+          "size": 7531,
           "executable": false,
           "classification": "text",
-          "exactSha256": "00db5f44f2aff3b18b6ab9d910c93d93e35a70134a37e1809f40f8ad78128465",
-          "textNormalizedSha256": "00db5f44f2aff3b18b6ab9d910c93d93e35a70134a37e1809f40f8ad78128465",
-          "identitySha256": "00db5f44f2aff3b18b6ab9d910c93d93e35a70134a37e1809f40f8ad78128465"
+          "exactSha256": "0e26740ec1ec0316bd1d9c03de90d83bb581576ae4070a133a3ecfa5477011ac",
+          "textNormalizedSha256": "0e26740ec1ec0316bd1d9c03de90d83bb581576ae4070a133a3ecfa5477011ac",
+          "identitySha256": "0e26740ec1ec0316bd1d9c03de90d83bb581576ae4070a133a3ecfa5477011ac"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 220,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "830e846ab18fb507c7c89ce3f895a2ad75bfdf518d92e45c80f9126a7cd6d2b0",
+          "textNormalizedSha256": "830e846ab18fb507c7c89ce3f895a2ad75bfdf518d92e45c80f9126a7cd6d2b0",
+          "identitySha256": "830e846ab18fb507c7c89ce3f895a2ad75bfdf518d92e45c80f9126a7cd6d2b0"
+        },
+        {
+          "path": "references/data-first-look.md",
+          "size": 5322,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "50cbb38bb62da64c439d38581701bebdf3883fae12fdfe9b9675107eee422a0a",
+          "textNormalizedSha256": "50cbb38bb62da64c439d38581701bebdf3883fae12fdfe9b9675107eee422a0a",
+          "identitySha256": "50cbb38bb62da64c439d38581701bebdf3883fae12fdfe9b9675107eee422a0a"
+        },
+        {
+          "path": "references/human-evaluation.md",
+          "size": 6174,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "f0cbed10347a19504822dae2f11f33b2c33db1b1be71a81931a42f09dc630a7d",
+          "textNormalizedSha256": "f0cbed10347a19504822dae2f11f33b2c33db1b1be71a81931a42f09dc630a7d",
+          "identitySha256": "f0cbed10347a19504822dae2f11f33b2c33db1b1be71a81931a42f09dc630a7d"
+        },
+        {
+          "path": "references/seed-variance-protocol.md",
+          "size": 6028,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "1aa67779bf93d675ed40bd61c904a0a96ba2bca5dadc40427580c11e65f3e3e8",
+          "textNormalizedSha256": "1aa67779bf93d675ed40bd61c904a0a96ba2bca5dadc40427580c11e65f3e3e8",
+          "identitySha256": "1aa67779bf93d675ed40bd61c904a0a96ba2bca5dadc40427580c11e65f3e3e8"
+        },
+        {
+          "path": "references/statistics-and-significance.md",
+          "size": 5926,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "a9a9980314ccfcc6b8d2a19fef11869cccfd949f9337e6a217793eca05b5bf2d",
+          "textNormalizedSha256": "a9a9980314ccfcc6b8d2a19fef11869cccfd949f9337e6a217793eca05b5bf2d",
+          "identitySha256": "a9a9980314ccfcc6b8d2a19fef11869cccfd949f9337e6a217793eca05b5bf2d"
+        },
+        {
+          "path": "references/tables-from-runs.md",
+          "size": 5515,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "c55d1f4512c7066e6d11c1024a9a796dfea97a60519ba306e7b43fb5c8d5764a",
+          "textNormalizedSha256": "c55d1f4512c7066e6d11c1024a9a796dfea97a60519ba306e7b43fb5c8d5764a",
+          "identitySha256": "c55d1f4512c7066e6d11c1024a9a796dfea97a60519ba306e7b43fb5c8d5764a"
+        }
+      ]
+    },
+    {
+      "name": "aster-cli",
+      "sourcePath": "skills/aster-cli",
+      "packageDigest": "6944af03be22b434dfb377e17fdfde7e488a5fe705de1d6f6647a138f599278c",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 1962,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "00f11fa164286d35e6c0e0b1caeb045ea8064ae7e44c480bbe78512a4d06ec24",
+          "textNormalizedSha256": "00f11fa164286d35e6c0e0b1caeb045ea8064ae7e44c480bbe78512a4d06ec24",
+          "identitySha256": "00f11fa164286d35e6c0e0b1caeb045ea8064ae7e44c480bbe78512a4d06ec24"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 188,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "b816224a67c5d1e4372b83543f0a49cd004944ef03e2cbb88d42757125c4861c",
+          "textNormalizedSha256": "b816224a67c5d1e4372b83543f0a49cd004944ef03e2cbb88d42757125c4861c",
+          "identitySha256": "b816224a67c5d1e4372b83543f0a49cd004944ef03e2cbb88d42757125c4861c"
+        }
+      ]
+    },
+    {
+      "name": "aster-coding",
+      "sourcePath": "skills/aster-coding",
+      "packageDigest": "8c1159522aa684eb6142c715287d7f5773e128c72b1db2dba14820954e9190bf",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 6218,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "c137d7ab0cd3bc7617a169738f7551379f0cd2de3e1e0574912319052f42d40c",
+          "textNormalizedSha256": "c137d7ab0cd3bc7617a169738f7551379f0cd2de3e1e0574912319052f42d40c",
+          "identitySha256": "c137d7ab0cd3bc7617a169738f7551379f0cd2de3e1e0574912319052f42d40c"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 216,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "b05bf55cf1273690b440e22d48cf978ba56de6d21e3316b2f7d6dd9a441d1324",
+          "textNormalizedSha256": "b05bf55cf1273690b440e22d48cf978ba56de6d21e3316b2f7d6dd9a441d1324",
+          "identitySha256": "b05bf55cf1273690b440e22d48cf978ba56de6d21e3316b2f7d6dd9a441d1324"
+        },
+        {
+          "path": "references/agent-instructions.md",
+          "size": 3890,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "42c28c768bfbfc19964dad0b140dbf13e524e36525001b03f89807ce10ab7f3c",
+          "textNormalizedSha256": "42c28c768bfbfc19964dad0b140dbf13e524e36525001b03f89807ce10ab7f3c",
+          "identitySha256": "42c28c768bfbfc19964dad0b140dbf13e524e36525001b03f89807ce10ab7f3c"
+        },
+        {
+          "path": "references/code-review.md",
+          "size": 5634,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "d63555d824c80b609de0bde8150a8bf41ec3d82bc86b995b9a48b26d636c971e",
+          "textNormalizedSha256": "d63555d824c80b609de0bde8150a8bf41ec3d82bc86b995b9a48b26d636c971e",
+          "identitySha256": "d63555d824c80b609de0bde8150a8bf41ec3d82bc86b995b9a48b26d636c971e"
+        },
+        {
+          "path": "references/codebase-onboarding.md",
+          "size": 4182,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "301ef585b2b99dd06600ddca671c41247debbf1c71a08af2b0933a6d19c4271d",
+          "textNormalizedSha256": "301ef585b2b99dd06600ddca671c41247debbf1c71a08af2b0933a6d19c4271d",
+          "identitySha256": "301ef585b2b99dd06600ddca671c41247debbf1c71a08af2b0933a6d19c4271d"
+        },
+        {
+          "path": "references/git-repair.md",
+          "size": 5725,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "9a7e1af2e594d48110fa43c84d8fc809a81730104e380b745628ff3ae7fb3893",
+          "textNormalizedSha256": "9a7e1af2e594d48110fa43c84d8fc809a81730104e380b745628ff3ae7fb3893",
+          "identitySha256": "9a7e1af2e594d48110fa43c84d8fc809a81730104e380b745628ff3ae7fb3893"
+        },
+        {
+          "path": "references/performance.md",
+          "size": 4110,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "1a6843f5823faa3ce180dc6a857f2933cdef9489f00a2d377416bf112b4ce7f3",
+          "textNormalizedSha256": "1a6843f5823faa3ce180dc6a857f2933cdef9489f00a2d377416bf112b4ce7f3",
+          "identitySha256": "1a6843f5823faa3ce180dc6a857f2933cdef9489f00a2d377416bf112b4ce7f3"
+        },
+        {
+          "path": "references/slop-cleanup.md",
+          "size": 4712,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "8b4d903153686b6b931db77a9760a2225ebb4ea7341db6a1e750d5ec17c0aa62",
+          "textNormalizedSha256": "8b4d903153686b6b931db77a9760a2225ebb4ea7341db6a1e750d5ec17c0aa62",
+          "identitySha256": "8b4d903153686b6b931db77a9760a2225ebb4ea7341db6a1e750d5ec17c0aa62"
+        },
+        {
+          "path": "references/tests-first.md",
+          "size": 5679,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "faabb5c85e825639455697b4bca6eb428a8082235a191ae6ee108d9a77cd8c2a",
+          "textNormalizedSha256": "faabb5c85e825639455697b4bca6eb428a8082235a191ae6ee108d9a77cd8c2a",
+          "identitySha256": "faabb5c85e825639455697b4bca6eb428a8082235a191ae6ee108d9a77cd8c2a"
+        },
+        {
+          "path": "references/verification-gate.md",
+          "size": 5769,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "69da81318d9fd4a00c93ef87c68fa1451f7bf1d181b6eea8438e50fd79f670f2",
+          "textNormalizedSha256": "69da81318d9fd4a00c93ef87c68fa1451f7bf1d181b6eea8438e50fd79f670f2",
+          "identitySha256": "69da81318d9fd4a00c93ef87c68fa1451f7bf1d181b6eea8438e50fd79f670f2"
         }
       ]
     },
     {
       "name": "aster-computer-use",
       "sourcePath": "skills/aster-computer-use",
-      "packageDigest": "788c60a485391145355d57f45ff962df51e5921b47a152a2a77e23450581d51d",
+      "packageDigest": "d6737b6136303544d831062ad6786980f088141f072de1b664d4eef270c47e14",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 2103,
+          "size": 2241,
           "executable": false,
           "classification": "text",
-          "exactSha256": "4cd13e4efd1b7221c48e6870b79800287cdf6fe26526dc5384c633c09a6d134c",
-          "textNormalizedSha256": "4cd13e4efd1b7221c48e6870b79800287cdf6fe26526dc5384c633c09a6d134c",
-          "identitySha256": "4cd13e4efd1b7221c48e6870b79800287cdf6fe26526dc5384c633c09a6d134c"
+          "exactSha256": "3c5b3a3a633792b7f1a1a3f17efee928190ab3b5fd3a1dbfd32f4808a4365692",
+          "textNormalizedSha256": "3c5b3a3a633792b7f1a1a3f17efee928190ab3b5fd3a1dbfd32f4808a4365692",
+          "identitySha256": "3c5b3a3a633792b7f1a1a3f17efee928190ab3b5fd3a1dbfd32f4808a4365692"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 207,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "0f7c88d5f7f431cf20870b012b5a54b19fe8e5f8f23d40414e88e17b0f7222c4",
+          "textNormalizedSha256": "0f7c88d5f7f431cf20870b012b5a54b19fe8e5f8f23d40414e88e17b0f7222c4",
+          "identitySha256": "0f7c88d5f7f431cf20870b012b5a54b19fe8e5f8f23d40414e88e17b0f7222c4"
+        }
+      ]
+    },
+    {
+      "name": "aster-core",
+      "sourcePath": "skills/aster-core",
+      "packageDigest": "23d34409a5d60ce2cc4943167e8f73f514abbecc05b68f13d283bf78e525b048",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 10663,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "55aef78c7e6d9e302e2962fb16715b37c92d67521ae55f43ddd8980dfe69da8f",
+          "textNormalizedSha256": "55aef78c7e6d9e302e2962fb16715b37c92d67521ae55f43ddd8980dfe69da8f",
+          "identitySha256": "55aef78c7e6d9e302e2962fb16715b37c92d67521ae55f43ddd8980dfe69da8f"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 224,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "25f7fbdc92e7c66312205ca6653fd8296310f1aba71059c206b0674e24546857",
+          "textNormalizedSha256": "25f7fbdc92e7c66312205ca6653fd8296310f1aba71059c206b0674e24546857",
+          "identitySha256": "25f7fbdc92e7c66312205ca6653fd8296310f1aba71059c206b0674e24546857"
+        },
+        {
+          "path": "references/experiment-agent.md",
+          "size": 4671,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "944290d8d80a4ec996eeaddc600df14ad153e7b23b81c7759d3ddb335c0284b5",
+          "textNormalizedSha256": "944290d8d80a4ec996eeaddc600df14ad153e7b23b81c7759d3ddb335c0284b5",
+          "identitySha256": "944290d8d80a4ec996eeaddc600df14ad153e7b23b81c7759d3ddb335c0284b5"
+        },
+        {
+          "path": "references/logs-by-excerpt.md",
+          "size": 3605,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "3838814abc86e96e788da83fce3e7e883ad5fba2aa01136be935904fa51316ec",
+          "textNormalizedSha256": "3838814abc86e96e788da83fce3e7e883ad5fba2aa01136be935904fa51316ec",
+          "identitySha256": "3838814abc86e96e788da83fce3e7e883ad5fba2aa01136be935904fa51316ec"
+        },
+        {
+          "path": "references/project-memory.md",
+          "size": 4009,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "42741468fae5678d922a5c71c7b39645509bc3a201209495fe8ab5248076c6f2",
+          "textNormalizedSha256": "42741468fae5678d922a5c71c7b39645509bc3a201209495fe8ab5248076c6f2",
+          "identitySha256": "42741468fae5678d922a5c71c7b39645509bc3a201209495fe8ab5248076c6f2"
+        },
+        {
+          "path": "references/quality-and-proposals.md",
+          "size": 5019,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "c92794e724a92c6e5c59432406ba9e08a9b9447f75df3c5b7350cd48bb2d1df4",
+          "textNormalizedSha256": "c92794e724a92c6e5c59432406ba9e08a9b9447f75df3c5b7350cd48bb2d1df4",
+          "identitySha256": "c92794e724a92c6e5c59432406ba9e08a9b9447f75df3c5b7350cd48bb2d1df4"
+        },
+        {
+          "path": "references/records-and-layout.md",
+          "size": 6080,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "d8c5322104d2d1b766d00a1b58c8da2203dbb4ce7b616557d0fc8f07fead6faf",
+          "textNormalizedSha256": "d8c5322104d2d1b766d00a1b58c8da2203dbb4ce7b616557d0fc8f07fead6faf",
+          "identitySha256": "d8c5322104d2d1b766d00a1b58c8da2203dbb4ce7b616557d0fc8f07fead6faf"
+        },
+        {
+          "path": "references/rules-and-escapes.md",
+          "size": 5263,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "bcf21dd5de6618d244923e0484c67a6ceb452ecc1530931dc08d01ee3064727c",
+          "textNormalizedSha256": "bcf21dd5de6618d244923e0484c67a6ceb452ecc1530931dc08d01ee3064727c",
+          "identitySha256": "bcf21dd5de6618d244923e0484c67a6ceb452ecc1530931dc08d01ee3064727c"
+        },
+        {
+          "path": "references/state-brief-and-notes.md",
+          "size": 3798,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "907782d6252d8cf2b85e3cf4f67a7b5fa4ed408c592ede6a4d1af7517c3c328f",
+          "textNormalizedSha256": "907782d6252d8cf2b85e3cf4f67a7b5fa4ed408c592ede6a4d1af7517c3c328f",
+          "identitySha256": "907782d6252d8cf2b85e3cf4f67a7b5fa4ed408c592ede6a4d1af7517c3c328f"
+        },
+        {
+          "path": "references/token-discipline.md",
+          "size": 3997,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "db9bfb5150c5c6c6e79b3baa3f8594d3b0307fd71788398a118decfe4fe1d958",
+          "textNormalizedSha256": "db9bfb5150c5c6c6e79b3baa3f8594d3b0307fd71788398a118decfe4fe1d958",
+          "identitySha256": "db9bfb5150c5c6c6e79b3baa3f8594d3b0307fd71788398a118decfe4fe1d958"
+        }
+      ]
+    },
+    {
+      "name": "aster-debug",
+      "sourcePath": "skills/aster-debug",
+      "packageDigest": "f94c27e8a5807f5e150ddb684294c875bceb99c017e356103f9223c7b107faf1",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 9582,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "0f85a644425406cf3a798e76af53da720e4cdf710dc9aba442a420a2ee72592d",
+          "textNormalizedSha256": "0f85a644425406cf3a798e76af53da720e4cdf710dc9aba442a420a2ee72592d",
+          "identitySha256": "0f85a644425406cf3a798e76af53da720e4cdf710dc9aba442a420a2ee72592d"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 213,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "f44e2fa672bb5f8b1b17dc150828eb060b07eb6f7e8087fa09bb421f92be72f1",
+          "textNormalizedSha256": "f44e2fa672bb5f8b1b17dc150828eb060b07eb6f7e8087fa09bb421f92be72f1",
+          "identitySha256": "f44e2fa672bb5f8b1b17dc150828eb060b07eb6f7e8087fa09bb421f92be72f1"
+        },
+        {
+          "path": "references/distributed-hangs.md",
+          "size": 5595,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "5009340abf8d94c2919e0b4eba61e35fca8b373366fa86ee824affd2970cb526",
+          "textNormalizedSha256": "5009340abf8d94c2919e0b4eba61e35fca8b373366fa86ee824affd2970cb526",
+          "identitySha256": "5009340abf8d94c2919e0b4eba61e35fca8b373366fa86ee824affd2970cb526"
+        },
+        {
+          "path": "references/eval-leakage-and-splits.md",
+          "size": 5672,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "5ea27131135ea097d08b3098b3e28d1552cc3469b8c5fffa108efc964d8a3ddc",
+          "textNormalizedSha256": "5ea27131135ea097d08b3098b3e28d1552cc3469b8c5fffa108efc964d8a3ddc",
+          "identitySha256": "5ea27131135ea097d08b3098b3e28d1552cc3469b8c5fffa108efc964d8a3ddc"
+        },
+        {
+          "path": "references/evidence-first-diagnosis.md",
+          "size": 5825,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "38933aec6b81b87284d2e5fce1c373df4f871b18823d130284aa12886dec019b",
+          "textNormalizedSha256": "38933aec6b81b87284d2e5fce1c373df4f871b18823d130284aa12886dec019b",
+          "identitySha256": "38933aec6b81b87284d2e5fce1c373df4f871b18823d130284aa12886dec019b"
+        },
+        {
+          "path": "references/nondeterminism-first-divergence.md",
+          "size": 5976,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "2b29198de1a20e298db69be3bbf145f984c9b4884a561272462558e634e1807e",
+          "textNormalizedSha256": "2b29198de1a20e298db69be3bbf145f984c9b4884a561272462558e634e1807e",
+          "identitySha256": "2b29198de1a20e298db69be3bbf145f984c9b4884a561272462558e634e1807e"
+        },
+        {
+          "path": "references/oom-and-memory.md",
+          "size": 5684,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "0703a147118113455fb7ac256e81d4c596d8e8b4dc41651325bf2d3fc1485e4b",
+          "textNormalizedSha256": "0703a147118113455fb7ac256e81d4c596d8e8b4dc41651325bf2d3fc1485e4b",
+          "identitySha256": "0703a147118113455fb7ac256e81d4c596d8e8b4dc41651325bf2d3fc1485e4b"
+        },
+        {
+          "path": "references/research-code-performance.md",
+          "size": 5079,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "ef3cc687fddaa08310c1bf9eb66c575ea72292ffccfd7feef79d5be777afa4a9",
+          "textNormalizedSha256": "ef3cc687fddaa08310c1bf9eb66c575ea72292ffccfd7feef79d5be777afa4a9",
+          "identitySha256": "ef3cc687fddaa08310c1bf9eb66c575ea72292ffccfd7feef79d5be777afa4a9"
+        },
+        {
+          "path": "references/training-failure-tree.md",
+          "size": 6372,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "a6fca01f7d9a9f9d0410ffbc4a5471c50ad46814a5b0f494115a60cfb40ec594",
+          "textNormalizedSha256": "a6fca01f7d9a9f9d0410ffbc4a5471c50ad46814a5b0f494115a60cfb40ec594",
+          "identitySha256": "a6fca01f7d9a9f9d0410ffbc4a5471c50ad46814a5b0f494115a60cfb40ec594"
         }
       ]
     },
     {
       "name": "aster-emulator",
       "sourcePath": "skills/aster-emulator",
-      "packageDigest": "1b1bbcf7d4d52f03dd114c84a6af6551703a4e5c6a309a86b0bc9f68b90426fc",
+      "packageDigest": "e46822be3ab340c3021711fbbdc5902eb6e2faebde78c643d865c6d488877090",
       "files": [
         {
           "path": "SKILL.md",
@@ -46,13 +416,22 @@
           "exactSha256": "7a5507d1657ca8a5a75832d09bfc51d08179b00875b56cfc9a34c54d171bd9f5",
           "textNormalizedSha256": "7a5507d1657ca8a5a75832d09bfc51d08179b00875b56cfc9a34c54d171bd9f5",
           "identitySha256": "7a5507d1657ca8a5a75832d09bfc51d08179b00875b56cfc9a34c54d171bd9f5"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 198,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "03809969f8317d055445967fdc7e3a48006713b6ba14e79951bfe3a267594a2c",
+          "textNormalizedSha256": "03809969f8317d055445967fdc7e3a48006713b6ba14e79951bfe3a267594a2c",
+          "identitySha256": "03809969f8317d055445967fdc7e3a48006713b6ba14e79951bfe3a267594a2c"
         }
       ]
     },
     {
       "name": "aster-emulator-android",
       "sourcePath": "skills/aster-emulator-android",
-      "packageDigest": "d90e80756707665c1cf602191f62a13b25c355a23df66b87a69b3f5786b65df0",
+      "packageDigest": "dedcb10c541bc143227f66a3efaac12e9f7c0b82dc8ade78aaeb633743b3c93e",
       "files": [
         {
           "path": "SKILL.md",
@@ -62,29 +441,486 @@
           "exactSha256": "b6fc794e65cf195f8ac31d86ada431651ceee64356cf7f6c0548fe038f78a307",
           "textNormalizedSha256": "b6fc794e65cf195f8ac31d86ada431651ceee64356cf7f6c0548fe038f78a307",
           "identitySha256": "b6fc794e65cf195f8ac31d86ada431651ceee64356cf7f6c0548fe038f78a307"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 214,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "ac258f24081d99365622ed54f60005eb780d874d2836c4060ea60ea86c1192b3",
+          "textNormalizedSha256": "ac258f24081d99365622ed54f60005eb780d874d2836c4060ea60ea86c1192b3",
+          "identitySha256": "ac258f24081d99365622ed54f60005eb780d874d2836c4060ea60ea86c1192b3"
         }
       ]
     },
     {
-      "name": "aster-gpu",
-      "sourcePath": "skills/aster-gpu",
-      "packageDigest": "bfeb5734011415ad64f32267149fb561621661880f28e7abd434400effab5ba0",
+      "name": "aster-experiment-design",
+      "sourcePath": "skills/aster-experiment-design",
+      "packageDigest": "d57365dd84d42e54b9a437ec337687f3cd48c32fbd7b0c5d3faad81681a0dffc",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 2407,
+          "size": 10723,
           "executable": false,
           "classification": "text",
-          "exactSha256": "f84e7a7a9f376d6f25968ceb8ba283014a3a7794a6f924df7e2fa25885d75169",
-          "textNormalizedSha256": "f84e7a7a9f376d6f25968ceb8ba283014a3a7794a6f924df7e2fa25885d75169",
-          "identitySha256": "f84e7a7a9f376d6f25968ceb8ba283014a3a7794a6f924df7e2fa25885d75169"
+          "exactSha256": "f81c68eea081628a65bf7aa1a543e8334e63d066de38f60a3cf6db0162be7dfb",
+          "textNormalizedSha256": "f81c68eea081628a65bf7aa1a543e8334e63d066de38f60a3cf6db0162be7dfb",
+          "identitySha256": "f81c68eea081628a65bf7aa1a543e8334e63d066de38f60a3cf6db0162be7dfb"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 236,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "99da814600c564b9a57366c3d9c66cc7ae488840256b474a84981ec4791f2ccf",
+          "textNormalizedSha256": "99da814600c564b9a57366c3d9c66cc7ae488840256b474a84981ec4791f2ccf",
+          "identitySha256": "99da814600c564b9a57366c3d9c66cc7ae488840256b474a84981ec4791f2ccf"
+        },
+        {
+          "path": "references/ablations.md",
+          "size": 4657,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "6a2d6279d0cb8cac2a0ec3151bbfad22277cf62e24be274f2e0033ac406291df",
+          "textNormalizedSha256": "6a2d6279d0cb8cac2a0ec3151bbfad22277cf62e24be274f2e0033ac406291df",
+          "identitySha256": "6a2d6279d0cb8cac2a0ec3151bbfad22277cf62e24be274f2e0033ac406291df"
+        },
+        {
+          "path": "references/baselines.md",
+          "size": 5548,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "fc2943b2180c40886e2d264854023b561119361797e0f516aa5b3829015b8a6d",
+          "textNormalizedSha256": "fc2943b2180c40886e2d264854023b561119361797e0f516aa5b3829015b8a6d",
+          "identitySha256": "fc2943b2180c40886e2d264854023b561119361797e0f516aa5b3829015b8a6d"
+        },
+        {
+          "path": "references/compute-budget.md",
+          "size": 5557,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "91c51c4895d19e8b911240ad43761cc7122d1017eec5c17c216466489eef1e3f",
+          "textNormalizedSha256": "91c51c4895d19e8b911240ad43761cc7122d1017eec5c17c216466489eef1e3f",
+          "identitySha256": "91c51c4895d19e8b911240ad43761cc7122d1017eec5c17c216466489eef1e3f"
+        },
+        {
+          "path": "references/eval-protocol.md",
+          "size": 5343,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "5610fcc349d0a6bb554e1b133df467859e5f6a8d001d4424351a56c82ba58ade",
+          "textNormalizedSha256": "5610fcc349d0a6bb554e1b133df467859e5f6a8d001d4424351a56c82ba58ade",
+          "identitySha256": "5610fcc349d0a6bb554e1b133df467859e5f6a8d001d4424351a56c82ba58ade"
+        },
+        {
+          "path": "references/experiment-tree.md",
+          "size": 5535,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "2b7c6fc656b3a2da64be54c5f66c4bb29592f0f22df31196f06da2f3b9b4207e",
+          "textNormalizedSha256": "2b7c6fc656b3a2da64be54c5f66c4bb29592f0f22df31196f06da2f3b9b4207e",
+          "identitySha256": "2b7c6fc656b3a2da64be54c5f66c4bb29592f0f22df31196f06da2f3b9b4207e"
+        },
+        {
+          "path": "references/experimental-rigor.md",
+          "size": 4644,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "044b8735b983343ca14140bb6bf4628edb0372dcb341bd142e2ee6da4ea5db30",
+          "textNormalizedSha256": "044b8735b983343ca14140bb6bf4628edb0372dcb341bd142e2ee6da4ea5db30",
+          "identitySha256": "044b8735b983343ca14140bb6bf4628edb0372dcb341bd142e2ee6da4ea5db30"
+        },
+        {
+          "path": "references/feasibility-spike.md",
+          "size": 5463,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "69fd8c39dc7c1918981a0073dc4d0ac0d3659495bfe98c2f13ebce1282fbdaaf",
+          "textNormalizedSha256": "69fd8c39dc7c1918981a0073dc4d0ac0d3659495bfe98c2f13ebce1282fbdaaf",
+          "identitySha256": "69fd8c39dc7c1918981a0073dc4d0ac0d3659495bfe98c2f13ebce1282fbdaaf"
+        },
+        {
+          "path": "references/plan-format.md",
+          "size": 6554,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "2bba2b077b341e26b0615faf56d7f1f0ce44d127367f9be265b769ff57ac486f",
+          "textNormalizedSha256": "2bba2b077b341e26b0615faf56d7f1f0ce44d127367f9be265b769ff57ac486f",
+          "identitySha256": "2bba2b077b341e26b0615faf56d7f1f0ce44d127367f9be265b769ff57ac486f"
+        },
+        {
+          "path": "references/reproduce-a-paper.md",
+          "size": 6119,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "10c4ab42f953933b04e6a27c21572790c8f391a330f083b759fe69801504dbc5",
+          "textNormalizedSha256": "10c4ab42f953933b04e6a27c21572790c8f391a330f083b759fe69801504dbc5",
+          "identitySha256": "10c4ab42f953933b04e6a27c21572790c8f391a330f083b759fe69801504dbc5"
+        },
+        {
+          "path": "references/research-graph.md",
+          "size": 6269,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "63af2fdbc23d86263061e711d393c778f9e5729941e4790dc25ad7021afbc74d",
+          "textNormalizedSha256": "63af2fdbc23d86263061e711d393c778f9e5729941e4790dc25ad7021afbc74d",
+          "identitySha256": "63af2fdbc23d86263061e711d393c778f9e5729941e4790dc25ad7021afbc74d"
+        },
+        {
+          "path": "references/reviewer-pre-mortem.md",
+          "size": 5153,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "45b8facd37dd172ef68666dac1cf56186190bd5f13062f212434747c89cb4dba",
+          "textNormalizedSha256": "45b8facd37dd172ef68666dac1cf56186190bd5f13062f212434747c89cb4dba",
+          "identitySha256": "45b8facd37dd172ef68666dac1cf56186190bd5f13062f212434747c89cb4dba"
+        },
+        {
+          "path": "references/seeds-and-statistics-plan.md",
+          "size": 4300,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "208e8651d8f8d9e5aec7aa723b0507c2cff624460751eb02d63e5979a3cdd325",
+          "textNormalizedSha256": "208e8651d8f8d9e5aec7aa723b0507c2cff624460751eb02d63e5979a3cdd325",
+          "identitySha256": "208e8651d8f8d9e5aec7aa723b0507c2cff624460751eb02d63e5979a3cdd325"
+        }
+      ]
+    },
+    {
+      "name": "aster-figures",
+      "sourcePath": "skills/aster-figures",
+      "packageDigest": "c9019526ca4051abe5779b69819118711aea8ce61a58a0ff4657b5c9df51864c",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 9473,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "4048db8de892e08b4b8a115358029b0ee351180bca5bf783ec364a77b2dcd1d6",
+          "textNormalizedSha256": "4048db8de892e08b4b8a115358029b0ee351180bca5bf783ec364a77b2dcd1d6",
+          "identitySha256": "4048db8de892e08b4b8a115358029b0ee351180bca5bf783ec364a77b2dcd1d6"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 220,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "94773d44975238667165d4f074478bc3ceda5dee0e6f265b11b50f95bc01b05d",
+          "textNormalizedSha256": "94773d44975238667165d4f074478bc3ceda5dee0e6f265b11b50f95bc01b05d",
+          "identitySha256": "94773d44975238667165d4f074478bc3ceda5dee0e6f265b11b50f95bc01b05d"
+        },
+        {
+          "path": "references/3d-perspective-scene.md",
+          "size": 5850,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "3e62f05ab566431fc7993e92e243646b258ba40c3e9b287a73f6397b2e756fea",
+          "textNormalizedSha256": "3e62f05ab566431fc7993e92e243646b258ba40c3e9b287a73f6397b2e756fea",
+          "identitySha256": "3e62f05ab566431fc7993e92e243646b258ba40c3e9b287a73f6397b2e756fea"
+        },
+        {
+          "path": "references/ablation-figure.md",
+          "size": 2481,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "417e7145ffb0d54ae92e0fa2485056c8d461aad95c7f02b0d62209ef924ce8af",
+          "textNormalizedSha256": "417e7145ffb0d54ae92e0fa2485056c8d461aad95c7f02b0d62209ef924ce8af",
+          "identitySha256": "417e7145ffb0d54ae92e0fa2485056c8d461aad95c7f02b0d62209ef924ce8af"
+        },
+        {
+          "path": "references/area-and-recreate.md",
+          "size": 6217,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "81bb75f5a4970b8ff0f7a19603e7e95d5f9e9a96cc89fe23397671c85dd1a159",
+          "textNormalizedSha256": "81bb75f5a4970b8ff0f7a19603e7e95d5f9e9a96cc89fe23397671c85dd1a159",
+          "identitySha256": "81bb75f5a4970b8ff0f7a19603e7e95d5f9e9a96cc89fe23397671c85dd1a159"
+        },
+        {
+          "path": "references/arrows-and-routing.md",
+          "size": 4846,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "e161e353743a8fde7fed645b8ac4e318ee06554e093db6432120ef3206360633",
+          "textNormalizedSha256": "e161e353743a8fde7fed645b8ac4e318ee06554e093db6432120ef3206360633",
+          "identitySha256": "e161e353743a8fde7fed645b8ac4e318ee06554e093db6432120ef3206360633"
+        },
+        {
+          "path": "references/art-director-review.md",
+          "size": 4810,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "b0fd6c6691b10cae4fe3dafca585f593a605511138d6d2204024abecb353eb79",
+          "textNormalizedSha256": "b0fd6c6691b10cae4fe3dafca585f593a605511138d6d2204024abecb353eb79",
+          "identitySha256": "b0fd6c6691b10cae4fe3dafca585f593a605511138d6d2204024abecb353eb79"
+        },
+        {
+          "path": "references/attention-heatmap.md",
+          "size": 2795,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "50a770612c65c159590be1532a2fb8d8b0c667a389b9c15fb423bb3b7e1e3c8c",
+          "textNormalizedSha256": "50a770612c65c159590be1532a2fb8d8b0c667a389b9c15fb423bb3b7e1e3c8c",
+          "identitySha256": "50a770612c65c159590be1532a2fb8d8b0c667a389b9c15fb423bb3b7e1e3c8c"
+        },
+        {
+          "path": "references/colour-and-style.md",
+          "size": 6212,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "c92952dc5f26973c7f19c846097b682d80bec7fceabf1a2e6aa31ecb50ec388d",
+          "textNormalizedSha256": "c92952dc5f26973c7f19c846097b682d80bec7fceabf1a2e6aa31ecb50ec388d",
+          "identitySha256": "c92952dc5f26973c7f19c846097b682d80bec7fceabf1a2e6aa31ecb50ec388d"
+        },
+        {
+          "path": "references/concept-image-and-hybrid.md",
+          "size": 5072,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "920b6704f22a3911c9446ba8345f7f78452a6f88f8815b1cd35476fc90a8d787",
+          "textNormalizedSha256": "920b6704f22a3911c9446ba8345f7f78452a6f88f8815b1cd35476fc90a8d787",
+          "identitySha256": "920b6704f22a3911c9446ba8345f7f78452a6f88f8815b1cd35476fc90a8d787"
+        },
+        {
+          "path": "references/correctness-check.md",
+          "size": 4476,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "d48b5da7d0a5540371f7474d9dbd53ebd5e51acb6977fb18855dc78705132e14",
+          "textNormalizedSha256": "d48b5da7d0a5540371f7474d9dbd53ebd5e51acb6977fb18855dc78705132e14",
+          "identitySha256": "d48b5da7d0a5540371f7474d9dbd53ebd5e51acb6977fb18855dc78705132e14"
+        },
+        {
+          "path": "references/data-figures.md",
+          "size": 5962,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "0bc1ea7b1a203f885b75d115022e43af3c1275f460eee0b23d3e9d9be3690bf5",
+          "textNormalizedSha256": "0bc1ea7b1a203f885b75d115022e43af3c1275f460eee0b23d3e9d9be3690bf5",
+          "identitySha256": "0bc1ea7b1a203f885b75d115022e43af3c1275f460eee0b23d3e9d9be3690bf5"
+        },
+        {
+          "path": "references/data-pipeline.md",
+          "size": 2896,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "7dbcb10e7faee4a64cbab107068bcd3a9a7d4b8db75495fa9daadeded5f427de",
+          "textNormalizedSha256": "7dbcb10e7faee4a64cbab107068bcd3a9a7d4b8db75495fa9daadeded5f427de",
+          "identitySha256": "7dbcb10e7faee4a64cbab107068bcd3a9a7d4b8db75495fa9daadeded5f427de"
+        },
+        {
+          "path": "references/draw-with-kit.md",
+          "size": 6140,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "3bf3af9c98233bf83a625823fcbcb86ff1ed906c14934a2bf6cc16154520e50f",
+          "textNormalizedSha256": "3bf3af9c98233bf83a625823fcbcb86ff1ed906c14934a2bf6cc16154520e50f",
+          "identitySha256": "3bf3af9c98233bf83a625823fcbcb86ff1ed906c14934a2bf6cc16154520e50f"
+        },
+        {
+          "path": "references/editing-person-changes.md",
+          "size": 3361,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "c405acec61feaccaeafd94e91b9369636b2371120202156d8fa82f4326ee3290",
+          "textNormalizedSha256": "c405acec61feaccaeafd94e91b9369636b2371120202156d8fa82f4326ee3290",
+          "identitySha256": "c405acec61feaccaeafd94e91b9369636b2371120202156d8fa82f4326ee3290"
+        },
+        {
+          "path": "references/illustrations.md",
+          "size": 4206,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "fb3f0d692f29b162564d28cf38d687811edee6a7fdadfea294b09196b08d3082",
+          "textNormalizedSha256": "fb3f0d692f29b162564d28cf38d687811edee6a7fdadfea294b09196b08d3082",
+          "identitySha256": "fb3f0d692f29b162564d28cf38d687811edee6a7fdadfea294b09196b08d3082"
+        },
+        {
+          "path": "references/labels-math-and-type.md",
+          "size": 3291,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "811e95eca6a52eb4e574b87dfb4e174958ef29cb74354c34bf9dc196d28a5fa1",
+          "textNormalizedSha256": "811e95eca6a52eb4e574b87dfb4e174958ef29cb74354c34bf9dc196d28a5fa1",
+          "identitySha256": "811e95eca6a52eb4e574b87dfb4e174958ef29cb74354c34bf9dc196d28a5fa1"
+        },
+        {
+          "path": "references/loops-and-feedback.md",
+          "size": 3858,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "c80df3b4a6a828e4ed632a8e9ee5848f882132dd0635353a760458493662c2f6",
+          "textNormalizedSha256": "c80df3b4a6a828e4ed632a8e9ee5848f882132dd0635353a760458493662c2f6",
+          "identitySha256": "c80df3b4a6a828e4ed632a8e9ee5848f882132dd0635353a760458493662c2f6"
+        },
+        {
+          "path": "references/loss-and-objective.md",
+          "size": 3734,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "66bf439c393c28516cf0eba317e515e9e8d519612208d5a3c273a7993dbd5b57",
+          "textNormalizedSha256": "66bf439c393c28516cf0eba317e515e9e8d519612208d5a3c273a7993dbd5b57",
+          "identitySha256": "66bf439c393c28516cf0eba317e515e9e8d519612208d5a3c273a7993dbd5b57"
+        },
+        {
+          "path": "references/method-overview.md",
+          "size": 5461,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "a8c2ffed00d5014b3ea585c2dee8ddfbe9bce95df59081c1316570a3d52b76e0",
+          "textNormalizedSha256": "a8c2ffed00d5014b3ea585c2dee8ddfbe9bce95df59081c1316570a3d52b76e0",
+          "identitySha256": "a8c2ffed00d5014b3ea585c2dee8ddfbe9bce95df59081c1316570a3d52b76e0"
+        },
+        {
+          "path": "references/multi-panel-layout.md",
+          "size": 5572,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "ba89e795aa2f4162d6c5e96910f0b2153a130f5770c4d546f1e8f26dfb483d38",
+          "textNormalizedSha256": "ba89e795aa2f4162d6c5e96910f0b2153a130f5770c4d546f1e8f26dfb483d38",
+          "identitySha256": "ba89e795aa2f4162d6c5e96910f0b2153a130f5770c4d546f1e8f26dfb483d38"
+        },
+        {
+          "path": "references/paper-look-and-focus.md",
+          "size": 4975,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "1be9c014ca476290827d649933ade9a83e53cce46342e008b02dafb5b58b8c05",
+          "textNormalizedSha256": "1be9c014ca476290827d649933ade9a83e53cce46342e008b02dafb5b58b8c05",
+          "identitySha256": "1be9c014ca476290827d649933ade9a83e53cce46342e008b02dafb5b58b8c05"
+        },
+        {
+          "path": "references/perspective-templates.md",
+          "size": 4256,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "aa18c16f79134ab80f29014e14711fbd98bc6ffbec51bc97442934082219ea0c",
+          "textNormalizedSha256": "aa18c16f79134ab80f29014e14711fbd98bc6ffbec51bc97442934082219ea0c",
+          "identitySha256": "aa18c16f79134ab80f29014e14711fbd98bc6ffbec51bc97442934082219ea0c"
+        },
+        {
+          "path": "references/pipeline-architecture.md",
+          "size": 5146,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "7df19523e4d7a6d22f8ce0c8fbc850eb2ec299e4c0746d5e6687839314363e87",
+          "textNormalizedSha256": "7df19523e4d7a6d22f8ce0c8fbc850eb2ec299e4c0746d5e6687839314363e87",
+          "identitySha256": "7df19523e4d7a6d22f8ce0c8fbc850eb2ec299e4c0746d5e6687839314363e87"
+        },
+        {
+          "path": "references/plots-in-diagrams.md",
+          "size": 3420,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "b36aed7d4458e7695d01585d953c349ea8c658347ce13601e4d64c0d2f5db9b7",
+          "textNormalizedSha256": "b36aed7d4458e7695d01585d953c349ea8c658347ce13601e4d64c0d2f5db9b7",
+          "identitySha256": "b36aed7d4458e7695d01585d953c349ea8c658347ce13601e4d64c0d2f5db9b7"
+        },
+        {
+          "path": "references/preview-and-check-loop.md",
+          "size": 5977,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "4ca285f08fb5ff01783d144817d6dd01287b3769b3253a6a0e6424e5b7cf6c8c",
+          "textNormalizedSha256": "4ca285f08fb5ff01783d144817d6dd01287b3769b3253a6a0e6424e5b7cf6c8c",
+          "identitySha256": "4ca285f08fb5ff01783d144817d6dd01287b3769b3253a6a0e6424e5b7cf6c8c"
+        },
+        {
+          "path": "references/qualitative-grid.md",
+          "size": 3013,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "9551a3b1e5778a054cdb5cdbdf371cb7e056ab8972d0d3ae166a436f659f50e9",
+          "textNormalizedSha256": "9551a3b1e5778a054cdb5cdbdf371cb7e056ab8972d0d3ae166a436f659f50e9",
+          "identitySha256": "9551a3b1e5778a054cdb5cdbdf371cb7e056ab8972d0d3ae166a436f659f50e9"
+        },
+        {
+          "path": "references/reference-figures.md",
+          "size": 5328,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "218f4ff864bb64b8402a28252dd49f0d6ec160925fad8f05d85770312b1beeb9",
+          "textNormalizedSha256": "218f4ff864bb64b8402a28252dd49f0d6ec160925fad8f05d85770312b1beeb9",
+          "identitySha256": "218f4ff864bb64b8402a28252dd49f0d6ec160925fad8f05d85770312b1beeb9"
+        },
+        {
+          "path": "references/results-bar-plot.md",
+          "size": 2586,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "6220f2f8787fb0cf0bf04ba34bbcceb356820130640ceadab11d462796e836d4",
+          "textNormalizedSha256": "6220f2f8787fb0cf0bf04ba34bbcceb356820130640ceadab11d462796e836d4",
+          "identitySha256": "6220f2f8787fb0cf0bf04ba34bbcceb356820130640ceadab11d462796e836d4"
+        },
+        {
+          "path": "references/results-line-plot.md",
+          "size": 2378,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "bc2aa423240898482521d8301ff9c1d2f4ea40fe35c72d19f4d6e3fb1a2ae07f",
+          "textNormalizedSha256": "bc2aa423240898482521d8301ff9c1d2f4ea40fe35c72d19f4d6e3fb1a2ae07f",
+          "identitySha256": "bc2aa423240898482521d8301ff9c1d2f4ea40fe35c72d19f4d6e3fb1a2ae07f"
+        },
+        {
+          "path": "references/scatter-and-correlation.md",
+          "size": 2681,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "eafdd8d04fac636c8b2215278cfbc84472e2230c0e169bd21c413b4fb43d1c55",
+          "textNormalizedSha256": "eafdd8d04fac636c8b2215278cfbc84472e2230c0e169bd21c413b4fb43d1c55",
+          "identitySha256": "eafdd8d04fac636c8b2215278cfbc84472e2230c0e169bd21c413b4fb43d1c55"
+        },
+        {
+          "path": "references/science-glyphs.md",
+          "size": 6103,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "8f33b7273adfef60b705f43b5c89235fbdc19a24e6f808a943f5b83a17bc08e3",
+          "textNormalizedSha256": "8f33b7273adfef60b705f43b5c89235fbdc19a24e6f808a943f5b83a17bc08e3",
+          "identitySha256": "8f33b7273adfef60b705f43b5c89235fbdc19a24e6f808a943f5b83a17bc08e3"
+        },
+        {
+          "path": "references/science-plots.md",
+          "size": 5851,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "efdc6a48853d7b65971d4c67516a3570239055036a6b39596986334aeb3b3cd0",
+          "textNormalizedSha256": "efdc6a48853d7b65971d4c67516a3570239055036a6b39596986334aeb3b3cd0",
+          "identitySha256": "efdc6a48853d7b65971d4c67516a3570239055036a6b39596986334aeb3b3cd0"
+        },
+        {
+          "path": "references/tables.md",
+          "size": 2193,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "00d1d6e906bf7ebfead7b84d8b3be4f9ea326d1147b46cf7acbe12e01bbd66a4",
+          "textNormalizedSha256": "00d1d6e906bf7ebfead7b84d8b3be4f9ea326d1147b46cf7acbe12e01bbd66a4",
+          "identitySha256": "00d1d6e906bf7ebfead7b84d8b3be4f9ea326d1147b46cf7acbe12e01bbd66a4"
+        },
+        {
+          "path": "references/teaser.md",
+          "size": 4950,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "edc9b16037144d905cfd3ad8f85f9d0fe5dae26c7cf9e213f178f95f0a3dacb6",
+          "textNormalizedSha256": "edc9b16037144d905cfd3ad8f85f9d0fe5dae26c7cf9e213f178f95f0a3dacb6",
+          "identitySha256": "edc9b16037144d905cfd3ad8f85f9d0fe5dae26c7cf9e213f178f95f0a3dacb6"
+        },
+        {
+          "path": "references/training-curves.md",
+          "size": 2331,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "65c698209fdbd8dfedff91a707e7806050e0d564f206d60058e20266d857e086",
+          "textNormalizedSha256": "65c698209fdbd8dfedff91a707e7806050e0d564f206d60058e20266d857e086",
+          "identitySha256": "65c698209fdbd8dfedff91a707e7806050e0d564f206d60058e20266d857e086"
         }
       ]
     },
     {
       "name": "aster-jira",
       "sourcePath": "skills/aster-jira",
-      "packageDigest": "efb2a28c824149eb67ec5e928c1b308ade96e2d6ddca9a9f7c543f5b411c7c0f",
+      "packageDigest": "7747bed9c284a3565b9b52d4dedcb1ed356bbd7f6408cfb7935992e2ae517d9d",
       "files": [
         {
           "path": "SKILL.md",
@@ -94,13 +930,22 @@
           "exactSha256": "556c770c7332d7510c98bd529e0c66e7d9e58bc7de19be8e2dad3b4fd075ba6e",
           "textNormalizedSha256": "556c770c7332d7510c98bd529e0c66e7d9e58bc7de19be8e2dad3b4fd075ba6e",
           "identitySha256": "556c770c7332d7510c98bd529e0c66e7d9e58bc7de19be8e2dad3b4fd075ba6e"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 190,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "fb4a8f05dd89f298973b89cc5e56fe6c66ded1e6653f62dd64ec3c482b520de8",
+          "textNormalizedSha256": "fb4a8f05dd89f298973b89cc5e56fe6c66ded1e6653f62dd64ec3c482b520de8",
+          "identitySha256": "fb4a8f05dd89f298973b89cc5e56fe6c66ded1e6653f62dd64ec3c482b520de8"
         }
       ]
     },
     {
       "name": "aster-jira-tickets",
       "sourcePath": "skills/aster-jira-tickets",
-      "packageDigest": "12970294aeda53ec0e44f93ec8e3fd38ff69c5343e19fa98e7ce29f1a1e84077",
+      "packageDigest": "1efa9c96a6b73bbef60839103cca76843bd9c236b74287af5e5141b9304e7e02",
       "files": [
         {
           "path": "SKILL.md",
@@ -110,13 +955,22 @@
           "exactSha256": "3c25df3945b6f573f02b6751ac1a368b9feaa2d8ce34776bbcd5a4c607d79514",
           "textNormalizedSha256": "3c25df3945b6f573f02b6751ac1a368b9feaa2d8ce34776bbcd5a4c607d79514",
           "identitySha256": "3c25df3945b6f573f02b6751ac1a368b9feaa2d8ce34776bbcd5a4c607d79514"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 206,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "edbd0081c408ee087c88ea2ef12c6f14bc9ff623bf44ef700c12b9c3f0d6a745",
+          "textNormalizedSha256": "edbd0081c408ee087c88ea2ef12c6f14bc9ff623bf44ef700c12b9c3f0d6a745",
+          "identitySha256": "edbd0081c408ee087c88ea2ef12c6f14bc9ff623bf44ef700c12b9c3f0d6a745"
         }
       ]
     },
     {
       "name": "aster-linear",
       "sourcePath": "skills/aster-linear",
-      "packageDigest": "385684bec9363a6a6227ab4cd19e4650b2e56043772c96a42bbcc6c0783f0c54",
+      "packageDigest": "c1ee9281dfa9f10a6948e0a15d4f5fbde8b08f78cf6b7bf6602168ac8e5fe6f7",
       "files": [
         {
           "path": "SKILL.md",
@@ -126,13 +980,22 @@
           "exactSha256": "e78be0afc890844b47a7e402dcc37a6e1afcfc356d85e2d7b474c0d15d68bbb8",
           "textNormalizedSha256": "e78be0afc890844b47a7e402dcc37a6e1afcfc356d85e2d7b474c0d15d68bbb8",
           "identitySha256": "e78be0afc890844b47a7e402dcc37a6e1afcfc356d85e2d7b474c0d15d68bbb8"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 194,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "336728f7f9c7ba09c5070466604e13581035e91b39aac3cd7d2475150f6dd34d",
+          "textNormalizedSha256": "336728f7f9c7ba09c5070466604e13581035e91b39aac3cd7d2475150f6dd34d",
+          "identitySha256": "336728f7f9c7ba09c5070466604e13581035e91b39aac3cd7d2475150f6dd34d"
         }
       ]
     },
     {
       "name": "aster-linear-tickets",
       "sourcePath": "skills/aster-linear-tickets",
-      "packageDigest": "43e01ab25802d3d4b95f00ab4fe6f74341328e3ca1f612e47c698fa311618627",
+      "packageDigest": "d4b0b67c73a230569979b9452b360e2d24dddcfbbfd405d5d791598009eccb91",
       "files": [
         {
           "path": "SKILL.md",
@@ -142,118 +1005,672 @@
           "exactSha256": "30c913ab9cfef664b78bafaf9e1e84306be8dc01ebb0ad7b3928fba363644ca8",
           "textNormalizedSha256": "30c913ab9cfef664b78bafaf9e1e84306be8dc01ebb0ad7b3928fba363644ca8",
           "identitySha256": "30c913ab9cfef664b78bafaf9e1e84306be8dc01ebb0ad7b3928fba363644ca8"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 210,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "38c2dc17261148657196be1b9fb37409666bf9d2a528712847fcd30d8441af17",
+          "textNormalizedSha256": "38c2dc17261148657196be1b9fb37409666bf9d2a528712847fcd30d8441af17",
+          "identitySha256": "38c2dc17261148657196be1b9fb37409666bf9d2a528712847fcd30d8441af17"
+        }
+      ]
+    },
+    {
+      "name": "aster-literature",
+      "sourcePath": "skills/aster-literature",
+      "packageDigest": "0aedb0fe8df6f55a2ae34bd064835ec67cb3b4a4fa8ea12a4609e54a2e8d0b7c",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 6419,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "e291f53b2b9d6295b26ef9d196a39499c21a3c0e5dcac8de37e1cdf438714922",
+          "textNormalizedSha256": "e291f53b2b9d6295b26ef9d196a39499c21a3c0e5dcac8de37e1cdf438714922",
+          "identitySha256": "e291f53b2b9d6295b26ef9d196a39499c21a3c0e5dcac8de37e1cdf438714922"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 234,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "cf95ad6a6bc1a34725ae6a4cde25831d0772076b471179356c0e0ad640367d6c",
+          "textNormalizedSha256": "cf95ad6a6bc1a34725ae6a4cde25831d0772076b471179356c0e0ad640367d6c",
+          "identitySha256": "cf95ad6a6bc1a34725ae6a4cde25831d0772076b471179356c0e0ad640367d6c"
+        },
+        {
+          "path": "references/citation-workflow.md",
+          "size": 5360,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "3d4904c83d62fa64cb5f27d886603a1e387c88dff809851e9d3ecd724a3b0e8e",
+          "textNormalizedSha256": "3d4904c83d62fa64cb5f27d886603a1e387c88dff809851e9d3ecd724a3b0e8e",
+          "identitySha256": "3d4904c83d62fa64cb5f27d886603a1e387c88dff809851e9d3ecd724a3b0e8e"
+        },
+        {
+          "path": "references/contested-claims.md",
+          "size": 3882,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "a98ff7493e63e74f1ad838a476bdeea7f1f1b75debd97f4b11a6af322fbfab44",
+          "textNormalizedSha256": "a98ff7493e63e74f1ad838a476bdeea7f1f1b75debd97f4b11a6af322fbfab44",
+          "identitySha256": "a98ff7493e63e74f1ad838a476bdeea7f1f1b75debd97f4b11a6af322fbfab44"
+        },
+        {
+          "path": "references/reading-a-paper.md",
+          "size": 4250,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "7b850b489690430bc0170aaf1d95dec037dfd3f98e346a5043b7edaa445360f6",
+          "textNormalizedSha256": "7b850b489690430bc0170aaf1d95dec037dfd3f98e346a5043b7edaa445360f6",
+          "identitySha256": "7b850b489690430bc0170aaf1d95dec037dfd3f98e346a5043b7edaa445360f6"
+        },
+        {
+          "path": "references/related-work-search.md",
+          "size": 4286,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "094b99fc320c35d9d5cbedc6c1f58ecaa270f0ab0c5eee387e60c39fbe36bf05",
+          "textNormalizedSha256": "094b99fc320c35d9d5cbedc6c1f58ecaa270f0ab0c5eee387e60c39fbe36bf05",
+          "identitySha256": "094b99fc320c35d9d5cbedc6c1f58ecaa270f0ab0c5eee387e60c39fbe36bf05"
+        },
+        {
+          "path": "references/research-wiki.md",
+          "size": 3967,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "9c84ff8db6f153591a7e0b60835476232ae4ea989d866bd0bcf69bd296d9466b",
+          "textNormalizedSha256": "9c84ff8db6f153591a7e0b60835476232ae4ea989d866bd0bcf69bd296d9466b",
+          "identitySha256": "9c84ff8db6f153591a7e0b60835476232ae4ea989d866bd0bcf69bd296d9466b"
         }
       ]
     },
     {
       "name": "aster-orchestration",
       "sourcePath": "skills/aster-orchestration",
-      "packageDigest": "e418f99c0a777f28c595b1eedb22a69e9974993b1077a6d526613218f24926c4",
+      "packageDigest": "9bba64ba5b1d3fbbef5d03cf7ad8877aa00f8956e332e267bcbe48cff75372df",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3835,
+          "size": 3974,
           "executable": false,
           "classification": "text",
-          "exactSha256": "3e3495cdc1cdb70ada3d19db5ad97047875065356df208992df3958eace95476",
-          "textNormalizedSha256": "3e3495cdc1cdb70ada3d19db5ad97047875065356df208992df3958eace95476",
-          "identitySha256": "3e3495cdc1cdb70ada3d19db5ad97047875065356df208992df3958eace95476"
+          "exactSha256": "56dc0eabe212b716e680c50ca2b6d3c885d049e9fca8e519395f37bbeaea1d67",
+          "textNormalizedSha256": "56dc0eabe212b716e680c50ca2b6d3c885d049e9fca8e519395f37bbeaea1d67",
+          "identitySha256": "56dc0eabe212b716e680c50ca2b6d3c885d049e9fca8e519395f37bbeaea1d67"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 209,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "47081e3ecdb3ca095401c45eee15b178af1718ff9b69fd2b45f802194caec90a",
+          "textNormalizedSha256": "47081e3ecdb3ca095401c45eee15b178af1718ff9b69fd2b45f802194caec90a",
+          "identitySha256": "47081e3ecdb3ca095401c45eee15b178af1718ff9b69fd2b45f802194caec90a"
         }
       ]
     },
     {
       "name": "aster-per-workspace-env",
       "sourcePath": "skills/aster-per-workspace-env",
-      "packageDigest": "67a5f7a5b51fad11199a21def3e37114c991f4221102b3b0680dedc701b8abf0",
+      "packageDigest": "136bd0a3f77b9c94817d461da77a97156e9d73f00baabe642eb3803507252957",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 2140,
+          "size": 2283,
           "executable": false,
           "classification": "text",
-          "exactSha256": "7a7db9ba41aee7452b8aa3292f575325e736fb2dfa5a7c7ba8b5f2aeeefaf49b",
-          "textNormalizedSha256": "7a7db9ba41aee7452b8aa3292f575325e736fb2dfa5a7c7ba8b5f2aeeefaf49b",
-          "identitySha256": "7a7db9ba41aee7452b8aa3292f575325e736fb2dfa5a7c7ba8b5f2aeeefaf49b"
+          "exactSha256": "a69a7e20651c25001b14e4a6a2572970260392d5f7fcc20bab7ecaddaa175e17",
+          "textNormalizedSha256": "a69a7e20651c25001b14e4a6a2572970260392d5f7fcc20bab7ecaddaa175e17",
+          "identitySha256": "a69a7e20651c25001b14e4a6a2572970260392d5f7fcc20bab7ecaddaa175e17"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 217,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "c030bf76c2c7f1ef694b63d54339ea00bfd7cbde61ce6530fb56fb705ad2a845",
+          "textNormalizedSha256": "c030bf76c2c7f1ef694b63d54339ea00bfd7cbde61ce6530fb56fb705ad2a845",
+          "identitySha256": "c030bf76c2c7f1ef694b63d54339ea00bfd7cbde61ce6530fb56fb705ad2a845"
+        }
+      ]
+    },
+    {
+      "name": "aster-rebuttal",
+      "sourcePath": "skills/aster-rebuttal",
+      "packageDigest": "efc7f2c2e078e6834a69a0bbedf0ff3dccd4fb7fc2ee8494f5c3c7dfe506423d",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 7097,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "3fb50a89ccaf4869dbe43ac6cabffd420415caac3cb3239c0ea9299805bf2c7e",
+          "textNormalizedSha256": "3fb50a89ccaf4869dbe43ac6cabffd420415caac3cb3239c0ea9299805bf2c7e",
+          "identitySha256": "3fb50a89ccaf4869dbe43ac6cabffd420415caac3cb3239c0ea9299805bf2c7e"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 232,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "0d7b1b592dad2315542d914ef485d1185374a9890229cc7eab1011e9c6d6caee",
+          "textNormalizedSha256": "0d7b1b592dad2315542d914ef485d1185374a9890229cc7eab1011e9c6d6caee",
+          "identitySha256": "0d7b1b592dad2315542d914ef485d1185374a9890229cc7eab1011e9c6d6caee"
+        },
+        {
+          "path": "references/drafting-and-edits.md",
+          "size": 4077,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "ee6b2a4e5660406c1610c806f12b4b58a00249fa4f9b20ec0c58176d17bb790a",
+          "textNormalizedSha256": "ee6b2a4e5660406c1610c806f12b4b58a00249fa4f9b20ec0c58176d17bb790a",
+          "identitySha256": "ee6b2a4e5660406c1610c806f12b4b58a00249fa4f9b20ec0c58176d17bb790a"
+        },
+        {
+          "path": "references/followups-and-assemble.md",
+          "size": 3144,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "2b525d35d5e382d15c87fde2ea76245e4eca8f393c3810620f54f7a7b07c5708",
+          "textNormalizedSha256": "2b525d35d5e382d15c87fde2ea76245e4eca8f393c3810620f54f7a7b07c5708",
+          "identitySha256": "2b525d35d5e382d15c87fde2ea76245e4eca8f393c3810620f54f7a7b07c5708"
+        },
+        {
+          "path": "references/paper-changes.md",
+          "size": 3969,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "dea79a998365e7bbf0e5ea5225ea119a20a9e60a55cca5d3681331aee84ebfee",
+          "textNormalizedSha256": "dea79a998365e7bbf0e5ea5225ea119a20a9e60a55cca5d3681331aee84ebfee",
+          "identitySha256": "dea79a998365e7bbf0e5ea5225ea119a20a9e60a55cca5d3681331aee84ebfee"
+        },
+        {
+          "path": "references/points-and-clusters.md",
+          "size": 3560,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "91d635bdf24875a60e87f4fd0e2e536d1ec61ac8f71559d29a21f7f9c6621c7d",
+          "textNormalizedSha256": "91d635bdf24875a60e87f4fd0e2e536d1ec61ac8f71559d29a21f7f9c6621c7d",
+          "identitySha256": "91d635bdf24875a60e87f4fd0e2e536d1ec61ac8f71559d29a21f7f9c6621c7d"
+        },
+        {
+          "path": "references/records-and-commands.md",
+          "size": 4807,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "5b4bd1f25d7eef5ada7e14e006b249bfe1ca6dc95647a8253f26d1f37c9a9bac",
+          "textNormalizedSha256": "5b4bd1f25d7eef5ada7e14e006b249bfe1ca6dc95647a8253f26d1f37c9a9bac",
+          "identitySha256": "5b4bd1f25d7eef5ada7e14e006b249bfe1ca6dc95647a8253f26d1f37c9a9bac"
+        },
+        {
+          "path": "references/response-patterns.md",
+          "size": 4983,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "9d4e07c4da8982c66aed5a07df2e418f6c7c91db37eb31b3cdc6ec88cd0498fb",
+          "textNormalizedSha256": "9d4e07c4da8982c66aed5a07df2e418f6c7c91db37eb31b3cdc6ec88cd0498fb",
+          "identitySha256": "9d4e07c4da8982c66aed5a07df2e418f6c7c91db37eb31b3cdc6ec88cd0498fb"
+        },
+        {
+          "path": "references/reviewer-guidelines.md",
+          "size": 4635,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "26c2431899854b695811556c235ed701cb68f18408192d94dad44ba26422a99e",
+          "textNormalizedSha256": "26c2431899854b695811556c235ed701cb68f18408192d94dad44ba26422a99e",
+          "identitySha256": "26c2431899854b695811556c235ed701cb68f18408192d94dad44ba26422a99e"
+        },
+        {
+          "path": "references/safety-gates.md",
+          "size": 3589,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "e6193f7cb48532930c74347dcabb622ebf66d66745a14239a8cf23f36cdc384f",
+          "textNormalizedSha256": "e6193f7cb48532930c74347dcabb622ebf66d66745a14239a8cf23f36cdc384f",
+          "identitySha256": "e6193f7cb48532930c74347dcabb622ebf66d66745a14239a8cf23f36cdc384f"
+        },
+        {
+          "path": "references/simulated-reviewers.md",
+          "size": 3890,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "3139359399749df26c1f2d46ccd7872b3031b190c0c3c8a37f3cd94ccf60c976",
+          "textNormalizedSha256": "3139359399749df26c1f2d46ccd7872b3031b190c0c3c8a37f3cd94ccf60c976",
+          "identitySha256": "3139359399749df26c1f2d46ccd7872b3031b190c0c3c8a37f3cd94ccf60c976"
         }
       ]
     },
     {
       "name": "aster-research-adopt",
       "sourcePath": "skills/aster-research-adopt",
-      "packageDigest": "049a2df4bae819e8c92c8903ddc61e77bad034b1347d1acc3af9acd7af176b2d",
+      "packageDigest": "895c8356c1e73cd2cd7d9d9761687905ab5cc55144a275f5fa61a0b1595f3a17",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 13429,
+          "size": 13107,
           "executable": false,
           "classification": "text",
-          "exactSha256": "fa09e4e06871170693e3afeeec1c465f348a3cf206426352593365878cae36e3",
-          "textNormalizedSha256": "fa09e4e06871170693e3afeeec1c465f348a3cf206426352593365878cae36e3",
-          "identitySha256": "fa09e4e06871170693e3afeeec1c465f348a3cf206426352593365878cae36e3"
+          "exactSha256": "93d47ed6b70caea0c071f46a7a7f56cf755b98cb364f06db0a4b7230c95ed534",
+          "textNormalizedSha256": "93d47ed6b70caea0c071f46a7a7f56cf755b98cb364f06db0a4b7230c95ed534",
+          "identitySha256": "93d47ed6b70caea0c071f46a7a7f56cf755b98cb364f06db0a4b7230c95ed534"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 238,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "514bd2656d25ede3ce9917c8efb1a0d0767d2f325b9da9ec8e456413a290205b",
+          "textNormalizedSha256": "514bd2656d25ede3ce9917c8efb1a0d0767d2f325b9da9ec8e456413a290205b",
+          "identitySha256": "514bd2656d25ede3ce9917c8efb1a0d0767d2f325b9da9ec8e456413a290205b"
         }
       ]
     },
     {
       "name": "aster-research-loop",
       "sourcePath": "skills/aster-research-loop",
-      "packageDigest": "d29b76ed294004e34b2ac8083a3950fb92f228fe065d8cad30acf89a7b3e7068",
+      "packageDigest": "036a2b57e5d603362ca05649fb7bff10654271c134d239957d25f7793727ca0f",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 8628,
+          "size": 8543,
           "executable": false,
           "classification": "text",
-          "exactSha256": "67f4bbe9600b6542d871bd1f50a20cd436442ce7f863f6301ec504d0dbfddd3d",
-          "textNormalizedSha256": "67f4bbe9600b6542d871bd1f50a20cd436442ce7f863f6301ec504d0dbfddd3d",
-          "identitySha256": "67f4bbe9600b6542d871bd1f50a20cd436442ce7f863f6301ec504d0dbfddd3d"
+          "exactSha256": "e2a9a0338e516606f1942747fb63bb9aabadff020fa90481a4599a3b4d5932c6",
+          "textNormalizedSha256": "e2a9a0338e516606f1942747fb63bb9aabadff020fa90481a4599a3b4d5932c6",
+          "identitySha256": "e2a9a0338e516606f1942747fb63bb9aabadff020fa90481a4599a3b4d5932c6"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 222,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "6d534a6be78b1c6e760282ae643227f0d71c8f24d27050a122c7ed3153068d6a",
+          "textNormalizedSha256": "6d534a6be78b1c6e760282ae643227f0d71c8f24d27050a122c7ed3153068d6a",
+          "identitySha256": "6d534a6be78b1c6e760282ae643227f0d71c8f24d27050a122c7ed3153068d6a"
         }
       ]
     },
     {
-      "name": "aster-research-start",
-      "sourcePath": "skills/aster-research-start",
-      "packageDigest": "9c912fa827a697fe8c0a4daa49cf24244a0719189aace79fc3ffd59c3df64371",
+      "name": "aster-review",
+      "sourcePath": "skills/aster-review",
+      "packageDigest": "07cde243eb13f1c2c7ea79aa83e08fc697c83c3c4362c268c2f8e4f89b9aeb4f",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3270,
+          "size": 8764,
           "executable": false,
           "classification": "text",
-          "exactSha256": "4dbae119775c32b9d1d98be7a5cde09daf20f1c799d22eeb3131792e339ff639",
-          "textNormalizedSha256": "4dbae119775c32b9d1d98be7a5cde09daf20f1c799d22eeb3131792e339ff639",
-          "identitySha256": "4dbae119775c32b9d1d98be7a5cde09daf20f1c799d22eeb3131792e339ff639"
+          "exactSha256": "89f05578d96f7475d91296e2d042a06a595bb8950c58ccf071ed3becf689ec17",
+          "textNormalizedSha256": "89f05578d96f7475d91296e2d042a06a595bb8950c58ccf071ed3becf689ec17",
+          "identitySha256": "89f05578d96f7475d91296e2d042a06a595bb8950c58ccf071ed3becf689ec17"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 224,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "8f888c7f983f2e0b95c3ba4393a91593b0e43899e633bceeba956fc5e1da9519",
+          "textNormalizedSha256": "8f888c7f983f2e0b95c3ba4393a91593b0e43899e633bceeba956fc5e1da9519",
+          "identitySha256": "8f888c7f983f2e0b95c3ba4393a91593b0e43899e633bceeba956fc5e1da9519"
+        },
+        {
+          "path": "references/claims-audit.md",
+          "size": 5892,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "17fe1729c5f2bbaa6175cb54247b8127280d6fbc4d4b892b7757bf541adec937",
+          "textNormalizedSha256": "17fe1729c5f2bbaa6175cb54247b8127280d6fbc4d4b892b7757bf541adec937",
+          "identitySha256": "17fe1729c5f2bbaa6175cb54247b8127280d6fbc4d4b892b7757bf541adec937"
+        },
+        {
+          "path": "references/cross-model-review.md",
+          "size": 6213,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "a7b24ad36756065c5328803d28194268e15d35e9f012892338728ca8e6ed6ab7",
+          "textNormalizedSha256": "a7b24ad36756065c5328803d28194268e15d35e9f012892338728ca8e6ed6ab7",
+          "identitySha256": "a7b24ad36756065c5328803d28194268e15d35e9f012892338728ca8e6ed6ab7"
+        },
+        {
+          "path": "references/experiment-integrity-audit.md",
+          "size": 5762,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "143686ca2e14424da574aa26a9a18d3c18d0c0710f3fbe2a063d7a0e38292b02",
+          "textNormalizedSha256": "143686ca2e14424da574aa26a9a18d3c18d0c0710f3fbe2a063d7a0e38292b02",
+          "identitySha256": "143686ca2e14424da574aa26a9a18d3c18d0c0710f3fbe2a063d7a0e38292b02"
+        },
+        {
+          "path": "references/repro-audit.md",
+          "size": 4959,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "192f73f0f67d5cf4cd19c8379cf9902e9095bece8011657e0ada5c7ffcca502c",
+          "textNormalizedSha256": "192f73f0f67d5cf4cd19c8379cf9902e9095bece8011657e0ada5c7ffcca502c",
+          "identitySha256": "192f73f0f67d5cf4cd19c8379cf9902e9095bece8011657e0ada5c7ffcca502c"
+        },
+        {
+          "path": "references/verification-before-done.md",
+          "size": 5763,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "8afd1d1e620e83049e8f4a659e9f1a8fbdb32eabf19cf0dcdfd54216552da352",
+          "textNormalizedSha256": "8afd1d1e620e83049e8f4a659e9f1a8fbdb32eabf19cf0dcdfd54216552da352",
+          "identitySha256": "8afd1d1e620e83049e8f4a659e9f1a8fbdb32eabf19cf0dcdfd54216552da352"
         }
       ]
     },
     {
-      "name": "aster-research-track",
-      "sourcePath": "skills/aster-research-track",
-      "packageDigest": "707fcc8d39248183b780f0e3d876e8601ce082591f085bfc601576ce077533bc",
+      "name": "aster-runs",
+      "sourcePath": "skills/aster-runs",
+      "packageDigest": "8437b5277d2f6b605406759f118935888b834768d5001d8eba280f72ab8794b4",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 151584,
+          "size": 7639,
           "executable": false,
           "classification": "text",
-          "exactSha256": "34cb02a16d7f35089ce2dd05eda7b1e565f7a467eb2027c1d3bea67a3ab1624d",
-          "textNormalizedSha256": "34cb02a16d7f35089ce2dd05eda7b1e565f7a467eb2027c1d3bea67a3ab1624d",
-          "identitySha256": "34cb02a16d7f35089ce2dd05eda7b1e565f7a467eb2027c1d3bea67a3ab1624d"
+          "exactSha256": "d453101faf4ff252de6417998d74f20c5379b7159db493d0cea0c5ae6da06075",
+          "textNormalizedSha256": "d453101faf4ff252de6417998d74f20c5379b7159db493d0cea0c5ae6da06075",
+          "identitySha256": "d453101faf4ff252de6417998d74f20c5379b7159db493d0cea0c5ae6da06075"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 215,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "9da0b79ddb2b455627a1f5d6ac6863ce3fa964a02b040f7a5bc285c912c119c1",
+          "textNormalizedSha256": "9da0b79ddb2b455627a1f5d6ac6863ce3fa964a02b040f7a5bc285c912c119c1",
+          "identitySha256": "9da0b79ddb2b455627a1f5d6ac6863ce3fa964a02b040f7a5bc285c912c119c1"
+        },
+        {
+          "path": "references/checkpoint-and-resume.md",
+          "size": 4600,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "767ba6cfdc35b87c84599114e7f011a1051cb2adafeec00a6e1910c6c79d947b",
+          "textNormalizedSha256": "767ba6cfdc35b87c84599114e7f011a1051cb2adafeec00a6e1910c6c79d947b",
+          "identitySha256": "767ba6cfdc35b87c84599114e7f011a1051cb2adafeec00a6e1910c6c79d947b"
+        },
+        {
+          "path": "references/gpu-budget-and-submit.md",
+          "size": 4806,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "191635d9211420e41d8f483fd884144e79b3c7d8c27e28eb4bb501713aa9c1cc",
+          "textNormalizedSha256": "191635d9211420e41d8f483fd884144e79b3c7d8c27e28eb4bb501713aa9c1cc",
+          "identitySha256": "191635d9211420e41d8f483fd884144e79b3c7d8c27e28eb4bb501713aa9c1cc"
+        },
+        {
+          "path": "references/launch-with-run-exec.md",
+          "size": 5754,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "d085b1e2230d7d8d97e102fd6bb3149a3cf4e93dfebbfafb899e6345df30b3dc",
+          "textNormalizedSha256": "d085b1e2230d7d8d97e102fd6bb3149a3cf4e93dfebbfafb899e6345df30b3dc",
+          "identitySha256": "d085b1e2230d7d8d97e102fd6bb3149a3cf4e93dfebbfafb899e6345df30b3dc"
+        },
+        {
+          "path": "references/multi-node-launch.md",
+          "size": 5073,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "7cfcb610a8f57fb910e2e29caadc7bd7973e30869eed6d784964c49705b265bb",
+          "textNormalizedSha256": "7cfcb610a8f57fb910e2e29caadc7bd7973e30869eed6d784964c49705b265bb",
+          "identitySha256": "7cfcb610a8f57fb910e2e29caadc7bd7973e30869eed6d784964c49705b265bb"
+        },
+        {
+          "path": "references/other-server-runs.md",
+          "size": 5095,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "cd99ed12f60f0f9f42b0b43a395cc36857ca622ceadcf0f43b1a9fac95496ef0",
+          "textNormalizedSha256": "cd99ed12f60f0f9f42b0b43a395cc36857ca622ceadcf0f43b1a9fac95496ef0",
+          "identitySha256": "cd99ed12f60f0f9f42b0b43a395cc36857ca622ceadcf0f43b1a9fac95496ef0"
+        },
+        {
+          "path": "references/slurm-triage.md",
+          "size": 5742,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "18b7f82a372d9d8bd57c4500b9c85712149be7a921611715ac6ae506e492b2b2",
+          "textNormalizedSha256": "18b7f82a372d9d8bd57c4500b9c85712149be7a921611715ac6ae506e492b2b2",
+          "identitySha256": "18b7f82a372d9d8bd57c4500b9c85712149be7a921611715ac6ae506e492b2b2"
+        },
+        {
+          "path": "references/waiting-without-tokens.md",
+          "size": 4939,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "f07b2c08082b3e6d0b59f2be5c6e55a70bbb30facf7c029c027384708a8d4d64",
+          "textNormalizedSha256": "f07b2c08082b3e6d0b59f2be5c6e55a70bbb30facf7c029c027384708a8d4d64",
+          "identitySha256": "f07b2c08082b3e6d0b59f2be5c6e55a70bbb30facf7c029c027384708a8d4d64"
+        },
+        {
+          "path": "references/when-a-run-ends.md",
+          "size": 3697,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "ee63e06d1c9c0bfee1b73718bd41455f4039c89c8c56ab257dd9cb2532a12d39",
+          "textNormalizedSha256": "ee63e06d1c9c0bfee1b73718bd41455f4039c89c8c56ab257dd9cb2532a12d39",
+          "identitySha256": "ee63e06d1c9c0bfee1b73718bd41455f4039c89c8c56ab257dd9cb2532a12d39"
         }
       ]
     },
     {
-      "name": "aster-research-verify",
-      "sourcePath": "skills/aster-research-verify",
-      "packageDigest": "b5ded1282d9ae7a9606b622e6cd8e2b2b2c11e04ec589003d3a1bad98634acc4",
+      "name": "aster-writing",
+      "sourcePath": "skills/aster-writing",
+      "packageDigest": "8acadad30187752bfdb419381e2b525246b1d161ada1e6914079f23539b78aa4",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3125,
+          "size": 11078,
           "executable": false,
           "classification": "text",
-          "exactSha256": "93e788db8e132ac1aa63663c577eb8165b76fcaba8b22923246924658ba8c0ae",
-          "textNormalizedSha256": "93e788db8e132ac1aa63663c577eb8165b76fcaba8b22923246924658ba8c0ae",
-          "identitySha256": "93e788db8e132ac1aa63663c577eb8165b76fcaba8b22923246924658ba8c0ae"
+          "exactSha256": "cd8ce9c1ea4480c20b3c491fb03f7737c09f8ac6ab85f2ffa981f2a5fe51b0fa",
+          "textNormalizedSha256": "cd8ce9c1ea4480c20b3c491fb03f7737c09f8ac6ab85f2ffa981f2a5fe51b0fa",
+          "identitySha256": "cd8ce9c1ea4480c20b3c491fb03f7737c09f8ac6ab85f2ffa981f2a5fe51b0fa"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "size": 214,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "98bc3bff9d5180dc67338d77b59416db5fb7f50f759f43385921d5591f530d4c",
+          "textNormalizedSha256": "98bc3bff9d5180dc67338d77b59416db5fb7f50f759f43385921d5591f530d4c",
+          "identitySha256": "98bc3bff9d5180dc67338d77b59416db5fb7f50f759f43385921d5591f530d4c"
+        },
+        {
+          "path": "references/abstract.md",
+          "size": 4467,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "6e4d6353d568b3594af0fff7cc21d19abee6c787ae391a4608a768b72e421faa",
+          "textNormalizedSha256": "6e4d6353d568b3594af0fff7cc21d19abee6c787ae391a4608a768b72e421faa",
+          "identitySha256": "6e4d6353d568b3594af0fff7cc21d19abee6c787ae391a4608a768b72e421faa"
+        },
+        {
+          "path": "references/anonymity-audit.md",
+          "size": 4387,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "99e8871ff0d03a9ccf9920ea73b24fe818f8de609205fc1644380a2cf1a510ab",
+          "textNormalizedSha256": "99e8871ff0d03a9ccf9920ea73b24fe818f8de609205fc1644380a2cf1a510ab",
+          "identitySha256": "99e8871ff0d03a9ccf9920ea73b24fe818f8de609205fc1644380a2cf1a510ab"
+        },
+        {
+          "path": "references/appendix.md",
+          "size": 5803,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "9bfc51897e45f17def849ee116036b8e561a86dbc53185b21096939f41992531",
+          "textNormalizedSha256": "9bfc51897e45f17def849ee116036b8e561a86dbc53185b21096939f41992531",
+          "identitySha256": "9bfc51897e45f17def849ee116036b8e561a86dbc53185b21096939f41992531"
+        },
+        {
+          "path": "references/camera-ready.md",
+          "size": 4762,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "9ee9adb3bbf00f67731eb9cc259078863d0681fe91686ae43dedf4acdef44d9a",
+          "textNormalizedSha256": "9ee9adb3bbf00f67731eb9cc259078863d0681fe91686ae43dedf4acdef44d9a",
+          "identitySha256": "9ee9adb3bbf00f67731eb9cc259078863d0681fe91686ae43dedf4acdef44d9a"
+        },
+        {
+          "path": "references/citations-and-numbers.md",
+          "size": 4446,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "49ced38bdaf714fcc090a12123bbf1e5d994d274bd590349b7e3a94590c34018",
+          "textNormalizedSha256": "49ced38bdaf714fcc090a12123bbf1e5d994d274bd590349b7e3a94590c34018",
+          "identitySha256": "49ced38bdaf714fcc090a12123bbf1e5d994d274bd590349b7e3a94590c34018"
+        },
+        {
+          "path": "references/conclusion.md",
+          "size": 4449,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "63395f70da58dd52ceac5bf0459650d8bb39e1714acb730cd0f7168fdebab48e",
+          "textNormalizedSha256": "63395f70da58dd52ceac5bf0459650d8bb39e1714acb730cd0f7168fdebab48e",
+          "identitySha256": "63395f70da58dd52ceac5bf0459650d8bb39e1714acb730cd0f7168fdebab48e"
+        },
+        {
+          "path": "references/experiments-setup.md",
+          "size": 4293,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "5a8bd84772d8bd736c296702e506519d031dc7080c1021aeb8686988aa39b6f3",
+          "textNormalizedSha256": "5a8bd84772d8bd736c296702e506519d031dc7080c1021aeb8686988aa39b6f3",
+          "identitySha256": "5a8bd84772d8bd736c296702e506519d031dc7080c1021aeb8686988aa39b6f3"
+        },
+        {
+          "path": "references/figures-and-tables-in-text.md",
+          "size": 5036,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "d19e9324025b631a30dca8bb4e3ab352e7128be692483d8521d25dcaf5625b1e",
+          "textNormalizedSha256": "d19e9324025b631a30dca8bb4e3ab352e7128be692483d8521d25dcaf5625b1e",
+          "identitySha256": "d19e9324025b631a30dca8bb4e3ab352e7128be692483d8521d25dcaf5625b1e"
+        },
+        {
+          "path": "references/ground-rules.md",
+          "size": 5833,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "5b77b0f2e0ef1d6459b4eb84fe082dde8d9bc1af885bc670321e06496b8c9ec2",
+          "textNormalizedSha256": "5b77b0f2e0ef1d6459b4eb84fe082dde8d9bc1af885bc670321e06496b8c9ec2",
+          "identitySha256": "5b77b0f2e0ef1d6459b4eb84fe082dde8d9bc1af885bc670321e06496b8c9ec2"
+        },
+        {
+          "path": "references/intro.md",
+          "size": 4967,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "bf920071be674a0847c22e90477aae2d26045ed5119d6d7b842ef5eb650f248b",
+          "textNormalizedSha256": "bf920071be674a0847c22e90477aae2d26045ed5119d6d7b842ef5eb650f248b",
+          "identitySha256": "bf920071be674a0847c22e90477aae2d26045ed5119d6d7b842ef5eb650f248b"
+        },
+        {
+          "path": "references/latex-compile-triage.md",
+          "size": 5753,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "6ca972d40a1106d1152398a0906b3ec9b70da7bfcf02da3a7d38dd8ebbc0a456",
+          "textNormalizedSha256": "6ca972d40a1106d1152398a0906b3ec9b70da7bfcf02da3a7d38dd8ebbc0a456",
+          "identitySha256": "6ca972d40a1106d1152398a0906b3ec9b70da7bfcf02da3a7d38dd8ebbc0a456"
+        },
+        {
+          "path": "references/limitations.md",
+          "size": 4633,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "18deadd0ec91f2a120d49d1728f8a996443fa9506a78ee08eed109c40d1dc5fc",
+          "textNormalizedSha256": "18deadd0ec91f2a120d49d1728f8a996443fa9506a78ee08eed109c40d1dc5fc",
+          "identitySha256": "18deadd0ec91f2a120d49d1728f8a996443fa9506a78ee08eed109c40d1dc5fc"
+        },
+        {
+          "path": "references/method.md",
+          "size": 5489,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "423ddebadc4b86217506f7d5867e8de746660c4fc8352bfafd031587f4e38601",
+          "textNormalizedSha256": "423ddebadc4b86217506f7d5867e8de746660c4fc8352bfafd031587f4e38601",
+          "identitySha256": "423ddebadc4b86217506f7d5867e8de746660c4fc8352bfafd031587f4e38601"
+        },
+        {
+          "path": "references/related-work.md",
+          "size": 4305,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "889d94e9c71ae8422490715163e43118821c193c0a44c399c850db2f3c1d2bea",
+          "textNormalizedSha256": "889d94e9c71ae8422490715163e43118821c193c0a44c399c850db2f3c1d2bea",
+          "identitySha256": "889d94e9c71ae8422490715163e43118821c193c0a44c399c850db2f3c1d2bea"
+        },
+        {
+          "path": "references/results-and-analysis.md",
+          "size": 4396,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "59aaf242fb960466a08c299b6726f95dd98fc91d2c3dddfe20fa1736100ef04a",
+          "textNormalizedSha256": "59aaf242fb960466a08c299b6726f95dd98fc91d2c3dddfe20fa1736100ef04a",
+          "identitySha256": "59aaf242fb960466a08c299b6726f95dd98fc91d2c3dddfe20fa1736100ef04a"
+        },
+        {
+          "path": "references/revision-pass.md",
+          "size": 5753,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "02f821c2e4a772ff3fa0f274689536e2ded8670f6794b6274afcf02680b31c1c",
+          "textNormalizedSha256": "02f821c2e4a772ff3fa0f274689536e2ded8670f6794b6274afcf02680b31c1c",
+          "identitySha256": "02f821c2e4a772ff3fa0f274689536e2ded8670f6794b6274afcf02680b31c1c"
+        },
+        {
+          "path": "references/self-critique.md",
+          "size": 5000,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "e1779d3cc5b7dc1a0e8ffd3fa6fbcb90872117ac323ae8d8ecbfee1e5496c203",
+          "textNormalizedSha256": "e1779d3cc5b7dc1a0e8ffd3fa6fbcb90872117ac323ae8d8ecbfee1e5496c203",
+          "identitySha256": "e1779d3cc5b7dc1a0e8ffd3fa6fbcb90872117ac323ae8d8ecbfee1e5496c203"
+        },
+        {
+          "path": "references/skeleton.md",
+          "size": 4797,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "064b920985134d9a95d3eb827575a6fad266e654ea498207328a655045747dc0",
+          "textNormalizedSha256": "064b920985134d9a95d3eb827575a6fad266e654ea498207328a655045747dc0",
+          "identitySha256": "064b920985134d9a95d3eb827575a6fad266e654ea498207328a655045747dc0"
+        },
+        {
+          "path": "references/strong-papers.md",
+          "size": 5771,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "4f726fac88ae55e4cebad6579f5e81ae3a771ced87239f51efe02e9424ffe86b",
+          "textNormalizedSha256": "4f726fac88ae55e4cebad6579f5e81ae3a771ced87239f51efe02e9424ffe86b",
+          "identitySha256": "4f726fac88ae55e4cebad6579f5e81ae3a771ced87239f51efe02e9424ffe86b"
+        },
+        {
+          "path": "references/submission-checklist.md",
+          "size": 5019,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "0a8069bd3fff6bef6f40a01011bd95eb3b2552c1a54943744c935ddbfc2df9ac",
+          "textNormalizedSha256": "0a8069bd3fff6bef6f40a01011bd95eb3b2552c1a54943744c935ddbfc2df9ac",
+          "identitySha256": "0a8069bd3fff6bef6f40a01011bd95eb3b2552c1a54943744c935ddbfc2df9ac"
+        },
+        {
+          "path": "references/title.md",
+          "size": 3633,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "a32612fcfd50e4a61a012de3925509f983fb10df1f0151f7f0074627efc34713",
+          "textNormalizedSha256": "a32612fcfd50e4a61a012de3925509f983fb10df1f0151f7f0074627efc34713",
+          "identitySha256": "a32612fcfd50e4a61a012de3925509f983fb10df1f0151f7f0074627efc34713"
         }
       ]
     }

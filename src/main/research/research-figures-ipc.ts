@@ -13,6 +13,7 @@ import {
   svgEmbeddedFamilies,
   svgFontFamilies
 } from './research-figure-pdf-page'
+import { createFigureTickHub, tickRankFrom } from './research-figure-tick-hub'
 import { buildFigureTemplate, listFigureTemplates } from './research-figures-kit-ipc'
 
 const MAX_SVG_CHARS = 40 * 1024 * 1024
@@ -185,37 +186,45 @@ export async function deleteUserFigurePart(input: unknown): Promise<void> {
 }
 
 const BACKGROUND_TICK_MS = 1000
-const tickTargets = new Map<number, WebContents>()
 let tickTimer: ReturnType<typeof setInterval> | null = null
+const watchedContents = new Set<number>()
+
+// Why a hub: windows that can render register, and only the leader is ticked and told it leads,
+// so previews are rendered (and art directors started) by exactly one renderer app-wide.
+const tickHub = createFigureTickHub({
+  onLeaderChange: (leader) => {
+    if (leader !== null && !tickTimer) {
+      tickTimer = setInterval(() => tickHub.tick(), BACKGROUND_TICK_MS)
+    } else if (leader === null && tickTimer) {
+      clearInterval(tickTimer)
+      tickTimer = null
+    }
+  }
+})
 
 /**
  * The figure background renderer's clock. Why from here: a hidden or covered window's own timers
  * are throttled to about once a minute, and that is exactly when an agent draws in the background.
+ * `rank` says what kind of window offers: the main window leads over a project window.
  */
-function setBackgroundTicks(contents: WebContents, on: unknown): void {
-  if (on === true && !tickTargets.has(contents.id)) {
-    tickTargets.set(contents.id, contents)
-    contents.once('destroyed', () => setBackgroundTicks(contents, false))
-  } else if (on !== true) {
-    tickTargets.delete(contents.id)
+function setBackgroundTicks(contents: WebContents, on: unknown, rank: unknown): void {
+  if (on !== true) {
+    tickHub.unregister(contents.id)
+    return
   }
-  if (tickTargets.size && !tickTimer) {
-    tickTimer = setInterval(() => {
-      for (const target of tickTargets.values()) {
-        if (!target.isDestroyed()) {
-          target.send('researchFigures:backgroundTick')
-        }
-      }
-    }, BACKGROUND_TICK_MS)
-  } else if (!tickTargets.size && tickTimer) {
-    clearInterval(tickTimer)
-    tickTimer = null
+  tickHub.register(contents, tickRankFrom(rank))
+  if (!watchedContents.has(contents.id)) {
+    watchedContents.add(contents.id)
+    contents.once('destroyed', () => {
+      watchedContents.delete(contents.id)
+      tickHub.unregister(contents.id)
+    })
   }
 }
 
 export function registerResearchFiguresIpcHandlers(): void {
-  ipcMain.on('researchFigures:backgroundTicks', (event, on: unknown) =>
-    setBackgroundTicks(event.sender, on)
+  ipcMain.on('researchFigures:backgroundTicks', (event, on: unknown, rank: unknown) =>
+    setBackgroundTicks(event.sender, on, rank)
   )
   ipcMain.handle('researchFigures:deleteUserPart', (_event, input: unknown) =>
     deleteUserFigurePart(input)

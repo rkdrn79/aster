@@ -12,6 +12,8 @@ import type { AgentReviewSetup } from './research-agent-review-prompt'
 import { researchErrorText } from './research-error-text'
 import { researchHarnessBridge } from './use-research-harness-experiment'
 import { openChatInResearchWindow } from './research-window-surface'
+import { withResearchChatSkill } from './research-skill-invocation'
+import { RESEARCH_SKILLS, type ResearchSkill } from './research-skill-pointers'
 
 /** Where a review runs and records: a workspace and one catalog Experiment in it. */
 export type AgentReviewScope = {
@@ -40,9 +42,9 @@ function remoteAgentReviewSetup(scope: AgentReviewScope): AgentReviewSetup {
     experiment: scope.experiment,
     ...(scope.name ? { experimentName: scope.name } : {}),
     cli: `$(${CLI_NAME} research harness-path)`,
-    // Why the note: current CLIs print this long guide's contents, not the guide itself.
-    trackSkill: `the output of \`${CLI_NAME} skills get aster-research-track\` (a contents list on current Aster: print the sections you need with --section <heading>)`,
-    verifySkill: `the output of \`${CLI_NAME} skills get aster-research-verify\``,
+    coreSkill: `the output of \`${CLI_NAME} skills get ${RESEARCH_SKILLS.core}\``,
+    designSkill: `the output of \`${CLI_NAME} skills get ${RESEARCH_SKILLS.experimentDesign}\``,
+    verifySkill: `the output of \`${CLI_NAME} skills get ${RESEARCH_SKILLS.review}\``,
     brief: null,
     briefError: 'it lives on the SSH host'
   }
@@ -76,7 +78,8 @@ export async function loadAgentReviewSetup(scope: AgentReviewScope): Promise<Age
     experiment: scope.experiment,
     ...(scope.name ? { experimentName: scope.name } : {}),
     cli: harness.cli,
-    trackSkill: harness.trackSkill,
+    coreSkill: harness.coreSkill,
+    designSkill: harness.designSkill,
     verifySkill: harness.verifySkill,
     brief,
     briefError
@@ -109,11 +112,15 @@ export function openResearchChatTab(workspaceId: string, sessionId: string): voi
   }
 }
 
-/** Sends a message to an open structured chat; null when that chat is not open. */
+/**
+ * Sends a message to an open structured chat; null when that chat is not open. A message that
+ * starts a job names its skill, which is called at the top of it.
+ */
 export async function sendToResearchChat(
   workspaceId: string,
   sessionId: string,
-  prompt: string
+  prompt: string,
+  skill?: ResearchSkill
 ): Promise<AgentReviewOutcome | null> {
   const tab = researchChatTab(workspaceId, sessionId)
   const target = tab
@@ -121,7 +128,13 @@ export async function sendToResearchChat(
         (entry) => entry.tabId === tab.id || entry.tabId === tab.entityId
       )
     : undefined
-  return target ? sendAgentReviewMessage(workspaceId, target, prompt) : null
+  return target
+    ? sendAgentReviewMessage(
+        workspaceId,
+        target,
+        withResearchChatSkill(prompt, { workspaceId, sessionId, skill })
+      )
+    : null
 }
 
 function matchesIdentity(

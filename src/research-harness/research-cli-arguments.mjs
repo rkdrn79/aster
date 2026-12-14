@@ -15,7 +15,13 @@ const commandGroups = new Set([
   'plan',
   'papers',
   'writing',
-  'library'
+  'library',
+  'log',
+  'rules',
+  'state',
+  'model',
+  'graph',
+  'memory'
 ])
 const globalValues = new Set(['--project'])
 const globalBooleans = new Set(['--json', '--help'])

@@ -1,0 +1,852 @@
+{
+  "skill": "aster-writing",
+  "invocation": "model",
+  "shouldTrigger": [
+    {
+      "prompt": "Write the introduction for my paper from the confirmed skeleton.",
+      "split": "train"
+    },
+    {
+      "prompt": "Rewrite the abstract so it is under 200 words.",
+      "split": "train"
+    },
+    {
+      "prompt": "Tighten the selected paragraph in the method section.",
+      "split": "train"
+    },
+    {
+      "prompt": "Turn this training code into a method section.",
+      "split": "train"
+    },
+    {
+      "prompt": "The ablation paragraph claims more than Table 3 shows. Fix it.",
+      "split": "train"
+    },
+    {
+      "prompt": "Fix the LaTeX compile error: undefined control sequence in main.tex.",
+      "split": "train"
+    },
+    {
+      "prompt": "논문 초록을 다시 써줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "서론 문단을 줄이고 인용이 맞는지 확인해줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "제출 전 점검 목록 돌려줘, NeurIPS 마감이 내일이야.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Camera-ready is due: put the author names and acknowledgements back in.",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "Draft a rebuttal reply to Reviewer 3.",
+      "split": "train"
+    },
+    {
+      "prompt": "Draw Figure 1 for the paper.",
+      "split": "train"
+    },
+    {
+      "prompt": "Find the closest prior work to our method and get the BibTeX.",
+      "split": "train"
+    },
+    {
+      "prompt": "Plan which experiments to run for the paper.",
+      "split": "train"
+    },
+    {
+      "prompt": "Write a README for this repository.",
+      "split": "train"
+    },
+    {
+      "prompt": "블로그 글을 써줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "리뷰어 2 답변 초안 써줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "이 논문 PDF를 쉽게 설명해줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "학습 곡선 그림 그려줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Translate this paragraph into French.",
+      "split": "validation"
+    }
+  ],
+  "references": {
+    "abstract": {
+      "shouldTrigger": [
+        {
+          "prompt": "Rewrite the abstract so it is under 200 words."
+        },
+        {
+          "prompt": "논문 초록을 다시 써줘. 150단어 이내로."
+        },
+        {
+          "prompt": "Edit paper/sections/abstract.tex: the first sentence is generic, make it open with the gap."
+        },
+        {
+          "prompt": "The reviewers say the summary paragraph at the top of my paper hides the main result; fix that."
+        },
+        {
+          "prompt": "node H/cli.mjs writing check --file paper/main.tex --section abstract shows WS-LENGTH, please shorten it."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Draft the introduction from my confirmed skeleton."
+        },
+        {
+          "prompt": "Suggest three titles for the paper."
+        },
+        {
+          "prompt": "Write the conclusion paragraph for the paper."
+        },
+        {
+          "prompt": "서론 첫 문단을 다시 써줘."
+        },
+        {
+          "prompt": "Summarize this paper for me in five bullets."
+        }
+      ]
+    },
+    "anonymity-audit": {
+      "shouldTrigger": [
+        {
+          "prompt": "Is my PDF anonymous enough for double-blind review?"
+        },
+        {
+          "prompt": "Check that no author names or lab names leak into the source or the supplement."
+        },
+        {
+          "prompt": "pdfinfo shows my name in the Author field. How do I strip it before submitting?"
+        },
+        {
+          "prompt": "Rewrite my self-citations so reviewers cannot tell who wrote the paper."
+        },
+        {
+          "prompt": "더블블라인드 제출인데 저자 정보가 남아 있는지 검사해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Run the pre-submission checklist for NeurIPS."
+        },
+        {
+          "prompt": "The paper was accepted; put the author names and acknowledgements back."
+        },
+        {
+          "prompt": "Fix the undefined citation warnings in the build."
+        },
+        {
+          "prompt": "초록을 다시 써줘."
+        },
+        {
+          "prompt": "Summarize what the reviewers said about novelty."
+        }
+      ]
+    },
+    "appendix": {
+      "shouldTrigger": [
+        {
+          "prompt": "Move the full proof and the per-dataset results to the appendix and leave a pointer in the main text."
+        },
+        {
+          "prompt": "Fill in the hyperparameter table for the appendix from the runs."
+        },
+        {
+          "prompt": "Edit paper/sections/appendix_details.tex: add the training details and the exact prompts we used."
+        },
+        {
+          "prompt": "We are two pages over, what can go to the supplementary material without hurting the argument?"
+        },
+        {
+          "prompt": "부록에 구현 세부 사항과 하이퍼파라미터 표를 정리해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the method section from the code in src/model.py."
+        },
+        {
+          "prompt": "Compare the results of the three seeds and tell me whether the gain is significant."
+        },
+        {
+          "prompt": "Write the limitations section."
+        },
+        {
+          "prompt": "Add a caption to Table 3 that says what to notice."
+        },
+        {
+          "prompt": "논문 서론의 첫 문단을 줄여줘."
+        }
+      ]
+    },
+    "camera-ready": {
+      "shouldTrigger": [
+        {
+          "prompt": "The paper got accepted. Prepare the camera-ready version."
+        },
+        {
+          "prompt": "Put the author list, affiliations and acknowledgements back in."
+        },
+        {
+          "prompt": "Before I upload the source to arXiv, what do I need to clean up?"
+        },
+        {
+          "prompt": "Which changes did we promise in the rebuttal that must land in the final PDF?"
+        },
+        {
+          "prompt": "채택됐어, 카메라레디 최종본 준비해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Is the submission anonymous for review?"
+        },
+        {
+          "prompt": "Draft the rebuttal for reviewer 2."
+        },
+        {
+          "prompt": "Run the checklist before the submission deadline."
+        },
+        {
+          "prompt": "논문 제목 후보를 뽑아줘."
+        },
+        {
+          "prompt": "Why is the build failing on main.tex?"
+        }
+      ]
+    },
+    "citations-and-numbers": {
+      "shouldTrigger": [
+        {
+          "prompt": "Which citation keys am I allowed to use in the intro?"
+        },
+        {
+          "prompt": "node H/cli.mjs writing bib"
+        },
+        {
+          "prompt": "WC-TODO-SOURCE says my todo number is already in a table. Where should the number come from?"
+        },
+        {
+          "prompt": "논문에 쓸 숫자 출처가 어디인지 표시하는 방법을 알려줘. claim이 아직 없어."
+        },
+        {
+          "prompt": "The results paragraph needs the accuracy of the baseline; there is a data/results.csv but no recorded claim."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Find me the three closest prior papers to our method and verify their BibTeX."
+        },
+        {
+          "prompt": "Rewrite the results paragraph so it is half as long."
+        },
+        {
+          "prompt": "Add a todo placeholder where the second figure should go and draft its caption."
+        },
+        {
+          "prompt": "claim add로 Run 결과를 기록하는 방법 말고, 이 단락을 간결하게 줄여줘."
+        },
+        {
+          "prompt": "What is the difference between natbib and biblatex?"
+        }
+      ]
+    },
+    "conclusion": {
+      "shouldTrigger": [
+        {
+          "prompt": "Draft the conclusion section from the results we have."
+        },
+        {
+          "prompt": "The last paragraph of the paper just repeats the abstract, make it a proper wrap-up with next steps."
+        },
+        {
+          "prompt": "Run writing check --section conclusion on paper/sections/conclusion.tex and fix what it finds."
+        },
+        {
+          "prompt": "Combine the discussion and conclusion into one short closing section."
+        },
+        {
+          "prompt": "결론 섹션을 초록이랑 겹치지 않게 다시 써줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the limitations paragraph for the method."
+        },
+        {
+          "prompt": "Tighten the introduction by 15 percent."
+        },
+        {
+          "prompt": "Write the related work section from these twelve papers."
+        },
+        {
+          "prompt": "Summarize the conclusion of this paper for me in two sentences."
+        },
+        {
+          "prompt": "리뷰어에게 보낼 답변을 써줘."
+        }
+      ]
+    },
+    "experiments-setup": {
+      "shouldTrigger": [
+        {
+          "prompt": "Write the experimental setup: datasets, baselines and metrics."
+        },
+        {
+          "prompt": "베이스라인과 평가 지표를 설명하는 실험 설정 문단을 써줘."
+        },
+        {
+          "prompt": "paper/sections/setup.tex needs the hyperparameters, seeds and compute stated."
+        },
+        {
+          "prompt": "A reviewer asked how we chose the splits and how many seeds we ran; put that into the paper."
+        },
+        {
+          "prompt": "node H/cli.mjs run show main/seed1 and use its config for the implementation details paragraph."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the results paragraph for Table 2."
+        },
+        {
+          "prompt": "Plan which baselines and ablations we should run for the paper."
+        },
+        {
+          "prompt": "Launch the next seed on the cluster."
+        },
+        {
+          "prompt": "결과 표를 해석해서 문단으로 써줘."
+        },
+        {
+          "prompt": "Is A's gain over B significant? Here are five seeds each."
+        }
+      ]
+    },
+    "figures-and-tables-in-text": {
+      "shouldTrigger": [
+        {
+          "prompt": "Write a caption for Figure 2 that states the takeaway."
+        },
+        {
+          "prompt": "Figure 3 is never referenced in the text, point to it where the result is discussed."
+        },
+        {
+          "prompt": "Record the numbers in Table 1 as claims so the paper matches the runs: claim add with --anchor tab:main."
+        },
+        {
+          "prompt": "The text says 84.3 but the table cell prints 84.26, make them agree."
+        },
+        {
+          "prompt": "표 2의 수치를 클레임으로 등록하고 본문 숫자와 맞는지 확인해줘."
+        },
+        {
+          "prompt": "writing check says WF-REF-KIND, a table is referenced as Figure. Fix the references."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Draw the teaser figure for the introduction."
+        },
+        {
+          "prompt": "Plot the learning curves for the three runs."
+        },
+        {
+          "prompt": "Write the results paragraph that interprets the main comparison."
+        },
+        {
+          "prompt": "Check the bibliography for entries that do not exist."
+        },
+        {
+          "prompt": "그림 1을 새로 그려줘."
+        }
+      ]
+    },
+    "ground-rules": {
+      "shouldTrigger": [
+        {
+          "prompt": "Rewrite my related work paragraph but don't make up any details that aren't in my notes."
+        },
+        {
+          "prompt": "The draft keeps claiming results on every task. Rein it in so it only says what the evidence shows."
+        },
+        {
+          "prompt": "논문 초안에 근거 없는 내용 지어내지 말고, 내 문체는 그대로 두고 고쳐줘."
+        },
+        {
+          "prompt": "I'm about to edit paper/sections/method.tex. Remind me what the ground rules are for drafting paper text."
+        },
+        {
+          "prompt": "Why does the method section mention that removing the module hurts accuracy? Fit it to the right slot."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the five-line skeleton for the introduction."
+        },
+        {
+          "prompt": "Which BibTeX key should I cite for the attention paper?"
+        },
+        {
+          "prompt": "Score the draft against the self-critique rubric."
+        },
+        {
+          "prompt": "논문 초록을 다시 써줘."
+        },
+        {
+          "prompt": "Fix the undefined control sequence error in main.tex."
+        }
+      ]
+    },
+    "intro": {
+      "shouldTrigger": [
+        {
+          "prompt": "Write the introduction for my paper from the confirmed skeleton."
+        },
+        {
+          "prompt": "서론 문단을 줄이고 인용이 맞는지 확인해줘."
+        },
+        {
+          "prompt": "paper/sections/intro.tex: the contributions list just repeats the paragraphs above it, fix that."
+        },
+        {
+          "prompt": "The first page does not make clear why anyone should care; rework the opening and the motivation."
+        },
+        {
+          "prompt": "node H/cli.mjs writing outline --file paper/main.tex --section intro"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Rewrite the abstract so it is under 200 words."
+        },
+        {
+          "prompt": "Draft the related work section and cite only keys from the .bib file."
+        },
+        {
+          "prompt": "Turn this training code into a method section."
+        },
+        {
+          "prompt": "방법 섹션을 다시 써줘."
+        },
+        {
+          "prompt": "Draw Figure 1 for the paper."
+        }
+      ]
+    },
+    "latex-compile-triage": {
+      "shouldTrigger": [
+        {
+          "prompt": "Fix the LaTeX compile error: undefined control sequence in main.tex."
+        },
+        {
+          "prompt": "All my citations show up as [?] in the PDF."
+        },
+        {
+          "prompt": "tectonic says it could not find a .sty file; what now?"
+        },
+        {
+          "prompt": "The Writing page says the build failed. Check .aster/latex-build output."
+        },
+        {
+          "prompt": "PDF 빌드가 실패해, 로그 좀 봐줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Add a Limitations section after the conclusion."
+        },
+        {
+          "prompt": "Tighten the abstract."
+        },
+        {
+          "prompt": "Make Table 2 easier to read: bold the best numbers."
+        },
+        {
+          "prompt": "논문 서론을 줄여줘."
+        },
+        {
+          "prompt": "Re-run the training with another seed."
+        }
+      ]
+    },
+    "limitations": {
+      "shouldTrigger": [
+        {
+          "prompt": "Write the limitations section for the paper."
+        },
+        {
+          "prompt": "Where does our method fail? Put it in the paper honestly without undercutting the abstract."
+        },
+        {
+          "prompt": "I just opened paper/sections/limitations.tex and it is empty, fill it from what the experiments showed."
+        },
+        {
+          "prompt": "Reviewers will ask about weaknesses, so add a paragraph on the cases where we lose to the baseline."
+        },
+        {
+          "prompt": "한계점 섹션을 실험 결과 기준으로 써줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the conclusion section and keep it under half a page."
+        },
+        {
+          "prompt": "Add the hyperparameter table to the appendix."
+        },
+        {
+          "prompt": "Rewrite the abstract so it states the main result."
+        },
+        {
+          "prompt": "Why does the loss diverge after step 4,000? Find the cause in the training code."
+        },
+        {
+          "prompt": "결론 문단을 다시 써줘."
+        }
+      ]
+    },
+    "method": {
+      "shouldTrigger": [
+        {
+          "prompt": "Turn this training code into a method section."
+        },
+        {
+          "prompt": "코드를 보고 방법 섹션 초안을 써줘."
+        },
+        {
+          "prompt": "paper/sections/method.tex still describes the code line by line; reorder it around the idea."
+        },
+        {
+          "prompt": "Reviewers say our notation is inconsistent and symbols are used before they are defined."
+        },
+        {
+          "prompt": "node H/cli.mjs writing context --code src/models --code src/train"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the experimental setup paragraph with datasets and baselines."
+        },
+        {
+          "prompt": "Draft the introduction from my skeleton."
+        },
+        {
+          "prompt": "Draw the architecture figure for the method."
+        },
+        {
+          "prompt": "실험 결과 문단을 써줘."
+        },
+        {
+          "prompt": "Add a docstring to the attention module."
+        }
+      ]
+    },
+    "related-work": {
+      "shouldTrigger": [
+        {
+          "prompt": "Draft the related work section and cite only keys from the .bib file."
+        },
+        {
+          "prompt": "관련 연구 섹션을 메커니즘별로 묶어서 다시 써줘."
+        },
+        {
+          "prompt": "paper/sections/related.tex reads like a list of citations; restructure it into families."
+        },
+        {
+          "prompt": "How does our paper differ from the prior methods we cite? Write that up in the text."
+        },
+        {
+          "prompt": "node H/cli.mjs writing check --file paper/main.tex --section related"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Find the closest prior work to our method and add it to the Library."
+        },
+        {
+          "prompt": "Draft the introduction from my skeleton."
+        },
+        {
+          "prompt": "Write the abstract in 170 words."
+        },
+        {
+          "prompt": "이 논문 PDF를 쉽게 설명해줘."
+        },
+        {
+          "prompt": "Is every entry in refs.bib a real paper?"
+        }
+      ]
+    },
+    "results-and-analysis": {
+      "shouldTrigger": [
+        {
+          "prompt": "Write the results paragraph for Table 2 and say where we lose."
+        },
+        {
+          "prompt": "어블레이션 결과를 해석하는 문단을 써줘."
+        },
+        {
+          "prompt": "paper/sections/results.tex: each results paragraph is 200 words and repeats the table; tighten them."
+        },
+        {
+          "prompt": "The run finished; put the accuracy numbers into the paper and record them as claims."
+        },
+        {
+          "prompt": "node H/cli.mjs writing check --file paper/main.tex --section experiments flags WC-SWEEP in the results."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the experimental setup with the baselines and metrics."
+        },
+        {
+          "prompt": "Plan the experiments we need for the paper."
+        },
+        {
+          "prompt": "Is A's gain over B significant? Here are five seeds each."
+        },
+        {
+          "prompt": "실험 설정 문단을 써줘."
+        },
+        {
+          "prompt": "Plot the loss curves for the final run."
+        }
+      ]
+    },
+    "revision-pass": {
+      "shouldTrigger": [
+        {
+          "prompt": "Tighten the selected paragraph by about 15 percent without losing any number."
+        },
+        {
+          "prompt": "Do a consistency pass: is the method name and the notation the same in every section?"
+        },
+        {
+          "prompt": "The draft is padded and reads like a template. Polish it but keep my voice and every citation."
+        },
+        {
+          "prompt": "Run writing outline on paper/main.tex and merge the paragraphs that have no job."
+        },
+        {
+          "prompt": "이 문단 좀 줄여줘. 숫자랑 인용은 그대로 두고."
+        },
+        {
+          "prompt": "논문 전체에서 용어와 기호 표기가 일관된지 퇴고해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the introduction from the confirmed skeleton."
+        },
+        {
+          "prompt": "Draft the conclusion section."
+        },
+        {
+          "prompt": "Fix the LaTeX compile error: undefined control sequence."
+        },
+        {
+          "prompt": "Translate this paragraph into French."
+        },
+        {
+          "prompt": "초록을 처음부터 새로 써줘."
+        }
+      ]
+    },
+    "self-critique": {
+      "shouldTrigger": [
+        {
+          "prompt": "Score this draft against the self-critique rubric with quotes as evidence."
+        },
+        {
+          "prompt": "node H/cli.mjs state note --section open-questions --text \"Figure 1 missing\""
+        },
+        {
+          "prompt": "초안 다 썼으니까 자기 비평 루브릭으로 점수 매기고 남은 일을 정리해서 보고해줘."
+        },
+        {
+          "prompt": "I finished the intro. Hand off what is still open for the next session: placeholders and next step."
+        },
+        {
+          "prompt": "After writing check, what should I report back to the person, including what I added beyond their text?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the five-line skeleton for the method section."
+        },
+        {
+          "prompt": "Why does the lint flag every paragraph for WP-RESTATE?"
+        },
+        {
+          "prompt": "Tighten the selected paragraph by 15%."
+        },
+        {
+          "prompt": "리뷰어 3에게 보낼 답변 초안을 써줘."
+        },
+        {
+          "prompt": "Record the experiment goal for the project state brief."
+        }
+      ]
+    },
+    "skeleton": {
+      "shouldTrigger": [
+        {
+          "prompt": "Write the five-line skeleton for the introduction and wait for me to confirm it."
+        },
+        {
+          "prompt": "node H/cli.mjs writing skeleton get --section method"
+        },
+        {
+          "prompt": "인트로 쓰기 전에 스켈레톤부터 정리해서 보여줘."
+        },
+        {
+          "prompt": "I edited .aster/writing/intro.skeleton.md by hand; what status is it in now?"
+        },
+        {
+          "prompt": "Before drafting, state the gap, why the obvious fix fails, the insight and the approach in one line each."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Draft the introduction from my confirmed skeleton."
+        },
+        {
+          "prompt": "Tighten the method section by 15%."
+        },
+        {
+          "prompt": "Which numbers in the abstract still need a claim?"
+        },
+        {
+          "prompt": "스켈레톤 말고 그림 1을 그려줘."
+        },
+        {
+          "prompt": "Write a software architecture skeleton for my training repo."
+        }
+      ]
+    },
+    "strong-papers": {
+      "shouldTrigger": [
+        {
+          "prompt": "This intro reads like AI wrote it. What do strong papers do differently?"
+        },
+        {
+          "prompt": "Why does writing check keep flagging WL and WS findings on my draft?"
+        },
+        {
+          "prompt": "node H/cli.mjs writing outline --file paper/main.tex --section intro"
+        },
+        {
+          "prompt": "내 글이 설명만 하고 논증을 안 하는 것 같아. 좋은 논문은 어떻게 쓰는지 기준을 알려줘."
+        },
+        {
+          "prompt": "Check whether each paragraph argues or only describes, and say why the obvious fix fails."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the abstract from the confirmed skeleton."
+        },
+        {
+          "prompt": "Fix the BibTeX entry for the LoRA paper."
+        },
+        {
+          "prompt": "Which source does the 87.3 in Table 2 come from?"
+        },
+        {
+          "prompt": "번역투를 줄이는 대신 그냥 다시 번역해줘."
+        },
+        {
+          "prompt": "Explain how attention sinks work in transformers."
+        }
+      ]
+    },
+    "submission-checklist": {
+      "shouldTrigger": [
+        {
+          "prompt": "Run the pre-submission checklist for NeurIPS."
+        },
+        {
+          "prompt": "How many pages is the main text allowed at ICML, and is my PDF over the limit?"
+        },
+        {
+          "prompt": "Do I need to disclose that an LLM helped write this paper for ICLR?"
+        },
+        {
+          "prompt": "We submit on Friday. What should I verify before uploading?"
+        },
+        {
+          "prompt": "NeurIPS 체크리스트 항목을 채우기 전에 빠진 게 없는지 점검해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Is my PDF anonymous enough for double-blind review?"
+        },
+        {
+          "prompt": "Tighten the abstract so it fits 200 words."
+        },
+        {
+          "prompt": "Fix this LaTeX error in my results table."
+        },
+        {
+          "prompt": "채택됐으니 camera-ready 파일 만들어줘."
+        },
+        {
+          "prompt": "Draft the rebuttal for reviewer 2."
+        }
+      ]
+    },
+    "title": {
+      "shouldTrigger": [
+        {
+          "prompt": "Give me three title options for the paper, under 15 words."
+        },
+        {
+          "prompt": "논문 제목 후보 몇 개 만들어줘."
+        },
+        {
+          "prompt": "Edit paper/title.tex so the title no longer says 'outperforms all'."
+        },
+        {
+          "prompt": "What should we call the method? It needs a short, searchable name."
+        },
+        {
+          "prompt": "Check whether a paper titled 'Sink Tokens for Streaming Attention' already exists on arXiv before I settle on it."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Rewrite the abstract so it is under 200 words."
+        },
+        {
+          "prompt": "Write the related work section."
+        },
+        {
+          "prompt": "Add a section heading for the ablation study."
+        },
+        {
+          "prompt": "초록 다시 써줘."
+        },
+        {
+          "prompt": "Name the experiment folder for the lr sweep."
+        }
+      ]
+    }
+  }
+}

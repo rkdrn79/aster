@@ -29,6 +29,7 @@ import {
   readRemoteFilePreview
 } from './runtime-paged-file-read'
 import { PRODUCT_NAME } from '../../../shared/product-brand'
+import { requestRemoteMediaUrl } from './runtime-media-url'
 
 const REMOTE_DOWNLOAD_CHUNK_BYTES = 384 * 1024
 const REMOTE_DOWNLOAD_UPDATE_REQUIRED_MESSAGE = `Remote file download requires a newer ${PRODUCT_NAME} server. Update the headless server and try again.`
@@ -53,7 +54,8 @@ export async function readRuntimeFileContent({
   includeLocalLogMetadata,
   access,
   terminalArtifactGrantId,
-  pageOversizedBinary
+  pageOversizedBinary,
+  streamMedia
 }: RuntimeFileReadArgs): Promise<RuntimeReadableFileContent> {
   assertExternalSshReadOwnership(target, connectionId, expectedExternalSshTargetId)
   if (target.kind !== 'environment' || !worktreeId) {
@@ -84,6 +86,12 @@ export async function readRuntimeFileContent({
     worktree: scratch?.worktreeSelector ?? toRuntimeWorktreeSelector(worktreeId),
     relativePath: readPath
   })
+  if (streamMedia) {
+    const media = await requestRemoteMediaUrl(remote).catch(() => null)
+    if (media) {
+      return { content: '', isBinary: true, mimeType: media.mimeType, mediaUrl: media.url }
+    }
+  }
   let result: RuntimeFileReadResult
   try {
     result = await callRuntimeRpc<RuntimeFileReadResult>(

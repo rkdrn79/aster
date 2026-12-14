@@ -6,6 +6,8 @@ import {
   FolderOpen,
   House,
   MessageSquareReply,
+  MessageSquareText,
+  PanelsTopLeft,
   PenLine,
   Shapes,
   Server,
@@ -21,18 +23,26 @@ import {
   selectResearchInsideProject
 } from '@/features/research/research-navigation'
 import {
+  findResearchActiveProject,
   useResearchHomeProjects,
   type ResearchHomeProject
 } from '@/features/research/research-home-projects'
-import { selectResearchExperimentRecord } from '@/features/research/research-experiment-select'
+import type { ResearchPageShortcut } from '@/features/research/research-page-shortcut-order'
+import {
+  openResearchProjectFromStore,
+  openResearchProjectPage
+} from '@/features/research/research-page-shortcuts'
+import { openResearchExperiment } from '@/features/research/research-sidebar-open'
 import { useResearchRecords } from '@/features/research/research-records-store'
 import type { CmdJQuickAction } from './quick-actions'
 
 export type ResearchPaletteInputs = {
   projects: readonly Pick<ResearchHomeProject, 'key' | 'name' | 'workspaces'>[]
   /** The open project's Experiments; empty on the home screen. */
-  experiments: readonly { id: string; name: string }[]
+  experiments: readonly { id: string; name: string; workspaceId: string }[]
   insideProject: boolean
+  /** The open project; a page opens as a panel of its hub, as the sidebar's rows do. */
+  activeProject?: ResearchHomeProject | null
 }
 
 function destination(
@@ -91,17 +101,39 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
     )
   ]
   if (inputs.insideProject) {
+    const open =
+      (target: ResearchPageShortcut, fallback: Parameters<typeof openResearchView>[0]) => () => {
+        const project = inputs.activeProject ?? openResearchProjectFromStore()
+        if (project) {
+          openResearchProjectPage(project, target)
+        } else {
+          openResearchView(fallback)
+        }
+      }
     actions.push(
+      destination(
+        'hub',
+        'Chat',
+        'The project’s agent chat, with panels beside it',
+        MessageSquareText,
+        ['hub', 'agent', 'panels'],
+        open('chat', 'research-hub')
+      ),
       destination(
         'experiments',
         'Experiments',
         'This project’s Experiments',
         FlaskConical,
         ['runs'],
-        () => openResearchView('research-experiments')
+        open('experiments', 'research-experiments')
       ),
-      destination('writing', 'Writing', 'The paper and LaTeX source', PenLine, ['paper'], () =>
-        openResearchView('research-writing')
+      destination(
+        'writing',
+        'Writing',
+        'The paper and LaTeX source',
+        PenLine,
+        ['paper'],
+        open('writing', 'research-writing')
       ),
       destination(
         'figures',
@@ -109,7 +141,7 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
         'Diagrams and plots for the paper, drawn with the Figure agent',
         Shapes,
         ['figure', 'diagram', 'excalidraw', 'plot'],
-        () => openResearchView('research-figures')
+        open('figures', 'research-figures')
       ),
       destination(
         'rebuttal',
@@ -117,10 +149,23 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
         'Reviews, responses and the rebuttal PDF',
         MessageSquareReply,
         ['reviews', 'openreview'],
-        () => openResearchView('research-rebuttal')
+        open('rebuttal', 'research-rebuttal')
       ),
-      destination('library', 'Library', 'Papers and reading', BookOpen, ['papers', 'read'], () =>
-        openResearchView('research-library')
+      destination(
+        'library',
+        'Library',
+        'Papers and reading',
+        BookOpen,
+        ['papers', 'read'],
+        open('library', 'research-library')
+      ),
+      destination(
+        'workbench',
+        'Workbench',
+        'Terminals and files beside the chat',
+        PanelsTopLeft,
+        ['terminal', 'files', 'agents'],
+        open('workbench', 'terminal')
       )
     )
     for (const experiment of inputs.experiments) {
@@ -131,9 +176,13 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
           'Experiment',
           FlaskConical,
           ['experiment'],
-          async () => {
-            await selectResearchExperimentRecord(experiment.id).catch(() => undefined)
-            openResearchView('research-experiments')
+          () => {
+            const project = inputs.activeProject ?? openResearchProjectFromStore()
+            if (project) {
+              openResearchExperiment(project, experiment)
+            } else {
+              openResearchView('research-experiments')
+            }
           }
         )
       )
@@ -163,6 +212,7 @@ export function useResearchQuickActions(): CmdJQuickAction[] {
   const insideProject = useAppStore(selectResearchInsideProject)
   const workspaceId = useAppStore((state) => state.activeWorktreeId)
   const hostId = useAppStore((state) => getResolvedExecutionHostIdForWorktree(state, workspaceId))
+  const activeHostId = useAppStore((state) => state.activeWorkspaceExecutionHostId)
   const document = useResearchRecords((state) => state.document)
   const projects = useResearchHomeProjects()
   return useMemo(() => {
@@ -175,6 +225,11 @@ export function useResearchQuickActions(): CmdJQuickAction[] {
         experiment.workspaceId === workspaceId &&
         experiment.hostId === hostId
     )
-    return buildResearchQuickActions({ projects, experiments, insideProject })
-  }, [document, enabled, hostId, insideProject, projects, workspaceId])
+    return buildResearchQuickActions({
+      projects,
+      experiments,
+      insideProject,
+      activeProject: findResearchActiveProject(projects, workspaceId, activeHostId).project
+    })
+  }, [activeHostId, document, enabled, hostId, insideProject, projects, workspaceId])
 }

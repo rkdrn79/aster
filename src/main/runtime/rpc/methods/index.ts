@@ -2,6 +2,7 @@ import { STATUS_METHODS } from './status'
 import { RESEARCH_RECORD_METHODS } from './research-records'
 import { RESEARCH_PROJECT_METHODS } from './research-project'
 import { RESEARCH_DECISION_METHODS } from './research-decisions'
+import { RESEARCH_HOST_RECORD_METHODS } from './research-host-records'
 import { RESEARCH_LIBRARY_METHODS } from './research-library'
 import { RESEARCH_DEADLINES_METHODS } from './research-deadlines'
 import { RESEARCH_COMPUTE_METHODS } from './research-compute'
@@ -28,6 +29,10 @@ import { NOTIFICATION_METHODS } from './notifications'
 import { STATS_METHODS } from './stats'
 import { DIAGNOSTICS_METHODS } from './diagnostics'
 import { RESEARCH_GPU_METHODS } from './research-gpu'
+import { RESEARCH_MODEL_METHODS } from './research-model'
+import { RESEARCH_GRAPH_METHODS } from './research-graph'
+import { RESEARCH_REMOTE_RUN_METHODS } from './research-remote-run'
+import { RESEARCH_MIRROR_METHODS } from './research-mirror'
 import { RESEARCH_RUN_METHODS } from './research-runs'
 import { TERMINAL_DAEMON_METHODS } from './terminal-daemon'
 import { ACCOUNT_METHODS } from './accounts'
@@ -90,6 +95,7 @@ export const ALL_RPC_METHODS = [
   ...RESEARCH_RECORD_METHODS,
   ...RESEARCH_PROJECT_METHODS,
   ...RESEARCH_DECISION_METHODS,
+  ...RESEARCH_HOST_RECORD_METHODS,
   ...RESEARCH_LIBRARY_METHODS,
   ...RESEARCH_DEADLINES_METHODS,
   ...RESEARCH_COMPUTE_METHODS,
@@ -124,6 +130,10 @@ export const ALL_RPC_METHODS = [
   ...STATS_METHODS,
   ...DIAGNOSTICS_METHODS,
   ...RESEARCH_GPU_METHODS,
+  ...RESEARCH_MODEL_METHODS,
+  ...RESEARCH_GRAPH_METHODS,
+  ...RESEARCH_REMOTE_RUN_METHODS,
+  ...RESEARCH_MIRROR_METHODS,
   ...RESEARCH_RUN_METHODS,
   ...TERMINAL_DAEMON_METHODS,
   ...ACCOUNT_METHODS,

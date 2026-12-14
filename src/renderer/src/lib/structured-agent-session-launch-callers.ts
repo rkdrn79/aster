@@ -20,6 +20,8 @@ export type StructuredAgentLaunchOptions = {
   onPromptDelivered?: () => void
   /** The caller keeps the prompt's text if it does not go out (notes), so no composer gets it. */
   promptKeptByCaller?: true
+  /** Model and effort Aster picked for a worker, as encoded session options: held until publish. */
+  launchPicks?: Readonly<Record<string, string>>
   /** Adopt an existing provider conversation instead of starting a fresh one. Part of the launch's
    *  identity, not a preference — see `launchIdentity`. */
   resumeFrom?: StructuredAgentSessionResumeSource

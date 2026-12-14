@@ -1,0 +1,18 @@
+{
+  "skill": "aster-core",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Before planning\"",
+  "blocks": [
+    {
+      "lead": "## Before planning",
+      "homes": ["references/records-and-layout.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Run `node H/cli.mjs context` and read it. It lists Experiments, recent Runs with",
+      "homes": ["SKILL.md", "references/rules-and-escapes.md"],
+      "spans": ["node H/cli.mjs context"],
+      "coverage": 0.43
+    }
+  ]
+}

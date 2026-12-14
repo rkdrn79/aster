@@ -1,14 +1,10 @@
 ---
 name: aster-research-adopt
-description: >-
-  Reorganize an existing research project folder (paper, bibliography, experiment results)
-  into Aster's .aster/ layout with .aster/project.json, on a git branch, after the user
-  approves a written plan, or without approval in unattended mode when Aster's "Organize with
-  agent in background" menu item starts it. Use when the user opens or imports an existing
-  research folder in Aster and asks to organize, adopt, migrate, or restructure it "into Aster's
-  format", says "$aster-research-adopt", or asks why Aster's Writing, Runs or catalog import
-  cannot find their paper or results. Do not use for a brand-new empty project; Aster's "Set up
-  research folders" button already covers that.
+description: "User-invoked: reorganize an existing research folder (paper, bibliography, results) into Aster's .aster/ layout with .aster/project.json, on a git branch, after the user approves a written plan. Not for a brand-new empty project."
+disable-model-invocation: true
+metadata:
+  display-name: Aster project adopt
+  short-description: Organize an existing research folder into .aster
 ---
 
 # Adopt an existing project into Aster's layout

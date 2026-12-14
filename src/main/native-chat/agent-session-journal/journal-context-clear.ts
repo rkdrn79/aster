@@ -1,4 +1,8 @@
 import type { AgentSessionProviderContextBoundary } from '../../../shared/agent-session-provider-context'
+import {
+  AGENT_SESSION_HANDED_OFF_PRESENTATION,
+  type AgentSessionHandoffMark
+} from '../../../shared/agent-session-handoff'
 import type { JournalReducerState } from './journal-reducer'
 import { journalItemRowBuilder } from './journal-row-builders'
 import type { JournalOperationReceipt, JournalRowWriter } from './journal-row-writer'
@@ -13,13 +17,15 @@ export function appendJournalContextClear(input: {
   boundary: AgentSessionProviderContextBoundary
   receipt: JournalOperationReceipt
   settledByOp: string
+  /** A handoff: the same chat goes on, so the queue keeps its cards for the fresh session. */
+  handoff?: AgentSessionHandoffMark
 }) {
-  const { boundary, state } = input
+  const { boundary, state, handoff } = input
   let commandIds: string[] = []
   return input.writer
     .enqueueRows(
       () => {
-        const cards = input.cards.list()
+        const cards = handoff ? [] : input.cards.list()
         commandIds = cards
           .filter(
             (card) => card.body.command && (card.state === 'waiting' || card.state === 'returned')
@@ -32,12 +38,20 @@ export function appendJournalContextClear(input: {
           journalItemRowBuilder(
             state,
             { provider: 'orca', clientMessageId: `context-clear:${boundary.operationId}` },
-            {
-              kind: 'status',
-              text: 'Context cleared',
-              presentation: 'context-cleared',
-              contextClear: boundary
-            },
+            handoff
+              ? {
+                  kind: 'status',
+                  text: 'Handed off to a fresh session',
+                  presentation: AGENT_SESSION_HANDED_OFF_PRESENTATION,
+                  contextClear: boundary,
+                  handoff
+                }
+              : {
+                  kind: 'status',
+                  text: 'Context cleared',
+                  presentation: 'context-cleared',
+                  contextClear: boundary
+                },
             { fence: boundary.afterFence, turnScope: { kind: 'thread' } }
           ),
           (seq: number, ts: number): JournalTombstoneRow =>

@@ -29,6 +29,8 @@ import {
   toggleWritingPaneVisibility,
   type WritingPaneIndex
 } from './research-writing-pane-ratios'
+import { usePublishResearchPanelSubject } from './research-panel-host'
+import { useWritingPanelMode } from './research-writing-panel-mode'
 import {
   createProjectManuscript,
   readCatalogManuscript,
@@ -76,10 +78,12 @@ export function ResearchWritingWorkspace({
   const [selectedTexPath, setSelectedTexPath] = useState(manuscript?.sourcePath ?? '')
   const [editorBinding, setEditorBinding] = useState<{ fileId: string; tabId: string } | null>(null)
   const [activePane, setActivePane] = useState<WritingPane>('source')
-  const [visiblePanes, setVisiblePanes] = useState(() => readWritingPaneVisibility(record.id))
+  const [savedPanes, setVisiblePanes] = useState(() => readWritingPaneVisibility(record.id))
   const [paneOrder, setPaneOrder] = useState(() => readWritingPaneOrder(record.id))
   useWritingAgentFocus(record, setActivePane, setVisiblePanes)
-  const wideLayout = useSyncExternalStore(subscribeWideLayout, wideLayoutSnapshot, () => false)
+  const windowWide = useSyncExternalStore(subscribeWideLayout, wideLayoutSnapshot, () => false)
+  const { panel, visiblePanes, wideLayout, shownPane, measurePanel, togglePanelPane } =
+    useWritingPanelMode(windowWide, savedPanes, activePane, setSelectedTexPath)
   const openKey = useRef<string | null>(null)
   const recordsError = useResearchRecords((state) => state.error)
   const presence = useManuscriptPresence(record, manuscript?.sourcePath ?? null, presenceKey)
@@ -133,7 +137,11 @@ export function ResearchWritingWorkspace({
     record,
     sourceFile,
     editorBinding?.fileId ?? null,
-    wideLayout ? visiblePanes[1] : activePane === 'source'
+    wideLayout ? visiblePanes[1] : shownPane === 'source'
+  )
+
+  usePublishResearchPanelSubject(
+    sourceFile ? `manuscript ${sourceFile.relativePath}` : manuscript ? 'manuscript' : null
   )
 
   function showPane(pane: WritingPane): void {
@@ -159,6 +167,9 @@ export function ResearchWritingWorkspace({
   })
 
   function togglePane(index: 0 | 1 | 2): void {
+    if (togglePanelPane(index)) {
+      return
+    }
     const next = toggleWritingPaneVisibility(visiblePanes, index)
     if (next === visiblePanes) {
       return
@@ -237,6 +248,7 @@ export function ResearchWritingWorkspace({
   const needsSetup = !manuscript || presence === 'missing' || (presence === 'present' && !rootFile)
   return (
     <section
+      ref={panel ? measurePanel : undefined}
       className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
       aria-label="Research writing"
     >
@@ -249,6 +261,7 @@ export function ResearchWritingWorkspace({
             {sourceFile && (
               <ResearchWritingPanelToggles
                 wide={wideLayout}
+                withoutAgent={panel !== null}
                 visiblePanes={visiblePanes}
                 order={paneOrder}
                 onToggle={togglePane}
@@ -323,22 +336,25 @@ export function ResearchWritingWorkspace({
             <>
               <ResearchWritingPaneTabs
                 wide={wideLayout}
+                withoutAgent={panel !== null}
                 order={paneOrder}
-                activePane={activePane}
+                activePane={shownPane}
                 onSelect={setActivePane}
               />
               <ResearchWritingSplitLayout
                 experimentId={record.id}
                 wide={wideLayout}
-                activePane={activePane}
+                activePane={shownPane}
                 visiblePanes={visiblePanes}
                 order={paneOrder}
                 agent={
-                  <ResearchWritingAgentPane
-                    experiment={record}
-                    visible={wideLayout ? visiblePanes[0] : activePane === 'agent'}
-                    onOpenCheck={drawers.openCheck}
-                  />
+                  panel ? null : (
+                    <ResearchWritingAgentPane
+                      experiment={record}
+                      visible={wideLayout ? visiblePanes[0] : activePane === 'agent'}
+                      onOpenCheck={drawers.openCheck}
+                    />
+                  )
                 }
                 source={
                   <ResearchWritingSourcePane
@@ -348,7 +364,7 @@ export function ResearchWritingWorkspace({
                     editorBinding={editorBinding}
                     onSelectFile={setSelectedTexPath}
                     onShowInPdf={synctexAvailable ? synctex.showInPdf : undefined}
-                    visible={wideLayout ? visiblePanes[1] : activePane === 'source'}
+                    visible={wideLayout ? visiblePanes[1] : shownPane === 'source'}
                   />
                 }
                 reader={
@@ -361,7 +377,7 @@ export function ResearchWritingWorkspace({
                       onSourceJump={synctexAvailable ? synctex.jumpToSource : undefined}
                       onOpenSource={synctex.jumpToSource}
                       sourceLookup={synctexAvailable ? synctex.pdfLookup : null}
-                      visible={wideLayout ? visiblePanes[2] : activePane === 'reader'}
+                      visible={wideLayout ? visiblePanes[2] : shownPane === 'reader'}
                     />
                   ) : null
                 }

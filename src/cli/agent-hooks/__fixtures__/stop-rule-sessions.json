@@ -1,0 +1,96 @@
+{
+  "note": "Scripted sessions for the Stop rule stop-with-unregistered-run. A step is one hook event: pre and post are PreToolUse and PostToolUse of a Bash command, postFailure a failed one, postInterrupted one the person interrupted; stop is a Stop event and says whether it blocks, stopActive one Claude is already continuing for (never blocks).",
+  "sessions": [
+    {
+      "name": "a launch with no Run blocks Stop once",
+      "steps": [
+        { "post": "nohup python train.py --lr 3e-4 > out.log 2>&1 &" },
+        { "stop": "block" },
+        { "stopActive": "pass" },
+        { "stop": "pass" }
+      ]
+    },
+    {
+      "name": "a Run registered through run exec leaves nothing to report",
+      "steps": [
+        {
+          "pre": "aster research run exec --experiment e --name lr3e-4 -- python train.py --lr 3e-4"
+        },
+        {
+          "post": "aster research run exec --experiment e --name lr3e-4 -- python train.py --lr 3e-4"
+        },
+        { "stop": "pass" }
+      ]
+    },
+    {
+      "name": "a launch followed by new-run is accounted for",
+      "steps": [
+        { "post": "python eval.py --split val" },
+        {
+          "pre": "node \"$(aster research harness-path)\" new-run --experiment e --name val --command \"python eval.py --split val\""
+        },
+        { "stop": "pass" }
+      ]
+    },
+    {
+      "name": "other launch shapes block too",
+      "steps": [{ "post": "sbatch scripts/train_llama.sbatch" }, { "stop": "block" }]
+    },
+    {
+      "name": "torchrun and accelerate count",
+      "steps": [
+        { "post": "cd /work/proj && torchrun --nproc_per_node=4 train.py" },
+        { "post": "accelerate launch --multi_gpu train.py" },
+        { "stop": "block" }
+      ]
+    },
+    {
+      "name": "gpu submit and a job script that calls run exec are sanctioned",
+      "steps": [
+        {
+          "post": "aster gpu submit --server alpha --project p --workdir /w --run \"node cli.mjs run exec --experiment e -- python train.py\" --gpus 1"
+        },
+        { "post": "sbatch job.sbatch # aster: allow-launch" },
+        { "stop": "pass" }
+      ]
+    },
+    {
+      "name": "a failed or interrupted launch is not counted",
+      "steps": [
+        { "postFailure": "python train.py" },
+        { "postInterrupted": "python train.py --epochs 50" },
+        { "stop": "pass" }
+      ]
+    },
+    {
+      "name": "help, plotting and analysis scripts are not launches",
+      "steps": [
+        { "post": "python train.py --help" },
+        { "post": "python plot_results.py" },
+        { "post": "python analyze_runs.py" },
+        { "stop": "pass" }
+      ]
+    },
+    {
+      "name": "one Run registered for two launches leaves one",
+      "steps": [
+        { "pre": "aster research run exec --experiment e -- python train.py" },
+        { "post": "python eval.py --split val" },
+        { "post": "python eval.py --split test" },
+        { "stop": "block" }
+      ]
+    },
+    {
+      "name": "each new set of launches is reported once",
+      "steps": [
+        { "post": "python train.py --seed 1" },
+        { "stop": "block" },
+        { "pre": "node cli.mjs new-run --experiment e --name seed-1" },
+        { "stop": "pass" },
+        { "post": "python train.py --seed 2" },
+        { "stop": "block" },
+        { "stop": "pass" }
+      ]
+    }
+  ]
+}

@@ -1,13 +1,10 @@
 ---
 name: aster-cli
 description: >-
-  Operate Aster-managed worktrees, folder contexts, terminals, repos, automations, artifacts,
-  skill sharing, worktree comments, and Aster's embedded browser through the `aster` CLI. Use
-  when the user says "$aster-cli", "Aster worktree", "child worktree", "spawn codex/claude in a
-  worktree", "read/wait/send Aster terminal", "handoff" / "handover" / "give this to another
-  agent", "Aster browser", "aster artifacts", or "share skills". Prefer it over raw git
-  worktree, ad hoc PTYs, or Computer Use when Aster state is involved. Use Computer Use only
-  when a visible window needs GUI control that a CLI, filesystem, or API cannot do.
+  Operates Aster from an agent through the `aster` CLI: worktrees, terminals, handoffs to
+  another agent, automations, artifacts and the embedded browser. Use when the user says Aster
+  worktree, spawn an agent in a worktree, hand off, read or send to a terminal (워크트리, 터미널,
+  넘겨줘). Not for research records (aster-core).
 ---
 
 # Aster CLI

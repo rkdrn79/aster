@@ -35,6 +35,7 @@ import {
 } from './research-project-switcher-store'
 import { canOpenResearchSides, openResearchProjectBeside } from './research-split-open'
 import { researchWindowSideId } from './research-window-surface'
+import { translate } from '@/i18n/i18n'
 
 function ShortcutRow({
   label,
@@ -183,8 +184,14 @@ export function ResearchProjectSwitcher({
         </TooltipTrigger>
         <TooltipContent side="bottom" align="start" sideOffset={4}>
           <span className="grid grid-cols-[auto_auto] items-center gap-x-4 gap-y-1">
-            <ShortcutRow label="Switch project" actionId="research.projectSwitcher" />
-            <ShortcutRow label="Previous project" actionId="research.previousProject" />
+            <ShortcutRow
+              label={translate('research.navigation.switchProject', 'Switch project')}
+              actionId="research.projectSwitcher"
+            />
+            <ShortcutRow
+              label={translate('research.navigation.previousProject', 'Previous project')}
+              actionId="research.previousProject"
+            />
           </span>
         </TooltipContent>
       </Tooltip>
@@ -204,7 +211,9 @@ export function ResearchProjectSwitcherButton({
   return (
     <button
       type="button"
-      aria-label={`${project.name}, switch project`}
+      aria-label={translate('research.navigation.switchProjectOf', '{{name}}, switch project', {
+        name: project.name
+      })}
       className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left text-worktree-sidebar-foreground transition-colors duration-(--duration-fast) outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
       {...props}
     >

@@ -1,0 +1,458 @@
+# Aster agent rules: the readable source of resources/agent-rules.json.
+#
+#   node config/scripts/generate-agent-rules.mjs          write the JSON and the harness copy
+#   node config/scripts/verify-agent-rules.mjs            check they are current and every fixture holds
+#
+# Edit this file, never the generated files. The generator expands {{fragment}} references,
+# compiles `any`/`none` command patterns into one regular expression, drops `target` and
+# `fixtures`, and writes the contract schema:
+#   [{ id, when, match: { command?, path?, tool?, content? }, level, message, fix, check? }]
+#
+# Who reads the JSON: the hook runtime (`aster agent-hook`, PreToolUse and Stop) and the research
+# harness CLI, which re-checks the same rules for agents that run without hooks.
+#
+# Matching (the reference matcher is src/research-harness/research-agent-rules.mjs):
+#   when     run    a shell command (Bash)         event: { command }
+#            write  a file edit (Write, Edit, ...) event: { path, content? }   content = text being written
+#            read   a file read                    event: { path }
+#            tool   any other tool, and Stop       event: { tool, content? }   Stop arrives as tool "Stop"; its content is the
+#                                                                      agent's last reply (a Stop rule with no `check` is just patterns)
+#   command  regular expression, no flags, searched in the command text
+#   path     glob: ** crosses folders, * does not, ? one character, {a,b} alternatives; \ counts as /
+#   tool     regular expression that must match the whole tool name
+#   content  regular expression, no flags, searched in the text being written
+#   check    a named test the hook runtime performs with its own session state, because a pattern
+#            cannot see it: unregistered-run = the session launched work outside `run exec` and
+#            registered no Run for it. On Stop a warn rule blocks once with the message; when the
+#            input has stop_hook_active it must not block again. graph-node-scope = this chat is a
+#            research graph node's worker and the call writes inside the project but outside the
+#            node's writeScope (the host leaves the scope in <userData>/research/graph-scopes/).
+# Placeholders {command} and {path} in `fix` are the offending command and path; a runtime that
+# cannot fill them leaves them as written.
+#
+# Levels, per rule: shadow (record the hit, tell nobody) -> warn (tell the agent, let it proceed)
+# -> deny (refuse, with the fix). `level` is where the rule is now, `target` where it is heading.
+# Raise a level only after its shadow/warn hits showed no false positives.
+#
+# Sealed folders (convention, defined here because none existed): final-evaluation material the
+# person alone changes. A folder named `sealed` or `.sealed` anywhere in a project, and the
+# evaluator folder <aster dir>/evaluator inside the record tree, hold held-out data, frozen
+# scorers and final numbers. Agents read them freely and never write to them; a Run's outputs go
+# to its own artifacts folder ($ASTER_RUN_ARTIFACTS under `run exec`). To change what is sealed,
+# the person edits the folder or renames it.
+#
+# Fixtures: `bad` events must match the rule, `ok` events must not. Keep both honest; when a
+# false positive is reported, add it to `ok` first.
+
+version: 1
+
+fragments:
+  # `{{aster_dir}}` is injected by the generator from the layout constants (never typed here).
+  q: '["'']'
+  path_char: '[^\s;&|"''<>]'
+  arg: '(?:"[^"]*"|''[^'']*''|[^\s;&|]+)'
+  # The harness invocation `run exec ... --` counts as a wrapper, so what it launches is still
+  # seen at command position.
+  run_exec_prefix: '(?:node[ \t]+(?:"[^"]*"|[^\s;&|]+)[ \t]+|aster[ \t]+research[ \t]+)?run[ \t]+exec(?:[ \t]+(?:"[^"]*"|''[^'']*''|[^\s;&|]+))*?[ \t]+--'
+  # Start of a simple command: line start or after ; & | ( or a newline, then environment
+  # assignments and wrappers such as nohup, time, srun.
+  at_command: '(?:^|[;&|(\n])[ \t]*(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\s;&|]*|nohup|time|exec|env|setsid|sudo|do|then|else|stdbuf(?:[ \t]+-\w+)*|srun(?:[ \t]+-{1,2}[A-Za-z][\w-]*(?:[= ][^\s;&|-][^\s;&|]*)?)*|{{run_exec_prefix}})[ \t]+)*'
+  script_dir: '(?:{{path_char}}*[/\\])?'
+  # File names that read as training or evaluation, not plotting, analysis or tests.
+  train_name: '(?![\w-]*(?:plot|fig|viz|visuali[sz]|table|analy|summar|report|draw|render|test|mock|util|helper|common|config))(?:(?:train|training|finetune|fine[_-]?tune|pretrain|pre[_-]?train|sft|dpo|grpo|rlhf|eval|evaluate|evaluation)(?:[_-][\w-]*)?|[\w-]*[_-](?:train|training|finetune|eval|evaluate|evaluation))'
+  py_module: '(?:torch\.distributed\.(?:run|launch)|accelerate\.commands\.launch|lm_eval|(?:\w+\.)*(?:train|training|finetune|pretrain|sft|dpo|grpo|eval|evaluate|evaluation)(?![A-Za-z0-9]))'
+  # A path token inside a sealed folder, starting where the token starts.
+  sealed_dir: '(?:\.?sealed|{{aster_dir}}[/\\]evaluator)'
+  sealed_target: '{{q}}?(?:{{path_char}}*[/\\])?{{sealed_dir}}[/\\]{{path_char}}*'
+  # The person's server map: <record root>/hosts.json, where the record root is the aster folder or
+  # the older `research` folder. A bare `hosts.json` token counts (the shell may be inside the root).
+  hosts_target: '{{q}}?(?:(?:{{path_char}}*[/\\])?(?:{{aster_dir}}|research)[/\\])?hosts\.json(?![A-Za-z0-9_.-])'
+  # Words that claim a result held up: reproduced, significant, confirmed, state-of-the-art, and the
+  # Korean 재현 / 유의 / 확인됨 families. The pattern cannot know what the sentence is about, so
+  # the rule warns and the fix says to check the item's evidence stage first.
+  unverified_words: '(?:\b(?:[Rr]eproduc(?:ed|es)|[Ss]ignificant(?:ly)?|[Cc]onfirm(?:ed|s)|SOTA)\b|[Ss]tate[- ]of[- ]the[- ]art|재현(?:됨|되|했|하였|에 성공|성공)|유의(?:미|한|하게|성|수준)|확인(?:됨|되었|된|했))'
+  # A number that reads like a result: a decimal or a percentage, not a layout length, a
+  # reference, a version, a setting after "=", or a macro argument such as \arraystretch.
+  result_number: '(?<![A-Za-z0-9_.\\])(?<![Tt]able[ \t]*~?[ \t]*)(?<![Tt]ab\.[ \t]*~?[ \t]*)(?<![Ff]igure[ \t]*~?[ \t]*)(?<![Ff]ig\.[ \t]*~?[ \t]*)(?<![Ss]ection[ \t]*~?[ \t]*)(?<![Ss]ec\.[ \t]*~?[ \t]*)(?<!Eq\.[ \t]*~?[ \t]*)(?<![Ee]quation[ \t]*~?[ \t]*)(?<![Aa]ppendix[ \t]*~?[ \t]*)(?<![Aa]lgorithm[ \t]*~?[ \t]*)(?<!(?:[Vv]ersion|PyTorch|[Pp]ython|CUDA|cuDNN|TensorFlow|JAX|NumPy|Ubuntu|GCC)[ \t]*~?[ \t]*)(?<!=[ \t]*)(?<!\\(?:arraystretch|linespread|setstretch|scalebox)\}?\{)(?:\d+\.\d+|\.\d+|\d+[ \t]*\\%)(?![A-Za-z0-9_]|\.\d)(?![ \t]*\\(?:(?:line|text|column|paper)?(?:width|height)|baselineskip))(?![ \t]*(?:pt|cm|mm|em|ex|bp|sp)(?![A-Za-z]))(?!in(?![A-Za-z]))'
+
+rules:
+  - id: launch-outside-run-exec
+    when: run
+    level: warn
+    target: deny
+    match:
+      command:
+        any:
+          - '{{at_command}}(?:torchrun|accelerate[ \t]+launch|deepspeed|horovodrun|lm[_-]eval|lighteval)(?![\w.-])'
+          - '{{at_command}}python[0-9.]*(?:[ \t]+-[A-Za-z]\w*)*[ \t]+{{script_dir}}{{train_name}}\.py(?![\w.-])'
+          - '{{at_command}}python[0-9.]*(?:[ \t]+-[A-Za-z]\w*)*[ \t]+-m[ \t]+{{py_module}}'
+          - '{{at_command}}(?:(?:ba|z)?sh[ \t]+|\./){{script_dir}}{{train_name}}\.sh(?![\w.-])'
+          - '{{at_command}}sbatch(?:[ \t]+[^\s;&|]+)*?[ \t]+{{script_dir}}[\w.-]*(?:train|eval|finetune|pretrain|sft|dpo|grpo|rlhf)[\w.-]*\.(?:sbatch|slurm|sh|job|bash)(?![\w.-])'
+          - '{{at_command}}sbatch[^\n;&|]*--wrap[= ]{{q}}?(?:python[0-9.]*|torchrun|accelerate[ \t]+launch|deepspeed)[ \t]'
+        none:
+          # The sanctioned paths, a request for help, and the escape for a job script that
+          # already calls `run exec` itself.
+          - '\brun[ \t]+exec\b'
+          - '\bgpu[ \t]+submit\b'
+          - '#[ \t]*aster:[ \t]*allow-launch\b'
+          - '(?:^|[ \t])(?:--help|-h)(?=[\s;&|)]|$)'
+    message: >-
+      Launch training and evaluation through `run exec`, so the Run records its code, config,
+      log and exit. A launch outside it leaves numbers nobody can trace to a Run.
+    fix: |-
+      node "$(aster research harness-path)" run exec --preflight --experiment <slug> --name "<what varies>" -- {command}
+      On SLURM: aster gpu submit --server <name> --project <name> --workdir <dir> --run "node <harness>/cli.mjs run exec --experiment <slug> -- {command}" --gpus <n>
+      Wrap only the launch itself. A job script that already calls `run exec` inside: add `# aster: allow-launch` to this command.
+    fixtures:
+      bad:
+        - command: 'python train.py --lr 3e-4'
+        - command: 'python3 -u scripts/finetune_lora.py --epochs 3'
+        - command: 'cd /work/proj && CUDA_VISIBLE_DEVICES=0 python src/train.py --config c.yaml'
+        - command: 'nohup python train.py > out.log 2>&1 &'
+        - command: 'torchrun --nproc_per_node=4 train.py'
+        - command: 'accelerate launch --multi_gpu train.py'
+        - command: 'deepspeed --num_gpus 2 train.py --deepspeed ds.json'
+        - command: 'sbatch scripts/train_llama.sbatch'
+        - command: 'srun --gres=gpu:1 python eval.py --split val'
+        - command: 'python -m torch.distributed.run --nproc_per_node 2 train.py'
+        - command: 'python -m src.train --seed 1'
+        - command: 'lm_eval --model hf --tasks hellaswag'
+        - command: 'bash scripts/run_train.sh'
+        - command: 'sbatch --wrap="python train.py"'
+        - command: 'for s in 1 2 3; do python train.py --seed $s; done'
+        - command: 'source env/bin/activate && python train.py'
+      ok:
+        - command: 'node "$(aster research harness-path)" run exec --experiment lora -- python train.py'
+        - command: 'node /app/research-harness/cli.mjs run exec --preflight --experiment e --name n -- torchrun --nproc_per_node=2 train.py'
+        - command: 'aster gpu submit --server c --project p --workdir /w --run "python train.py" --gpus 1'
+        - command: 'python train.py --help'
+        - command: 'torchrun --help'
+        - command: 'python train.py # aster: allow-launch'
+        - command: 'python scripts/plot_eval_curves.py'
+        - command: 'python analyze_results.py'
+        - command: 'python src/eval_utils.py'
+        - command: 'docker run img python train.py'
+        - command: 'python -c "print(1)"'
+        - command: 'python -m pytest tests/test_train.py'
+        - command: 'python tests/test_train.py'
+        - command: 'pip install deepspeed'
+        - command: 'grep -n torchrun README.md'
+        - command: 'cat scripts/train.py'
+        - command: 'vim train.py'
+        - command: 'git commit -m "add train.py"'
+        - command: 'echo "python train.py"'
+        - command: 'sbatch scripts/prep_data.sbatch'
+        - command: 'squeue -u me'
+        - command: 'ls src/eval'
+
+  - id: manuscript-number-without-claim
+    when: write
+    level: warn
+    target: warn
+    match:
+      path: '**/*.tex'
+      content: '{{result_number}}'
+    message: >-
+      This edit puts a result number into a .tex file. Every result number in the paper must
+      trace to a Run through a claim, so the paper never states a number nobody can reproduce.
+    fix: |-
+      node "$(aster research harness-path)" claim add --text "<the sentence>" --run <experiment>/<run> --metric <name> [--split val] --file {path}
+      Leave out --value: the harness reads it from metrics.jsonl and refuses one that disagrees. If it refuses, fix the paper. Check what is still unbacked with `claim scan`.
+      A number with no Run behind it that the paper's own tables or a data file state stays, with its source named.
+    fixtures:
+      bad:
+        - path: '/proj/paper/main.tex'
+          content: 'Our method reaches 83.4 accuracy on SST-2.'
+        - path: '/proj/paper/tables/results.tex'
+          content: 'Ours & 0.912 & 0.884 \\'
+        - path: '/proj/paper/main.tex'
+          content: 'This improves accuracy by 12\% over the baseline.'
+        - path: 'C:\proj\paper\main.tex'
+          content: 'Loss drops to .31 after warmup.'
+      ok:
+        - path: '/proj/paper/main.tex'
+          content: '\includegraphics[width=0.9\linewidth]{figs/overview.pdf}'
+        - path: '/proj/paper/main.tex'
+          content: 'See Table 2 and Section 3.1 for details.'
+        - path: '/proj/paper/main.tex'
+          content: 'We train for 100 epochs on 8 GPUs.'
+        - path: '/proj/paper/main.tex'
+          content: '\vspace{-0.5em}'
+        - path: '/proj/paper/main.tex'
+          content: '\usepackage[margin=0.75in]{geometry}'
+        - path: '/proj/paper/main.tex'
+          content: '\renewcommand{\arraystretch}{1.2}'
+        - path: '/proj/paper/main.tex'
+          content: 'We use PyTorch 2.1.0 with CUDA 12.1.'
+        - path: '/proj/paper/main.tex'
+          content: 'We fix the learning rate $\eta = 0.001$ throughout.'
+        - path: '/proj/src/train.py'
+          content: 'acc = 0.83'
+        - path: '/proj/notes.md'
+          content: 'Accuracy is 83.4 on SST-2.'
+
+  - id: unverified-result-words
+    when: write
+    level: warn
+    target: warn
+    match:
+      path: '**/*.tex'
+      content: '{{unverified_words}}'
+    message: >-
+      This edit writes a result word (reproduced, significant, confirmed, state-of-the-art, or
+      재현, 유의, 확인됨) into the manuscript. The paper may say it only about an item at the
+      `verified` stage: a Run whose exit `run exec` captured and whose metrics a claim audit passed,
+      or a claim that is `audited`. Below that, the stage is what the records prove, not what was
+      meant.
+    fix: |-
+      aster research evidence <experiment>/<run>   (or claim:<id>) prints the stage and its basis.
+      verified / audited: keep the word. Below it, say only what the stage supports: "the run ended and its metrics were recorded" (measured), "we ran it once" (reported), "we expect" (planned, launched).
+      To earn the word: node "$(aster research harness-path)" claim add --text "<the sentence>" --run <experiment>/<run> --metric <name> --file {path}, then claim audit. Never raise the stage by wording; if a statistical test backs "significant", record it as an analysis and cite it.
+    fixtures:
+      bad:
+        - path: '/proj/paper/main.tex'
+          content: 'We reproduced the baseline and report its accuracy.'
+        - path: '/proj/paper/sections/results.tex'
+          content: 'The gain is statistically significant over the baseline.'
+        - path: '/proj/paper/main.tex'
+          content: 'Ablations confirmed that the adapter matters.'
+        - path: '/proj/paper/main.tex'
+          content: 'Our method achieves state-of-the-art results on SST-2.'
+        - path: '/proj/paper/main.tex'
+          content: 'It significantly outperforms prior work.'
+        - path: 'C:\proj\paper\main.tex'
+          content: 'Prior numbers were reproduced exactly.'
+        - path: '/proj/paper/main.tex'
+          content: '기준선 결과를 재현했다.'
+        - path: '/proj/paper/main.tex'
+          content: '통계적으로 유의한 차이가 있다.'
+        - path: '/proj/paper/main.tex'
+          content: '개선 효과가 확인됨.'
+      ok:
+        - path: '/proj/paper/main.tex'
+          content: 'We report the mean over three seeds.'
+        - path: '/proj/paper/main.tex'
+          content: '\section{Reproducibility}\label{sec:reproducibility}'
+        - path: '/proj/paper/main.tex'
+          content: 'The significance level is fixed in advance.'
+        - path: '/proj/paper/main.tex'
+          content: 'This is an insignificant detail of the setup.'
+        - path: '/proj/paper/main.tex'
+          content: 'We ran the model once and measured accuracy on the validation split.'
+        - path: '/proj/paper/main.tex'
+          content: '재현성 체크리스트를 부록에 둔다.'
+        - path: '/proj/notes.md'
+          content: 'We reproduced the baseline.'
+        - path: '/proj/src/train.py'
+          content: '# confirmed working'
+
+  - id: unverified-result-words-reply
+    when: tool
+    level: warn
+    target: warn
+    match:
+      tool: 'Stop'
+      content: '{{unverified_words}}'
+    message: >-
+      Your closing reply uses a result word (reproduced, significant, confirmed, state-of-the-art,
+      or 재현, 유의, 확인됨). Say it to the person only about an item at the `verified` stage: a Run
+      whose exit `run exec` captured and whose metrics a claim audit passed, or a claim that is
+      `audited`. Below that, the stage is what the records prove, not what was meant.
+    fix: |-
+      aster research evidence <experiment>/<run>   (or claim:<id>) prints the stage and its basis.
+      verified / audited: keep the word. Below it, say what the stage supports ("the run ended and its metrics were recorded", "we ran it once", "we expect") and name the stage. Then finish.
+    fixtures:
+      bad:
+        - tool: 'Stop'
+          content: 'I reproduced the baseline and the gain is significant.'
+        - tool: 'Stop'
+          content: 'The ablation confirmed that the adapter matters.'
+        - tool: 'Stop'
+          content: '기준선을 재현했고 차이가 유의하다.'
+      ok:
+        - tool: 'Stop'
+          content: 'The run finished and its metrics were recorded.'
+        - tool: 'Stop'
+          content: 'I added the Reproducibility section to the appendix.'
+        - tool: 'Stop'
+        - tool: 'StopTask'
+          content: 'We reproduced the baseline.'
+        - tool: 'Bash'
+          content: 'The gain is significant.'
+
+  - id: sealed-folder-write
+    when: write
+    level: deny
+    target: deny
+    match:
+      path: '**/{sealed,.sealed,<aster_dir>/evaluator}/**'
+    message: >-
+      This folder is sealed: it holds the final evaluation (held-out data, frozen scorers, final
+      numbers) and only the person changes it. Reading is fine.
+    fix: |-
+      Write the output into the Run instead: its artifacts folder ($ASTER_RUN_ARTIFACTS under `run exec`), or `run attach-artifact --run <experiment>/<run> --file <file>`.
+      If the sealed content really must change, ask the person to edit it or to unseal the folder (rename it).
+    fixtures:
+      bad:
+        - path: '/proj/sealed/final.json'
+        - path: '/proj/data/.sealed/labels.csv'
+        - path: '/proj/.aster/evaluator/score.py'
+        - path: 'C:\proj\sealed\x.txt'
+      ok:
+        - path: '/proj/unsealed/x.json'
+        - path: '/proj/src/train.py'
+        - path: '/proj/sealed.md'
+        - path: '/proj/evaluator/metrics.py'
+        - path: '/proj/.aster/experiments/e/runs/r/run.json'
+
+  - id: sealed-folder-shell-write
+    when: run
+    level: deny
+    target: deny
+    match:
+      command:
+        any:
+          - '>>?[ \t]*{{sealed_target}}'
+          - '\btee(?:[ \t]+-[A-Za-z]+)*[ \t]+{{sealed_target}}'
+          - '{{at_command}}(?:rm|rmdir|mkdir|touch|truncate|chmod|chown|unlink|shred|mv)[ \t]+(?:{{arg}}[ \t]+)*{{sealed_target}}'
+          - '{{at_command}}sed[ \t]+(?:-[A-Za-z]*i[A-Za-z.]*|--in-place\S*)[ \t]+(?:{{arg}}[ \t]+)*{{sealed_target}}'
+          - '{{at_command}}(?:cp|rsync|install|scp)[ \t]+(?:{{arg}}[ \t]+)+{{sealed_target}}{{q}}?[ \t]*(?:$|[;&|\n])'
+        none: []
+    message: >-
+      This command writes into a sealed folder: it holds the final evaluation (held-out data,
+      frozen scorers, final numbers) and only the person changes it. Reading is fine.
+    fix: |-
+      Write the output into the Run instead: its artifacts folder ($ASTER_RUN_ARTIFACTS under `run exec`), or `run attach-artifact --run <experiment>/<run> --file <file>`.
+      If the sealed content really must change, ask the person to edit it or to unseal the folder (rename it).
+    fixtures:
+      bad:
+        - command: 'echo 0.91 > sealed/final_acc.txt'
+        - command: 'python eval.py >> data/sealed/log.txt'
+        - command: 'cp results.json sealed/results.json'
+        - command: 'rm -rf data/sealed/labels'
+        - command: "sed -i 's/a/b/' .aster/evaluator/score.py"
+        - command: 'echo x | tee -a sealed/notes.txt'
+        - command: 'cd /p && mv out.json ./sealed/'
+        - command: 'node cli.mjs run exec --experiment e -- rm -rf sealed/labels'
+      ok:
+        - command: 'cat sealed/labels.json'
+        - command: 'cp sealed/labels.json ./tmp/labels.json'
+        - command: 'ls -la sealed/'
+        - command: 'grep -r loss data/sealed/'
+        - command: 'python score.py --labels sealed/labels.json --out outputs/scores.json'
+        - command: 'echo hi > unsealed/x.txt'
+        - command: 'cp results.json outputs/results.json'
+        - command: 'rm -rf outputs/old'
+        - command: 'sed -i s/a/b/ src/train.py'
+
+  - id: hosts-file-write
+    when: write
+    level: deny
+    target: deny
+    match:
+      path: '**/{<aster_dir>,research}/hosts.json'
+    message: >-
+      hosts.json is the person's server map: the Aster desktop trusts it to choose which SSH servers
+      a Run may be sent to and which paths it may use there, so an agent never changes it. Reading
+      it is fine.
+    fix: |-
+      hosts.json is the person's server map; ask them to edit it.
+      Say which server, base folder, dataset path or environment you need added, then wait for their answer.
+    fixtures:
+      bad:
+        - path: '/proj/.aster/hosts.json'
+        - path: '/proj/research/hosts.json'
+        - path: 'C:\proj\research\hosts.json'
+      ok:
+        - path: '/proj/.aster/hosts.json.bak'
+        - path: '/proj/hosts.json'
+        - path: '/proj/src/hosts.json'
+        - path: '/proj/.aster/experiments/e/hosts.json'
+        - path: '/proj/.aster/project.json'
+
+  - id: hosts-file-shell-write
+    when: run
+    level: deny
+    target: deny
+    match:
+      command:
+        any:
+          - '>>?[ \t]*{{hosts_target}}'
+          - '\btee(?:[ \t]+-[A-Za-z]+)*[ \t]+{{hosts_target}}'
+          - '\bsponge[ \t]+{{hosts_target}}'
+          - '{{at_command}}(?:rm|unlink|shred|truncate|touch|chmod|chown|mv)[ \t]+(?:{{arg}}[ \t]+)*{{hosts_target}}'
+          - '{{at_command}}sed[ \t]+(?:-[A-Za-z]*i[A-Za-z.]*|--in-place\S*)[ \t]+(?:{{arg}}[ \t]+)*{{hosts_target}}'
+          - '{{at_command}}(?:cp|rsync|install|scp)[ \t]+(?:{{arg}}[ \t]+)+{{hosts_target}}{{q}}?[ \t]*(?:$|[;&|\n])'
+        none: []
+    message: >-
+      This command writes hosts.json, the person's server map: the Aster desktop trusts it to choose
+      which SSH servers a Run may be sent to and which paths it may use there, so an agent never
+      changes it. Reading it is fine.
+    fix: |-
+      hosts.json is the person's server map; ask them to edit it.
+      Say which server, base folder, dataset path or environment you need added, then wait for their answer.
+    fixtures:
+      bad:
+        - command: 'echo "{}" > .aster/hosts.json'
+        - command: 'cat extra.json >> /proj/.aster/hosts.json'
+        - command: 'cp hosts.new.json .aster/hosts.json'
+        - command: "sed -i 's/alpha/beta/' .aster/hosts.json"
+        - command: 'echo {} | tee research/hosts.json'
+        - command: 'mv hosts.tmp .aster/hosts.json'
+        - command: 'rm .aster/hosts.json'
+        - command: 'jq . h.json | sponge .aster/hosts.json'
+        - command: 'cd .aster && echo {} > hosts.json'
+        - command: 'node cli.mjs run exec --experiment e -- cp x.json .aster/hosts.json'
+      ok:
+        - command: 'cat .aster/hosts.json'
+        - command: 'jq .servers .aster/hosts.json'
+        - command: 'grep -n beta .aster/hosts.json'
+        - command: 'cp .aster/hosts.json /tmp/hosts.backup.json'
+        - command: 'echo {} > /etc/hosts.json'
+        - command: 'echo x > hosts.json.bak'
+        - command: 'echo x > old-hosts.json'
+        - command: 'aster gpu status --all'
+        - command: 'sed -i s/a/b/ src/train.py'
+        - command: 'mv old.json archive/old.json'
+
+  - id: graph-node-write-scope
+    when: tool
+    level: deny
+    target: deny
+    check: graph-node-scope
+    match:
+      tool: 'Write|Edit|MultiEdit|NotebookEdit|Bash'
+    message: >-
+      This chat runs one node of a research graph, and this write lands in the project outside the
+      node's write scope. Other nodes of the graph may be writing there at the same time.
+    fix: |-
+      Write only inside the scope your task names, and your handoff file. If the node needs this file, stop: write `STATUS: blocked — needs <path>` in your handoff and end your turn; the graph's owner repairs it with a node that owns the path.
+    fixtures:
+      bad:
+        - tool: 'Write'
+        - tool: 'Edit'
+        - tool: 'Bash'
+      ok:
+        - tool: 'Read'
+        - tool: 'Grep'
+        - tool: 'WebFetch'
+
+  - id: stop-with-unregistered-run
+    when: tool
+    level: warn
+    target: warn
+    check: unregistered-run
+    match:
+      tool: 'Stop'
+    message: >-
+      This session launched work outside `run exec` and no Run was registered for it. Without a
+      Run, the numbers it produces cannot be traced, compared or put in the paper.
+    fix: |-
+      Register it before you finish: node "$(aster research harness-path)" new-run --experiment <slug> --name "<what varies>" --command "<the command you launched>", and report its end with `run finish --run <experiment>/<run> --status succeeded|failed`.
+      Next time launch through `run exec`. If nothing was launched, say so and finish.
+    fixtures:
+      bad:
+        - tool: 'Stop'
+      ok:
+        - tool: 'Bash'
+        - tool: 'StopTask'

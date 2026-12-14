@@ -14,7 +14,8 @@ import type {
 import { ResearchFindingAddForm, type ResearchFindingRunOption } from './research-findings-add-form'
 import { FINDING_LAYER_LABELS, sortFindings } from './research-findings-format'
 import { ResearchFindingRow } from './research-findings-row'
-import { catalogRunReference, harnessExperimentSlug } from './use-research-harness-experiment'
+import { researchRecordsSlug } from './research-host-records'
+import { catalogRunReference } from './use-research-harness-experiment'
 import type { ResearchFindingsState } from './use-research-findings'
 
 type FindingsFilter = 'open' | 'all'
@@ -67,7 +68,7 @@ export function ResearchFindingsPanel({
   const [filter, setFilter] = useState<FindingsFilter>('open')
   const [adding, setAdding] = useState(false)
   const [showInfo, setShowInfo] = useState(false)
-  const slug = harnessExperimentSlug(experiment)
+  const slug = researchRecordsSlug(experiment)
   const runOptions = useMemo(
     () =>
       runs.flatMap((run): ResearchFindingRunOption[] => {

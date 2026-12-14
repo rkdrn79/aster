@@ -10,7 +10,7 @@ import type {
 } from '../../../../shared/research/research-quality-findings'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { researchErrorText } from './research-error-text'
-import { researchFindingsBridge } from './use-research-findings'
+import { researchRecords } from './research-host-record-routes'
 
 const ACTION_LABELS: Partial<Record<ResearchFindingStatus, string>> = {
   accepted: 'Accept',
@@ -37,15 +37,14 @@ export function ResearchFindingStatusAction({
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const label = ACTION_LABELS[status]
-  const { setStatus } = researchFindingsBridge()
-  if (!label || !setStatus) {
+  if (!label) {
     return null
   }
 
   const submit = async (): Promise<void> => {
     setBusy(true)
     try {
-      await setStatus({
+      await researchRecords.findings.setStatus(experiment, {
         workspacePath: experiment.workspacePath,
         experiment: slug,
         id: finding.id,

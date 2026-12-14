@@ -13,19 +13,24 @@ import {
 
 /** Whether the chat's host can copy a conversation for a branch (`agentSession.prepareBranch`).
  *  An unknown answer is no: a host that never said so is not asked. */
-export async function supportsStructuredAgentSessionBranch(
+export function supportsStructuredAgentSessionBranch(
   target: RuntimeClientTarget
+): Promise<boolean> {
+  return runtimeTargetSupportsCapability(target, STRUCTURED_AGENT_SESSION_BRANCH_RUNTIME_CAPABILITY)
+}
+
+/** Whether the target's host advertises `capability`; unknown or unreachable reads as no. */
+export async function runtimeTargetSupportsCapability(
+  target: RuntimeClientTarget,
+  capability: string
 ): Promise<boolean> {
   try {
     if (target.kind === 'local') {
       const capabilities =
         readLocalRuntimeCapabilitiesOrUnknown() ?? (await ensureLocalRuntimeCapabilities())
-      return capabilities?.includes(STRUCTURED_AGENT_SESSION_BRANCH_RUNTIME_CAPABILITY) === true
+      return capabilities?.includes(capability) === true
     }
-    return await runtimeEnvironmentSupportsCapability(
-      target.environmentId,
-      STRUCTURED_AGENT_SESSION_BRANCH_RUNTIME_CAPABILITY
-    )
+    return await runtimeEnvironmentSupportsCapability(target.environmentId, capability)
   } catch {
     return false
   }

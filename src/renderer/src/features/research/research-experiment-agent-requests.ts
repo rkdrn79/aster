@@ -1,5 +1,10 @@
 import { splitAsterContext, withAsterContext } from '../../../../shared/aster-context-block'
 import type { AgentReviewSetup } from './research-agent-review-prompt'
+import {
+  RESEARCH_SKILLS,
+  RESEARCH_SKILL_REFERENCES,
+  skillReferenceLine
+} from './research-skill-pointers'
 
 function cliCommand(setup: AgentReviewSetup): string {
   return `node ${JSON.stringify(setup.cli)}`
@@ -20,12 +25,10 @@ export function proposalAddCommand(setup: AgentReviewSetup): string {
   return `proposal add --experiment ${slug} --title "<what changes>" --rationale "<why>" --command '${cliCommand(setup)} run exec --experiment ${slug} --name "<what changes>" -- <command>' [--config-changes '{"<key>":"<value>"}'] [--needs-code]`
 }
 
-/**
- * Where the Experiment design guide is: the version-matched section from the CLI, or the bundled
- * skill file when `aster` is missing or predates `--section`.
- */
+/** Where the Experiment design rules are: the skill, else its copy from the CLI or the app. */
 export function experimentDesignGuideLine(setup: AgentReviewSetup): string {
-  return `Read the Experiment design guide first: \`aster skills get aster-research-track --section "Experiment design"\` prints the version that matches this Aster (an installed aster-research-track skill may be missing or older). Without \`aster\`, or on an older CLI without --section, read the \`## Experiment design\` section of ${JSON.stringify(setup.trackSkill)}.`
+  const skill = RESEARCH_SKILLS.experimentDesign
+  return `Experiment design follows the ${skill} skill; if it is not in this chat, read \`aster skills get ${skill}\` first (without \`aster\`, read ${JSON.stringify(setup.designSkill)}).`
 }
 
 function experimentName(setup: AgentReviewSetup): string {
@@ -60,7 +63,7 @@ export function experimentChatIntro(
   const split = firstRequest ? splitAsterContext(firstRequest) : null
   const role = [
     `You are the experiment agent for the Aster Experiment ${JSON.stringify(name)} (catalog slug ${slug}) in the project ${JSON.stringify(setup.projectPath)}. You design this experiment and analyze its results with me. Code changes happen in Workbench chats, not here.`,
-    `Use the research harness: ${cli} <command> ${project} --json, following the aster-research-track skill (${setup.trackSkill}).`,
+    `Use the research harness: ${cli} <command> ${project} --json, following the ${RESEARCH_SKILLS.core} skill (if it is not in this chat: ${setup.coreSkill}). ${skillReferenceLine(RESEARCH_SKILL_REFERENCES.experimentAgent)} It describes this role.`,
     'How you work here:',
     `- Propose every new Run with \`${proposalAddCommand(setup)}\`. Add --needs-code when the code must change; I approve it and hand it to a Workbench chat, which implements and launches it.`,
     `- After I approve a config-only Run, launch exactly its run exec command and record \`proposal launched --experiment ${slug} --id <id> --run ${slug}/<new run>\`. When the brief's proposals policy is budgeted, follow the aster-research-loop skill within the budget.`,

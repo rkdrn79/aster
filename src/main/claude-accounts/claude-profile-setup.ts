@@ -7,7 +7,8 @@ import {
   createClaudeProfileReport,
   runClaudeProfileSurface,
   warnClaudeProfile,
-  type ClaudeProfileReport
+  type ClaudeProfileReport,
+  type ClaudeProfileSurfaceOutcome
 } from './claude-profile-report'
 
 /** `refused`: the profile failed its ownership gate and no surface was touched. */
@@ -25,6 +26,8 @@ export async function provisionClaudeAccountProfile(args: {
   userConfigDir?: string
   /** Null when Orca's Claude hooks are turned off. Runs after the settings copy so its entries survive it. */
   installHooks: ((target: { configDir: string }) => AgentHookInstallStatus) | null
+  /** Aster's skills into the profile's own skills folder; runs after `skills` is linked or kept. */
+  installSkills?: (target: { configDir: string }) => Promise<ClaudeProfileSurfaceOutcome>
   platform?: NodeJS.Platform
 }): Promise<ClaudeProfileSetupReport> {
   const platform = args.platform ?? process.platform
@@ -70,6 +73,10 @@ export async function provisionClaudeAccountProfile(args: {
     }
     return 'merged'
   })
+  const installSkills = args.installSkills
+  if (installSkills) {
+    await runClaudeProfileSurface(report, 'aster-skills', () => installSkills({ configDir: home }))
+  }
   // Last: a setup cut off before here leaves no marker, so the next launch waits for a full one.
   markSetUp()
   return { outcome: 'prepared', ...report }

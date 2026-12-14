@@ -18,3 +18,9 @@ export function decideProposal(
     by: 'user'
   }
 ): Promise<unknown>
+
+/** The person's handoff of an approved `needsCode` proposal to a Workbench chat. */
+export function handoffProposal(
+  projectPath: string,
+  input: { experiment?: string | null; id: string; sessionId: string | null; by: 'user' }
+): Promise<unknown>

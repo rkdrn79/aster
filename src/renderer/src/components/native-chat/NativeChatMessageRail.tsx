@@ -11,6 +11,7 @@ import {
   type NativeChatRailItem
 } from './native-chat-message-rail-items'
 import type { NativeChatMessageRailState } from './use-native-chat-message-rail'
+import { NativeChatMessageOutline } from './NativeChatMessageOutline'
 
 const WHEEL_DELTA_LINE = 1
 const WHEEL_DELTA_PAGE = 2
@@ -52,7 +53,8 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
   scrollRef,
   onSelect,
   onReaderScroll,
-  pendingId = null
+  pendingId = null,
+  outline = false
 }: {
   rail: NativeChatMessageRailState
   scrollRef: React.RefObject<HTMLDivElement | null>
@@ -61,6 +63,8 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
   onReaderScroll?: (deltaY: number) => void
   /** A tick whose older history is still paging in. */
   pendingId?: string | null
+  /** Draw the rail as an outline of headings; the surface checked there is room. */
+  outline?: boolean
 }): React.JSX.Element | null {
   const [target, setTarget] = useState<NativeChatRailPreviewTarget | null>(null)
   const railRef = useRef<HTMLDivElement>(null)
@@ -81,6 +85,9 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
 
   if (!rail.visible) {
     return null
+  }
+  if (outline) {
+    return <NativeChatMessageOutline rail={rail} onSelect={onSelect} pendingId={pendingId} />
   }
 
   const previewed = target === null ? null : (ticks.find((item) => item.id === target.id) ?? null)

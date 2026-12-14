@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { researchRunRemoteSchema } from './research-remote-run'
 import { researchRunWandbSchema } from './research-wandb'
 
 const optionalText = z.string().trim().min(1).nullable().optional()
@@ -115,6 +116,8 @@ export const researchRunManifestSchema = z.object({
     .optional()
     .catch(undefined),
   job: researchRunJobSchema.optional().catch(undefined),
+  /** Set when the Run was sent to another server: where it runs and what came back. */
+  remote: researchRunRemoteSchema.optional().catch(undefined),
   metrics: z
     .object({
       path: optionalText,

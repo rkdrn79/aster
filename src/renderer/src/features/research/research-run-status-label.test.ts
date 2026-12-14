@@ -3,7 +3,8 @@ import {
   effectiveRunStatusFacts,
   formatRunDuration,
   researchRunStatusSummary,
-  runStatusFactsFromManifest
+  runStatusFactsFromManifest,
+  withRemoteRun
 } from './research-run-status-label'
 
 const NOW = Date.parse('2026-10-24T12:00:00.000Z')
@@ -71,5 +72,46 @@ describe('run status summary', () => {
     expect(effectiveRunStatusFacts({ execution: 'unknown', reportedBy: 'manifest' }, live)).toBe(
       live
     )
+  })
+
+  it('carries where a Run was sent, and adds it to facts that lack it', () => {
+    const manifest = {
+      schemaVersion: 1 as const,
+      remote: { server: 'Beta', phase: 'queued' as const, jobId: '4821' }
+    }
+    expect(runStatusFactsFromManifest(manifest).remote).toEqual({
+      server: 'Beta',
+      phase: 'queued'
+    })
+    expect(runStatusFactsFromManifest({ schemaVersion: 1 })).not.toHaveProperty('remote')
+    expect(withRemoteRun({ state: 'running' }, manifest)).toEqual({
+      state: 'running',
+      remote: { server: 'Beta', phase: 'queued' }
+    })
+    const live = {
+      state: 'running' as const,
+      remote: { server: 'ALPHA', phase: 'running' as const }
+    }
+    expect(withRemoteRun(live, manifest)).toBe(live)
+    const relay = {
+      schemaVersion: 1 as const,
+      remote: { server: 'Beta', phase: 'running' as const, route: 'relay' as const }
+    }
+    expect(runStatusFactsFromManifest(relay).remote).toEqual({
+      server: 'Beta',
+      phase: 'running',
+      route: 'relay'
+    })
+    expect(withRemoteRun({ state: 'running' }, relay).remote?.route).toBe('relay')
+    // A live read without the route takes it from run.json, and keeps its own phase.
+    expect(
+      withRemoteRun(
+        { state: 'running', remote: { server: 'Beta', phase: 'queued' as const } },
+        relay
+      ).remote
+    ).toEqual({ server: 'Beta', phase: 'queued', route: 'relay' })
+    const home = { state: 'running' as const }
+    expect(withRemoteRun(home, {})).toBe(home)
+    expect(withRemoteRun(home, null)).toBe(home)
   })
 })

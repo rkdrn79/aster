@@ -8,6 +8,9 @@ import {
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 import { useAppStore } from '@/store'
 
+const TOAST_BOTTOM_OFFSET =
+  'var(--aster-toast-bottom-offset, calc(2.5rem + env(safe-area-inset-bottom, 0px)))'
+
 const Toaster = ({ ...props }: ToasterProps) => {
   const theme = useAppStore((s) => s.settings?.theme) || 'system'
 
@@ -20,8 +23,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // mobileOffset keeps that clearance below Sonner's 600px breakpoint
       // (narrow/resized windows and the web client), which otherwise reverts
       // to Sonner's default 16px and lets toasts crowd the status bar again.
-      offset={{ bottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}
-      mobileOffset={{ bottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}
+      // The hub raises the variable so a toast stays above its composer.
+      offset={{ bottom: TOAST_BOTTOM_OFFSET }}
+      mobileOffset={{ bottom: TOAST_BOTTOM_OFFSET }}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

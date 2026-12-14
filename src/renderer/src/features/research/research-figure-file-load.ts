@@ -22,7 +22,7 @@ export async function loadFigureFile(
     projectFileSignature(target.owner, files.scene),
     signatureOrNull(target, files.svg),
     signatureOrNull(target, files.pdf),
-    readFigurePreviewHash(target.owner, target.slug, readProjectText),
+    readFigurePreviewHash(target.owner, target.slug, readProjectText, parseFigureText(text)),
     sceneSha256(text)
   ])
   return {

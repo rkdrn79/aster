@@ -6,6 +6,13 @@
 /skill-stubs/*.md text eol=lf
 /skill-stubs/_shared/*.md text eol=lf
 /skills/*/SKILL.md text eol=lf
+/skills/*/references/*.md text eol=lf
+/skills/*/agents/openai.yaml text eol=lf
+/src/research-harness/**/SKILL.md text eol=lf
+/src/research-harness/skills/**/*.md text eol=lf
+/src/research-harness/skills/*.yaml text eol=lf
+/resources/skills/*.json text eol=lf
+/config/skill-trigger-evals/*.json text eol=lf
 /src/cli/bundled-skill-guides.ts text eol=lf
 # SVG bytes feed embedded data URLs and asset hashes on every build host.
 *.svg text eol=lf

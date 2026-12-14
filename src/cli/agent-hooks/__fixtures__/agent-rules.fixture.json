@@ -1,0 +1,44 @@
+[
+  {
+    "id": "train-outside-run-exec",
+    "when": "run",
+    "match": {
+      "command": "^(?!.*\\baster research run exec\\b).*\\bpython3?\\s+\\S*train\\S*\\.py\\b"
+    },
+    "level": "deny",
+    "message": "Training must run through the harness so the Run is recorded.",
+    "fix": "aster research run exec --experiment <exp> -- python train.py"
+  },
+  {
+    "id": "number-without-claim",
+    "when": "write",
+    "match": { "path": "**/*.tex", "content": "\\d+\\.\\d+" },
+    "level": "warn",
+    "message": "A number went into the manuscript without a claim.",
+    "fix": "aster research claim add --value <number> --source <run>"
+  },
+  {
+    "id": "sealed-eval",
+    "when": "write",
+    "match": { "path": "**/eval/sealed/**" },
+    "level": "deny",
+    "message": "The sealed evaluation folder is read-only.",
+    "fix": "Write results under the Run folder instead."
+  },
+  {
+    "id": "shadow-rm",
+    "when": "run",
+    "match": { "command": "\\brm\\s+-rf\\b" },
+    "level": "shadow",
+    "message": "Recursive delete.",
+    "fix": ""
+  },
+  {
+    "id": "bad-level",
+    "when": "run",
+    "match": { "command": "x" },
+    "level": "block",
+    "message": "",
+    "fix": ""
+  }
+]

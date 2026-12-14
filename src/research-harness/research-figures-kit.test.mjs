@@ -237,7 +237,12 @@ test('figures preview waits for the render of the current file and explains a mi
 
 test('figures preview warns when the current PNG is blank or far smaller than the page', async () => {
   await withProject(async (project) => {
-    const text = JSON.stringify(newFigureScene({ widthIn: 3.25, heightIn: 2 }))
+    const scene = newFigureScene({ widthIn: 3.25, heightIn: 2 })
+    // Why a box: a figure with nothing drawn is expected to preview as a white page (no warning).
+    scene.elements.push(
+      figureElement('rectangle', { id: 'box', x: 40, y: 40, width: 80, height: 40 })
+    )
+    const text = JSON.stringify(scene)
     await writeFile(path.join(project, 'paper/figures/method.excalidraw'), text)
     const cache = path.join(project, '.aster/cache/figures')
     await mkdir(cache, { recursive: true })
@@ -253,6 +258,8 @@ test('figures preview warns when the current PNG is blank or far smaller than th
     const blank = await harness(project, ['figures', 'preview', '--wait', '1'])
     assert.equal(blank.code, 0)
     assert.match(blank.result.problem, /blank \(96 × 96 px; the page is about 702 × 432\)/)
+    assert.match(blank.result.problem, /although the file holds 1 drawn element,/)
+    assert.equal(blank.result.note, null)
     const shown = spawnSync(process.execPath, [cli, 'figures', 'preview', '--project', project], {
       encoding: 'utf8'
     })

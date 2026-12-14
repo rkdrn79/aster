@@ -1,5 +1,8 @@
 import { ipcRenderer } from 'electron'
-import type { ResearchRunWatchSummary } from '../../shared/research/research-run-agent-status'
+import type {
+  ResearchRunWatchSummary,
+  ResearchRunWatchWoken
+} from '../../shared/research/research-run-agent-status'
 
 export type ResearchWatchesApi = {
   /** Watches agents set with `research watch`, newest last; active only unless `all`. */
@@ -8,8 +11,14 @@ export type ResearchWatchesApi = {
     targetId?: string | null
     all?: boolean
   }) => Promise<ResearchRunWatchSummary[]>
+  /**
+   * Wakes the agent for events held after downtime: one watch or sweep by id, or `all`. A watch
+   * summary's `fired[].delivery.state === 'held'` marks them.
+   */
+  wake: (input: { id?: string; all?: boolean }) => Promise<ResearchRunWatchWoken>
 }
 
 export const researchWatchesApi: ResearchWatchesApi = {
-  list: (input) => ipcRenderer.invoke('researchWatches:list', input)
+  list: (input) => ipcRenderer.invoke('researchWatches:list', input),
+  wake: (input) => ipcRenderer.invoke('researchWatches:wake', input)
 }

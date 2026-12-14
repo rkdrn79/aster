@@ -124,6 +124,14 @@ export function runStatusSummary(manifest) {
     finishedAt: manifest?.launch?.finishedAt ?? null,
     durationMs: manifest?.launch?.durationMs ?? null,
     liveness: harnessLiveness(manifest),
-    recordedOn: launchedElsewhere(manifest)
+    recordedOn: launchedElsewhere(manifest),
+    // A Run sent to another server (`run exec --on`): where it is and how far along.
+    remote: manifest?.remote?.server
+      ? {
+          server: manifest.remote.server,
+          phase: manifest.remote.phase ?? null,
+          ...(manifest.remote.route ? { route: manifest.remote.route } : {})
+        }
+      : null
   }
 }

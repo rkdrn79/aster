@@ -22,6 +22,7 @@ import {
   isTerminalResearchJobState,
   researchExecutionFromJob
 } from '../../shared/research/research-slurm-accounting'
+import { initialResearchWatchDelivery } from '../../shared/research/research-watch-event-delivery-state'
 import {
   runResearchComputeCommand,
   runResearchLocalShellCommand,
@@ -114,7 +115,8 @@ export function advanceResearchJobWatch(
   watch: ResearchJobWatch,
   read: ResearchJobCheckRead,
   maxBytes: number,
-  now: string
+  now: string,
+  options: { catchUp?: boolean } = {}
 ): ResearchJobWatch {
   const gone = !read.job && watch.jobState !== null
   const over = gone || (read.job !== null && isTerminalResearchJobState(read.job.state))
@@ -147,7 +149,6 @@ export function advanceResearchJobWatch(
     jobReason: jobState?.reason ?? null
   }
   const endLines = over ? researchJobTailLines(read.tailText, read.logSize) : []
-  const deliverable = watch.notify === 'self' && watch.owner !== null
   const events: ResearchWatchEvent[] = result.firings.map((firing) => ({
     ...firing,
     evidence: firing.evidence.slice(0, 600),
@@ -155,13 +156,7 @@ export function advanceResearchJobWatch(
     runState,
     lastMetrics: null,
     notifiedAt: null,
-    delivery: {
-      state: deliverable ? 'pending' : 'no-owner',
-      attempts: 0,
-      lastAttemptAt: null,
-      deliveredAt: null,
-      detail: deliverable ? null : 'no owner agent to wake (desktop notification only)'
-    }
+    delivery: initialResearchWatchDelivery(watch, options)
   }))
   const fired = [...watch.fired, ...events]
   const firedKeys = new Set(fired.map((event) => event.condition))

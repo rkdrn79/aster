@@ -1,4 +1,5 @@
 import { ImeInput } from '@/lib/ime-text-field'
+import { NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS } from './native-chat-appearance-style'
 import { Textarea } from '@/components/ui/textarea'
 import { useRef, useState, type RefObject } from 'react'
 import { Check, Pencil, X } from 'lucide-react'
@@ -218,7 +219,10 @@ export function NativeChatQuestionCard({
       role="group"
       aria-label={q.question}
       tabIndex={-1}
-      className="shrink-0 bg-chat-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className={cn(
+        'shrink-0 bg-chat-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        NATIVE_CHAT_OUTLINE_AXIS_BARE_CLASS
+      )}
       aria-busy={isSubmitting}
       onKeyDown={(event) => {
         // Why not from a text field: Escape there is editing, and collapsing would hide the draft.

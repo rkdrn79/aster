@@ -3,10 +3,12 @@ import { RuntimeClientError } from '../runtime-client'
 import { writeStdoutLine } from '../stdout-line'
 import {
   loadCanonicalGuides,
+  loadLegacyGuideTopics,
   requireTopic,
   type BundledSkillGuide,
   type BundledSkillGuideReference
 } from './bundled-skill-guide-table'
+import { answerLegacyTopic } from './legacy-skill-topic'
 import { guideContents, guideSection, guideSectionTitles } from './skill-guide-section'
 import { CLI_NAME } from '../../shared/product-brand'
 
@@ -94,6 +96,29 @@ export const SKILL_GUIDE_GET_HANDLER: Record<string, CommandHandler> = {
   'skills get': async ({ flags, json }) => {
     const selection = resolveSelection(flags)
     const guides = await loadCanonicalGuides()
+    const requested = flags.get('topic')
+    const legacy = (await loadLegacyGuideTopics()).find(
+      (topic) => topic.name === requested || topic.aliases.includes(String(requested))
+    )
+    if (legacy) {
+      const answer = answerLegacyTopic(legacy, guides, selection.section)
+      writeStdoutLine(
+        json
+          ? JSON.stringify(
+              {
+                name: legacy.name,
+                retired: true,
+                section: selection.section,
+                redirectedTo: answer.target,
+                markdown: answer.markdown
+              },
+              null,
+              2
+            )
+          : answer.markdown
+      )
+      return
+    }
     const guide = requireTopic(flags, guides)
 
     if (selection.listReferences) {

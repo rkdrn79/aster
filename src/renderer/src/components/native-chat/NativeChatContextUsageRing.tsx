@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
 import { translate } from '@/i18n/i18n'
@@ -7,6 +7,7 @@ import {
   formatContextTokenCount,
   type NativeChatContextUsageSummary
 } from './native-chat-context-usage-summary'
+import { NativeChatSurfaceOptionsContext } from './native-chat-surface-options-context'
 
 const RING_SIZE = 16
 const RING_STROKE = 2
@@ -93,6 +94,7 @@ export function NativeChatContextUsageRing({
     { used, window, percent: String(usage.percentage) }
   )
   const { open, setOpen, setOpenAfterHover } = useContextCardOpen()
+  const showPercent = useContext(NativeChatSurfaceOptionsContext).contextPercent
   const rows = keyRows(usage.rows)
   return (
     <div
@@ -119,7 +121,8 @@ export function NativeChatContextUsageRing({
             data-native-chat-context-usage={usage.percentage}
             data-native-chat-context-usage-estimated={usage.estimated ? 'true' : undefined}
             className={cn(
-              'flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11',
+              'flex h-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11',
+              showPercent ? 'gap-1 px-1.5' : 'w-7 pointer-coarse:w-11',
               critical && 'text-destructive'
             )}
             // A read-only readout: clicking it must not pull focus out of the composer.
@@ -158,6 +161,11 @@ export function NativeChatContextUsageRing({
                 strokeDashoffset={RING_CIRCUMFERENCE * (1 - filled / 100)}
               />
             </svg>
+            {showPercent ? (
+              <span aria-hidden className="text-xs tabular-nums">
+                {usage.percentage}%
+              </span>
+            ) : null}
           </button>
         </PopoverTrigger>
         <PopoverContent

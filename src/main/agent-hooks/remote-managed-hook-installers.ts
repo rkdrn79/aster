@@ -3,6 +3,9 @@ import { qwenCodeHookService } from '../qwen-code/hook-service'
 import { qoderCnHookService, qoderHookService } from '../qoder/hook-service'
 import type { SFTPWrapper } from 'ssh2'
 import type { AgentHookInstallStatus, AgentHookTarget } from '../../shared/agent-hook-types'
+import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-environment'
+import type { AsterOptionalSkill } from '../../shared/aster-skill-catalog'
+import { deliverAsterSkillsRemote } from '../skills/aster-skill-delivery-sftp'
 import { ampHookService } from '../amp/hook-service'
 import { claudeHookService } from '../claude/hook-service'
 import { codexHookService } from '../codex/hook-service'
@@ -40,6 +43,8 @@ export type RemoteManagedHookInstallOptions = {
   /** Positively detected and enabled agents allowed to mutate config.
    *  Required for any install: omit/empty fails closed (no config mutation). */
   agents?: readonly AgentHookTarget[]
+  /** Optional Aster skills switched on in Settings; absent installs the default set. */
+  optionalAsterSkills?: AsterOptionalSkill[]
 }
 
 type RemoteManagedHookInstaller = readonly [
@@ -147,6 +152,15 @@ export async function installRemoteManagedAgentHooks(
         detail
       })
     }
+  }
+  // Why after the hooks: the hook runtime points agents at these skill files.
+  if (!options?.signal?.aborted) {
+    await deliverAsterSkillsRemote(
+      sftp,
+      remoteHome,
+      hasAppEnvironment() ? getAppEnvironment().getVersion() : 'dev',
+      { optionalAsterSkills: options?.optionalAsterSkills }
+    )
   }
   return results
 }

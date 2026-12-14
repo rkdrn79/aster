@@ -32,6 +32,9 @@ import {
   type ResearchComputeHost
 } from './ResearchComputeHostStrip'
 import { ResearchComputeClusterView } from './ResearchComputeClusterView'
+import { ResearchComputeServerList } from './ResearchComputeServerList'
+import { researchComputeServerRows } from './research-compute-servers'
+import { useResearchRemoteRunCounts } from './use-research-remote-run-counts'
 import { openAddSshHost, ResearchComputeHeaderActions } from './ResearchComputeHeaderActions'
 import { ResearchComputeGpuOverview } from './ResearchComputeGpuOverview'
 import { ResearchComputeProblems } from './ResearchComputeProblems'
@@ -108,6 +111,20 @@ export function ResearchComputePage(): React.JSX.Element {
         ])
       ),
     [hosts, workspaceSources, links]
+  )
+
+  const setHostSelected = useCallback(
+    (targetId: string, selected: boolean) => {
+      const next = new Set(hosts.filter((host) => host.selected).map((host) => host.targetId))
+      if (selected) {
+        next.add(targetId)
+      } else {
+        next.delete(targetId)
+      }
+      writeComputeSelectedHosts(next)
+      setChosenHosts(next)
+    },
+    [hosts]
   )
 
   const mounted = useRef(true)
@@ -190,6 +207,11 @@ export function ResearchComputePage(): React.JSX.Element {
     .sort()
     .at(-1)
   const readableCount = hosts.filter(isReadableComputeHost).length
+  const remoteRuns = useResearchRemoteRunCounts(lastCapturedAt)
+  const serverRows = useMemo(
+    () => researchComputeServerRows({ hosts, samples, pending, remoteRuns }),
+    [hosts, samples, pending, remoteRuns]
+  )
   const hostById = new Map(hosts.map((host) => [host.targetId, host]))
   const dialFor = (targetId: string): boolean => !hostById.get(targetId)?.connected
   const budgets = useMemo(
@@ -243,20 +265,14 @@ export function ResearchComputePage(): React.JSX.Element {
             samples={samples}
             pending={pending}
             openProjectJobs={openProjectJobs}
-            onSelectedChange={(targetId, selected) => {
-              const next = new Set(
-                hosts.filter((host) => host.selected).map((host) => host.targetId)
-              )
-              if (selected) {
-                next.add(targetId)
-              } else {
-                next.delete(targetId)
-              }
-              writeComputeSelectedHosts(next)
-              setChosenHosts(next)
-            }}
+            onSelectedChange={setHostSelected}
           />
         ) : null}
+
+        <ResearchComputeServerList
+          rows={serverRows}
+          onCheck={(targetId) => setHostSelected(targetId, true)}
+        />
 
         <ResearchComputeProblems problems={problems} />
 

@@ -220,6 +220,7 @@ function structuredAgentLaunchState(
     options.activate
   )
   intent.beforeCreate = options.beforeCreate
+  intent.launchPicks = options.launchPicks
   intent.surfaceAddress = options.surfaceAddress
   const text = launchPromptText(options)
   const stagedPrompt = text

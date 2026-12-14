@@ -1,0 +1,470 @@
+{
+  "skill": "aster-coding",
+  "invocation": "model",
+  "shouldTrigger": [
+    {
+      "prompt": "이 코드 리뷰해줘",
+      "split": "train"
+    },
+    {
+      "prompt": "Review the diff the agent just wrote before I merge it.",
+      "split": "train"
+    },
+    {
+      "prompt": "깃 꼬였어. rebase하다가 충돌났는데 원래대로 되돌려줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "테스트 먼저 짜자. split_data()를 만들기 전에.",
+      "split": "train"
+    },
+    {
+      "prompt": "Our val accuracy dropped from 71.2 to 68.9 somewhere between v1 and v2. Bisect the commits to find it.",
+      "split": "train"
+    },
+    {
+      "prompt": "preprocess.py takes 40 minutes on 1M rows. Profile it and make it faster without changing the output.",
+      "split": "train"
+    },
+    {
+      "prompt": "I just cloned the baseline repo. Where is the metric computed and how do I run eval?",
+      "split": "validation"
+    },
+    {
+      "prompt": "train.py 정리 좀 해줘. 결과는 그대로여야 해.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Update our CLAUDE.md so agents stop forgetting to activate the venv.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Is this PR safe to merge? CI shows two red checks on files I did not touch.",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "학습 loss가 NaN이야. 원인 좀 찾아줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "Launch the next seed of config C on the cluster.",
+      "split": "train"
+    },
+    {
+      "prompt": "Check that every number in my results table traces to a Run.",
+      "split": "train"
+    },
+    {
+      "prompt": "Is the gain of 0.8 over the baseline significant with 5 seeds?",
+      "split": "train"
+    },
+    {
+      "prompt": "Explain what this stack trace means.",
+      "split": "train"
+    },
+    {
+      "prompt": "논문 intro 문단을 더 간결하게 다시 써줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "Write the commit message for these changes.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Training became 3x slower since yesterday; find the bottleneck.",
+      "split": "validation"
+    },
+    {
+      "prompt": "멀티 gpu 학습이 멈췄어. nccl timeout 같은데 어디서 막힌 건지 봐줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Plot the loss curves for the last three runs as a line chart.",
+      "split": "validation"
+    }
+  ],
+  "references": {
+    "verification-gate": {
+      "shouldTrigger": [
+        {
+          "prompt": "Is this PR safe to merge? CI has two red checks I never touched."
+        },
+        {
+          "prompt": "Which checks are required on this repo before I can merge my branch into main?"
+        },
+        {
+          "prompt": "The test was already failing on main. Prove it is not caused by my change."
+        },
+        {
+          "prompt": "머지해도 돼? CI에서 린트가 실패했는데 내가 건드린 파일이 아니야."
+        },
+        {
+          "prompt": "Someone hand-edited the generated openapi client. How do we regenerate it instead?"
+        },
+        {
+          "prompt": "This test never fails whatever I change in the metric function. Is it testing anything?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write a test for the split function before implementing it."
+        },
+        {
+          "prompt": "Review the diff of this PR for bugs."
+        },
+        {
+          "prompt": "The agent says every test passes. Did the new test fail before the fix?"
+        },
+        {
+          "prompt": "git rebase로 충돌 났어. 해결해줘."
+        },
+        {
+          "prompt": "Launch the next seed on the cluster."
+        },
+        {
+          "prompt": "CI가 너무 오래 걸려. 빌드 시간 줄여줘."
+        }
+      ]
+    },
+    "tests-first": {
+      "shouldTrigger": [
+        {
+          "prompt": "Let's do TDD for the new tokenizer wrapper. Write the failing test first."
+        },
+        {
+          "prompt": "테스트 먼저 짜자. split 함수 만들기 전에."
+        },
+        {
+          "prompt": "Add a regression test for the off-by-one in the batch sampler."
+        },
+        {
+          "prompt": "Should I mock the dataset loader in this unit test?"
+        },
+        {
+          "prompt": "Write unit tests for the metric function with hand-computed cases."
+        },
+        {
+          "prompt": "이 loss 함수에 대한 테스트 코드 작성해줘. 값은 손으로 계산한 걸로."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Run the full test suite and tell me what fails."
+        },
+        {
+          "prompt": "Review this diff: does any test cover the new branch?"
+        },
+        {
+          "prompt": "Is it safe to merge? CI is red."
+        },
+        {
+          "prompt": "학습 loss가 NaN이야."
+        },
+        {
+          "prompt": "Commit these changes with a good message."
+        },
+        {
+          "prompt": "Plot the accuracy of the three models."
+        }
+      ],
+      "actions": [
+        {
+          "tool": "Edit",
+          "path": "/work/project/tests/test_metrics.py"
+        },
+        {
+          "tool": "Write",
+          "path": "/work/project/src/data/split.test.ts"
+        }
+      ]
+    },
+    "code-review": {
+      "shouldTrigger": [
+        {
+          "prompt": "Review the diff the agent just wrote for leakage in the preprocessing."
+        },
+        {
+          "prompt": "이 코드 리뷰해줘."
+        },
+        {
+          "prompt": "Would any test fail if this metric function broke?"
+        },
+        {
+          "prompt": "Code review for PR 214: find bugs in the new sampler and check it does what the issue asked."
+        },
+        {
+          "prompt": "에이전트가 만든 코드 변경을 검토해줘."
+        },
+        {
+          "prompt": "Review this PR before I merge: is the eval split handled the same in train and test?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Review my abstract."
+        },
+        {
+          "prompt": "Here are the reviews for our paper; draft the reply to reviewer 2."
+        },
+        {
+          "prompt": "Have Codex review my experiment plan before I spend 200 GPU hours."
+        },
+        {
+          "prompt": "Write the fix for this bug."
+        },
+        {
+          "prompt": "논문 리뷰어 답변 써줘."
+        },
+        {
+          "prompt": "Run the test suite."
+        }
+      ],
+      "actions": [
+        {
+          "tool": "Bash",
+          "command": "gh pr diff 214"
+        }
+      ]
+    },
+    "git-repair": {
+      "shouldTrigger": [
+        {
+          "prompt": "Resolve the conflict between the two agents' branches."
+        },
+        {
+          "prompt": "Our val accuracy dropped from 71.2 to 68.9 somewhere between v1 and v2. Bisect the commits to find it."
+        },
+        {
+          "prompt": "깃 꼬였어. rebase하다가 충돌났는데 원래대로 되돌려줘."
+        },
+        {
+          "prompt": "I deleted a branch by mistake and lost three commits. Can you recover them from the reflog?"
+        },
+        {
+          "prompt": "Squash the commits on this branch before review, then force push safely."
+        },
+        {
+          "prompt": "API 키를 실수로 커밋하고 push까지 했어. 어떻게 처리해야 해?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Commit these changes with a good message."
+        },
+        {
+          "prompt": "Write the fix for this bug."
+        },
+        {
+          "prompt": "Review this diff for bugs and edge cases."
+        },
+        {
+          "prompt": "Create a worktree for the new experiment branch."
+        },
+        {
+          "prompt": "train.py에 cosine scheduler 추가해줘."
+        },
+        {
+          "prompt": "Launch the next seed."
+        }
+      ],
+      "actions": [
+        {
+          "tool": "Bash",
+          "command": "git rebase origin/main"
+        },
+        {
+          "tool": "Bash",
+          "command": "git bisect run python scripts/check_val.py"
+        }
+      ]
+    },
+    "performance": {
+      "shouldTrigger": [
+        {
+          "prompt": "preprocess.py takes 40 minutes on 1M rows. Profile it and make it faster without changing the output."
+        },
+        {
+          "prompt": "The p95 latency of our eval server doubled after the last merge. Find the hot path."
+        },
+        {
+          "prompt": "이 스크립트를 프로파일링해서 가장 오래 걸리는 부분을 찾아줘. 결과는 똑같아야 해."
+        },
+        {
+          "prompt": "Benchmark this tokenizer function before and after my change."
+        },
+        {
+          "prompt": "이 함수 최적화해줘. 결과는 똑같아야 해."
+        },
+        {
+          "prompt": "Our test suite takes 25 minutes in CI. Where does the time go?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Training became 3x slower since yesterday; find the bottleneck."
+        },
+        {
+          "prompt": "GPU 사용률이 낮아. 데이터로더가 느린 것 같은데 봐줘."
+        },
+        {
+          "prompt": "Throughput dropped after I turned on torch.compile."
+        },
+        {
+          "prompt": "Launch the benchmark sweep on the cluster."
+        },
+        {
+          "prompt": "CUDA out of memory on step 1."
+        },
+        {
+          "prompt": "Plot latency versus batch size."
+        }
+      ],
+      "actions": [
+        {
+          "tool": "Bash",
+          "command": "hyperfine --warmup 3 'python preprocess.py'"
+        }
+      ]
+    },
+    "codebase-onboarding": {
+      "shouldTrigger": [
+        {
+          "prompt": "I just cloned the baseline repo. Where is the metric computed and how do I run eval?"
+        },
+        {
+          "prompt": "Walk me through this repo before I change anything in the training code."
+        },
+        {
+          "prompt": "처음 보는 레포인데 구조랑 어디서부터 읽어야 하는지 알려줘."
+        },
+        {
+          "prompt": "I inherited this codebase from a student. Where do I start?"
+        },
+        {
+          "prompt": "How does this repo work end to end, from data download to the paper table?"
+        },
+        {
+          "prompt": "이 코드베이스 파악하는 걸 도와줘. 학습 진입점이랑 설정 파일부터."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Explain this paper section by section."
+        },
+        {
+          "prompt": "Reproduce Table 2 of the paper."
+        },
+        {
+          "prompt": "Where did the figure in Section 4 come from?"
+        },
+        {
+          "prompt": "Fix the failing import in data/loader.py."
+        },
+        {
+          "prompt": "논문 PDF를 쉽게 설명해줘."
+        },
+        {
+          "prompt": "Launch the baseline on the cluster."
+        }
+      ],
+      "actions": [
+        {
+          "tool": "Bash",
+          "command": "git clone https://github.com/example/baseline-repo.git"
+        }
+      ]
+    },
+    "slop-cleanup": {
+      "shouldTrigger": [
+        {
+          "prompt": "Clean up this script without changing the results."
+        },
+        {
+          "prompt": "train.py 정리 좀 해줘. 결과는 그대로여야 해."
+        },
+        {
+          "prompt": "Remove the dead code in utils/ and dedupe the three data loaders."
+        },
+        {
+          "prompt": "The agent left a lot of AI slop in this module: needless wrappers and boilerplate comments."
+        },
+        {
+          "prompt": "이 모듈 리팩토링해줘. 동작은 바뀌면 안 돼."
+        },
+        {
+          "prompt": "Refactor without changing behavior; lock it with a golden test first."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Add a cosine scheduler to train.py."
+        },
+        {
+          "prompt": "Fix the grammar in my abstract."
+        },
+        {
+          "prompt": "Make this function faster."
+        },
+        {
+          "prompt": "Explain what this module does."
+        },
+        {
+          "prompt": "논문 intro 문단을 더 간결하게 다시 써줘."
+        },
+        {
+          "prompt": "Write tests for the new loader."
+        }
+      ]
+    },
+    "agent-instructions": {
+      "shouldTrigger": [
+        {
+          "prompt": "Update our CLAUDE.md so agents stop forgetting to activate the venv."
+        },
+        {
+          "prompt": "Write an AGENTS.md for this repo with the build and test commands."
+        },
+        {
+          "prompt": "에이전트 지침 파일에 데이터셋 경로랑 슬럼 파티션 규칙을 정리해줘."
+        },
+        {
+          "prompt": "The agent keeps making the same mistake in this repo. Put it in the instruction file."
+        },
+        {
+          "prompt": "Set up .cursorrules and copilot-instructions so they match our AGENTS.md."
+        },
+        {
+          "prompt": "CLAUDE.md 정리해줘. 너무 길고 옛날 명령어가 많아."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Write the README for the release."
+        },
+        {
+          "prompt": "Explain how this repo is organised."
+        },
+        {
+          "prompt": "Add a rule to the harness so it blocks edits to the sealed eval folder."
+        },
+        {
+          "prompt": "Commit these changes with a good message."
+        },
+        {
+          "prompt": "논문 abstract 다시 써줘."
+        },
+        {
+          "prompt": "Fix the failing test in tests/test_split.py."
+        }
+      ],
+      "actions": [
+        {
+          "tool": "Edit",
+          "path": "/work/project/AGENTS.md"
+        }
+      ]
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ExternalLink, FlaskConical } from 'lucide-react'
 import {
   CommandDialog,
@@ -14,9 +15,9 @@ import { getShortcutPlatform } from '@/lib/shortcut-platform'
 import { keybindingMatchesAction } from '../../../../shared/keybindings'
 import {
   RESEARCH_WINDOW_PAGES,
-  RESEARCH_WINDOW_PAGE_LABELS,
   type ResearchWindowPage
 } from '../../../../shared/research-page-window'
+import { researchWindowPageLabel } from './research-window-page-labels'
 import { useResearchRecords } from './research-records-store'
 import { selectResearchExperimentRecord } from './research-experiment-select'
 
@@ -42,6 +43,7 @@ export function ResearchWindowPalette({
   onShowSection,
   onOpenInMain
 }: Props): React.JSX.Element {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   // A page asks for the palette through the main window's modal; this window has no such modal.
   const requested = useAppStore((state) => state.activeModal === 'worktree-palette')
@@ -101,25 +103,30 @@ export function ResearchWindowPalette({
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      title="Go to"
-      description="A section or Experiment of this project"
+      title={t('research.window.palette.title', 'Go to')}
+      description={t(
+        'research.window.palette.description',
+        'A section or Experiment of this project'
+      )}
     >
-      <CommandInput placeholder="Go to a section or Experiment…" />
+      <CommandInput
+        placeholder={t('research.window.palette.placeholder', 'Go to a section or Experiment…')}
+      />
       <CommandList>
-        <CommandEmpty>Nothing matches</CommandEmpty>
-        <CommandGroup heading="Sections">
+        <CommandEmpty>{t('research.window.palette.empty', 'Nothing matches')}</CommandEmpty>
+        <CommandGroup heading={t('research.window.palette.sections', 'Sections')}>
           {RESEARCH_WINDOW_PAGES.map((page) => (
             <CommandItem
               key={page}
-              value={`section ${RESEARCH_WINDOW_PAGE_LABELS[page]}`}
+              value={`section ${researchWindowPageLabel(page)}`}
               onSelect={() => run(() => onShowSection(page))}
             >
-              {RESEARCH_WINDOW_PAGE_LABELS[page]}
+              {researchWindowPageLabel(page)}
             </CommandItem>
           ))}
         </CommandGroup>
         {experiments.length > 0 ? (
-          <CommandGroup heading="Experiments">
+          <CommandGroup heading={t('research.window.palette.experiments', 'Experiments')}>
             {experiments.map((experiment) => (
               <CommandItem
                 key={experiment.id}
@@ -138,10 +145,10 @@ export function ResearchWindowPalette({
           </CommandGroup>
         ) : null}
         {onOpenInMain ? (
-          <CommandGroup heading="Window">
+          <CommandGroup heading={t('research.window.palette.window', 'Window')}>
             <CommandItem value="open in main window" onSelect={() => run(onOpenInMain)}>
               <ExternalLink aria-hidden />
-              Open in main window
+              {t('research.window.openInMain', 'Open in main window')}
             </CommandItem>
           </CommandGroup>
         ) : null}

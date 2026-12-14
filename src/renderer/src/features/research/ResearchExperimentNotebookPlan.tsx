@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import type { ResearchExperimentBrief } from '../../../../shared/research/research-experiment-brief'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import { openResearchChatTab } from './research-agent-review-launch'
-import { experimentChatPrompt } from './research-experiment-agent-chat'
+import { experimentChatPrompt, experimentChatSkill } from './research-experiment-agent-chat'
 import { ResearchExperimentChatButton } from './ResearchExperimentAgentPane'
 import { ResearchExperimentBriefEditor } from './research-experiment-brief-editor'
 import { briefBaselineChoices, briefIsEmpty } from './research-experiment-brief-form'
@@ -334,6 +334,7 @@ export function ResearchExperimentNotebookPlan({
               experiment={experiment}
               variant="default"
               build={(setup) => experimentChatPrompt('design', setup)}
+              skill={experimentChatSkill('design')}
             >
               Design with the agent
             </ResearchExperimentChatButton>

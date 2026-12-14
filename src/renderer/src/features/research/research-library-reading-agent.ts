@@ -14,6 +14,8 @@ import { researchConversationHomeKey } from './research-conversation-home'
 import { launchResearchChat, researchChatSessionTabs } from './ResearchAgentChatPane'
 import { researchChatTitleFromPrompt } from './research-chat-label'
 import { READING_LANGUAGES, type ReadingLanguageId } from './research-reading-language'
+import { withResearchChatSkill } from './research-skill-invocation'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 export type ReadingRequest =
   | { kind: 'explain' | 'translate'; selection: PdfTextSelection }
@@ -188,7 +190,8 @@ export async function launchReadingChat(
     agent,
     ...(prompt ? { prompt } : {}),
     label: researchChatTitleFromPrompt(prompt, 'Reading', 'Reading agent'),
-    activate: false
+    activate: false,
+    skill: RESEARCH_SKILLS.literature
   })
   if ('error' in result) {
     return result.error
@@ -221,7 +224,11 @@ export async function sendReadingPrompt(
   const result = await sendMessageToAgent({
     worktreeId: scope.workspaceId,
     target: { kind: 'structured-session', sessionId },
-    prompt
+    prompt: withResearchChatSkill(prompt, {
+      workspaceId: scope.workspaceId,
+      sessionId,
+      skill: RESEARCH_SKILLS.literature
+    })
   })
   switch (result.status) {
     case 'sent':

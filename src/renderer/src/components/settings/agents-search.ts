@@ -26,6 +26,11 @@ import {
   getClaudeTokenSavingSearchKeywords
 } from './claude-token-saving-copy'
 import {
+  OPTIONAL_SKILLS_SEARCH_ENTRY_ID,
+  getOptionalSkillsCopy,
+  getOptionalSkillsSearchKeywords
+} from './optional-skills-copy'
+import {
   getCodexTerminalServerIsolationDescription,
   getCodexTerminalServerIsolationSearchKeywords,
   getCodexTerminalServerIsolationTitle
@@ -181,6 +186,12 @@ const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
     id: CLAUDE_TOKEN_SAVING_SEARCH_ENTRY_ID,
     description: getClaudeTokenSavingCopy().description,
     keywords: getClaudeTokenSavingSearchKeywords()
+  },
+  {
+    title: getOptionalSkillsCopy().title,
+    id: OPTIONAL_SKILLS_SEARCH_ENTRY_ID,
+    description: getOptionalSkillsCopy().description,
+    keywords: getOptionalSkillsSearchKeywords()
   }
 ])
 
@@ -205,7 +216,9 @@ export function getAgentsPaneSearchEntries({
     hiddenIds.add(CODEX_TERMINAL_SERVER_ISOLATION_SEARCH_ENTRY_ID)
   }
   if (!includeClaudeTokenSaving) {
+    // Why together: both sections render only where the token saving one does (desktop windows).
     hiddenIds.add(CLAUDE_TOKEN_SAVING_SEARCH_ENTRY_ID)
+    hiddenIds.add(OPTIONAL_SKILLS_SEARCH_ENTRY_ID)
   }
   return getAllAgentsPaneSearchEntries().filter(
     (entry) => !('id' in entry) || !hiddenIds.has(entry.id)

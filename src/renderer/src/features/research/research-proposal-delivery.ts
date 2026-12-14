@@ -8,23 +8,22 @@ import {
 import { buildProposalDecisionMessage } from './research-agent-review-prompt'
 import { sendToExperimentChat } from './research-experiment-agent-chat'
 import { researchErrorText } from './research-error-text'
-import { researchHarnessBridge } from './use-research-harness-experiment'
+import { projectHarnessCli } from './research-project-harness-cli'
 
 export type ProposalDelivery =
   | { state: 'sent'; to: string }
   | { state: 'no-session' }
   | { state: 'failed'; message: string }
 
-async function decisionMessage(proposal: ResearchProposal): Promise<string> {
-  const location = researchHarnessBridge().location
-  if (!proposal.decision || !location) {
+async function decisionMessage(hostId: string, proposal: ResearchProposal): Promise<string> {
+  if (!proposal.decision) {
     throw new Error('This proposal has no decision to send.')
   }
   return buildProposalDecisionMessage({
     proposal,
     decision: proposal.decision.decision,
     note: proposal.decision.note,
-    cli: (await location()).cli
+    cli: await projectHarnessCli(hostId)
   })
 }
 
@@ -53,7 +52,9 @@ export function deliverProposalDecision(
   experiment: ExperimentRecord,
   proposal: ResearchProposal
 ): Promise<ProposalDelivery> {
-  return deliverToProposingAgent(experiment.workspaceId, proposal, () => decisionMessage(proposal))
+  return deliverToProposingAgent(experiment.workspaceId, proposal, () =>
+    decisionMessage(experiment.hostId, proposal)
+  )
 }
 
 /** Hands an approved config-only proposal to the Experiment's docked chat to launch. */
@@ -62,7 +63,10 @@ export async function sendApprovedProposalToExperimentChat(
   proposal: ResearchProposal
 ): Promise<AgentReviewOutcome> {
   try {
-    return await sendToExperimentChat(experiment, await decisionMessage(proposal))
+    return await sendToExperimentChat(
+      experiment,
+      await decisionMessage(experiment.hostId, proposal)
+    )
   } catch (cause) {
     return { ok: false, message: researchErrorText(cause) }
   }

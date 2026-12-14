@@ -1,0 +1,30 @@
+{
+  "skill": "aster-core",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Papers for the Library\"",
+  "blocks": [
+    {
+      "lead": "## Papers for the Library",
+      "homes": ["references/records-and-layout.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "When a paper matters to the project (a baseline, the closest prior method, a pap",
+      "homes": ["references/records-and-layout.md"],
+      "spans": [],
+      "coverage": 0.32
+    },
+    {
+      "lead": "```bash",
+      "homes": ["references/records-and-layout.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Aster asks the person in this chat, or adds the paper with its metadata and PDF ",
+      "homes": ["references/records-and-layout.md", "SKILL.md"],
+      "spans": [],
+      "coverage": 0.66
+    }
+  ]
+}

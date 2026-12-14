@@ -24,8 +24,9 @@ type RecipeCatalogEntry = Awaited<
 >[number]
 
 // Why: the pane leans on the skill, so the nudge is one line — the skill carries
-// provider choice, prerequisites, the snapshot build, agent auth, and validation.
-const AGENT_PROMPT = `Use the ${EPHEMERAL_VMS_SKILL_NAME} skill to set up a per-workspace environment for this repo.`
+// provider choice, prerequisites, the snapshot build, agent auth, and validation. It opens with
+// the slash call because the skill is user-invoked: a mention mid-sentence would not load it.
+const AGENT_PROMPT = `/${EPHEMERAL_VMS_SKILL_NAME} Set up a per-workspace environment for this repo.`
 
 export function EphemeralVmsPane(): React.JSX.Element {
   const openModal = useAppStore((state) => state.openModal)

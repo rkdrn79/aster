@@ -1,0 +1,270 @@
+{
+  "skill": "aster-literature",
+  "invocation": "model",
+  "shouldTrigger": [
+    {
+      "prompt": "Find the closest prior work to our method on KV-cache eviction.",
+      "split": "train"
+    },
+    {
+      "prompt": "Does Smith et al. 2022 really report 79.8 top-1? Check the paper itself, not my memory.",
+      "split": "train"
+    },
+    {
+      "prompt": "Is every entry in references.bib a real paper? Check each one.",
+      "split": "train"
+    },
+    {
+      "prompt": "Explain this paper section by section and quote the ablation numbers.",
+      "split": "train"
+    },
+    {
+      "prompt": "이 논문 PDF를 쉽게 설명해줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "관련 논문 찾아줘: long-context 평가 벤치마크.",
+      "split": "train"
+    },
+    {
+      "prompt": "Two blog posts say method X beats Y, but I can't find the original. Can we rely on that?",
+      "split": "validation"
+    },
+    {
+      "prompt": "What should I read before we plan experiments on diffusion policy?",
+      "split": "validation"
+    },
+    {
+      "prompt": "참고문헌에 있는 인용이 진짜인지 하나씩 확인해줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "같은 논문을 계속 다시 읽지 않게 논문 노트 위키를 만들어줘.",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "Draft the related work paragraph from these notes.",
+      "split": "train"
+    },
+    {
+      "prompt": "Answer reviewer 2's concern about missing baselines.",
+      "split": "train"
+    },
+    {
+      "prompt": "Plan the ablations and baselines for the paper.",
+      "split": "train"
+    },
+    {
+      "prompt": "Draw the pipeline figure for Figure 2.",
+      "split": "train"
+    },
+    {
+      "prompt": "Download the dataset from this link.",
+      "split": "train"
+    },
+    {
+      "prompt": "Reproduce Table 2 from the paper.",
+      "split": "train"
+    },
+    {
+      "prompt": "Tighten the intro and fix the awkward sentences.",
+      "split": "validation"
+    },
+    {
+      "prompt": "논문 초록을 다시 써줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "리뷰어 3 답변 초안 써줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "이 문장 번역만 해줘.",
+      "split": "validation"
+    }
+  ],
+  "references": {
+    "citation-workflow": {
+      "shouldTrigger": [
+        {
+          "prompt": "Add the BibTeX for Attention Is All You Need to references.bib."
+        },
+        {
+          "prompt": "Check every DOI in my .bib file: are these real papers with the right years?"
+        },
+        {
+          "prompt": "인용 키가 없다고 나오는데 이 논문 bibtex 추가해줘."
+        },
+        {
+          "prompt": "writing check says WC-CITE-KEY on \\cite{lee2023}. How do we fix that?"
+        },
+        {
+          "prompt": "Open paper/references.bib and fix the entries whose year looks wrong."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Find papers on speculative decoding."
+        },
+        {
+          "prompt": "Explain section 3 of this paper to me."
+        },
+        {
+          "prompt": "Is the claim that dropout hurts transformers actually established?"
+        },
+        {
+          "prompt": "Write the related work paragraph from these papers."
+        },
+        {
+          "prompt": "이 논문 3장을 쉽게 설명해줘."
+        }
+      ]
+    },
+    "reading-a-paper": {
+      "shouldTrigger": [
+        {
+          "prompt": "Walk me through this arXiv paper at an expert level and quote the numbers."
+        },
+        {
+          "prompt": "Explain the attached PDF section by section without dropping details."
+        },
+        {
+          "prompt": "이 논문 PDF 쉽게 설명해줘, 내용은 줄이지 말고."
+        },
+        {
+          "prompt": "I only skimmed the abstract of Smith 2022; what does Table 3 really say?"
+        },
+        {
+          "prompt": "Where is the official code for 2410.12345 linked from?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Add a BibTeX entry for this paper."
+        },
+        {
+          "prompt": "Find the five closest papers to ours."
+        },
+        {
+          "prompt": "Set up a notes wiki for these papers."
+        },
+        {
+          "prompt": "Tighten my abstract to 170 words."
+        },
+        {
+          "prompt": "관련 논문을 찾아줘."
+        }
+      ]
+    },
+    "related-work-search": {
+      "shouldTrigger": [
+        {
+          "prompt": "Find the closest prior methods to our approach and rank them."
+        },
+        {
+          "prompt": "What should I read on test-time training before we start?"
+        },
+        {
+          "prompt": "관련 논문 찾아서 5개만 추려줘."
+        },
+        {
+          "prompt": "Has anyone already tried masking the first tokens in attention? Check before we plan."
+        },
+        {
+          "prompt": "node H/cli.mjs papers search \"attention sink\" --before 2024-01-01"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Add a citation for Liu et al. 2023 and get the BibTeX."
+        },
+        {
+          "prompt": "Explain Liu et al. 2023 section by section."
+        },
+        {
+          "prompt": "Write the related-work section from this list of papers."
+        },
+        {
+          "prompt": "논문 설명해줘."
+        },
+        {
+          "prompt": "관련 연구 섹션 써줘."
+        }
+      ]
+    },
+    "research-wiki": {
+      "shouldTrigger": [
+        {
+          "prompt": "Create a notes wiki for the papers we read."
+        },
+        {
+          "prompt": "Ingest this paper into the wiki and link it to the existing pages."
+        },
+        {
+          "prompt": "논문 노트 위키 만들어서 정리해줘."
+        },
+        {
+          "prompt": "I keep re-reading the same papers; can we keep notes that link to each other?"
+        },
+        {
+          "prompt": "Lint notes/wiki and tell me which pages are orphans."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Find papers on diffusion policy."
+        },
+        {
+          "prompt": "Explain this paper to me."
+        },
+        {
+          "prompt": "Check that the references.bib entries are real."
+        },
+        {
+          "prompt": "Write the experiments section notes into the paper."
+        },
+        {
+          "prompt": "README 정리해줘."
+        }
+      ]
+    },
+    "contested-claims": {
+      "shouldTrigger": [
+        {
+          "prompt": "Two papers disagree about whether warmup is needed. Which one is right?"
+        },
+        {
+          "prompt": "Can we cite this claim as established? Check for independent sources."
+        },
+        {
+          "prompt": "이 주장 출처가 엇갈려, 근거 확인해줘."
+        },
+        {
+          "prompt": "A blog says the method was refuted, but I can't tell who found it first. Sort it out."
+        },
+        {
+          "prompt": "Record the claim we could not confirm as UNVERIFIED in the state note."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Verify the result numbers in the paper against the Runs."
+        },
+        {
+          "prompt": "Add this paper to references.bib."
+        },
+        {
+          "prompt": "Find papers that report the opposite result."
+        },
+        {
+          "prompt": "Explain the proof in section 4."
+        },
+        {
+          "prompt": "실험 결과 검증해줘."
+        }
+      ]
+    }
+  }
+}

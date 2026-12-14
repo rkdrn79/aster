@@ -58,6 +58,7 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
       'Use --reference <name> to print one bundled reference alone, which is what an action gate in the compact guide needs; --references lists the available names.',
       'A reference name may be given bare (recovery-and-cleanup) or as the guide spells it (references/recovery-and-cleanup.md).',
       'Use --section <heading> to print one `## ` section of the guide, from its heading to the next one (case is ignored; a heading prefix works).',
+      'The retired aster-research-track topic still answers --section <old heading> with the skill or reference that now holds it.',
       'Use --json for a deterministic object containing canonical topic metadata and content.'
     ],
     examples: [
@@ -65,7 +66,8 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
       `${CLI_NAME} skills get aster-orchestration --full`,
       `${CLI_NAME} skills get aster-orchestration --references`,
       `${CLI_NAME} skills get aster-orchestration --reference recovery-and-cleanup`,
-      `${CLI_NAME} skills get aster-research-track --section Figures`
+      `${CLI_NAME} skills get aster-figures --reference data-figures`,
+      `${CLI_NAME} skills get aster-core --reference token-discipline`
     ]
   },
   {

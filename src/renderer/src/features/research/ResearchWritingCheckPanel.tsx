@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, MessageSquareText, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { WritingCheckResult } from '../../../../shared/research/research-writing-results'
 import {
@@ -13,6 +14,7 @@ import {
   type WritingFindingRow,
   type WritingFindingSeverity
 } from './research-writing-check-summary'
+import { researchHostOfflineText } from './research-host-records'
 import type { ResearchWritingCheckState } from './use-research-writing-check'
 
 const SEVERITY_DOT: Record<WritingFindingSeverity, string> = {
@@ -229,7 +231,15 @@ export function ResearchWritingCheckPanel({
       <div className="scrollbar-sleek min-h-0 flex-1 space-y-3 overflow-auto p-2">
         {!check.available ? (
           <p className="px-3 py-2 text-xs text-muted-foreground">
-            The writing check runs on local projects only
+            {translate(
+              'research.writingCheck.noRuntime',
+              'The writing check runs where the project lives; this server has no Aster runtime'
+            )}
+          </p>
+        ) : null}
+        {check.offline ? (
+          <p role="status" className="px-3 py-2 text-xs text-muted-foreground">
+            {researchHostOfflineText()}
           </p>
         ) : null}
         {check.error ? (

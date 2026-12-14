@@ -19,6 +19,7 @@ import { applyElectronProxySettings } from '../network/proxy-settings'
 import { applyBrowserSessionProxies } from '../browser/browser-session-proxy'
 import { browserSessionRegistry } from '../browser/browser-session-registry'
 import { sanitizeNetworkSettings } from './network-settings-sanitization'
+import { redeliverAsterSkillsIfChanged } from '../skills/aster-skill-delivery-local'
 import { normalizeAppIconId } from '../../shared/app-icon'
 import { normalizeUiLanguage } from '../../shared/ui-language'
 import { applyAppIcon } from '../app-icon'
@@ -254,6 +255,7 @@ export function registerSettingsHandlers(
         console.warn('[settings] failed to reconcile managed agent hooks:', error)
       }
     }
+    redeliverAsterSkillsIfChanged(before, result)
     if ('uiLanguage' in sanitizedArgs && before.uiLanguage !== result.uiLanguage) {
       await setMainUiLanguage(result.uiLanguage)
       rebuildAppMenu()

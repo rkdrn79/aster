@@ -105,6 +105,18 @@ describe('rail items', () => {
     expect(items[0]?.text).toBe('a b')
   })
 
+  it('leaves out the messages Aster wrote, which the person did not ask', () => {
+    const items = buildNativeChatRailItems(
+      slotsOf([
+        text('u1', 'first ask', 'user'),
+        text('seed', '[Aster] This chat moved to a fresh session to free context.', 'user'),
+        text('wake', '[Aster job watch w-1] SLURM job 12 finished', 'user'),
+        text('u2', 'second ask', 'user')
+      ])
+    )
+    expect(items.map((item) => item.id)).toEqual(['u1', 'u2'])
+  })
+
   it('reports an image-only message as having no prose', () => {
     const items = buildNativeChatRailItems(slotsOf([image('u1')]))
     expect(items[0]?.text).toBe('')
@@ -263,6 +275,17 @@ describe('rail outline merge', () => {
       ['u3', 0, 'third'],
       ['u4', 2, 'fourth']
     ])
+  })
+
+  it("leaves out Aster's own seeds that an older host still lists", () => {
+    const merged = mergeNativeChatRailOutline(
+      [
+        { id: 'u1', text: 'first', hasImages: false },
+        { id: 'seed', text: '[Aster] This chat moved to a fresh session', hasImages: false }
+      ],
+      loaded
+    )
+    expect(merged.map((item) => item.id)).toEqual(['u1', 'u3', 'u4'])
   })
 
   it('is the loaded list itself when there is no outline to add', () => {

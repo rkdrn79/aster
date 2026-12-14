@@ -18,6 +18,7 @@ import {
   parseResearchWindowChatOptions,
   parseResearchWindowLaunchResult,
   parseResearchWindowTarget,
+  RESEARCH_WINDOW_MAIN_UNAVAILABLE,
   type ResearchWindowLaunchResult
 } from '../../shared/research-page-window'
 import { isTuiAgent } from '../../shared/tui-agent-config'
@@ -34,7 +35,6 @@ function contains(bounds: Electron.Rectangle, point: Electron.Point): boolean {
 }
 
 const LAUNCH_CHAT_TIMEOUT_MS = 180_000
-const MAIN_WINDOW_UNAVAILABLE = 'The main window is not available. Open it and try again.'
 const LAUNCH_TIMED_OUT = 'The chat did not start in time. Check the host and try again.'
 const ACTION_TIMED_OUT = 'The main window did not answer in time. Check it and try again.'
 
@@ -42,12 +42,12 @@ const ACTION_TIMED_OUT = 'The main window did not answer in time. Check it and t
 const chatLaunches = createMainWindowRequests<ResearchWindowLaunchResult>({
   timeoutMs: LAUNCH_CHAT_TIMEOUT_MS,
   timedOut: { error: LAUNCH_TIMED_OUT },
-  unavailable: { error: MAIN_WINDOW_UNAVAILABLE }
+  unavailable: { error: RESEARCH_WINDOW_MAIN_UNAVAILABLE }
 })
 const tabActions = createMainWindowRequests<ResearchWindowActionResult>({
   timeoutMs: LAUNCH_CHAT_TIMEOUT_MS,
   timedOut: { ok: false, error: ACTION_TIMED_OUT },
-  unavailable: { ok: false, error: MAIN_WINDOW_UNAVAILABLE }
+  unavailable: { ok: false, error: RESEARCH_WINDOW_MAIN_UNAVAILABLE }
 })
 
 export function registerResearchPageWindowHandlers(

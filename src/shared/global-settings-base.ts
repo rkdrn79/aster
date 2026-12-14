@@ -1,7 +1,10 @@
+import type { AsterSkillGlobalSettings } from './aster-skill-catalog'
 import type { ClaudeAccountSwitchSettings } from './claude-account-switch-settings'
 import type { ClaudeTokenSavingGlobalSettings } from './claude-token-saving'
 import type { ExternalConversationSettings } from './external-conversation-settings'
+import type { ModelWorkGlobalSettings } from './model-work-categories'
 import type { NativeChatGlobalSettings } from './native-chat-appearance-settings'
+import type { ResearchWatchWakeGlobalSettings } from './research/research-watch-wake-mode'
 import type { ServerAutoUpdateSettings } from './server-auto-update'
 import type { WorktreeDeletionPreferences } from './worktree-deletion-preferences'
 
@@ -11,4 +14,7 @@ export type GlobalSettingsBase = NativeChatGlobalSettings &
   ClaudeAccountSwitchSettings &
   ExternalConversationSettings &
   ServerAutoUpdateSettings &
-  ClaudeTokenSavingGlobalSettings
+  ClaudeTokenSavingGlobalSettings &
+  ResearchWatchWakeGlobalSettings &
+  ModelWorkGlobalSettings &
+  AsterSkillGlobalSettings

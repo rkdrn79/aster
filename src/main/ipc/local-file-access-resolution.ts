@@ -8,6 +8,7 @@ import {
   type ResolveAuthorizedPathOptions
 } from './filesystem-auth'
 import { isDescendantOrEqual } from './filesystem-path-containment'
+import { MEDIA_FILE_MIME_TYPES } from '../../shared/media-file-extensions'
 import { PREVIEWABLE_BINARY_MIME_TYPES } from './filesystem/filesystem-file-content-inspection'
 import { getDefaultFloatingWorkspacePath } from './floating-workspace-directory'
 import {
@@ -21,7 +22,7 @@ const USER_FILE_NEEDS_ABSOLUTE_PATH_MESSAGE =
   'Access denied: a file opened by name needs an absolute path.'
 const USER_FILE_ACCESS: LocalFileAccess = { kind: 'user-file' }
 
-const CHAT_IMAGE_TYPE_MESSAGE = 'Access denied: a chat can only show local image files.'
+const CHAT_IMAGE_TYPE_MESSAGE = 'Access denied: a chat can only show local image and video files.'
 
 /** Desktop IPC's root check: the project roots plus the app-owned floating-workspace folder. */
 export async function resolveDesktopAuthorizedPath(
@@ -59,10 +60,14 @@ export async function resolveUserNamedRegularFile(
   return filePath
 }
 
-// Why every previewable type but PDF: chat shows these in an <img>, which renders no PDF.
+// Why every previewable type but PDF: chat shows these in an <img>, which renders no PDF. Video
+// streams through orca-media into a <video>; audio has no chat surface, so it stays refused.
 function isChatImage(filePath: string): boolean {
   const extension = extname(filePath).toLowerCase()
-  return Boolean(PREVIEWABLE_BINARY_MIME_TYPES[extension]) && extension !== '.pdf'
+  return (
+    (Boolean(PREVIEWABLE_BINARY_MIME_TYPES[extension]) && extension !== '.pdf') ||
+    Boolean(MEDIA_FILE_MIME_TYPES[extension]?.startsWith('video/'))
+  )
 }
 
 // Why the resolved path: `NUL.png\.` and `COM1.png\x\..` resolve to a device name.

@@ -127,6 +127,7 @@ export type TopLevelView =
   | 'skills'
   | 'artifacts'
   | 'mobile'
+  | 'research-hub'
   | 'research-writing'
   | 'research-figures'
   | 'research-rebuttal'

@@ -49,8 +49,9 @@ export async function launchResearchChatThroughMainWindow(
     workspaceId: string
     agent: TuiAgent
     prompt?: string
-    label: string
+    label?: string
     resumeFrom?: { providerSessionId: string }
+    launchPicks?: Readonly<Record<string, string>>
   },
   timeoutMs = TAB_ARRIVAL_TIMEOUT_MS
 ): Promise<ResearchWindowLaunchResult> {
@@ -59,10 +60,11 @@ export async function launchResearchChatThroughMainWindow(
     input.agent,
     {
       ...(input.prompt ? { prompt: input.prompt } : {}),
-      label: input.label,
+      ...(input.label ? { label: input.label } : {}),
       ...(input.resumeFrom
         ? { resumeFrom: { providerSessionId: input.resumeFrom.providerSessionId } }
-        : {})
+        : {}),
+      ...(input.launchPicks ? { launchPicks: { ...input.launchPicks } } : {})
     }
   )
   if ('sessionId' in result) {

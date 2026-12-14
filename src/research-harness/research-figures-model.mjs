@@ -99,7 +99,9 @@ export function figurePreviewPaths(recordRoot, slug) {
     /** What the last script run kept of the person's hand edits, and what it overrode. */
     kept: `${directory}/${slug}.kept.json`,
     /** `figures preview` asks Aster for a render it is waiting on. */
-    request: `${directory}/${slug}.request.json`
+    request: `${directory}/${slug}.request.json`,
+    /** `figures careful --review` asks Aster for the figure's art director chat. */
+    criticRequest: `${directory}/${slug}.critic-request.json`
   }
 }
 

@@ -5,8 +5,11 @@ import type { RuntimePairingReach } from '../../shared/runtime-pairing-reach'
 import type { RelayDeviceBinding } from './mobile-cloud-relay/relay-revoke-outbox'
 import type { RuntimeDeviceGrant } from './rpc/rpc-method-permission'
 
-/** How a row was minted, when that decides who may list or revoke it. */
-export type DevicePairingOrigin = 'phone-access'
+/**
+ * How a row was minted, when that decides who may list or revoke it. `mirror-peer`: another of
+ * the person's servers, which may call only the registered-mirror methods here.
+ */
+export type DevicePairingOrigin = 'phone-access' | 'mirror-peer'
 
 export type DeviceEntry = {
   deviceId: string

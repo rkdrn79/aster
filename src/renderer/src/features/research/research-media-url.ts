@@ -3,7 +3,12 @@ import type { ResearchRunRecord } from '../../../../shared/research/research-rec
 import type { ResearchMediaKind } from '../../../../shared/research/research-run-media'
 import { mediaFileType } from '../../../../shared/media-file-extensions'
 import { researchErrorText } from './research-error-text'
-import { readResearchImageBlobUrl } from './research-file-reader'
+import {
+  readResearchImageBlobUrl,
+  RESEARCH_MEDIA_NEEDS_PAIRED_SERVER,
+  researchRemoteMediaAddress
+} from './research-file-reader'
+import { requestRemoteMediaUrl } from '@/runtime/runtime-media-url'
 
 /** Where a media path is read from: the Run's workspace on its host. */
 export type ResearchMediaSource = Pick<
@@ -19,12 +24,33 @@ const urls = new Map<string, Promise<ResearchMediaUrl>>()
 
 export const MEDIA_OUTSIDE_PROJECT = 'This file is outside the project.'
 
+async function fetchRemoteMediaUrl(
+  source: ResearchMediaSource,
+  path: string,
+  kind: 'video' | 'audio'
+): Promise<ResearchMediaUrl> {
+  const address = researchRemoteMediaAddress(source, path)
+  const granted = address ? await requestRemoteMediaUrl(address) : null
+  if (!granted) {
+    throw new Error(RESEARCH_MEDIA_NEEDS_PAIRED_SERVER)
+  }
+  return { url: granted.url, kind, bytes: granted.size }
+}
+
 function fetchMediaUrl(source: ResearchMediaSource, path: string): Promise<ResearchMediaUrl> {
   if (source.hostId !== 'local') {
-    // Why: the media protocol serves local files only; remote images keep the bounded runtime read.
-    return mediaFileType(path)?.kind === 'image'
-      ? readResearchImageBlobUrl(source, path).then((url) => ({ url, kind: 'image', bytes: 0 }))
-      : Promise.reject(new Error('Video and audio play only from local projects.'))
+    const kind = mediaFileType(path)?.kind
+    if (kind === 'image') {
+      // Why: the media protocol streams video and audio; remote images keep the bounded runtime read.
+      return readResearchImageBlobUrl(source, path).then((url) => ({
+        url,
+        kind: 'image',
+        bytes: 0
+      }))
+    }
+    return kind === 'video' || kind === 'audio'
+      ? fetchRemoteMediaUrl(source, path, kind)
+      : Promise.reject(new Error('Only image, video and audio files can be shown.'))
   }
   const api = window.api.researchMedia
   if (!api) {

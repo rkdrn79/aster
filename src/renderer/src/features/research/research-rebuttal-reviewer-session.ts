@@ -5,6 +5,8 @@ import type { TuiAgent } from '../../../../shared/tui-agent'
 import { researchConversationHomeKey } from './research-conversation-home'
 import { useResearchRecords } from './research-records-store'
 import type { RebuttalAgentScope } from './research-rebuttal-agent-session'
+import { withResearchChatSkill } from './research-skill-invocation'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 // Why a chat per rebuttal and reviewer: each simulated reviewer has its own memory of the debate,
 // and several can run at once while the author-side agent works.
@@ -77,16 +79,21 @@ export async function launchReviewerAgent(
   slug: string,
   reviewerId: string,
   agent: TuiAgent,
-  prompt: string
+  prompt: string,
+  /** Set when Aster, not the person, chose the agent: the reviewer then uses another provider. */
+  reviewOf?: TuiAgent
 ): Promise<string | null> {
-  const { launchResearchChat } = await import('./ResearchAgentChatPane')
-  const result = await launchResearchChat({
+  const { launchRoutedResearchChat } = await import('./research-worker-launch')
+  const result = await launchRoutedResearchChat({
+    category: 'review-cross',
+    ...(reviewOf ? { reviewOf } : {}),
     hostId: scope.hostId,
     workspaceId: scope.workspaceId,
     agent,
     prompt,
     label: `Simulated ${reviewerId}`,
-    activate: false
+    activate: false,
+    skill: RESEARCH_SKILLS.rebuttal
   })
   if ('error' in result) {
     return result.error
@@ -121,12 +128,16 @@ export async function sendReviewerPrompt(
     scope.hostId
   ).some((tab) => tab.entityId === sessionId)
   if (!sessionId || !open) {
-    return launchReviewerAgent(scope, slug, reviewerId, 'claude', openPrompt(prompt))
+    return launchReviewerAgent(scope, slug, reviewerId, 'claude', openPrompt(prompt), 'claude')
   }
   const result = await sendMessageToAgent({
     worktreeId: scope.workspaceId,
     target: { kind: 'structured-session', sessionId },
-    prompt
+    prompt: withResearchChatSkill(prompt, {
+      workspaceId: scope.workspaceId,
+      sessionId,
+      skill: RESEARCH_SKILLS.rebuttal
+    })
   })
   if (result.status === 'sent') {
     return null

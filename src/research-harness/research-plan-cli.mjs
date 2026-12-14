@@ -310,8 +310,8 @@ export const textOutput = {
 export const usage = `
 Experiment plan, above Experiments (.aster/plans/<id>/plan.json, plan.md, decisions.jsonl)
   plan new --title TEXT [--id ID] [--file PLAN-JSON|-]
-                                         Create a draft plan (format: the aster-research-track
-                                         skill, section "Experiment design")
+                                         Create a draft plan (format: the aster-experiment-design
+                                         skill)
   plan list | plan show [--plan ID]      show prints plan.md; --json gives the plan object
   plan set [--plan ID] --file PLAN-JSON|- [--merge]
                                          Replace the plan's content (--merge: only the top-level

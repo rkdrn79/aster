@@ -6,6 +6,9 @@ import { HARNESS_SOURCE } from './research-run-manifest.mjs'
 import { sha256OfBuffer } from './research-file-transactions.mjs'
 
 export const CODE_PATCH_FILE = 'code.patch'
+// Why the runtime's own folder, not this module's: orcad bundles the harness as CommonJS, where
+// `import.meta.dirname` is refused. It is still a folder outside the user's tree.
+const SPAWN_CWD = path.dirname(process.execPath)
 const MAX_PATCH_BYTES = 5 * 1024 * 1024
 const MAX_UNTRACKED_FILE_BYTES = 256 * 1024
 const MAX_UNTRACKED_FILES_WITH_CONTENT = 100
@@ -15,7 +18,7 @@ const MAX_GIT_OUTPUT_BYTES = 64 * 1024 * 1024
 function runGit(directory, args) {
   // Why: Windows resolves a bare `git` in the spawn cwd first, so never spawn inside the user's tree.
   const result = spawnSync('git', ['-C', directory, ...args], {
-    cwd: import.meta.dirname,
+    cwd: SPAWN_CWD,
     encoding: 'buffer',
     maxBuffer: MAX_GIT_OUTPUT_BYTES,
     windowsHide: true,
@@ -46,7 +49,7 @@ export function gitTracksPath(project, relativePath) {
  */
 export function gitMovePath(project, from, to) {
   const result = spawnSync('git', ['-C', project, 'mv', '--', from, to], {
-    cwd: import.meta.dirname,
+    cwd: SPAWN_CWD,
     encoding: 'utf8',
     windowsHide: true
   })

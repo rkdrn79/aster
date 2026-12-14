@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/confirmation-dialog-context'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { withoutResearchExperiment } from '../../../../shared/research/research-experiment-delete'
@@ -11,10 +12,14 @@ export function useDeleteResearchExperiment(): (experiment: ExperimentRecord) =>
   const confirm = useConfirmationDialog()
   return async (experiment) => {
     const accepted = await confirm({
-      title: `Delete ${experiment.name}?`,
-      description:
-        'This removes the Experiment, its Runs, and attached Papers from Aster. Project files and running tasks remain. Agent conversations stay available without their Experiment link.',
-      confirmLabel: 'Delete Experiment',
+      title: translate('research.tree.deleteConfirm.title', 'Delete {{name}}?', {
+        name: experiment.name
+      }),
+      description: translate(
+        'research.tree.deleteConfirm.description',
+        'This removes the Experiment, its Runs, and attached Papers from Aster. Project files and running tasks remain. Agent conversations stay available without their Experiment link.'
+      ),
+      confirmLabel: translate('research.tree.deleteConfirm.confirm', 'Delete Experiment'),
       confirmVariant: 'destructive'
     })
     if (!accepted) {
@@ -33,7 +38,11 @@ export function useDeleteResearchExperiment(): (experiment: ExperimentRecord) =>
       ) {
         openResearchView('research-experiments')
       }
-      toast.success(`Deleted ${experiment.name} from Aster`)
+      toast.success(
+        translate('research.tree.deleteConfirm.done', 'Deleted {{name}} from Aster', {
+          name: experiment.name
+        })
+      )
     } catch {
       // The records store shows the save error beside the Experiment list.
     }

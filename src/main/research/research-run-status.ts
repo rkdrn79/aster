@@ -15,6 +15,13 @@ import {
 import { isResearchJobWatch, type ResearchWatch } from '../../shared/research/research-run-watch'
 import type { ResearchSlurmRunLink } from '../../shared/research/research-slurm-run-links'
 import type { ResearchRunStatusParams } from '../../shared/rpc-contract/research-run-params'
+import { evidenceFor } from '../../research-harness/research-evidence.mjs'
+import {
+  evidenceLabel,
+  normalizeRunStage,
+  runFactsFromManifest,
+  runStageFromFacts
+} from '../../shared/research-evidence-stages'
 import { readResearchRunFiles } from './research-run-files'
 import { researchRunDir, resolveResearchRun } from './research-run-resolve'
 import { summarizeResearchRunWatch } from './research-run-agent-api'
@@ -99,6 +106,50 @@ async function runHost(targetId: string | null, dir: string): Promise<ResearchRu
   return observation.runs[manifestPath] ?? null
 }
 
+/**
+ * The evidence stage of the Run. On this machine the harness reads the records itself (claims
+ * included). For a Run on another host only run.json and the metrics are here, so the stage stops
+ * at `measured` and says the claim audit was not read.
+ */
+async function statusEvidence(
+  location: ResearchRunLocation,
+  manifest: ResearchRunManifest | null,
+  metricsRows: number,
+  host: ResearchRunHostFacts | null
+): Promise<ResearchRunAgentStatus['evidence']> {
+  if (location.targetId === null && !host?.recordedOn) {
+    try {
+      const answer = await evidenceFor(
+        location.projectPath,
+        `${location.experiment}/${location.runId}`
+      )
+      return {
+        stage: normalizeRunStage(answer.stage),
+        label: answer.label,
+        basis: answer.basis,
+        reason: answer.reason,
+        complete: true
+      }
+    } catch {
+      // Not in the catalog (an attached Run): fall through to what run.json alone proves.
+    }
+  }
+  if (!manifest) {
+    return null
+  }
+  const alive = manifest.remote?.phase === 'running' || manifest.job?.state === 'running'
+  const { stage, reason } = runStageFromFacts(
+    runFactsFromManifest(manifest, { alive, metricsPresent: metricsRows > 0 })
+  )
+  return {
+    stage,
+    label: evidenceLabel('Run', stage),
+    basis: [],
+    reason,
+    complete: false
+  }
+}
+
 export async function readResearchRunStatus(
   params: z.infer<typeof ResearchRunStatusParams>
 ): Promise<ResearchRunAgentStatus> {
@@ -142,6 +193,9 @@ export async function readResearchRunStatus(
   }
   const watches = (await readResearchRunWatches().catch(() => null))?.watches ?? []
   const code = manifest?.code
+  const evidence = await statusEvidence(location, manifest, metrics.rows.length, host).catch(
+    () => null
+  )
   return {
     run: {
       name: formatResearchRunName(location),
@@ -175,7 +229,18 @@ export async function readResearchRunStatus(
       state: logState,
       reason: read.read.log.error ?? null
     },
+    evidence,
     recordedOn: host?.recordedOn ?? null,
+    remote: manifest?.remote
+      ? {
+          server: manifest.remote.server,
+          phase: manifest.remote.phase,
+          runDirectory: manifest.remote.runDirectory ?? null,
+          artifacts: manifest.remote.artifacts ?? [],
+          syncedAt: manifest.remote.syncedAt ?? null,
+          error: manifest.remote.error ?? null
+        }
+      : null,
     watches: watches
       .filter((watch) => sameRun(watch, location) && watch.state === 'active')
       .map(summarizeResearchRunWatch),

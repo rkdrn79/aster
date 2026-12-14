@@ -25,6 +25,7 @@ import {
   readMetricSeries,
   selectMetricValue
 } from './research-metric-events.mjs'
+import { runRecordChanges, runRecordSnapshot } from './research-run-record.mjs'
 import { readRunManifest, resolveRunReference } from './research-run-manifest.mjs'
 
 /** @deprecated Pre-ADR-004 location; use layoutRelativePaths(project).claims. */
@@ -118,7 +119,8 @@ async function measureEvidence(project, spec, cache) {
     runState: manifest?.execution?.state ?? 'unknown',
     direction,
     selection,
-    metricsSha256: await cache.hash(run.paths.metrics)
+    metricsSha256: await cache.hash(run.paths.metrics),
+    runRecord: await runRecordSnapshot(run.paths, manifest)
   }
 }
 
@@ -177,6 +179,8 @@ async function recordedEvidence(project, input, cache) {
     role: spec.role,
     observedStep: selection.error ? null : selection.step,
     metricsSha256: measured.metricsSha256,
+    // What the Run's records said when this was checked; a later difference makes it `stale`.
+    runRecord: measured.runRecord,
     recordedAt: new Date().toISOString()
   }
 }
@@ -416,7 +420,8 @@ async function auditEvidence(project, item, cache) {
     }
   }
   const agrees = valuesAgree(item.value, selection.value, item.tolerance)
-  const stale = measured.metricsSha256 !== item.metricsSha256
+  const changes = runRecordChanges(item.runRecord, measured.runRecord)
+  const stale = measured.metricsSha256 !== item.metricsSha256 || changes.length > 0
   return {
     ...base,
     status: !agrees ? 'mismatch' : stale ? 'stale' : 'verified',
@@ -425,7 +430,9 @@ async function auditEvidence(project, item, cache) {
     reason: !agrees
       ? `recorded ${item.value}, metrics now give ${selection.value}`
       : stale
-        ? 'metrics file changed since the claim was recorded'
+        ? changes.length
+          ? `the Run's record changed since the claim was recorded (${changes.join(', ')})`
+          : 'metrics file changed since the claim was recorded'
         : null
   }
 }

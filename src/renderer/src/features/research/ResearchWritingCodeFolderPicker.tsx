@@ -6,11 +6,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { WritingCodeFolder } from '../../../../shared/research/research-writing-results'
 import { ResearchChip } from './research-chip'
 import { researchErrorText } from './research-error-text'
-import { researchHarnessBridge } from './use-research-harness-experiment'
+import { researchRecords } from './research-host-record-routes'
+import { researchRecordsReachable, type ResearchRecordsOwner } from './research-host-records'
 import { writingCodeFolderInput } from './research-writing-quick-actions'
 
 type Props = {
-  owner: { hostId: string; workspacePath: string }
+  owner: ResearchRecordsOwner
   label: string
   disabledReason: string | null
   sending: boolean
@@ -36,13 +37,14 @@ export function ResearchWritingCodeFolderPicker({
   const [error, setError] = useState<string | null>(null)
 
   async function load(): Promise<void> {
-    const list = researchHarnessBridge().writingCodeFolders
-    if (owner.hostId !== 'local' || !list) {
+    if (!researchRecordsReachable(owner.hostId)) {
       setFolders([])
       return
     }
     try {
-      const found = await list({ workspacePath: owner.workspacePath })
+      const found = await researchRecords.writing.codeFolders(owner, {
+        workspacePath: owner.workspacePath
+      })
       setFolders(found)
       // Why the first: the harness lists the likeliest method code first.
       setPicked(new Set(found.slice(0, 1).map((folder) => folder.path)))

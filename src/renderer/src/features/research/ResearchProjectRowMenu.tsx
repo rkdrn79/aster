@@ -15,6 +15,7 @@ import {
 } from './research-home-project-actions'
 import { ResearchSlackProjectDialog } from './ResearchSlackProjectDialog'
 import { ResearchWandbProjectDialog } from './ResearchWandbProjectDialog'
+import { translate } from '@/i18n/i18n'
 
 /** The Home card's project actions on a sidebar row: right-click it, or use its hover "⋯". */
 export function ResearchProjectRowMenu({
@@ -52,7 +53,13 @@ export function ResearchProjectRowMenu({
         <span className="flex w-0 overflow-hidden opacity-0 group-hover:w-auto group-hover:opacity-100 focus-within:w-auto focus-within:opacity-100 has-[[data-state=open]]:w-auto has-[[data-state=open]]:opacity-100">
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-xs" aria-label={`Actions for ${project.name}`}>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={translate('research.tree.actionsFor', 'Actions for {{name}}', {
+                  name: project.name
+                })}
+              >
                 <Ellipsis aria-hidden />
               </Button>
             </DropdownMenuTrigger>

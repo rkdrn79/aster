@@ -1,4 +1,5 @@
 import { cliWriterExecutionMatcher, type CliWriterExecutionMatches } from './cli-writer-observation'
+import type { AgentHookNoticeBody } from '../../../shared/agent-hook-notice'
 import { isTmuxInnerSubject } from '../../../shared/tmux-agent-hook-owner'
 import type {
   AgentStatusClearIpcPayload,
@@ -30,6 +31,7 @@ const UNORDERED_STATUS_ROW = Number.MAX_SAFE_INTEGER
 
 export abstract class AgentHookServerListeners extends AgentHookServerState {
   protected cliWriterExecutionMatches: CliWriterExecutionMatches | null = null
+  protected onAgentHookNotice: ((notice: AgentHookNoticeBody) => void) | null = null
 
   setCliWriterExecutionMatcher(...args: Parameters<typeof cliWriterExecutionMatcher>): void {
     this.cliWriterExecutionMatches = cliWriterExecutionMatcher(...args)
@@ -122,6 +124,11 @@ export abstract class AgentHookServerListeners extends AgentHookServerState {
     listener: ((event: ClaudeStatusLineRateLimits) => void) | null
   ): void {
     this.onClaudeStatusLine = listener
+  }
+
+  // Why: agent hook runtime notices (loop guard) go to the person, not into agent status.
+  setAgentHookNoticeListener(listener: ((notice: AgentHookNoticeBody) => void) | null): void {
+    this.onAgentHookNotice = listener
   }
 
   subscribeStatusChanges(listener: (statuses: AgentHookStatusChangeEntry[]) => void): () => void {

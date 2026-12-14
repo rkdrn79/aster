@@ -132,6 +132,7 @@ export function figurePreviewPaths(
   lint: string
   kept: string
   request: string
+  criticRequest: string
 }
 export function figureRendererPath(recordRoot: string): string
 export function listFigureFolder(

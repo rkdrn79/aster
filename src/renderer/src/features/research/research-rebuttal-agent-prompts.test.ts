@@ -53,13 +53,11 @@ function snapshot(): RebuttalSnapshot {
 const draft = { kind: 'draft', scope: { kind: 'cluster', clusterId: 'C1' } } as const
 
 describe('Rebuttal agent prompts', () => {
-  it('always point at the guide that matches this Aster, even where a skill is installed', () => {
+  it('name the loaded skill, with the CLI copy as the fallback', () => {
     const prompt = buildRebuttalPrompt(snapshot(), draft, 't1')
-    expect(prompt).toContain(
-      'Read the Rebuttal guide first: `aster skills get aster-research-track --section Rebuttal` prints the version that matches this Aster.'
-    )
-    expect(prompt).toContain('On an older CLI without `--section`')
-    expect(prompt).not.toMatch(/if the aster-research-track skill is not installed/i)
+    expect(prompt).toContain('The aster-rebuttal skill is loaded for this job')
+    expect(prompt).toContain('`aster skills get aster-rebuttal`')
+    expect(prompt).not.toContain('aster-research-track')
   })
 
   it('in English, say nothing about translating', () => {

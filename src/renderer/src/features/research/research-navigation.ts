@@ -9,6 +9,7 @@ import { restoreResearchSplitMainProject } from './research-split-persistence'
 import { researchWindowSideId } from './research-window-surface'
 
 export type ResearchPage =
+  | 'research-hub'
   | 'research-writing'
   | 'research-figures'
   | 'research-rebuttal'
@@ -21,6 +22,7 @@ export type ResearchPage =
 
 export function isResearchPage(view: TopLevelView): view is ResearchPage {
   return (
+    view === 'research-hub' ||
     view === 'research-writing' ||
     view === 'research-figures' ||
     view === 'research-rebuttal' ||
@@ -103,35 +105,6 @@ export function enterResearchWorkspace(
   })
   if (opened !== false) {
     resumeResearchLocation(workspace.id)
-  }
-}
-
-const PROJECT_PAGES = [
-  'terminal',
-  'research-experiments',
-  'research-writing',
-  'research-figures',
-  'research-rebuttal',
-  'research-library'
-] as const
-const HOME_PAGES = ['terminal', 'research-deadlines', 'research-compute'] as const
-
-/** ⌘1… in Research: the sidebar's top-level pages, in their sidebar order. */
-export function openResearchPageByIndex(index: number): void {
-  const state = useAppStore.getState()
-  if (state.activeView === 'settings') {
-    return
-  }
-  if (selectResearchInsideProject(state)) {
-    const view = PROJECT_PAGES[index]
-    if (view) {
-      openResearchView(view)
-    }
-    return
-  }
-  const view = HOME_PAGES[index]
-  if (view) {
-    openResearchHome(view)
   }
 }
 

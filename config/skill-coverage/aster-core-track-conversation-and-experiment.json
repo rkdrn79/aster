@@ -1,0 +1,26 @@
+{
+  "skill": "aster-core",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## This conversation and the Experiment\"",
+  "blocks": [
+    {
+      "lead": "## This conversation and the Experiment",
+      "homes": ["references/records-and-layout.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "No command attaches a chat to an Experiment, and none is needed; do not treat it",
+      "homes": ["references/records-and-layout.md"],
+      "spans": [
+        "ORCA_AGENT_SESSION_ID",
+        "ORCA_TERMINAL_HANDLE",
+        "ORCA_PANE_KEY",
+        "run exec",
+        "proposal add",
+        "aster research watch --notify self",
+        "--experiment <slug>"
+      ],
+      "coverage": 0.53
+    }
+  ]
+}

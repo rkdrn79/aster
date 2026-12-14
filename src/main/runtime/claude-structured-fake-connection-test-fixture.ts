@@ -16,7 +16,12 @@ export type FakeClaudeConnection = Omit<ClaudeStreamJsonConnection, 'closed' | '
   sent: Record<string, unknown>[]
 }
 
-export function fakeClaude(providerSession: string) {
+/** `followLaunchSession`: init reports the session the launch asked for, as a fresh launch after a
+ *  /clear or handoff does, instead of always `providerSession`. */
+export function fakeClaude(
+  providerSession: string,
+  options: { followLaunchSession?: boolean } = {}
+) {
   const connections: FakeClaudeConnection[] = []
   let initializeAccount: unknown
   /** A child that dies during start, with the close verdict its ladder observed. */
@@ -46,7 +51,9 @@ export function fakeClaude(providerSession: string) {
         handlers.onMessage?.({
           type: 'system',
           subtype: 'init',
-          session_id: providerSession,
+          session_id: options.followLaunchSession
+            ? (launch.options.resume ?? launch.options.sessionId ?? providerSession)
+            : providerSession,
           ...(connections.length === 0 ? { uuid: 'init-leaf' } : {}),
           model: 'claude-sonnet-5',
           apiKeySource: 'none'

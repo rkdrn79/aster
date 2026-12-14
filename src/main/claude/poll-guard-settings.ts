@@ -19,7 +19,12 @@ import {
 } from './poll-guard-script'
 
 const POLL_GUARD_EVENT = 'PreToolUse'
-const POLL_GUARD_MATCHER = 'Bash'
+/**
+ * Bash, plus the tools a model reads a background task with: BashOutput and TaskOutput (older
+ * Claude) and Read of the task's `.output` file (Claude 2.1.309 removed TaskOutput). The script
+ * allows every other payload at once, so a Read of an ordinary file stays a fast pass.
+ */
+const POLL_GUARD_MATCHER = 'Bash|BashOutput|TaskOutput|Read'
 
 export function getClaudePollGuardScriptPath(): string {
   return getSharedManagedScriptPath(CLAUDE_POLL_GUARD_SCRIPT_FILE_NAME)
@@ -49,8 +54,9 @@ export function shouldInstallClaudePollGuard(
 }
 
 /**
- * The guard is its own PreToolUse definition (matcher Bash) beside the status hook's `*` entry, so
- * neither install sweeps the other: each matcher only knows its own script name.
+ * The guard is its own PreToolUse definition (see POLL_GUARD_MATCHER) beside the status hook's `*`
+ * entry, so neither install sweeps the other: each matcher only knows its own script name. An
+ * install made with an older matcher is replaced: the managed entry is removed, then re-added.
  */
 export function applyClaudePollGuardHook(config: HooksConfig, install: boolean): HooksConfig {
   const isGuard = createManagedCommandMatcher(CLAUDE_POLL_GUARD_SCRIPT_FILE_NAME)

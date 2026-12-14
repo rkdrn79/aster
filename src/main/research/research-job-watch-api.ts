@@ -20,6 +20,8 @@ import {
   summarizeResearchRunWatch
 } from './research-watch-records'
 
+export type BuiltResearchWatch<W> = { watch: W; warnings: string[] }
+
 async function resolveJobHost(
   server: string | undefined
 ): Promise<{ targetId: string | null; hostLabel: string | null }> {
@@ -42,6 +44,16 @@ export async function createResearchJobWatch(
   params: z.infer<typeof ResearchRunWatchParams>,
   jobText: string
 ): Promise<ResearchRunWatchCreated> {
+  const { watch, warnings } = await buildResearchJobWatch(params, jobText)
+  await saveNewResearchWatch(watch)
+  return { watch: summarizeResearchRunWatch(watch), warnings }
+}
+
+/** The watch for one job, read from SLURM but not saved yet (a sweep saves its members together). */
+export async function buildResearchJobWatch(
+  params: z.infer<typeof ResearchRunWatchParams>,
+  jobText: string
+): Promise<BuiltResearchWatch<ResearchJobWatch>> {
   const parsed = parseResearchWatchConditions(params.on)
   assertResearchWatchConditionsFit(parsed, 'job')
   const conditions = parsed.map(formatResearchWatchCondition)
@@ -93,6 +105,5 @@ export async function createResearchJobWatch(
     logTail: seed.logTail,
     fired: []
   }
-  await saveNewResearchWatch(watch)
-  return { watch: summarizeResearchRunWatch(watch), warnings }
+  return { watch, warnings }
 }

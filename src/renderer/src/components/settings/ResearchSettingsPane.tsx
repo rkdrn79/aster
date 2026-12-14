@@ -28,19 +28,27 @@ import {
   ResearchFigureAgentSetting,
   ResearchFigureReferencesSetting
 } from './ResearchFigureAgentSettings'
+import { ModelByWorkSettings } from './ModelByWorkSettings'
+import { ResearchMirrorsSetting } from './ResearchMirrorsSetting'
 import { SearchableSetting } from './SearchableSetting'
 import { SettingsRow } from './SettingsFormControls'
 import { SettingsSectionStack } from './SettingsSectionStack'
 import { matchesSettingsSearch, type SettingsSearchEntry } from './settings-search'
 import {
+  getModelByWorkSearchEntry,
+  getModelByWorkSubagentSearchEntry,
   getResearchChatPapersSearchEntry,
   getResearchComputeSearchEntry,
   getResearchDeadlineZoneSearchEntry,
   getResearchDefaultAgentSearchEntry,
   getResearchFigureAgentSearchEntry,
   getResearchFigureReferencesSearchEntry,
-  getResearchReadingLanguageSearchEntry
+  getResearchMirrorsSearchEntry,
+  getResearchReadingLanguageSearchEntry,
+  getResearchWatchWakeSearchEntry
 } from './research-settings-search'
+import { getResearchWatchWakeOptions } from './research-watch-wake-copy'
+import { normalizeResearchWatchWakeMode } from '../../../../shared/research/research-watch-wake-mode'
 
 const LOCAL_DETECTION_TARGET = { kind: 'local' } as const
 
@@ -70,6 +78,13 @@ export function ResearchSettingsPane({
             updateSettings={updateSettings}
           />
         ) : null,
+        shown(getModelByWorkSearchEntry()) || shown(getModelByWorkSubagentSearchEntry()) ? (
+          <ModelByWorkSettings
+            key="model-by-work"
+            settings={settings}
+            updateSettings={updateSettings}
+          />
+        ) : null,
         shown(getResearchDeadlineZoneSearchEntry()) ? (
           <ResearchDeadlineZoneSetting key="deadlines" />
         ) : null,
@@ -85,9 +100,17 @@ export function ResearchSettingsPane({
         shown(getResearchFigureReferencesSearchEntry()) ? (
           <ResearchFigureReferencesSetting key="figure-references" />
         ) : null,
+        shown(getResearchWatchWakeSearchEntry()) ? (
+          <ResearchWatchWakeSetting
+            key="watch-wake"
+            settings={settings}
+            updateSettings={updateSettings}
+          />
+        ) : null,
         shown(getResearchComputeSearchEntry()) ? (
           <ResearchComputeSetting key="compute" onOpenSshHosts={onOpenSshHosts} />
-        ) : null
+        ) : null,
+        shown(getResearchMirrorsSearchEntry()) ? <ResearchMirrorsSetting key="mirrors" /> : null
       ]}
     />
   )
@@ -204,6 +227,54 @@ function ResearchChatPapersSetting(): React.JSX.Element {
             <SelectContent>
               {CHAT_PAPER_MODES.map((option) => (
                 <SelectItem key={option.id} value={option.id}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
+    </SearchableSetting>
+  )
+}
+
+function ResearchWatchWakeSetting({
+  settings,
+  updateSettings
+}: Omit<ResearchSettingsPaneProps, 'onOpenSshHosts'>): React.JSX.Element {
+  const entry = getResearchWatchWakeSearchEntry()
+  const options = getResearchWatchWakeOptions()
+  const mode = normalizeResearchWatchWakeMode(settings.researchWatchWakeMode)
+  const selected = options.find((option) => option.value === mode) ?? options[0]
+  return (
+    <SearchableSetting {...entry} id={entry.targetSectionId}>
+      <SettingsRow
+        label={entry.title}
+        description={
+          <>
+            {entry.description}
+            {/* The chosen mode, in one line, so the menu stays three short words. */}
+            <span className="mt-1 block" data-testid="research-watch-wake-hint">
+              {selected.hint}
+            </span>
+          </>
+        }
+        control={
+          <Select
+            value={mode}
+            onValueChange={(value) => {
+              const next = options.find((option) => option.value === value)
+              if (next) {
+                void updateSettings({ researchWatchWakeMode: next.value })
+              }
+            }}
+          >
+            <SelectTrigger className="w-[180px]" aria-label={entry.title}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
                   {option.label}
                 </SelectItem>
               ))}

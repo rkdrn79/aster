@@ -30,6 +30,7 @@ import { agentSessionFailureSentence } from '../../../../shared/agent-session-fa
 import { sayAgentSessionFailureTranslated } from './agent-session-failure-words-text'
 import { nativeChatAntigravitySignInContent } from './native-chat-antigravity-settings'
 import { formatUsageLimitResetClock } from '../../../../shared/agent-session-usage-limit'
+import { nativeChatHandoffSizes } from './native-chat-handoff-sizes'
 
 const HOST_STATUS_WORDS: Record<AgentSessionHostStatusPresentation, () => string> = {
   'history-repaired': () =>
@@ -54,6 +55,26 @@ const HOST_STATUS_WORDS: Record<AgentSessionHostStatusPresentation, () => string
     )
 }
 
+function dividerLabel(label: 'compaction' | 'contextCleared' | 'handedOff'): string {
+  switch (label) {
+    case 'contextCleared':
+      return translate(
+        'components.native-chat.notices.contextCleared',
+        NATIVE_CHAT_NOTICE_COPY.contextCleared
+      )
+    case 'handedOff':
+      return translate(
+        'components.native-chat.notices.handedOff',
+        NATIVE_CHAT_NOTICE_COPY.handedOff
+      )
+    case 'compaction':
+      return translate(
+        'components.native-chat.notices.compaction',
+        NATIVE_CHAT_NOTICE_COPY.compaction
+      )
+  }
+}
+
 export function NativeChatNoticeRow({
   block,
   messageId,
@@ -73,21 +94,17 @@ export function NativeChatNoticeRow({
   const claudeSignIn = useNativeChatClaudeSignInView()
   const look = nativeChatNoticeLook(block)
   if (look.kind === 'divider') {
-    const label =
-      look.label === 'contextCleared'
-        ? translate(
-            'components.native-chat.notices.contextCleared',
-            NATIVE_CHAT_NOTICE_COPY.contextCleared
-          )
-        : translate('components.native-chat.notices.compaction', NATIVE_CHAT_NOTICE_COPY.compaction)
+    const label = dividerLabel(look.label)
+    const sizes = look.label === 'handedOff' ? nativeChatHandoffSizes(block.handoff) : null
     return (
       <div
         role="separator"
-        aria-label={label}
+        aria-label={sizes ? `${label}, ${sizes}` : label}
         className="flex items-center gap-3 py-2 text-xs text-chat-foreground-faint"
       >
         <span className="h-px flex-1 bg-border" />
         <span>{label}</span>
+        {sizes ? <span className="font-mono tabular-nums">{sizes}</span> : null}
         <span className="h-px flex-1 bg-border" />
       </div>
     )

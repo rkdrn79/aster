@@ -31,7 +31,7 @@ const KEPT_ARGUMENT = [
 const SPACING =
   /\\(?:vspace|hspace|vskip|hskip|noindent|centering|small|footnotesize|scriptsize|medskip|smallskip|bigskip|newline|linebreak|par|xspace|looseness|setlength)\*?(?:\{[^}]*\})?/g
 const NAME_MACROS = new Set(['method', 'sysname', 'ours', 'model', 'name', 'methodname'])
-const SENTENCE_BREAK = /(?<=[.!?])["')\]]?\s+(?=[A-Z0-9"([—])/g
+const SENTENCE_BREAK = /(?<=[.!?])["')\]]?\s+(?=[A-Z0-9"([\u2014])/g
 
 function newlines(text) {
   let count = 0
@@ -70,7 +70,9 @@ function keepArgument(text, command) {
 function numericMath(math) {
   const compact = math.replace(/\\[,;! ]|~|\s/g, '')
   if (
-    !/^[<>≈~]?[-+]?\d[\d.,]*(?:\\times|\\%|%|x|\\pm[\d.]+|\\cdot10\^\{?-?\d+\}?)?$/.test(compact)
+    !/^[<>\u2248~]?[-+]?\d[\d.,]*(?:\\times|\\%|%|x|\\pm[\d.]+|\\cdot10\^\{?-?\d+\}?)?$/.test(
+      compact
+    )
   ) {
     return null
   }

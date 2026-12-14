@@ -51,22 +51,38 @@ export function researchHarnessDirectory(): string {
     : path.join(app.getAppPath(), 'src', 'research-harness')
 }
 
+function isFile(file: string): Promise<boolean> {
+  return lstat(file).then(
+    (details) => details.isFile(),
+    () => false
+  )
+}
+
+async function firstFile(files: readonly string[]): Promise<string> {
+  for (const file of files) {
+    if (await isFile(file)) {
+      return file
+    }
+  }
+  return files[0]
+}
+
 async function harnessLocation(): Promise<ResearchHarnessLocation> {
   const directory = researchHarnessDirectory()
   const location = {
     directory,
     cli: path.join(directory, 'cli.mjs'),
     loopSkill: path.join(directory, 'loop', 'SKILL.md'),
-    trackSkill: path.join(directory, 'track', 'SKILL.md'),
-    verifySkill: path.join(directory, 'verify', 'SKILL.md')
+    coreSkill: path.join(directory, 'skills', 'aster-core', 'SKILL.md'),
+    designSkill: path.join(directory, 'skills', 'aster-experiment-design', 'SKILL.md'),
+    // Why a choice: aster-review replaced the verify skill; an older harness still ships verify.
+    verifySkill: await firstFile([
+      path.join(directory, 'skills', 'aster-review', 'SKILL.md'),
+      path.join(directory, 'verify', 'SKILL.md')
+    ])
   }
   const present = await Promise.all(
-    [location.cli, location.loopSkill, location.trackSkill, location.verifySkill].map((file) =>
-      lstat(file).then(
-        (details) => details.isFile(),
-        () => false
-      )
-    )
+    [location.cli, location.loopSkill, location.coreSkill, location.designSkill].map(isFile)
   )
   if (!present.every(Boolean)) {
     throw new Error('This build does not include the research harness.')
@@ -122,7 +138,7 @@ async function fileExists(target: string): Promise<boolean> {
 async function claimsAudit(project: string): Promise<ResearchClaimsAuditResult> {
   return locateResearchClaimsAudit(
     project,
-    await callHarness('research-claims.mjs', 'auditClaims', project),
+    await callHarness('research-evidence.mjs', 'auditClaimsWithStages', project),
     () => callHarness('research-claims.mjs', 'listClaims', project)
   )
 }

@@ -1,0 +1,72 @@
+{
+  "skill": "aster-research-adopt",
+  "invocation": "user",
+  "shouldTrigger": [
+    {
+      "prompt": "$aster-research-adopt organize this folder.",
+      "split": "train"
+    },
+    {
+      "prompt": "Adopt my existing research project into Aster's format.",
+      "split": "train"
+    },
+    {
+      "prompt": "Migrate this paper folder to the .aster layout.",
+      "split": "train"
+    },
+    {
+      "prompt": "Aster's Writing page cannot find my paper; reorganize the project so it can.",
+      "split": "train"
+    },
+    {
+      "prompt": "Organize this old results folder into Experiments and Runs.",
+      "split": "train"
+    },
+    {
+      "prompt": "기존 연구 폴더를 Aster 구조로 정리해줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "이 프로젝트를 .aster 형식으로 옮겨줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Restructure my research repo into Aster's layout on a new branch.",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "Create a brand-new research project.",
+      "split": "train"
+    },
+    {
+      "prompt": "Set up the first Experiment.",
+      "split": "train"
+    },
+    {
+      "prompt": "Reorganize the React components folder.",
+      "split": "train"
+    },
+    {
+      "prompt": "Delete the old checkpoints.",
+      "split": "train"
+    },
+    {
+      "prompt": "Adopt the new lint rule for this repository.",
+      "split": "train"
+    },
+    {
+      "prompt": "Move the paper's figures into a figures folder.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Clean up my downloads folder.",
+      "split": "validation"
+    },
+    {
+      "prompt": "새 연구 프로젝트를 시작해줘.",
+      "split": "validation"
+    }
+  ]
+}

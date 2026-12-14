@@ -81,7 +81,8 @@ beforeEach(async () => {
   await writeFile(log(), 'old Traceback before the watch\nloading data\n')
   prompts.length = 0
   notifications.length = 0
-  startResearchRunWatchService(() => runtime)
+  // Why immediate: this file checks each wake-up's content as it fires; batching has its own tests.
+  startResearchRunWatchService(() => runtime, { getWakeMode: () => 'immediate' })
 })
 
 afterEach(async () => {

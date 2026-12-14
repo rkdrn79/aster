@@ -13,7 +13,7 @@ import {
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { researchErrorText } from './research-error-text'
 import { FINDING_LAYER_LABELS, FINDING_SEVERITY_LABELS } from './research-findings-format'
-import { researchFindingsBridge } from './use-research-findings'
+import { researchRecords } from './research-host-record-routes'
 
 const CHECK = /^[a-z][a-z0-9.-]{0,63}$/
 const MAX_RUNS = 6
@@ -49,16 +49,14 @@ export function ResearchFindingAddForm({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const checkValid = CHECK.test(check)
-  const { add } = researchFindingsBridge()
-
   const submit = async (): Promise<void> => {
-    if (!add || !checkValid || !text.trim()) {
+    if (!checkValid || !text.trim()) {
       return
     }
     setBusy(true)
     setError(null)
     try {
-      await add({
+      await researchRecords.findings.add(experiment, {
         workspacePath: experiment.workspacePath,
         experiment: slug,
         check,

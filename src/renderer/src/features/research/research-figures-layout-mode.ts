@@ -1,13 +1,18 @@
 import { create } from 'zustand'
 
-/** Below this window width the figure list starts as the thumbnail strip. */
-export const LIST_STRIP_BELOW = 1440
-/** Below this window width the side panel floats over the canvas as a drawer. */
-export const SIDE_DRAWER_BELOW = 1200
+// Why the layout's own width, not the window's: the page sits beside a sidebar, and in a hub panel
+// it is one narrow column of the dock, so the window says nothing about the room it has.
+/** Below this layout width the figure list starts as the thumbnail strip. */
+export const LIST_STRIP_BELOW = 1100
+/** Below this layout width the side panel floats over the canvas as a drawer. */
+export const SIDE_DRAWER_BELOW = 900
+/** The narrowest layout that fits the full list (150 px), a handle and a 420 px canvas beside it. */
+export const LIST_FULL_MIN_WIDTH = 576
 export const STRIP_WIDTH = 56
 
 export type FiguresLayoutPrefs = {
-  windowWidth: number
+  /** The width of the figures layout itself (page or hub panel), measured by the layout. */
+  layoutWidth: number
   /** ⌘. : list as a strip, side panel folded into a pill under the canvas. */
   focus: boolean
   /** The docked side panel, at wide windows; remembered. */
@@ -26,10 +31,12 @@ export type FiguresLayoutMode = {
 }
 
 export function figuresLayoutMode(prefs: FiguresLayoutPrefs): FiguresLayoutMode {
-  const narrow = prefs.windowWidth < SIDE_DRAWER_BELOW
-  const list = prefs.focus
-    ? 'strip'
-    : (prefs.listOverride ?? (prefs.windowWidth < LIST_STRIP_BELOW ? 'strip' : 'full'))
+  const narrow = prefs.layoutWidth < SIDE_DRAWER_BELOW
+  // Why the floor wins over a choice: a full list squeezed into a narrow column is unusable.
+  const list =
+    prefs.focus || prefs.layoutWidth < LIST_FULL_MIN_WIDTH
+      ? 'strip'
+      : (prefs.listOverride ?? (prefs.layoutWidth < LIST_STRIP_BELOW ? 'strip' : 'full'))
   if (prefs.focus) {
     return { list, side: 'hidden', pill: true }
   }
@@ -70,7 +77,8 @@ function store(prefs: FiguresLayoutPrefs): void {
 }
 
 export const useFiguresLayout = create<FiguresLayoutPrefs>(() => ({
-  windowWidth: typeof window === 'undefined' ? 1600 : window.innerWidth,
+  // Why a wide start: the layout reports its real width on mount, before it paints.
+  layoutWidth: 1600,
   drawerOpen: false,
   listOverride: null,
   ...readStored()
@@ -81,8 +89,8 @@ function update(change: (current: FiguresLayoutPrefs) => Partial<FiguresLayoutPr
   store(useFiguresLayout.getState())
 }
 
-export function setFiguresWindowWidth(windowWidth: number): void {
-  useFiguresLayout.setState({ windowWidth })
+export function setFiguresLayoutWidth(layoutWidth: number): void {
+  useFiguresLayout.setState({ layoutWidth })
 }
 
 /** ⌘\ : the side panel in or out; leaves focus mode for it. */
@@ -90,7 +98,7 @@ export function toggleFiguresSidePanel(): void {
   update((current) => {
     const mode = figuresLayoutMode(current)
     const showing = mode.side !== 'hidden'
-    return current.windowWidth < SIDE_DRAWER_BELOW
+    return current.layoutWidth < SIDE_DRAWER_BELOW
       ? { focus: false, drawerOpen: !showing }
       : { focus: false, sideOpen: !showing }
   })
@@ -99,7 +107,7 @@ export function toggleFiguresSidePanel(): void {
 /** Shows the side panel (an agent request was sent, a tab was asked for). */
 export function openFiguresSidePanel(): void {
   update((current) =>
-    current.windowWidth < SIDE_DRAWER_BELOW
+    current.layoutWidth < SIDE_DRAWER_BELOW
       ? { focus: false, drawerOpen: true }
       : { focus: false, sideOpen: true }
   )

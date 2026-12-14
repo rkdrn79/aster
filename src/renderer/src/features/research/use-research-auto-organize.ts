@@ -4,11 +4,10 @@ import type {
   ResearchRunRecord
 } from '../../../../shared/research/research-records'
 import type { ResearchRunSummary } from '../../../../shared/research/research-run-summary'
-import { catalogRunReference, harnessExperimentSlug } from './use-research-harness-experiment'
-import {
-  researchOrganizeBridge,
-  type ResearchRunSummariesState
-} from './use-research-run-summaries'
+import { researchRecords } from './research-host-record-routes'
+import { researchRecordsSlug } from './research-host-records'
+import { catalogRunReference } from './use-research-harness-experiment'
+import type { ResearchRunSummariesState } from './use-research-run-summaries'
 
 const ENDED_STATES = new Set<ResearchRunRecord['execution']>(['succeeded', 'failed', 'cancelled'])
 // Why module scope: one attempt per Run per app session, across remounts, so a Run whose
@@ -26,13 +25,14 @@ export function useResearchAutoOrganize(
   runs: ResearchRunRecord[],
   summaries: ResearchRunSummariesState
 ): void {
-  const slug = harnessExperimentSlug(experiment)
+  const slug = researchRecordsSlug(experiment)
   const workspacePath = experiment?.workspacePath ?? null
+  const hostId = experiment?.hostId ?? null
+  const workspaceId = experiment?.workspaceId ?? null
   const { byRun, loading, error, refresh } = summaries
 
   useEffect(() => {
-    const { organize } = researchOrganizeBridge()
-    if (!slug || !workspacePath || !organize || loading || error) {
+    if (!slug || !workspacePath || !hostId || !workspaceId || loading || error) {
       return
     }
     const stale: string[] = []
@@ -52,10 +52,12 @@ export function useResearchAutoOrganize(
       return
     }
     // Why one call for several: rule checks read the whole Experiment once instead of per Run.
-    void organize(
-      stale.length === 1 ? { workspacePath, run: stale[0] } : { workspacePath, experiment: slug }
-    )
+    void researchRecords.organize
+      .organize(
+        { hostId, workspaceId },
+        stale.length === 1 ? { workspacePath, run: stale[0] } : { workspacePath, experiment: slug }
+      )
       .then(() => refresh())
       .catch(() => undefined)
-  }, [byRun, error, loading, refresh, runs, slug, workspacePath])
+  }, [byRun, error, hostId, loading, refresh, runs, slug, workspaceId, workspacePath])
 }

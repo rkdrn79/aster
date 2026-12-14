@@ -4,6 +4,7 @@ import { useAppStore } from '@/store'
 import { AgentAwakeSetting } from './AgentAwakeSetting'
 import { AgentCacheTimerSection } from './AgentCacheTimerSection'
 import { ClaudeTokenSavingSection } from './ClaudeTokenSavingSection'
+import { OptionalSkillsSection } from './OptionalSkillsSection'
 import { AgentRuntimeSetting } from './AgentRuntimeSetting'
 import { CodexTerminalServerIsolationSetting } from './CodexTerminalServerIsolationSetting'
 import {
@@ -99,7 +100,10 @@ export function AgentsPane({
       </section>
       {/* Why desktop only: this desktop pushes the values to its connected servers. */}
       {!isPairedWebClientWindow() ? (
-        <ClaudeTokenSavingSection settings={settings} updateSettings={updateSettings} />
+        <>
+          <ClaudeTokenSavingSection settings={settings} updateSettings={updateSettings} />
+          <OptionalSkillsSection settings={settings} updateSettings={updateSettings} />
+        </>
       ) : null}
     </div>
   )

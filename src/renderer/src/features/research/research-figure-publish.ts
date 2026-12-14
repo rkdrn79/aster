@@ -7,7 +7,7 @@ import {
   type FigurePublication
 } from '../../../../research-harness/research-figures-locations.mjs'
 import { figureFilePaths } from '../../../../research-harness/research-figures-model.mjs'
-import { bytesSha256, sceneSha256 } from './research-figure-document'
+import { bytesSha256, parseFigureText, sceneSha256 } from './research-figure-document'
 import { readFigurePreviewHash } from './research-figure-preview'
 import { useFigureEditorHandle, type FigureEditorHandle } from './research-figure-editor-handle'
 import { editorFor } from './research-figure-overwrite'
@@ -134,7 +134,7 @@ export async function refreshFigureExports(handle: FigureEditorHandle): Promise<
   )
   const hash = await sceneSha256(text)
   const shown = (): Promise<string | null> =>
-    readFigurePreviewHash(target.owner, target.slug, readProjectText)
+    readFigurePreviewHash(target.owner, target.slug, readProjectText, parseFigureText(text))
   if ((await shown()) === hash) {
     return true
   }
@@ -180,7 +180,7 @@ export async function figureExportsCurrent(
   }
   const [hash, preview] = await Promise.all([
     sceneSha256(text),
-    readFigurePreviewHash(owner, files.slug, readProjectText)
+    readFigurePreviewHash(owner, files.slug, readProjectText, parseFigureText(text))
   ])
   return { current: preview === hash, sceneSha256: hash }
 }

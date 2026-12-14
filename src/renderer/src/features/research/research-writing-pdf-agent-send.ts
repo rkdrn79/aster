@@ -8,6 +8,8 @@ import type { WritingAgentBinding } from './research-writing-agent-binding'
 import type { ManuscriptFile } from './research-writing-source'
 import { WRITING_GUIDE_LINE } from './research-writing-agent-guide'
 import { withAsterContext } from '../../../../shared/aster-context-block'
+import { withResearchChatSkill } from './research-skill-invocation'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 export type PdfRevisionSendResult =
   | { status: 'invalid'; reason: string }
@@ -110,11 +112,18 @@ export async function sendWritingPdfRevision(input: {
   return (input.send ?? sendMessageToAgent)({
     worktreeId: input.source.workspaceId,
     target: { kind: 'structured-session', sessionId: input.binding.sessionId },
-    prompt: buildWritingPdfRevisionPrompt(
-      input.source,
-      input.selection,
-      input.instruction,
-      input.location
+    prompt: withResearchChatSkill(
+      buildWritingPdfRevisionPrompt(
+        input.source,
+        input.selection,
+        input.instruction,
+        input.location
+      ),
+      {
+        workspaceId: input.source.workspaceId,
+        sessionId: input.binding.sessionId,
+        skill: RESEARCH_SKILLS.writing
+      }
     )
   })
 }

@@ -22,6 +22,7 @@ import {
   agentSessionFailureWords,
   type AgentSessionFailureWordsContext
 } from '../../../shared/agent-session-failure-words'
+import type { AgentSessionHandoffMark } from '../../../shared/agent-session-handoff'
 import {
   providerContextBoundaryForClear,
   type AgentSessionConversationClear
@@ -48,6 +49,8 @@ export type ConversationCommandParams = {
   delivery?: 'queue-if-active'
   /** Host-local, set by the client-facing command RPC as for an ordinary send. */
   userSend?: true
+  /** Host-local: a /clear that hands the chat off, so its divider keeps the transcript. */
+  handoff?: AgentSessionHandoffMark
 }
 /** Stop the provider and record a fresh-context boundary in the same conversation. */
 export function runStructuredConversationCommand(
@@ -158,7 +161,8 @@ async function clearUnderSerialize(
         await ctx.journal.context.clear(
           providerContextBoundaryForClear(clear),
           ctx.operationReceipt,
-          agentSessionOperationKey(caller.callerKey, clientOperationId)
+          agentSessionOperationKey(caller.callerKey, clientOperationId),
+          params.handoff
         )
         return { ok: true, value: completed }
       }

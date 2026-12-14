@@ -11,6 +11,12 @@ export function isAgentSessionContextClear(body: AgentJournalItemBody | undefine
   return body?.kind === 'status' && isAgentSessionProviderContextBoundary(body.contextClear)
 }
 
+/** A `/clear`, where the transcript starts over. A handoff is a provider context boundary too, but
+ *  the same chat goes on, so its transcript keeps everything before it. */
+export function isAgentSessionTranscriptFloor(body: AgentJournalItemBody | undefined): boolean {
+  return isAgentSessionContextClear(body) && body?.kind === 'status' && body.handoff === undefined
+}
+
 export function isNativeChatContextClear(message: NativeChatMessage): boolean {
   return (
     message.role === 'system' &&
@@ -49,11 +55,24 @@ export function latestAgentSessionContextClearSequence(
   return sequence
 }
 
+/** The latest `/clear` divider's sequence, 0 for none; handoff dividers do not count. */
+export function latestAgentSessionTranscriptFloorSequence(
+  items: Iterable<Pick<AgentJournalRenderItem, 'sequence' | 'body'>>
+): number {
+  let sequence = 0
+  for (const item of items) {
+    if (item.sequence > sequence && isAgentSessionTranscriptFloor(item.body)) {
+      sequence = item.sequence
+    }
+  }
+  return sequence
+}
+
 /** What a transcript shows: rows from the `/clear` divider at `floor` on, so a cleared chat reads
  *  as cleared. The journal keeps the earlier rows for worker reads and archives. */
 export function agentSessionTranscriptRows<
   T extends Pick<AgentJournalRenderItem, 'sequence' | 'body'>
->(items: readonly T[], floor = latestAgentSessionContextClearSequence(items)): readonly T[] {
+>(items: readonly T[], floor = latestAgentSessionTranscriptFloorSequence(items)): readonly T[] {
   return floor > 0 ? items.filter((item) => item.sequence >= floor) : items
 }
 
@@ -70,7 +89,7 @@ export function agentSessionHasOlderTranscript(
   items: readonly Pick<AgentJournalRenderItem, 'body'>[],
   hasOlder: boolean
 ): boolean {
-  return hasOlder && !items.some((item) => isAgentSessionContextClear(item.body))
+  return hasOlder && !items.some((item) => isAgentSessionTranscriptFloor(item.body))
 }
 
 export function agentSessionCurrentContextRows(

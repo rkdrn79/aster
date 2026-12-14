@@ -6,7 +6,9 @@
 // Everything lives in the figure's own folder F (beside its .excalidraw), kept out of Git:
 //   F/.careful/.gitignore           `*`
 //   F/.careful/<slug>.json          progress (harness-owned, written atomically)
-//   F/.careful/<slug>.critic.json   { address, agent, startedAt }: the app writes it, we only read
+//   F/.careful/<slug>.critic.json   { address, agent, startedAt, served }: the app writes it, we only read
+//   F/.careful/<slug>.critic-error.json   { wantCritic, message, at }: the app writes it when it could not
+//                                   start the art director that ask wanted (--review says why)
 //   F/.careful/<slug>/s1..s4.excalidraw   the sketches
 //   F/.careful/<slug>.round<k>.md   the request sent to the art director in round k
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
@@ -14,6 +16,7 @@ import path from 'node:path'
 import { designFrame } from './research-figures-design.mjs'
 import { listFigures, sha256 } from './research-figures-folders.mjs'
 import { figurePage, figurePreviewPaths } from './research-figures-model.mjs'
+import { figureRendererState } from './research-figures-preview.mjs'
 import { RECIPES, referenceImage, referenceLibrary } from './research-figures-refs.mjs'
 import { FIGURE_ART_DIRECTOR_RULE } from './research-figures-style-rules.mjs'
 import { HarnessError } from './research-harness-error.mjs'
@@ -56,6 +59,7 @@ export async function carefulContext(project, slug) {
     careful,
     progress: path.join(careful, `${slug}.json`),
     critic: path.join(careful, `${slug}.critic.json`),
+    criticError: path.join(careful, `${slug}.critic-error.json`),
     sketchDir: path.join(careful, slug),
     sketchFile: (name) => path.join(careful, slug, `${name}.excalidraw`),
     bodyFile: (round) => path.join(careful, `${slug}.round${String(round)}.md`)
@@ -102,12 +106,44 @@ export async function readCritic(ctx) {
   return typeof critic?.address === 'string' && critic.address ? critic : null
 }
 
-/** Whether the critic file is older than the last ask for a new one (its chat has ended). */
+/**
+ * Whether the critic file answers an older ask than the latest one (its chat has ended). The app
+ * writes the ask it served as `served`; a file from before that field compares times instead.
+ */
 function criticIsStale(critic, record) {
-  return (
-    Boolean(critic && record.wantCritic) &&
-    Date.parse(critic.startedAt) < Date.parse(record.wantCritic)
-  )
+  if (!critic || !record.wantCritic) {
+    return false
+  }
+  return critic.served
+    ? critic.served !== record.wantCritic
+    : Date.parse(critic.startedAt) < Date.parse(record.wantCritic)
+}
+
+/**
+ * Tells Aster (any window, the Figures page open or not) that an art director is wanted: the
+ * request file sits in the cache folder it already looks at, so it notices within seconds.
+ */
+async function askForCritic(ctx, record) {
+  const files = figurePreviewPaths(projectLayout(ctx.project).root, ctx.slug)
+  const directory = path.join(ctx.project, files.directory)
+  try {
+    await mkdir(directory, { recursive: true })
+    await writeFile(path.join(directory, '.gitignore'), '*\n', { flag: 'wx' }).catch(() => {})
+    await writeFile(
+      path.join(ctx.project, files.criticRequest),
+      `${JSON.stringify({ slug: ctx.slug, scene: ctx.figure.scene, wantCritic: record.wantCritic, at: now() })}\n`
+    )
+  } catch {
+    // Why quiet: the record's wantCritic still asks; the request only makes Aster notice sooner.
+  }
+}
+
+/** Why Aster could not start the art director this ask wanted, or null. */
+async function readCriticFailure(ctx, record) {
+  const failure = await readJson(ctx.criticError)
+  return failure?.wantCritic && failure.wantCritic === record.wantCritic
+    ? String(failure.message ?? 'it did not say why')
+    : null
 }
 
 /** `--start`: makes the folders and resets the sketches, the choice, the reviews and the end. */
@@ -271,6 +307,7 @@ export async function recordDone(ctx, note) {
 export async function wantCritic(ctx) {
   const record = await requireProgress(ctx)
   const state = await writeProgress(ctx, { ...record, wantCritic: now() })
+  await askForCritic(ctx, state)
   return { action: 'want-critic', slug: ctx.slug, state }
 }
 
@@ -376,15 +413,31 @@ async function reviewBody(ctx, record, round, libraryDirectory) {
 
 /**
  * `--review`: with no art director yet, asks Aster for one (wantCritic) and says to retry;
- * with one, writes this round's request file and returns what to send.
+ * with one, writes this round's request file and returns what to send. Aster starts the art
+ * director in the background, whatever page or project window the person is on.
  */
 export async function requestReview(ctx, { library = null } = {}) {
   const record = await requireProgress(ctx)
   const critic = await readCritic(ctx)
   const base = { action: 'review', slug: ctx.slug, rounds: record.rounds }
   if (!critic || criticIsStale(critic, record)) {
-    const state = critic ? record : await writeProgress(ctx, { ...record, wantCritic: now() })
-    return { ...base, status: 'waiting-for-critic', ended: Boolean(critic), state }
+    // Why keep an earlier ask: bumping it on every call would make the chat Aster just started
+    // look like an answer to an older ask.
+    const state =
+      critic || record.wantCritic
+        ? record
+        : await writeProgress(ctx, { ...record, wantCritic: now() })
+    await askForCritic(ctx, state)
+    const failure = await readCriticFailure(ctx, state)
+    const renderer = await figureRendererState(ctx.project)
+    return {
+      ...base,
+      status: failure ? 'critic-failed' : 'waiting-for-critic',
+      ended: Boolean(critic),
+      connected: renderer.fresh,
+      failure,
+      state
+    }
   }
   const round = record.reviews.length + 1
   if (record.reviews.at(-1)?.verdict === 'ship') {

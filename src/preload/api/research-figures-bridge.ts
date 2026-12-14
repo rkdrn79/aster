@@ -19,8 +19,15 @@ export type ResearchFiguresApi = {
   }) => Promise<{ svg: string; pdf: string }>
   /** Writes a PDF or image export into a project on this machine. */
   writeFile: (params: { filePath: string; contentBase64: string }) => Promise<void>
-  /** A one-second tick from the main process, unthrottled while the window is hidden. */
-  onBackgroundTick?: (listener: () => void) => () => void
+  /**
+   * A one-second tick from the main process, unthrottled while the window is hidden. Only the
+   * window the main process elects leader gets it and is told so (`onLeader`), so exactly one
+   * renderer renders app-wide; `kind` says what kind of window offers (the main window leads).
+   */
+  onBackgroundTick?: (
+    listener: () => void,
+    options?: { kind?: 'app' | 'window' | 'side'; onLeader?: (leads: boolean) => void }
+  ) => () => void
   /** The person's saved figure parts (.excalidrawlib texts) from the app's data folder. */
   listUserParts: () => Promise<{ file: string; text: string }[]>
   /** Saves a figure part for every project; resolves to the file written. */
@@ -59,12 +66,15 @@ export type ResearchFiguresApi = {
 export const researchFiguresApi: ResearchFiguresApi = {
   renderExports: (params) => ipcRenderer.invoke('researchFigures:renderExports', params),
   writeFile: (params) => ipcRenderer.invoke('researchFigures:writeFile', params),
-  onBackgroundTick: (listener) => {
-    const handler = (): void => listener()
-    ipcRenderer.on('researchFigures:backgroundTick', handler)
-    ipcRenderer.send('researchFigures:backgroundTicks', true)
+  onBackgroundTick: (listener, options) => {
+    const tick = (): void => listener()
+    const leader = (_event: unknown, leads: unknown): void => options?.onLeader?.(leads === true)
+    ipcRenderer.on('researchFigures:backgroundTick', tick)
+    ipcRenderer.on('researchFigures:backgroundLeader', leader)
+    ipcRenderer.send('researchFigures:backgroundTicks', true, options?.kind ?? 'app')
     return () => {
-      ipcRenderer.removeListener('researchFigures:backgroundTick', handler)
+      ipcRenderer.removeListener('researchFigures:backgroundTick', tick)
+      ipcRenderer.removeListener('researchFigures:backgroundLeader', leader)
       if (ipcRenderer.listenerCount('researchFigures:backgroundTick') === 0) {
         ipcRenderer.send('researchFigures:backgroundTicks', false)
       }

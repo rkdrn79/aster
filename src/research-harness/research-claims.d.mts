@@ -11,3 +11,6 @@ export function scanUnbackedNumbers(
   projectPath: string,
   options?: { file?: string | null }
 ): Promise<unknown>
+
+/** `claim refresh`: re-records a claim's evidence values after the paper was updated. */
+export function refreshClaim(projectPath: string, id: string): Promise<unknown>

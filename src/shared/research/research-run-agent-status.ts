@@ -1,3 +1,4 @@
+import type { EvidenceBasis, RunStage } from '../research-evidence-stages'
 import type { ResearchRunLogState } from './research-run-host'
 import type {
   ResearchRunExecutionState,
@@ -5,7 +6,11 @@ import type {
   ResearchRunManifest
 } from './research-run-manifest'
 import type { ResearchMetricSeriesSummary } from './research-run-metrics'
-import type { ResearchWatchEvent, ResearchWatchJobState } from './research-run-watch'
+import type {
+  ResearchSweepCondition,
+  ResearchWatchEvent,
+  ResearchWatchJobState
+} from './research-run-watch'
 
 /** One watch as `orca research watch list` and the Runs page read it. */
 export type ResearchRunWatchSummary = {
@@ -32,6 +37,8 @@ export type ResearchRunWatchSummary = {
   owner: string | null
   message: string | null
   state: 'active' | 'done' | 'cancelled'
+  /** Set on a sweep's members: they report to one wake-up. Absent from older hosts. */
+  sweep?: { id: string; until: ResearchSweepCondition[]; size: number } | null
   createdAt: string
   endedAt: string | null
   lastCheckedAt: string | null
@@ -81,13 +88,45 @@ export type ResearchRunAgentStatus = {
     state?: ResearchRunLogState
     reason?: string | null
   }
+  /**
+   * What the Run's records prove (`Run · reported`; plan 4.6-1): never what an agent said. `basis`
+   * lists the records; `complete` is false when the claim audit could not be read from here (a Run
+   * on another host), so the stage stops at `measured` at most. Absent from older Aster.
+   */
+  evidence?: {
+    stage: RunStage
+    label: string
+    basis: EvidenceBasis[]
+    reason: string | null
+    complete: boolean
+  } | null
   /** The host that recorded the Run when this host cannot observe it; null when it can. */
   recordedOn?: string | null
+  /** Set when the Run was sent to another server: where it is, and what stayed there. */
+  remote?: {
+    server: string
+    phase: string
+    runDirectory: string | null
+    /** Big files left on the server, as `path@server`. */
+    artifacts: string[]
+    syncedAt: string | null
+    error: string | null
+  } | null
   watches: ResearchRunWatchSummary[]
   warnings: string[]
 }
 
 export type ResearchRunWatchCreated = {
+  /** The watch, or a sweep's first member. */
   watch: ResearchRunWatchSummary
   warnings: string[]
+  /** Set when `--job a,b,c` / `--run x,y` made a sweep: its members and what wakes the agent. */
+  sweep?: {
+    id: string
+    until: ResearchSweepCondition[]
+    members: ResearchRunWatchSummary[]
+  }
 }
+
+/** `research watch wake`: how many held events were released to wake their agents. */
+export type ResearchRunWatchWoken = { released: number }

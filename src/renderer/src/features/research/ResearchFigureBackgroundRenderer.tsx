@@ -2,18 +2,16 @@ import { useEffect } from 'react'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/resolved-worktree-execution-host'
-import { createFigureBackgroundWatch } from './research-figure-background-watch'
-import { createFigureRenderQueue } from './research-figure-render-queue'
-import type { FigureTarget } from './research-figures-export'
+import {
+  bindFigureRendererToLeader,
+  createFigureBackgroundSession
+} from './research-figure-background-session'
 import { buildResearchHomeProjects } from './research-home-projects'
 import { projectOwnerKey, type ProjectFileOwner } from './research-project-files'
 import { useResearchRecords } from './research-records-store'
 
 /** Projects looked after at once, most recently opened first; each costs a look every 15 s. */
 const MAX_PROJECTS = 24
-/** How long an open editor gets to export an agent's write before the background does it. */
-const EDITOR_GRACE_MS = 8000
-const OWNERS_EVERY_TICKS = 10
 
 /** Every research project Aster knows on this computer or a connected host. */
 export function figureProjectOwners(state: AppState): ProjectFileOwner[] {
@@ -52,45 +50,54 @@ export function figureProjectOwners(state: AppState): ProjectFileOwner[] {
   return [...owners.values()]
 }
 
-const jobKey = (target: FigureTarget): string =>
-  `${projectOwnerKey(target.owner)}|${target.folder}|${target.slug}`
+/** What kind of window offers to render: the main window leads over a project window. */
+export type FigureRendererKind = 'app' | 'window' | 'side'
 
 /**
  * Renders figure previews with no Figures page open, for agents drawing on any project Aster
- * knows (this computer or a server): watches scenes, debounces, renders one at a time off-screen
- * through the editor's own export, and stamps each project so the harness knows it is here.
+ * knows (this computer or a server): watches scenes, debounces, renders off-screen through the
+ * editor's own export, answers `figures preview` requests, starts the art directors an agent asks
+ * for, and stamps each project so the harness knows it is here. Mounted by the main window and by
+ * every project window; the main process elects one of them leader and ticks only it, so exactly
+ * one renderer runs app-wide, and another takes over when it closes.
  */
-export default function ResearchFigureBackgroundRenderer(): null {
+export default function ResearchFigureBackgroundRenderer({
+  kind = 'app'
+}: {
+  kind?: FigureRendererKind
+}): null {
   useEffect(() => {
     const api = window.api.researchFigures
-    if (!api?.onBackgroundTick || !api.renderExports) {
+    const onBackgroundTick = api?.onBackgroundTick
+    if (!onBackgroundTick || !api.renderExports) {
       return
     }
-    const queue = createFigureRenderQueue<FigureTarget>({
-      run: async (job) => {
-        const { renderFigureInBackground } = await import('./research-figure-background-render')
-        const result = await renderFigureInBackground(job.value, {
-          editorGraceOver: job.attempt > 0
-        })
-        return result === 'deferred' ? { retryInMs: EDITOR_GRACE_MS } : 'done'
-      }
-    })
-    const watch = createFigureBackgroundWatch({
-      render: (request) =>
-        queue.schedule(jobKey(request.target), request.target, {
-          priority: request.priority,
-          ...(request.delayMs === undefined ? {} : { delayMs: request.delayMs })
-        })
-    })
-    let ticks = 0
-    return api.onBackgroundTick(() => {
-      if (ticks % OWNERS_EVERY_TICKS === 0) {
-        watch.setProjects(figureProjectOwners(useAppStore.getState()))
-      }
-      ticks += 1
-      watch.tick()
-      queue.pump()
-    })
-  }, [])
+    return bindFigureRendererToLeader({ onBackgroundTick }, kind, () =>
+      createFigureBackgroundSession({
+        owners: () => figureProjectOwners(useAppStore.getState()),
+        runner: {
+          render: async (target, options) => {
+            const { renderFigureInBackground } = await import('./research-figure-background-render')
+            return renderFigureInBackground(target, options)
+          },
+          report: async (target, failure) => {
+            try {
+              const { reportFigureRenderFailure } =
+                await import('./research-figure-background-report')
+              await reportFigureRenderFailure(target, failure)
+            } catch {
+              // Why quiet: a host that is unreachable cannot be told anything either.
+            }
+          }
+        },
+        startCritic: (request) => {
+          // Why here and not on a page: an agent asked for its art director whichever page is open.
+          void import('./research-figure-critic').then(({ startWantedFigureCritic }) =>
+            startWantedFigureCritic(request)
+          )
+        }
+      })
+    )
+  }, [kind])
   return null
 }

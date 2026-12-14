@@ -2,6 +2,9 @@
 // renders it in the background whenever it runs and is connected to the project (the Figures page
 // need not be open), stamps `cache/figures/.aster-renderer.json` while it does, and answers the
 // request file this writes first. Without a recent stamp the wait is short and says so plainly.
+// When Aster cannot draw a scene it says why in the sidecar (`failure`), and this reports it at once
+// instead of waiting out the clock.
+import { randomBytes } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { HarnessError } from './research-harness-error.mjs'
@@ -54,10 +57,39 @@ function agoText(ms) {
   return hours < 48 ? `${hours} hours ago` : `${Math.round(hours / 24)} days ago`
 }
 
-/** The miss when Aster is not running or not connected to this project's host. */
-export function notConnectedMessage(slug, renderer, now = Date.now()) {
+/**
+ * The miss when Aster is not running or not connected to this project's host. There is no
+ * renderer on the server: the figure file is saved, and Aster draws the request first once it is
+ * back, so the agent keeps working from the text tools.
+ */
+export function notConnectedMessage(slug, renderer, now = Date.now(), sidecar = null) {
   const last = renderer.seenAt ? ` (it last rendered here ${agoText(now - renderer.seenAt)})` : ''
-  return `No preview of ${slug}: Aster on the person's computer renders previews, and it is not connected to this project right now${last}. The figure file is saved. Keep working from figures check and figures show, and say in your reply that the preview appears once Aster is running on their computer and connected to this project; the figure does not have to be open, so do not ask them to open it.`
+  const older = sidecar?.renderedAt
+    ? ` An older preview of ${slug} exists (rendered ${sidecar.renderedAt}) but it shows an earlier version of the file, so do not judge the figure from it.`
+    : ''
+  return `No preview of ${slug}: Aster on the person's computer renders previews, and it is not connected to this project right now${last}. The figure file is saved, and the request for this version is waiting, so Aster draws it first once it is running and connected.${older} Keep working from figures check (geometry, overlaps, text fit), figures show (every element and where it sits) and figures critique (sizes, gaps, colours), and say in your reply that the preview appears once Aster is running on their computer and connected to this project; the figure does not have to be open, so do not ask them to open it.`
+}
+
+/**
+ * Aster's own account of a render it could not finish for this version of the scene, or null.
+ * A failure that a retry could cure (a busy host, a dropped link) counts only when it answers
+ * this call's request, so an old one never stands in for a retry; one that would happen again
+ * (a blank drawing, a file too large) counts at once.
+ */
+export function renderFailure(sidecar, sceneSha256, requestId) {
+  const failure = sidecar?.failure
+  if (!failure || typeof failure !== 'object' || failure.sceneSha256 !== sceneSha256) {
+    return null
+  }
+  return failure.retryable === true && failure.requestId !== requestId ? null : failure
+}
+
+function failureText(slug, failure) {
+  const why = String(failure.message ?? 'it did not say why').replace(/[.\s]+$/, '')
+  if (failure.retryable === true) {
+    return `Aster could not draw ${slug}: ${why}. This may pass: run figures preview --figure ${slug} once more. If it fails again, keep working from figures check and figures show, and say in your reply that the preview could not be drawn.`
+  }
+  return `Aster could not draw ${slug}: ${why}. Do not judge the figure from any older preview. Run figures check and figures show, fix the scene (any change to the file renders it again), then run figures preview again.`
 }
 
 /**
@@ -76,15 +108,35 @@ function previewTimeout(slug, sidecar, waitSeconds) {
 // Why 216: the renderer draws the PDF at 216 dpi (FIGURE_PREVIEW_DPI), 1.5 px per scene unit.
 const PREVIEW_PX_PER_UNIT = 216 / 144
 
+/** Elements that print something: not deleted, and not the page frame or an area's outline. */
+function drawableElementCount(scene) {
+  return Array.isArray(scene?.elements)
+    ? scene.elements.filter(
+        (element) =>
+          element && typeof element === 'object' && !element.isDeleted && element.type !== 'frame'
+      ).length
+    : 0
+}
+
+/** A figure with nothing drawn yet previews as a white page: true, and no failed render. */
+function emptySceneNote(slug) {
+  return `${slug} has nothing drawn yet (the file holds only its empty page), so its preview is a plain white page. This is not a failed render. Draw into it with its script (figures run --figure ${slug}), then run figures preview --figure ${slug} again.`
+}
+
 /**
- * What is wrong with a preview that arrived: a blank page, or a PNG far smaller than the page
- * (an export that dropped the drawing, such as a scene with NaN coordinates).
+ * What is wrong with a preview that arrived, as { problem, note }. A problem is a render that
+ * failed: a blank page although the file holds drawn elements, or a PNG far smaller than the page
+ * (an export that dropped the drawing, such as a scene with NaN coordinates). A note is a blank
+ * page that is the truth, because the figure holds nothing yet.
  */
-async function previewProblem(png, page) {
+async function previewIssue(png, scene, slug) {
+  const none = { problem: null, note: null }
   const bytes = await readFile(png).catch(() => null)
   if (!bytes) {
-    return null
+    return none
   }
+  const page = figurePage(scene?.elements ?? [])
+  const drawn = drawableElementCount(scene)
   const size = imageSize(bytes)
   const expected = page
     ? {
@@ -92,28 +144,35 @@ async function previewProblem(png, page) {
         height: Math.round(page.height * PREVIEW_PX_PER_UNIT)
       }
     : null
-  const blank = pngIsBlank(bytes)
   const small =
     size && expected && size.width * size.height < expected.width * expected.height * 0.25
-  if (!blank && !small) {
-    return null
+  const blank = pngIsBlank(bytes)
+  const lostDrawing = blank === true && drawn > 0
+  if (!small && !lostDrawing) {
+    return blank === true ? { problem: null, note: emptySceneNote(slug) } : none
   }
   const details = [
     size ? `${size.width} × ${size.height} px` : null,
     expected ? `the page is about ${expected.width} × ${expected.height}` : null
   ].filter(Boolean)
-  return `The preview PNG is ${blank ? 'blank' : 'far smaller than the page'} (${details.join('; ')}): Aster could not draw the scene, so do not judge the figure from it. Run figures check and figures show (look for an element with NaN or a huge size), fix the script, run it, and preview again.`
+  const holds = lostDrawing
+    ? `, although the file holds ${drawn} drawn element${drawn === 1 ? '' : 's'}`
+    : ''
+  return {
+    problem: `The preview PNG is ${lostDrawing ? 'blank' : 'far smaller than the page'} (${details.join('; ')}): Aster could not draw the scene${holds}, so do not judge the figure from it. Run figures check and figures show (look for an element with NaN or a huge size), fix the script, run it, and preview again.`,
+    note: null
+  }
 }
 
 /** Asks Aster for this version first, so it renders it before older ones it has queued. */
-async function requestRender(project, files, sceneSha256) {
+async function requestRender(project, files, sceneSha256, requestId) {
   const directory = path.join(project, files.directory)
   try {
     await mkdir(directory, { recursive: true })
     await writeFile(path.join(directory, '.gitignore'), '*\n', { flag: 'wx' }).catch(() => {})
     await writeFile(
       path.join(project, files.request),
-      `${JSON.stringify({ sceneSha256, at: new Date().toISOString() })}\n`
+      `${JSON.stringify({ sceneSha256, id: requestId, at: new Date().toISOString() })}\n`
     )
   } catch {
     // Why quiet: the request only orders Aster's queue; the scene change is seen without it.
@@ -133,6 +192,8 @@ export async function previewFigure(
   let checkedAt = started
   let requested = null
   let sidecar = null
+  // Why an id: Aster echoes it in a failure, so a failure of this very request is told from an old one.
+  const requestId = randomBytes(4).toString('hex')
   for (;;) {
     const text = await readFile(path.join(project, figure.scene))
     const hash = sha256(text)
@@ -143,11 +204,16 @@ export async function previewFigure(
     } catch {
       scene = null
     }
-    if (sidecar?.sceneSha256 === hash) {
+    const failure = renderFailure(sidecar, hash, requestId)
+    if (failure) {
+      throw new HarnessError('preview_failed', failureText(figure.slug, failure))
+    }
+    if (sidecar?.sceneSha256 === hash && sidecar.failure?.sceneSha256 !== hash) {
       const inProject = (relative) =>
         typeof relative === 'string' ? path.join(project, relative) : null
       const png = path.join(project, files.png)
       const edits = await personEditStatus(project, figure, scene)
+      const { problem, note } = await previewIssue(png, scene, figure.slug)
       return {
         figure: figure.slug,
         png,
@@ -157,13 +223,14 @@ export async function previewFigure(
         overlay: inProject(sidecar.overlay),
         print: inProject(sidecar.print),
         lint: inProject(sidecar.lint),
-        problem: await previewProblem(png, figurePage(scene?.elements ?? [])),
+        problem,
+        note,
         personEdits: edits?.lines ?? []
       }
     }
     if (requested !== hash) {
       requested = hash
-      await requestRender(project, files, hash)
+      await requestRender(project, files, hash, requestId)
     }
     if (Date.now() - checkedAt >= 5000) {
       checkedAt = Date.now()
@@ -182,7 +249,10 @@ export async function previewFigure(
       }
       throw renderer.fresh
         ? new HarnessError('preview_timeout', previewTimeout(figure.slug, sidecar, waitSeconds))
-        : new HarnessError('preview_unavailable', notConnectedMessage(figure.slug, renderer))
+        : new HarnessError(
+            'preview_unavailable',
+            notConnectedMessage(figure.slug, renderer, Date.now(), sidecar)
+          )
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs))
   }

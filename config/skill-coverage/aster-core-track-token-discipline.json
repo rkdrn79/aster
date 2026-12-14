@@ -1,0 +1,46 @@
+{
+  "skill": "aster-core",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Token discipline\"",
+  "blocks": [
+    {
+      "lead": "## Token discipline",
+      "homes": ["references/token-discipline.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Every turn re-reads this whole conversation, so each line you pull in is paid fo",
+      "homes": ["references/token-discipline.md"],
+      "spans": [],
+      "coverage": 0.86
+    },
+    {
+      "lead": "- **Wait without polling.** For a harness Run: `aster research watch --run <expe",
+      "homes": ["references/token-discipline.md", "references/rules-and-escapes.md", "SKILL.md"],
+      "spans": [
+        "aster research watch --run <experiment>/<run-id> --on exit",
+        "failed",
+        "nan",
+        "stall:<minutes>",
+        "aster research watch --job <slurm-job-id> --on exit",
+        "sleep",
+        "squeue",
+        "tail -f",
+        "# aster: allow-wait",
+        "aster research watch list",
+        "rg -n '<pattern>' <path>",
+        "grep -n",
+        "| tail -n 40",
+        "--json",
+        "aster research status --run <experiment>/<run-id>",
+        ".jsonl",
+        "~/.claude/projects/",
+        "aster skills get <topic>",
+        "--section \"<heading>\"",
+        "aster research tokens",
+        "--since all"
+      ],
+      "coverage": 0.46
+    }
+  ]
+}

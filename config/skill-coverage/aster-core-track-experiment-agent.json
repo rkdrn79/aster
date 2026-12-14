@@ -1,0 +1,60 @@
+{
+  "skill": "aster-core",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Experiment agent\"",
+  "blocks": [
+    {
+      "lead": "## Experiment agent",
+      "homes": ["references/experiment-agent.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "When Aster starts you as the research agent of one Experiment (an Experiment cha",
+      "homes": ["references/experiment-agent.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "- **Design.** To plan a set of experiments (a paper's claims, a rebuttal round, ",
+      "homes": ["references/experiment-agent.md"],
+      "spans": [
+        "plan check",
+        "brief set",
+        "proposal add",
+        "run exec --experiment <slug>",
+        "--needs-code",
+        "--rationale",
+        "run exec",
+        "proposals: budgeted",
+        "proposal launched",
+        "experiments/<slug>/analysis/",
+        ".aster/",
+        "research/"
+      ],
+      "coverage": 0.96
+    },
+    {
+      "lead": " ```bash",
+      "homes": ["references/experiment-agent.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": " Write only what the file shows. Pass `--supersedes` when a newer analysis repla",
+      "homes": ["references/experiment-agent.md"],
+      "spans": ["--supersedes", "context"],
+      "coverage": 1
+    },
+    {
+      "lead": "- **Explain failures** from evidence: `run show <ref> --log-lines 50`, metrics, ",
+      "homes": ["references/experiment-agent.md"],
+      "spans": [
+        "run show <ref> --log-lines 50",
+        "quality add",
+        "brief set --experiment <slug> --status planned|running|analyzing|concluded|abandoned",
+        "brief.conclusion"
+      ],
+      "coverage": 1
+    }
+  ]
+}

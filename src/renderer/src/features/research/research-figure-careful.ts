@@ -1,5 +1,6 @@
 import type { FigureTarget } from './research-figures-export'
 import {
+  deleteProjectPath,
   listProjectDirectory,
   readProjectText,
   writeProjectText,
@@ -8,7 +9,8 @@ import {
 
 // Careful drawing's record of one figure, as `figures careful` writes it beside the figure:
 // `.careful/<slug>.json` (sketches, the choice, each art director round), the sketches in
-// `.careful/<slug>/s1..s4.excalidraw`, and the art director's address the app writes for the harness.
+// `.careful/<slug>/s1..s4.excalidraw`, and the art director's address the app writes for the harness
+// (or, when it could not start one, why: `.careful/<slug>.critic-error.json`).
 
 export type CarefulReview = {
   round: number
@@ -28,7 +30,11 @@ export type CarefulRecord = {
   updatedAt: string | null
 }
 
-export type CarefulCritic = { address: string; agent: string; startedAt: string }
+/** `served`: the record's `wantCritic` this chat was started for (absent: a warm-up, no ask). */
+export type CarefulCritic = { address: string; agent: string; startedAt: string; served?: string }
+
+/** Why Aster could not start the art director an ask wanted. */
+export type CarefulCriticFailure = { wantCritic: string; message: string; at: string }
 
 export function carefulPaths(target: Pick<FigureTarget, 'folder' | 'slug'>) {
   const folder = `${target.folder}/.careful`
@@ -36,6 +42,7 @@ export function carefulPaths(target: Pick<FigureTarget, 'folder' | 'slug'>) {
     folder,
     record: `${folder}/${target.slug}.json`,
     critic: `${folder}/${target.slug}.critic.json`,
+    criticError: `${folder}/${target.slug}.critic-error.json`,
     sketches: `${folder}/${target.slug}`
   }
 }
@@ -97,8 +104,14 @@ export function parseCarefulCritic(raw: string): CarefulCritic | null {
   try {
     const value: unknown = JSON.parse(raw)
     const address = text(get(value, 'address'))
+    const served = nullableText(get(value, 'served'))
     return address.startsWith('orca_session_id:')
-      ? { address, agent: text(get(value, 'agent')), startedAt: text(get(value, 'startedAt')) }
+      ? {
+          address,
+          agent: text(get(value, 'agent')),
+          startedAt: text(get(value, 'startedAt')),
+          ...(served ? { served } : {})
+        }
       : null
   } catch {
     return null
@@ -160,28 +173,81 @@ export async function writeCarefulCritic(
   await writeProjectText(owner, paths.critic, `${JSON.stringify(critic, null, 2)}\n`)
 }
 
-/** The slugs whose record in `folder/.careful/` asks for an art director it does not have yet. */
+/**
+ * Whether this critic answers the record's latest ask for one. The chat's own `served` names the
+ * ask (the host's clock and this one are not compared); a file from before it compares times.
+ */
+export function criticAnswersWant(critic: CarefulCritic | null, wantCritic: string): boolean {
+  if (!critic) {
+    return false
+  }
+  return critic.served ? critic.served === wantCritic : critic.startedAt >= wantCritic
+}
+
+/**
+ * The slugs whose record in `folder/.careful/` asks for an art director it does not have yet.
+ * `newerThanMs`: only asks made within that long (an old one belongs to an agent that is gone).
+ */
 export async function figuresWantingCritic(
   owner: ProjectFileOwner,
-  folder: string
+  folder: string,
+  { newerThanMs }: { newerThanMs?: number } = {}
 ): Promise<string[]> {
   const entries = (await listProjectDirectory(owner, `${folder}/.careful`).catch(() => null)) ?? []
   const slugs = entries
     .filter((entry) => !entry.isDirectory && /^[^.].*\.json$/.test(entry.name))
     .map((entry) => entry.name.replace(/\.json$/, ''))
-    .filter((slug) => !slug.endsWith('.critic'))
+    .filter((slug) => !slug.endsWith('.critic') && !slug.endsWith('.critic-error'))
   const wanting: string[] = []
   for (const slug of slugs) {
     const record = await readCarefulRecord(owner, { folder, slug })
     if (!record?.wantCritic) {
       continue
     }
+    if (newerThanMs !== undefined && Date.now() - Date.parse(record.wantCritic) > newerThanMs) {
+      continue
+    }
     const critic = await readCarefulCritic(owner, { folder, slug })
-    if (!critic || critic.startedAt < record.wantCritic) {
+    if (
+      !criticAnswersWant(critic, record.wantCritic) &&
+      !(await criticFailedFor(owner, { folder, slug }, record.wantCritic))
+    ) {
       wanting.push(slug)
     }
   }
   return wanting
+}
+
+/** Whether Aster already tried and failed to start the art director this ask wanted. */
+async function criticFailedFor(
+  owner: ProjectFileOwner,
+  target: Pick<FigureTarget, 'folder' | 'slug'>,
+  wantCritic: string
+): Promise<boolean> {
+  const raw = await readOptional(owner, carefulPaths(target).criticError)
+  try {
+    return raw !== null && get(JSON.parse(raw), 'wantCritic') === wantCritic
+  } catch {
+    return false
+  }
+}
+
+/** Tells `figures careful --review` why no art director started (cleared with `failure` null). */
+export async function writeCarefulCriticFailure(
+  owner: ProjectFileOwner,
+  target: Pick<FigureTarget, 'folder' | 'slug'>,
+  failure: CarefulCriticFailure | null
+): Promise<void> {
+  const paths = carefulPaths(target)
+  if (!failure) {
+    await deleteProjectPath(owner, paths.criticError).catch(() => undefined)
+    return
+  }
+  const entries = await listProjectDirectory(owner, paths.folder).catch(() => null)
+  if (!entries?.some((entry) => entry.name === '.gitignore')) {
+    await writeProjectText(owner, `${paths.folder}/.gitignore`, '*\n')
+  }
+  await writeProjectText(owner, paths.criticError, `${JSON.stringify(failure, null, 2)}\n`)
 }
 
 /** Where careful drawing is: what the panel says above its details. */

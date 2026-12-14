@@ -341,15 +341,22 @@ aster gpu submit --server my-cluster --project my-paper --workdir /scratch/me/my
 
 Aster는 위 작업 흐름을 Claude Code와 Codex에 가르치는 에이전트 스킬을 함께 제공합니다.
 
-| 스킬                                                                                                               | 에이전트에게 가르치는 것                                                                              |
-| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| [`aster-research-start`](../../src/research-harness/start/SKILL.md)                                                | 첫 Run 전에 Experiment의 brief(질문, 지표, baseline, seed)를 정합니다.                                |
-| [`aster-research-track`](../../src/research-harness/track/SKILL.md)                                                | `context`를 먼저 읽고, 모든 실험을 `run exec`로 띄우고, 원고에 수치를 쓰면 바로 claim을 기록합니다.   |
-| [`aster-research-verify`](../../src/research-harness/verify/SKILL.md)                                              | Run, finding, 원고 수치를 근거까지 추적하고 아직 검증되지 않은 것을 보고합니다.                       |
-| [`aster-research-loop`](../../src/research-harness/loop/SKILL.md)                                                  | 예산 안에서 가설 → Run → 결과 → 결정 루프를 돌리고, 예산 초과나 평가 변경 전에는 멈춥니다.            |
-| [`aster-research-adopt`](../../src/research-harness/SKILL.md)                                                      | 계획을 보여준 뒤 기존 프로젝트를 브랜치에서 `.aster/` 구조로 옮깁니다.                                |
-| [`aster-gpu`](../../skills/aster-gpu/SKILL.md)                                                                     | 프로젝트 GPU 예산 안에서 SLURM 작업을 제출하고, 작업을 Run에 묶고, Run에 일이 생길 때까지 기다립니다. |
-| [`aster-cli`](../../skills/aster-cli/SKILL.md), [`aster-orchestration`](../../skills/aster-orchestration/SKILL.md) | worktree, 터미널, 내장 브라우저를 다루고 여러 에이전트를 조율합니다.                                  |
+| 스킬                                                                                                               | 에이전트에게 가르치는 것                                                                               |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| [`aster-core`](../../src/research-harness/skills/aster-core/SKILL.md)                                              | `context`를 먼저 읽고, 모든 실험을 `run exec`로 띄우고, 원고에 수치를 쓰면 바로 claim을 기록합니다.    |
+| [`aster-experiment-design`](../../src/research-harness/skills/aster-experiment-design/SKILL.md)                    | 리뷰어 사전 부검과 비용 점검을 거쳐 논문의 실험을 계획하고, 승인 전에는 아무것도 실행하지 않습니다.    |
+| [`aster-runs`](../../src/research-harness/skills/aster-runs/SKILL.md)                                              | `run exec`, SLURM과 GPU 예산, 체크포인트와 재개로 Run을 띄우고, 폴링 없이 기다리고, 문제를 진단합니다. |
+| [`aster-analysis`](../../src/research-harness/skills/aster-analysis/SKILL.md)                                      | 끝난 Run을 숫자로 바꿉니다: 데이터 첫 점검, 시드 분산, 유의성, 결과 표, 사람 평가.                     |
+| [`aster-review`](../../src/research-harness/skills/aster-review/SKILL.md)                                          | claim과 실험 무결성을 감사하고, 다른 모델로 교차 리뷰하고, "끝났다"가 관찰된 사실인지 확인합니다.      |
+| [`aster-debug`](../../src/research-harness/skills/aster-debug/SKILL.md)                                            | NaN과 발산, 비결정성, 행(hang), OOM, 평가 누수, 느린 학습을 근거로 디버깅합니다.                       |
+| [`aster-coding`](../../src/research-harness/skills/aster-coding/SKILL.md)                                          | 테스트 먼저, diff 리뷰, 꼬인 git 복구, 결과를 바꾸지 않는 정리와 속도 개선, 처음 보는 레포 파악.       |
+| [`aster-writing`](../../src/research-harness/skills/aster-writing/SKILL.md)                                        | 확정한 5줄 뼈대에서 논문 문장을 쓰고, 모든 사실·수치·인용의 출처를 추적합니다.                         |
+| [`aster-literature`](../../src/research-harness/skills/aster-literature/SKILL.md)                                  | 논문을 찾고 읽고 인용하며, BibTeX는 실제 기록으로 확인합니다.                                          |
+| [`aster-rebuttal`](../../src/research-harness/skills/aster-rebuttal/SKILL.md)                                      | 리뷰를 항목으로 나누고 묶어, `rebuttal` 명령으로 실제 수치를 담은 답변을 씁니다.                       |
+| [`aster-figures`](../../src/research-harness/skills/aster-figures/SKILL.md)                                        | 레퍼런스 그림부터 인쇄 크기 미리보기 검사까지, 편집 가능한 논문 그림과 그래프를 스크립트로 그립니다.   |
+| [`aster-research-loop`](../../src/research-harness/loop/SKILL.md)                                                  | 예산 안에서 가설 → Run → 결과 → 결정 루프를 돌리고, 예산 초과나 평가 변경 전에는 멈춥니다.             |
+| [`aster-research-adopt`](../../src/research-harness/SKILL.md)                                                      | 계획을 보여준 뒤 기존 프로젝트를 브랜치에서 `.aster/` 구조로 옮깁니다.                                 |
+| [`aster-cli`](../../skills/aster-cli/SKILL.md), [`aster-orchestration`](../../skills/aster-orchestration/SKILL.md) | worktree, 터미널, 내장 브라우저를 다루고 여러 에이전트를 조율합니다.                                   |
 
 ## 상태
 

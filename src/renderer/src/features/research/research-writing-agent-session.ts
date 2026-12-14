@@ -3,6 +3,7 @@ import type { TuiAgent } from '../../../../shared/tui-agent'
 import { useResearchRecords } from './research-records-store'
 import { researchConversationHomeKey, writingAgentScopeKey } from './research-conversation-home'
 import { writingOwnerExperiment } from './research-writing-project'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 type WritingAgentScope = { hostId: string; workspaceId: string }
 
@@ -65,7 +66,8 @@ export async function launchWritingAgent(
     agent,
     prompt,
     label: 'Writing agent',
-    activate: false
+    activate: false,
+    skill: RESEARCH_SKILLS.writing
   })
   if ('error' in result) {
     return result.error

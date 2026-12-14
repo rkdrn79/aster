@@ -194,6 +194,27 @@ describe('conversation outline parity with the loaded rail', () => {
     ).toContain(agentJournalSubmissionKey('client-stopped'))
   })
 
+  // A handoff seed and a watch wake-up are user-role rows Aster wrote; neither is something the
+  // person asked, so the host's outline and the loaded rail both leave them out, in step.
+  it("leaves Aster's own seeds and wake-ups out of the outline and the rail alike", () => {
+    const journal = [
+      user(1, [{ type: 'text', text: 'Plan the next denoiser experiment' }]),
+      row(2, { kind: 'message', role: 'assistant', blocks: [{ type: 'text', text: 'Planned.' }] }),
+      user(3, [
+        {
+          type: 'text',
+          text: '[Aster] This chat moved to a fresh session to free context. Nothing is pending from the person.\n\n```aster-context Handoff brief\nstate\n```'
+        }
+      ]),
+      user(4, [{ type: 'text', text: '[Aster job watch w-1] SLURM job 12 finished' }]),
+      user(5, [{ type: 'text', text: 'Which seed should we rerun first?' }])
+    ]
+    const outline = projectAgentSessionConversationOutline(journal, [])
+    const loaded = loadedRailItems(journal, [])
+    expect(outline.map((entry) => entry.itemId)).toEqual(['item-1', 'item-5'])
+    expect(loaded.map((item) => item.id)).toEqual(['item-1', 'item-5'])
+  })
+
   // An imported tool result rides a user row mid-turn; it must not end the turn's reply.
   it('reads a reply past a tool result folded into the turn, loaded or outlined', () => {
     const journal = [

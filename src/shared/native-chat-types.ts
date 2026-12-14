@@ -1,4 +1,5 @@
 import type { AgentSessionProviderContextBoundary } from './agent-session-provider-context'
+import type { AgentSessionHandoffRow } from './agent-session-handoff'
 // ─── Native chat conversation model (cross-process, IPC-serializable) ────────
 // The single renderer-facing conversation contract for the native chat view.
 // Assembled from layered sources in priority order: on-disk JSONL transcripts,
@@ -52,6 +53,8 @@ export type NativeChatTextBlock = {
   /** Optional journal display hints; readers narrow only the values they know. */
   presentation?: string
   contextClear?: AgentSessionProviderContextBoundary
+  /** On a handoff's divider: the sizes it shows. */
+  handoff?: AgentSessionHandoffRow
   tone?: string
   /** Optional structured detail for an otherwise ordinary fallback line. */
   providerFrame?: {

@@ -73,6 +73,40 @@ describe('skills CLI runtime closure', () => {
     }
   })
 
+  it('walks the import and export-from statements of ES modules', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'orca-skills-cli-closure-'))
+    try {
+      const harnessDir = join(root, 'research-harness')
+      await mkdir(harnessDir, { recursive: true })
+      await writeSkillsCliFixture(root, "require('../../research-harness/chains.mjs')\n")
+      await writeFile(
+        join(harnessDir, 'chains.mjs'),
+        "import { limit } from './limits.mjs'\nexport * from './shape.mjs'\nexport { limit }\n",
+        'utf8'
+      )
+      await writeFile(join(harnessDir, 'limits.mjs'), 'export const limit = 3\n', 'utf8')
+      await writeFile(join(harnessDir, 'shape.mjs'), 'export const shape = 1\n', 'utf8')
+
+      expect(
+        collectRuntimeClosure(root).map((file) =>
+          relative(realpathSync(root), file).split('\\').join('/')
+        )
+      ).toEqual(
+        expect.arrayContaining([
+          'research-harness/chains.mjs',
+          'research-harness/limits.mjs',
+          'research-harness/shape.mjs'
+        ])
+      )
+
+      // Only the walk can notice: nothing runs the module.
+      await rm(join(harnessDir, 'shape.mjs'))
+      expect(() => collectRuntimeClosure(root)).toThrow(/shape\.mjs/)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
   it('ignores import-shaped text in comments and strings', async () => {
     const root = await mkdtemp(join(tmpdir(), 'orca-skills-cli-closure-'))
     try {

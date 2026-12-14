@@ -1,0 +1,88 @@
+[
+  {
+    "skill": "aster-figures",
+    "hint": "Figures follow the aster-figures rules: run `aster skills get aster-figures` before drawing.",
+    "triggers": {
+      "commands": ["\\baster\\s+research\\s+figures\\b"],
+      "paths": ["**/.aster/figures/**"],
+      "prompt": ["figure", "plot"],
+      "ko": ["그림"]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "pipeline",
+    "hint": "Aster reference aster-figures/pipeline: Pipeline and architecture diagrams.",
+    "summary": "Pipeline and architecture diagrams: stages, data flow, one hero block.",
+    "when": "drawing a pipeline, architecture or method-overview figure",
+    "triggers": {
+      "kinds": ["pipeline", "architecture"],
+      "prompt": ["pipeline figure", "pipeline diagram", "architecture diagram"],
+      "ko": ["파이프라인"]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "curves",
+    "hint": "Aster reference aster-figures/curves: Training and result curves.",
+    "summary": "Training and result curves: one axis per metric, seeds as bands.",
+    "when": "plotting loss or metric curves from Runs",
+    "triggers": {
+      "commands": ["figures\\s+plot\\s+(?:new|run)\\b"],
+      "paths": ["**/*.plot.py"],
+      "kinds": ["curves", "runs"],
+      "prompt": ["loss curve", "training curve"],
+      "ko": ["학습 곡선"]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "intro",
+    "hint": "Aster reference aster-writing/intro: Writing the introduction.",
+    "summary": "Writing the introduction: the gap, the idea, contributions and the teaser link.",
+    "when": "writing or revising the introduction",
+    "triggers": {
+      "paths": ["**/sections/*intro*.tex"],
+      "kinds": ["intro", "introduction"],
+      "prompt": ["introduction", "intro"],
+      "ko": ["인트로", "서론"]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "related-work",
+    "hint": "Aster reference aster-writing/related-work: Related work.",
+    "summary": "Related work: group by idea, contrast each group with this paper.",
+    "when": "writing the related work section",
+    "triggers": {
+      "paths": ["**/sections/*related*.tex"],
+      "kinds": ["related-work"],
+      "prompt": ["related work"],
+      "ko": ["관련 연구", "관련연구"]
+    }
+  },
+  {
+    "skill": "aster-runs",
+    "reference": "failed-run-triage",
+    "hint": "Aster reference aster-runs/failed-run-triage: OOM, NaN and CUDA failures.",
+    "summary": "Triage of a failed Run: OOM, NaN or diverging loss, CUDA and NCCL errors.",
+    "when": "a Run failed or its log shows an error",
+    "triggers": {
+      "paths": ["**/.aster/experiments/**/train.log"],
+      "commands": ["research\\s+log\\s+show"],
+      "prompt": ["out of memory", "nan loss", "cuda error", "run failed", "oom"],
+      "ko": ["터졌", "메모리 부족"]
+    }
+  },
+  {
+    "skill": "aster-core",
+    "hint": "Launch training through `aster research run exec` so the Run is recorded (aster-core).",
+    "triggers": {
+      "commands": ["(?i)\\b(torchrun|accelerate launch)\\b"]
+    }
+  },
+  {
+    "skill": "broken",
+    "triggers": {}
+  }
+]

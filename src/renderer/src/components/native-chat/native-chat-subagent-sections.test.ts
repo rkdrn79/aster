@@ -180,6 +180,8 @@ function outline(slots: readonly NativeChatTranscriptSlot[]): string[] {
         return slot.agents.map(
           (agent) => `${indent}${entry(agent.id, slot.sections.get(agent.id))}`
         )
+      case 'host':
+        return [`${indent}{${slot.id}}`]
     }
   })
 }
@@ -412,7 +414,9 @@ describe("a subagent's rows live in its own section", () => {
         ? slot.message.id
         : slot.kind === 'subagent'
           ? `[${slot.agentId}]`
-          : slot.agents.map((agent) => agent.id).join(),
+          : slot.kind === 'subagent-entries'
+            ? slot.agents.map((agent) => agent.id).join()
+            : slot.id,
       slot.turnKey
     ])
     expect(turns).toEqual([

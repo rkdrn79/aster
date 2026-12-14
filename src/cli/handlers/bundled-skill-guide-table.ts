@@ -1,4 +1,8 @@
+import { composeFullMarkdown } from '../bundled-guide-full-markdown'
 import { RuntimeClientError } from '../runtime-client'
+import type { LegacyGuideTopic } from '../bundled-legacy-skill-topics.js'
+
+export type { LegacyGuideTopic }
 
 export type BundledSkillGuideReference = {
   name: string
@@ -26,7 +30,22 @@ function canonicalGuides(guides: readonly BundledSkillGuide[]): BundledSkillGuid
  */
 export async function loadCanonicalGuides(): Promise<BundledSkillGuide[]> {
   const { BUNDLED_SKILL_GUIDES } = await import('../bundled-skill-guides.js')
-  return canonicalGuides(BUNDLED_SKILL_GUIDES)
+  return canonicalGuides(
+    BUNDLED_SKILL_GUIDES.map((guide) => ({
+      ...guide,
+      // Why the check: test doubles of the table may carry their own full text.
+      fullMarkdown:
+        'fullMarkdown' in guide && typeof guide.fullMarkdown === 'string'
+          ? guide.fullMarkdown
+          : composeFullMarkdown(guide)
+    }))
+  )
+}
+
+/** Retired topic names that still answer `skills get <topic> --section <heading>`. */
+export async function loadLegacyGuideTopics(): Promise<readonly LegacyGuideTopic[]> {
+  const { LEGACY_GUIDE_TOPICS } = await import('../bundled-legacy-skill-topics.js')
+  return LEGACY_GUIDE_TOPICS
 }
 
 export function requireTopic(

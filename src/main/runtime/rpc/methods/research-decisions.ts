@@ -8,17 +8,25 @@ import {
   ResearchProposalsListParams
 } from '../../../../shared/research/research-decisions-rpc'
 import {
+  ResearchPlansProposeStageParams,
+  ResearchProposalsHandoffParams
+} from '../../../../shared/rpc-contract/research-records-params'
+import {
   approveResearchProjectPlan,
   decideResearchProjectProposal,
+  handoffResearchProjectProposal,
   listResearchProjectPlans,
   listResearchProjectProposals,
+  proposeResearchProjectPlanStage,
   readResearchProjectPlanOverview,
   stateResearchProjectPlanBudget
 } from '../../../research/research-project-decisions'
 import { resolveResearchProjectRoot } from '../../../research/research-project-files'
+import { onResearchProject } from './research-project-call'
 
 // Why workspace: a paired client already runs commands here; deciding is the person's own act,
-// which the harness records as `by: 'user'`. Agents decide nothing through these.
+// which the harness records as `by: 'user'`. Agents decide nothing through these: a decision from
+// this host's own CLI, where they run, is refused (research-person-caller.ts).
 export const RESEARCH_DECISION_METHODS = [
   defineMethod({
     name: 'researchProposals.list',
@@ -34,12 +42,17 @@ export const RESEARCH_DECISION_METHODS = [
     name: 'researchProposals.decide',
     permission: 'workspace',
     params: ResearchProposalsDecideParams,
-    handler: async (params, { runtime }) => ({
-      proposal: await decideResearchProjectProposal(
-        await resolveResearchProjectRoot(runtime, params.worktree),
-        params
-      )
-    })
+    handler: onResearchProject('person', async (root, params) => ({
+      proposal: await decideResearchProjectProposal(root, params)
+    }))
+  }),
+  defineMethod({
+    name: 'researchProposals.handoff',
+    permission: 'workspace',
+    params: ResearchProposalsHandoffParams,
+    handler: onResearchProject('person', async (root, params) => ({
+      proposal: await handoffResearchProjectProposal(root, params)
+    }))
   }),
   defineMethod({
     name: 'researchPlans.list',
@@ -62,22 +75,24 @@ export const RESEARCH_DECISION_METHODS = [
     name: 'researchPlans.budget',
     permission: 'workspace',
     params: ResearchPlansBudgetParams,
-    handler: async (params, { runtime }) =>
-      stateResearchProjectPlanBudget(
-        await resolveResearchProjectRoot(runtime, params.worktree),
-        params.plan,
-        params
-      )
+    handler: onResearchProject('person', (root, params) =>
+      stateResearchProjectPlanBudget(root, params.plan, params)
+    )
   }),
   defineMethod({
     name: 'researchPlans.approve',
     permission: 'workspace',
     params: ResearchPlansApproveParams,
-    handler: async (params, { runtime }) =>
-      approveResearchProjectPlan(
-        await resolveResearchProjectRoot(runtime, params.worktree),
-        params.plan,
-        params
-      )
+    handler: onResearchProject('person', (root, params) =>
+      approveResearchProjectPlan(root, params.plan, params)
+    )
+  }),
+  defineMethod({
+    name: 'researchPlans.proposeStage',
+    permission: 'workspace',
+    params: ResearchPlansProposeStageParams,
+    handler: onResearchProject('person', (root, params) =>
+      proposeResearchProjectPlanStage(root, params.plan, params.stage)
+    )
   })
 ]

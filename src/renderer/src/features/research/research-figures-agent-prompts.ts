@@ -11,6 +11,7 @@ import {
 } from './research-figure-plot-prompts'
 import { STRUCTURE_FIRST, paperStyleLines } from './research-figure-style-prompts'
 import { personEditPromptLines } from './research-figure-person-prompt'
+import { RESEARCH_SKILLS, skillFallbackLine } from './research-skill-pointers'
 import {
   figureBriefStep,
   figureCompareClause,
@@ -119,8 +120,7 @@ export function figurePromptHeader(
   }
   const page = figure?.page
   return [
-    'You are the Figure agent of this research project. Figures are Excalidraw JSON files in',
-    `${JSON.stringify(context.workFolderPath)}; as soon as a file is saved, Aster on my computer writes <slug>.svg, <slug>.pdf and the preview in the background (the figure need not be open) and shows the change on its Figures page.`,
+    `You are the Figure agent of this research project. Figures are Excalidraw JSON files in ${JSON.stringify(context.workFolderPath)}; as soon as a file is saved, Aster on my computer writes <slug>.svg, <slug>.pdf and the preview in the background (the figure need not be open) and shows the change on its Figures page.`,
     ...(figure
       ? [
           `Figure "${figure.slug}": ${JSON.stringify(figure.scenePath)}.`,
@@ -131,7 +131,7 @@ export function figurePromptHeader(
       : []),
     ...manuscriptLine(context),
     ...personEditPromptLines(figure),
-    `Before your first drawing in this chat, read the Figures guide: \`aster skills get aster-research-track --section Figures\` prints the version that matches this Aster, over 400 lines: read all of it, in parts if your tool shortens long output (an installed aster-research-track skill may be missing or older; on an older CLI without --section, read the \`## Figures\` part of \`aster skills get aster-research-track\`). Run \`aster research harness-path\` for H. Draw with a script kept at ${JSON.stringify(`${context.folderPath}/src/${figure?.slug ?? '<slug>'}.figure.mjs`)} (committed, so the figure can be regenerated) that starts with \`import { openFigure } from './aster-figures-kit.mjs'\` (a portable shim beside it, never H's absolute path); run it with \`node H/cli.mjs figures run --figure ${figure?.slug ?? '<slug>'}\`, which writes the shim when missing. \`node H/cli.mjs figures kit\` prints an index of the kit's functions and \`figures kit <topic|name>\` their options and defaults; \`figures show\` lists what is there. A data figure (Runs, distributions, trajectories, 3D) is a Python plot instead: \`figures plot new --kind <kind>\`.`,
+    `${skillFallbackLine(RESEARCH_SKILLS.figures)} The skill's Route table names the reference for this figure's kind; read that file before the first drawing. Run \`aster research harness-path\` for H. Draw with a script kept at ${JSON.stringify(`${context.folderPath}/src/${figure?.slug ?? '<slug>'}.figure.mjs`)} (committed, so the figure can be regenerated) that starts with \`import { openFigure } from './aster-figures-kit.mjs'\` (a portable shim beside it, never H's absolute path); run it with \`node H/cli.mjs figures run --figure ${figure?.slug ?? '<slug>'}\`, which writes the shim when missing. \`node H/cli.mjs figures kit\` prints an index of the kit's functions and \`figures kit <topic|name>\` their options and defaults; \`figures show\` lists what is there. A data figure (Runs, distributions, trajectories, 3D) is a Python plot instead: \`figures plot new --kind <kind>\`.`,
     ...(kind === 'recreate'
       ? [
           'This figure recreates a reference: keep its colours (as hex), line weights and text sizes; the paper palette does not apply and `figures check` knows it. Use editable shapes, never the reference pasted as one image.'

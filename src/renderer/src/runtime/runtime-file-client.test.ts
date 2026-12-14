@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   deleteRuntimePath,
   readRuntimeDirectory,
@@ -237,6 +237,78 @@ describe('runtime file client', () => {
         worktreeId: 'wt-1'
       })
     ).rejects.toThrow('Update the server to open it')
+  })
+
+  describe('remote video and audio', () => {
+    const remoteUrl = vi.fn()
+    const mediaFile = {
+      target: { kind: 'environment' as const, environmentId: 'env-1' },
+      filePath: '/remote/repo/results/clip.mp4',
+      relativePath: 'results/clip.mp4',
+      worktreeId: 'wt-1'
+    }
+
+    beforeEach(() => {
+      remoteUrl.mockReset().mockResolvedValue({
+        mediaUrl: 'orca-media://file/token?revision=1',
+        mimeType: 'video/mp4',
+        size: 99
+      })
+      Reflect.set(window.api, 'mediaPreview', { remoteUrl })
+    })
+
+    it('returns a streaming URL instead of bytes when the editor asks for media', async () => {
+      await expect(readRuntimeFileContent({ ...mediaFile, streamMedia: true })).resolves.toEqual({
+        content: '',
+        isBinary: true,
+        mimeType: 'video/mp4',
+        mediaUrl: 'orca-media://file/token?revision=1'
+      })
+      expect(remoteUrl).toHaveBeenCalledWith(
+        expect.objectContaining({
+          environmentId: 'env-1',
+          relativePath: 'results/clip.mp4',
+          worktree: expect.stringContaining('wt-1')
+        })
+      )
+      expect(runtimeEnvironmentCall).not.toHaveBeenCalled()
+    })
+
+    it('keeps reading bytes for every reader that did not ask for media', async () => {
+      runtimeEnvironmentCall.mockResolvedValue({
+        id: 'rpc-read',
+        ok: false,
+        error: { code: 'runtime_error', message: 'binary_file' },
+        _meta: { runtimeId: 'remote-runtime' }
+      })
+      await expect(readRuntimeFileContent(mediaFile)).rejects.toThrow()
+      expect(remoteUrl).not.toHaveBeenCalled()
+      expect(runtimeEnvironmentCall).toHaveBeenCalledWith(
+        expect.objectContaining({ method: 'files.read' })
+      )
+    })
+
+    it('falls back to the old read when the grant fails or the file is not media', async () => {
+      remoteUrl.mockRejectedValue(new Error('older server'))
+      runtimeEnvironmentCall.mockResolvedValue({
+        id: 'rpc-read',
+        ok: true,
+        result: { content: 'text', truncated: false, byteLength: 4 },
+        _meta: { runtimeId: 'remote-runtime' }
+      })
+      await expect(readRuntimeFileContent({ ...mediaFile, streamMedia: true })).resolves.toEqual({
+        content: 'text',
+        isBinary: false
+      })
+      remoteUrl.mockClear()
+      await readRuntimeFileContent({
+        ...mediaFile,
+        filePath: '/remote/repo/notes.txt',
+        relativePath: 'notes.txt',
+        streamMedia: true
+      })
+      expect(remoteUrl).not.toHaveBeenCalled()
+    })
   })
 
   it('falls back to files.readPreview when a remote binary file is opened', async () => {

@@ -22,6 +22,8 @@ import { setStructuredAgentSessionHost } from '../native-chat/agent-session-wire
 import { sendAgentTurn } from '../runtime/orchestration/send-agent-turn'
 import type { ResearchWatchRuntime } from './research-run-watch-delivery'
 import {
+  deliverResearchWatchToChat,
+  researchWatchGroupOperationId,
   researchWatchOperationId,
   researchWatchRefusalVerdict
 } from './research-watch-chat-delivery'
@@ -99,7 +101,7 @@ function chatWatch(
     fired,
     run: {
       targetId: null,
-      hostLabel: 'vip',
+      hostLabel: 'alpha',
       projectPath: '/srv/project',
       experiment: 'lora-r16',
       runId: 'seed-42'
@@ -174,7 +176,7 @@ describe('watch wake-ups through the real chat host', () => {
       detail: 'sent'
     })
     const text = await transcriptText(operationId)
-    expect(text).toContain('[Aster research watch w-p0watch1] Run lora-r16/seed-42 on vip:')
+    expect(text).toContain('[Aster research watch w-p0watch1] Run lora-r16/seed-42 on alpha:')
     expect(text).toContain('- failed fired: Run execution failed (exit 1) per aster-harness')
     expect(text).toContain('Your note: compare with the baseline')
     expect(researchWatchNeedsDelivery(delivered, NOW)).toBe(false)
@@ -353,5 +355,52 @@ describe('watch wake-up refusal verdicts', () => {
     ]
   ] as const)('reads %o as %s', (refusal, verdict) => {
     expect(researchWatchRefusalVerdict(refusal)).toBe(verdict)
+  })
+})
+
+describe('watch wake-ups meeting a busy chat', () => {
+  const id = (n: number): string =>
+    researchWatchGroupOperationId('chat:x', [`w-a:${n}`], HOST_TEST_NOW)
+
+  it('steers into a running turn where the agent takes steering', async () => {
+    await rig.workingSend()
+    const delivered = await deliverResearchWatchToChat(
+      undefined,
+      SESSION,
+      id(0),
+      'job 4242 ended',
+      'steer-or-hold'
+    )
+    expect(delivered).toMatchObject({ state: 'delivered', detail: 'steered into the running turn' })
+    // Steered, not queued as a draft behind the turn.
+    expect(await rig.drafts()).toHaveLength(0)
+  })
+
+  it('sends to an idle chat as a queued send, so a turn that starts meanwhile holds it', async () => {
+    const delivered = await deliverResearchWatchToChat(
+      undefined,
+      SESSION,
+      id(1),
+      'job 4242 ended',
+      'steer-or-hold'
+    )
+    expect(delivered.state).toBe('delivered')
+    expect(delivered.state === 'delivered' && delivered.detail).not.toContain('steered')
+  })
+
+  it('keeps the legacy queue behind a running turn when asked for it', async () => {
+    await rig.workingSend()
+    const delivered = await deliverResearchWatchToChat(
+      undefined,
+      SESSION,
+      id(2),
+      'job 4242 ended',
+      'queue'
+    )
+    expect(delivered).toMatchObject({
+      state: 'delivered',
+      detail: 'queued in the chat behind its running turn'
+    })
+    expect(await rig.drafts()).toHaveLength(1)
   })
 })

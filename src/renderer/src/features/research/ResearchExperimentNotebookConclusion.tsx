@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { experimentChatPrompt } from './research-experiment-agent-chat'
+import { experimentChatPrompt, experimentChatSkill } from './research-experiment-agent-chat'
 import { ResearchExperimentChatButton } from './ResearchExperimentAgentPane'
 import type { ExperimentWorkspace } from './research-experiment-workspace-state'
 import { researchErrorText } from './research-error-text'
@@ -128,6 +128,7 @@ export function ResearchExperimentNotebookConclusion({
             <ResearchExperimentChatButton
               experiment={experiment}
               build={(setup) => experimentChatPrompt('draft-conclusion', setup)}
+              skill={experimentChatSkill('draft-conclusion')}
             >
               Ask agent to draft
             </ResearchExperimentChatButton>

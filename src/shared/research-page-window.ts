@@ -26,6 +26,31 @@ export type ResearchWindowChatOptions = {
   prompt?: string
   label?: string
   resumeFrom?: { providerSessionId: string }
+  /** Model by work: the model and effort Aster picked for a worker, as encoded session options. */
+  launchPicks?: Record<string, string>
+}
+
+const LAUNCH_PICK_KEYS = ['model', 'effort'] as const
+
+function parseLaunchPicks(value: unknown): Record<string, string> | null | undefined {
+  if (value === undefined) {
+    return undefined
+  }
+  if (typeof value !== 'object' || value === null) {
+    return null
+  }
+  const picks: Record<string, string> = {}
+  for (const key of LAUNCH_PICK_KEYS) {
+    const pick: unknown = Reflect.get(value, key)
+    if (pick === undefined) {
+      continue
+    }
+    if (typeof pick !== 'string' || pick.length === 0 || pick.length > 128) {
+      return null
+    }
+    picks[key] = pick
+  }
+  return Object.keys(picks).length > 0 ? picks : undefined
 }
 
 // Why so large: a Rebuttal or Figure agent's first prompt carries the reviews or the scene.
@@ -43,11 +68,13 @@ export function parseResearchWindowChatOptions(value: unknown): ResearchWindowCh
   const prompt: unknown = Reflect.get(value, 'prompt')
   const label: unknown = Reflect.get(value, 'label')
   const resumeFrom: unknown = Reflect.get(value, 'resumeFrom')
+  const launchPicks = parseLaunchPicks(Reflect.get(value, 'launchPicks'))
   const providerSessionId: unknown =
     resumeFrom && typeof resumeFrom === 'object'
       ? Reflect.get(resumeFrom, 'providerSessionId')
       : undefined
   if (
+    launchPicks === null ||
     (prompt !== undefined &&
       (typeof prompt !== 'string' || prompt.length > MAX_CHAT_PROMPT_LENGTH)) ||
     (label !== undefined && (typeof label !== 'string' || label.length > MAX_CHAT_LABEL_LENGTH)) ||
@@ -61,12 +88,22 @@ export function parseResearchWindowChatOptions(value: unknown): ResearchWindowCh
   return {
     ...(typeof prompt === 'string' && prompt.length > 0 ? { prompt } : {}),
     ...(typeof label === 'string' && label.length > 0 ? { label } : {}),
-    ...(typeof providerSessionId === 'string' ? { resumeFrom: { providerSessionId } } : {})
+    ...(typeof providerSessionId === 'string' ? { resumeFrom: { providerSessionId } } : {}),
+    ...(launchPicks ? { launchPicks } : {})
   }
 }
 
 /** What became of a chat start the main window ran for a research window. */
 export type ResearchWindowLaunchResult = { sessionId: string } | { error: string }
+
+/** What a research window is told when it asks the main window for something and none is open. */
+export const RESEARCH_WINDOW_MAIN_UNAVAILABLE =
+  'The main window is not available. Open it and try again.'
+
+/** Whether a launch failed only because the main window, which routes it, is closed. */
+export function isMainWindowUnavailable(result: ResearchWindowLaunchResult): boolean {
+  return 'error' in result && result.error === RESEARCH_WINDOW_MAIN_UNAVAILABLE
+}
 
 export function parseResearchWindowLaunchResult(value: unknown): ResearchWindowLaunchResult | null {
   if (!value || typeof value !== 'object') {

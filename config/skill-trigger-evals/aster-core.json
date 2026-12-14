@@ -1,0 +1,300 @@
+{
+  "skill": "aster-core",
+  "invocation": "model",
+  "shouldTrigger": [
+    {
+      "prompt": "I just wrote 91.3% into Table 2 of the paper. Record the claim for it.",
+      "split": "train"
+    },
+    {
+      "prompt": "Aster started you as the research agent of the tidemark Experiment. Read its brief and propose the next Run.",
+      "split": "train"
+    },
+    {
+      "prompt": "Which Run does the 83.4 in my abstract come from? Tie it to the records.",
+      "split": "train"
+    },
+    {
+      "prompt": "이 대화를 lora-r16 Experiment에 연결해서 거기에 기록해줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "The hook blocked my command with a rule message. What is it asking me to do?",
+      "split": "train"
+    },
+    {
+      "prompt": "내 컨텍스트가 거의 찼는데 다음 세션이 이어받을 수 있게 메모를 남겨줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "lora-r16/seed-3이 왜 실패했는지 로그에서 에러 줄만 보여줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "A Workbench chat got an approved proposal that needs a code change; record the launched Run against it.",
+      "split": "validation"
+    },
+    {
+      "prompt": "방금 만든 결과 표의 숫자마다 claim을 등록해줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Set up a new research project in this empty repo with its first Experiment.",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "Run the unit tests for the settings panel and fix the failing one.",
+      "split": "train"
+    },
+    {
+      "prompt": "Write the related work section for my paper.",
+      "split": "train"
+    },
+    {
+      "prompt": "Draw the method overview figure for Figure 1.",
+      "split": "train"
+    },
+    {
+      "prompt": "논문에 필요한 실험을 설계해줘. 리뷰어 프리모템도 포함해서.",
+      "split": "train"
+    },
+    {
+      "prompt": "Why is my SLURM job still pending after two hours?",
+      "split": "train"
+    },
+    {
+      "prompt": "두 모델 성능 차이가 유의한지 검정해줘.",
+      "split": "train"
+    },
+    {
+      "prompt": "학습이 갑자기 발산하는데 원인을 찾아줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Reply to Reviewer 2's concern about missing baselines.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Commit my changes with a good message and push the branch.",
+      "split": "validation"
+    },
+    {
+      "prompt": "이 파이썬 함수를 리팩터링해줘.",
+      "split": "validation"
+    }
+  ],
+  "references": {
+    "records-and-layout": {
+      "shouldTrigger": [
+        {
+          "prompt": "Where do I find the harness path on this SSH host?"
+        },
+        {
+          "prompt": "Set up the Aster layout in this empty repo and create the first Experiment."
+        },
+        {
+          "prompt": "Add this paper (arXiv 2410.12345) to the project Library as the closest prior method."
+        },
+        {
+          "prompt": "이 채팅을 lora-r16 Experiment에 연결하는 방법 알려줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Organize my old populated research folder into Aster's format."
+        },
+        {
+          "prompt": "Create a git repository for this folder."
+        },
+        {
+          "prompt": "Write the experiments section of the paper."
+        },
+        {
+          "prompt": "웹앱 프로젝트 초기 세팅을 도와줘."
+        }
+      ]
+    },
+    "state-brief-and-notes": {
+      "shouldTrigger": [
+        {
+          "prompt": "Continue the previous session from the state brief."
+        },
+        {
+          "prompt": "Write a note for the next session: goal, what failed, next step."
+        },
+        {
+          "prompt": "Mark my unchecked assumptions as UNVERIFIED in the state note."
+        },
+        {
+          "prompt": "컨텍스트가 가득 차기 전에 인계 메모를 남겨줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Summarize this conversation in three lines."
+        },
+        {
+          "prompt": "Save my TODO list to notes.md in the repo."
+        },
+        {
+          "prompt": "Write a README for the project."
+        },
+        {
+          "prompt": "이 대화를 세 줄로 요약해줘."
+        }
+      ]
+    },
+    "token-discipline": {
+      "shouldTrigger": [
+        {
+          "prompt": "My context is filling up with log output; how do I keep it small?"
+        },
+        {
+          "prompt": "How many tokens did this project's agent sessions use, and where did they go?"
+        },
+        {
+          "prompt": "Brief a subagent to check the dataset paths without dumping everything."
+        },
+        {
+          "prompt": "토큰 사용량을 줄이려면 파일을 어떻게 읽어야 해?"
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Explain what a context window is."
+        },
+        {
+          "prompt": "Reduce the training token budget of my language model run."
+        },
+        {
+          "prompt": "Count the tokens of this prompt for API pricing."
+        },
+        {
+          "prompt": "학습 데이터 토큰 수를 줄여서 샘플링해줘."
+        }
+      ]
+    },
+    "rules-and-escapes": {
+      "shouldTrigger": [
+        {
+          "prompt": "The hook denied my python train.py command; what should I do instead?"
+        },
+        {
+          "prompt": "Is writing a file into the sealed folder allowed?"
+        },
+        {
+          "prompt": "Check whether this command is allowed: sbatch scripts/train.sbatch"
+        },
+        {
+          "prompt": "훅이 막은 명령을 어떻게 풀어야 하는지 알려줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Add a git pre-commit hook that runs the linter."
+        },
+        {
+          "prompt": "Explain a Linux permission denied error."
+        },
+        {
+          "prompt": "Write rules for the ESLint config."
+        },
+        {
+          "prompt": "깃 훅을 설정해줘."
+        }
+      ]
+    },
+    "logs-by-excerpt": {
+      "shouldTrigger": [
+        {
+          "prompt": "Why did lora-r16/seed-3 fail? Check its log."
+        },
+        {
+          "prompt": "Search all the run logs for 'out of memory'."
+        },
+        {
+          "prompt": "Show me the traceback from the last run without printing the whole log."
+        },
+        {
+          "prompt": "학습 로그에서 에러 난 부분만 보여줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Add logging to my training script with the logging module."
+        },
+        {
+          "prompt": "Plot the loss curve from the log file."
+        },
+        {
+          "prompt": "Configure log rotation on the server."
+        },
+        {
+          "prompt": "로그 레벨을 DEBUG로 바꿔줘."
+        }
+      ]
+    },
+    "quality-and-proposals": {
+      "shouldTrigger": [
+        {
+          "prompt": "Before I report the accuracy, run the evidence gate and list the open findings."
+        },
+        {
+          "prompt": "Record a leakage finding with log evidence for Run A."
+        },
+        {
+          "prompt": "Propose a rerun with lr 1e-4 based on that finding."
+        },
+        {
+          "prompt": "결과를 보고하기 전에 품질 검사 결과부터 확인해줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Review the code of my pull request."
+        },
+        {
+          "prompt": "Rate the quality of my abstract from 1 to 10."
+        },
+        {
+          "prompt": "Launch the approved rerun on the GPU."
+        },
+        {
+          "prompt": "코드 품질 린트를 돌려줘."
+        }
+      ]
+    },
+    "experiment-agent": {
+      "shouldTrigger": [
+        {
+          "prompt": "Aster started you as the research agent of the tidemark Experiment."
+        },
+        {
+          "prompt": "A Workbench chat got an approved --needs-code proposal; implement it."
+        },
+        {
+          "prompt": "Write the analysis for this Experiment and record it with analysis add."
+        },
+        {
+          "prompt": "이 Experiment의 연구 에이전트로 시작됐어. brief부터 읽어줘."
+        }
+      ],
+      "nearMiss": [
+        {
+          "prompt": "Implement the dropout change in model.py."
+        },
+        {
+          "prompt": "Plan all the experiments for the paper."
+        },
+        {
+          "prompt": "Summarize the Experiment's results in the abstract."
+        },
+        {
+          "prompt": "에디터의 워크벤치 레이아웃을 바꿔줘."
+        }
+      ]
+    }
+  }
+}

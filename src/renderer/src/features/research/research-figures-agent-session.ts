@@ -19,6 +19,8 @@ import { figureSceneMeta } from './research-figure-list-model'
 import { readProjectText } from './research-project-files'
 import { selectFigure, useResearchFigures } from './research-figures-store'
 import { useResearchRecords } from './research-records-store'
+import { withResearchChatSkill } from './research-skill-invocation'
+import { RESEARCH_SKILLS, type ResearchSkill } from './research-skill-pointers'
 
 export type { FiguresAgentScope } from './research-figure-chat-slots'
 export {
@@ -96,7 +98,8 @@ export async function launchFigureAgent(
     agent,
     ...(prompt ? { prompt } : {}),
     label: figureChatLabel(title),
-    activate: false
+    activate: false,
+    skill: RESEARCH_SKILLS.figures
   })
   if ('error' in result) {
     return result.error
@@ -267,10 +270,12 @@ export function sendFigurePrompt(
     /** The figure context the prompt already carries, so typed messages need not repeat it. */
     contextKey?: string
     onSession?: (sessionId: string) => void
+    /** Set for a prompt Aster wrote, never for what the person typed: an open chat gets the skill call. */
+    skill?: ResearchSkill
   } = {}
 ): Promise<string | null> {
   return inFigureOrder(scope, slug, async () => {
-    const { contextKey, onSession } = options
+    const { contextKey, onSession, skill } = options
     const sessionId = await openFigureChatSession(scope, slug)
     if (!sessionId) {
       const failure = await launchFigureAgent(scope, slug, 'claude', prompt, onSession)
@@ -284,7 +289,7 @@ export function sendFigurePrompt(
     const result = await sendMessageToAgent({
       worktreeId: scope.workspaceId,
       target: { kind: 'structured-session', sessionId },
-      prompt
+      prompt: withResearchChatSkill(prompt, { workspaceId: scope.workspaceId, sessionId, skill })
     })
     if (result.status === 'sent') {
       if (contextKey) {

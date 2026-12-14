@@ -1,8 +1,10 @@
 import type { CommandHandler } from './dispatch'
 import { BROWSER_HANDLER_GROUPS } from './browser-handler-groups'
+import { CORE_HANDLER_GROUPS } from './core-handler-groups'
 import { JIRA_HANDLER_GROUP } from './jira-handler-group'
 import { LINEAR_HANDLER_GROUP } from './linear-handler-group'
 import { REFERENCE_HANDLER_GROUP } from './reference-handler-group'
+import { RESEARCH_HANDLER_GROUPS } from './research-handler-groups'
 import { SLACK_HANDLER_GROUPS } from './slack-handler-groups'
 
 export type HandlerGroup = {
@@ -17,40 +19,11 @@ export type HandlerGroup = {
 // real exports by handler-group-manifest.test.ts, so drift fails CI, not dispatch.
 export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   ...SLACK_HANDLER_GROUPS,
-  {
-    name: 'research-host-tools',
-    keys: ['research host prepare', 'research host tools'],
-    load: async () =>
-      (await import('./handlers/research-host-tools.js')).RESEARCH_HOST_TOOLS_HANDLERS
-  },
+  ...RESEARCH_HANDLER_GROUPS,
   JIRA_HANDLER_GROUP,
   LINEAR_HANDLER_GROUP,
   REFERENCE_HANDLER_GROUP,
-  {
-    name: 'agent-list',
-    keys: ['agent list'],
-    load: async () => (await import('./handlers/agent-list.js')).AGENT_LIST_HANDLERS
-  },
-  {
-    name: 'core',
-    keys: ['claude-teams', 'open', 'serve', 'status'],
-    load: async () => (await import('./handlers/core.js')).CORE_HANDLERS
-  },
-  {
-    name: 'serve-restore',
-    keys: ['serve restore resume'],
-    load: async () => (await import('./handlers/serve-restore.js')).SERVE_RESTORE_HANDLERS
-  },
-  {
-    name: 'serve-service',
-    keys: ['serve service install', 'serve service status', 'serve service uninstall'],
-    load: async () => (await import('./handlers/serve-service.js')).SERVE_SERVICE_HANDLERS
-  },
-  {
-    name: 'account',
-    keys: ['account add', 'account list', 'account select', 'account rm'],
-    load: async () => (await import('./handlers/account.js')).ACCOUNT_HANDLERS
-  },
+  ...CORE_HANDLER_GROUPS,
   {
     name: 'artifacts',
     keys: [
@@ -234,23 +207,6 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     name: 'diagnostics',
     keys: ['diagnostics memory', 'terminal-daemon status', 'terminal-daemon restart'],
     load: async () => (await import('./handlers/diagnostics.js')).DIAGNOSTICS_HANDLERS
-  },
-  {
-    name: 'research-gpu',
-    keys: ['gpu status', 'gpu submit'],
-    load: async () => (await import('./handlers/research-gpu.js')).RESEARCH_GPU_HANDLERS
-  },
-  {
-    name: 'research-runs',
-    keys: [
-      'research harness-path',
-      'research status',
-      'research tokens',
-      'research watch',
-      'research watch list',
-      'research watch cancel'
-    ],
-    load: async () => (await import('./handlers/research-runs.js')).RESEARCH_RUN_HANDLERS
   },
   {
     name: 'speech',

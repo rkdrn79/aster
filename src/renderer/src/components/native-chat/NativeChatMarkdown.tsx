@@ -15,6 +15,8 @@ import CommentMarkdown, {
 import { createDocumentCommentMarkdownComponents } from '@/components/sidebar/comment-markdown-element-renderers'
 import { cn } from '@/lib/utils'
 import { withoutPendingNativeChatVisualDirectiveTail } from '../../../../shared/native-chat-visual-directive'
+import { isAsterPanelHref, parseAsterPanelLink } from '../../../../shared/aster-panel-link'
+import { NativeChatPanelLinkChip } from './NativeChatPanelLinkChip'
 import { NativeChatMarkdownRowKeyContext } from './native-chat-disclosure-store'
 import { useNativeChatVisualMarkdownExtension } from './native-chat-visual-markdown-extension'
 import { withNativeChatMath } from './native-chat-math-markdown'
@@ -24,6 +26,8 @@ import {
   NativeChatMarkdownImage,
   NativeChatMarkdownImageLinkContext
 } from './NativeChatMarkdownImage'
+import { NativeChatMarkdownVideo } from './NativeChatMarkdownVideo'
+import { isPlayableVideoPath } from '../../../../shared/media-file-extensions'
 import './native-chat-markdown.css'
 
 /** Existing words stay opaque when a reply first starts growing. */
@@ -69,12 +73,19 @@ function createNativeChatImageExtension(
   return {
     remarkPlugins: visualExtension?.remarkPlugins ?? [],
     sanitizeAttributes: visualExtension?.sanitizeAttributes ?? {},
+    allowHref: isAsterPanelHref,
     components: {
       ...visualExtension?.components,
       img: ({ src, alt }) => (
         <NativeChatMarkdownImage src={src} alt={alt} onLinkClick={onLinkClick} />
       ),
       a: (props) => {
+        const panelLink = parseAsterPanelLink(props.href)
+        if (panelLink) {
+          return (
+            <NativeChatPanelLinkChip link={panelLink}>{props.children}</NativeChatPanelLinkChip>
+          )
+        }
         const renderAnchor = (children: ReactNode): ReactNode =>
           typeof Anchor === 'function' ? (
             <Anchor {...props}>{children}</Anchor>
@@ -94,9 +105,18 @@ function createNativeChatImageExtension(
           }
           return cloneElement(child, {}, Children.map(child.props.children, renderChild))
         }
-        return containsImage(props.children)
-          ? Children.map(props.children, renderChild)
-          : renderAnchor(props.children)
+        if (containsImage(props.children)) {
+          return Children.map(props.children, renderChild)
+        }
+        // A link to a video file keeps its link and plays the video beneath it.
+        return props.href && isPlayableVideoPath(props.href) ? (
+          <>
+            {renderAnchor(props.children)}
+            <NativeChatMarkdownVideo src={props.href} />
+          </>
+        ) : (
+          renderAnchor(props.children)
+        )
       }
     }
   }

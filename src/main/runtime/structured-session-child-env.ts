@@ -63,6 +63,7 @@ import {
 import { ORCA_STRUCTURED_SESSION_ENV } from '../../shared/structured-session-marker'
 import { withCliRuntimeOnPath } from '../../shared/node-cli-command-resolution'
 import { prependOrcaCliDirToChildPath } from '../cli/orca-cli-child-path'
+import { applyAgentHookRuntimeEnv } from '../claude/agent-hook-runtime-env'
 import { AGENT_HOOK_RUNTIME_ENV_KEYS } from '../ipc/pty/host-env/spawn-env-keys'
 import { resolveStructuredWorkerIdentityForSession } from './structured-worker-authority'
 
@@ -161,6 +162,7 @@ function applyThisAppCli(env: Record<string, string>): Record<string, string> {
     userDataPath,
     resourcesPath: process.resourcesPath ?? null
   })
+  Object.assign(set, applyAgentHookRuntimeEnv(env))
   if (launcher) {
     set.ORCA_CLI_COMMAND = launcher
     env.ORCA_CLI_COMMAND = launcher

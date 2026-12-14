@@ -5,9 +5,13 @@ import {
   figuresFolderFor,
   isFigureSlug
 } from '../../../../research-harness/research-figures-model.mjs'
-import type { FigureTarget } from './research-figures-export'
 import {
-  deleteProjectPath,
+  scanWantedCritics,
+  takeFigureRequests,
+  type FigureCriticRequest,
+  type FigureRenderRequest
+} from './research-figure-background-requests'
+import {
   listProjectDirectory,
   projectFileSignature,
   projectOwnerKey,
@@ -23,13 +27,25 @@ export const WATCH_COLD_MS = 15_000
 const WATCH_COLD_LOCAL_MS = 5000
 const HOT_FOR_MS = 5 * 60_000
 const FOLDERS_EVERY_MS = 60_000
+/** A look a host never answers is let go after this, so the project is looked at again. */
+export const LOOK_STUCK_MS = 2 * 60_000
 // Why a minute: an agent may set a project up (figures new) and wait on its first preview.
 const NOT_RESEARCH_EVERY_MS = 60_000
 /** The stamp `figures preview` reads to tell "Aster is rendering" from "Aster is not connected". */
 export const RENDERER_STAMP_EVERY_MS = 30_000
-const REQUEST_SUFFIX = '.request.json'
+/**
+ * How often a project with figures has its request folder looked at between full looks: a
+ * `figures preview` or an art director ask is answered within seconds, not a cold interval.
+ */
+export const REQUEST_PROBE_MS = 2000
+/**
+ * A watch waits this long before it looks for art directors asked for while Aster was away: when
+ * it takes over from another window, that window may still be starting one, and two chats would
+ * answer the same ask.
+ */
+export const CRITIC_SCAN_GRACE_MS = 20_000
 
-export type FigureRenderRequest = { target: FigureTarget; priority: number; delayMs?: number }
+export type { FigureCriticRequest, FigureRenderRequest }
 
 type Project = {
   owner: ProjectFileOwner
@@ -42,6 +58,13 @@ type Project = {
   stampAt: number
   failures: number
   busy: boolean
+  /** When the look in progress started, and which look it is (a late answer of an old one is ignored). */
+  busySince: number
+  lookId: number
+  /** When the request folder is next looked at between full looks. */
+  probeAt: number
+  /** Asks for an art director that were left while Aster was away are read once per project. */
+  criticsScanned: boolean
   /** The cache folder keeps its `*` .gitignore, so nothing Aster stamps there is committed. */
   ignored: boolean
 }
@@ -87,10 +110,19 @@ async function figureFolders(
  */
 export function createFigureBackgroundWatch(options: {
   render: (request: FigureRenderRequest) => void
+  /** An agent asked for a figure's art director (whatever page or window the person is on). */
+  critic?: (request: FigureCriticRequest) => void
   now?: () => number
 }) {
   const now = options.now ?? Date.now
+  const startedAt = now()
+  let stopped = false
   const projects = new Map<string, Project>()
+  const handlers = {
+    render: options.render,
+    ...(options.critic ? { critic: options.critic } : {}),
+    active: (): boolean => !stopped
+  }
 
   function setProjects(owners: readonly ProjectFileOwner[]): void {
     const keep = new Set<string>()
@@ -109,6 +141,10 @@ export function createFigureBackgroundWatch(options: {
           stampAt: 0,
           failures: 0,
           busy: false,
+          busySince: 0,
+          lookId: 0,
+          probeAt: 0,
+          criticsScanned: false,
           ignored: false
         })
       }
@@ -149,7 +185,8 @@ export function createFigureBackgroundWatch(options: {
       project.nextAt = at + NOT_RESEARCH_EVERY_MS
       return
     }
-    let changed = false
+    // Why first: a harness waiting on a preview is answered before the scenes are looked over.
+    let changed = await takeFigureRequests(project, handlers)
     for (const folder of project.folders ?? []) {
       const entries = (await listProjectDirectory(project.owner, folder)) ?? []
       for (const entry of entries) {
@@ -181,7 +218,11 @@ export function createFigureBackgroundWatch(options: {
     if (project.scenes.size) {
       await stamp(project, at)
     }
-    changed = (await takeRequests(project)) || changed
+    // Why again: a figure this look found may be the one a request just named.
+    changed = (await takeFigureRequests(project, handlers)) || changed
+    if (now() - startedAt >= CRITIC_SCAN_GRACE_MS) {
+      await scanWantedCritics(project, handlers)
+    }
     if (changed) {
       project.hotUntil = at + HOT_FOR_MS
     }
@@ -189,53 +230,58 @@ export function createFigureBackgroundWatch(options: {
     project.nextAt = now() + (project.hotUntil > now() ? WATCH_HOT_MS : cold)
   }
 
-  /** `figures preview` asked: render that figure first. */
-  async function takeRequests(project: Project): Promise<boolean> {
-    const cache = `${project.recordRoot}/cache/figures`
-    const entries = (await listProjectDirectory(project.owner, cache)) ?? []
-    let found = false
-    for (const entry of entries) {
-      const slug = entry.name.slice(0, -REQUEST_SUFFIX.length)
-      if (!entry.name.endsWith(REQUEST_SUFFIX) || !isFigureSlug(slug)) {
-        continue
-      }
-      const path = [...project.scenes.keys()].find((scene) =>
-        scene.endsWith(`/${slug}${FIGURE_SCENE_EXTENSION}`)
-      )
-      await deleteProjectPath(project.owner, `${cache}/${entry.name}`).catch(() => undefined)
-      if (path) {
-        found = true
-        options.render({
-          target: { owner: project.owner, folder: path.slice(0, path.lastIndexOf('/')), slug },
-          priority: 2,
-          delayMs: 0
-        })
-      }
+  /** Between full looks: answers a request that has been left, without looking over every scene. */
+  async function probe(project: Project): Promise<void> {
+    const found = await takeFigureRequests(project, handlers)
+    if (found) {
+      project.hotUntil = now() + HOT_FOR_MS
     }
-    return found
   }
 
   /** Looks at every project that is due; one look per project at a time. */
   function tick(): void {
     const at = now()
     for (const project of projects.values()) {
-      if (project.busy || project.nextAt > at) {
+      if (project.busy) {
+        if (at - project.busySince < LOOK_STUCK_MS) {
+          continue
+        }
+        // Why let go: a half-open link answers nothing, and the project would never be looked at
+        // again (nor stamped, so the harness would think Aster had left).
+        project.lookId += 1
+        project.busy = false
+        project.failures += 1
+        project.nextAt = at + Math.min(5 * 60_000, WATCH_COLD_MS * 2 ** project.failures)
+        continue
+      }
+      const full = project.nextAt <= at
+      if (!full && !(project.scenes.size && project.probeAt <= at)) {
         continue
       }
       project.busy = true
-      void lookAt(project)
+      project.busySince = at
+      project.probeAt = at + REQUEST_PROBE_MS
+      project.lookId += 1
+      const id = project.lookId
+      void (full ? lookAt(project) : probe(project))
         .then(
           () => {
-            project.failures = 0
+            if (project.lookId === id) {
+              project.failures = 0
+            }
           },
           () => {
-            // Why back off: a disconnected host fails every look until it is back.
-            project.failures += 1
-            project.nextAt = now() + Math.min(5 * 60_000, WATCH_COLD_MS * 2 ** project.failures)
+            if (project.lookId === id) {
+              // Why back off: a disconnected host fails every look until it is back.
+              project.failures += 1
+              project.nextAt = now() + Math.min(5 * 60_000, WATCH_COLD_MS * 2 ** project.failures)
+            }
           }
         )
         .finally(() => {
-          project.busy = false
+          if (project.lookId === id) {
+            project.busy = false
+          }
         })
     }
   }
@@ -243,6 +289,11 @@ export function createFigureBackgroundWatch(options: {
   return {
     setProjects,
     tick,
+    /** This window stopped leading: no more looks, and nothing more handed to its queue. */
+    stop: () => {
+      stopped = true
+      projects.clear()
+    },
     /** An agent is drawing in this project: look at it often for a while. */
     markHot: (owner: ProjectFileOwner) => {
       const project = projects.get(projectOwnerKey(owner))

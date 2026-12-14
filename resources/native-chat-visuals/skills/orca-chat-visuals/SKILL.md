@@ -1,8 +1,9 @@
 ---
 name: orca-chat-visuals
-description: Show a chart, diagram, table, report or mockup inline in this Orca chat as an HTML
-  page. Use when a visual would help the user understand your answer. Only available when the
-  ORCA_CHAT_SCRATCH_DIR environment variable is set.
+description: >-
+  Shows a chart, diagram, table, report or mockup inline in this chat as an HTML page. Use when
+  a visual would help the user understand the answer (차트, 표, 도식). Not for paper figures
+  (aster-figures). Only available when ORCA_CHAT_SCRATCH_DIR is set.
 user-invocable: false
 ---
 

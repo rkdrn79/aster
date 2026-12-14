@@ -17,8 +17,11 @@ export const ROOT_HELP_GROUPS: readonly { title: string; rows: readonly RootHelp
   {
     title: 'Research',
     rows: [
-      [['research'], 'Run status, watches that wake you, harness path, host tools'],
-      [['gpu'], 'GPU budget status and SLURM job submission']
+      [
+        ['research'],
+        'Run status, watches that wake you, job waits, log excerpts, harness path, host tools'
+      ],
+      [['gpu'], 'GPU budget status, SLURM job submission, VRAM fit estimate']
     ]
   },
   {

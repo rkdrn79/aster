@@ -61,7 +61,17 @@ const ALL_OFF: ClaudeTokenSavingSettings = {
   autoCompactWindow: 'off',
   subagentModel: 'same',
   commandOutputCap: 'default',
-  blockJobPolling: false
+  blockJobPolling: false,
+  agentHooks: {
+    compaction: false,
+    trim: false,
+    reread: false,
+    loop: false,
+    hints: false,
+    rules: false
+  },
+  handOffLongChats: false,
+  handOffAt: '78'
 }
 
 function tokenEnv(env: Record<string, string | undefined>): Record<string, string | undefined> {

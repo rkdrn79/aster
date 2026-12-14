@@ -82,7 +82,9 @@ describe('sealStructuredSessionChild identity', () => {
       ORCA_ENVIRONMENT: '',
       ORCA_PAIRING_CODE: '',
       ORCA_REMOTE_PAIRING: '',
-      ORCA_AGENT_SESSION_SPAWN_TOKEN: SEALED_TEST_SPAWN_TOKEN
+      ORCA_AGENT_SESSION_SPAWN_TOKEN: SEALED_TEST_SPAWN_TOKEN,
+      // The runtime Aster's Claude hooks run on, so the host needs no node on PATH.
+      ASTER_AGENT_HOOK_NODE: process.execPath
     })
     // A chat names itself by its id alone: no handle, no pane key.
     expect(env.ORCA_TERMINAL_HANDLE).toBeUndefined()

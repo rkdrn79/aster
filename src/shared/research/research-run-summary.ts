@@ -56,3 +56,17 @@ export const researchRunSummaryListSchema = z.object({
   runs: z.array(z.object({ run: z.string(), summary: researchRunSummarySchema.nullable() }))
 })
 export type ResearchRunSummaryList = z.infer<typeof researchRunSummaryListSchema>
+
+const storedRunSummariesSchema = z.object({
+  runs: z.array(z.object({ run: z.string(), summary: z.unknown() }))
+})
+
+/** summary.json files as the harness read them; an unreadable one reads as not organized yet. */
+export function researchRunSummaryListOf(stored: unknown): ResearchRunSummaryList {
+  return {
+    runs: storedRunSummariesSchema.parse(stored).runs.map(({ run, summary }) => {
+      const parsed = researchRunSummarySchema.safeParse(summary)
+      return { run, summary: parsed.success ? parsed.data : null }
+    })
+  }
+}

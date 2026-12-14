@@ -9,13 +9,21 @@ import {
   readResearchGpuAgentStatus,
   submitResearchGpuAgentJob
 } from '../../../research/research-gpu-agent-api'
+import { routeResearchRemoteRpc } from '../../../research/remote-run/research-remote-run-route'
 
 export const RESEARCH_GPU_METHODS = [
   defineMethod({
     name: 'researchGpu.status',
     permission: 'workspace',
     params: ResearchGpuStatusParams,
-    handler: async (params) => readResearchGpuAgentStatus(params)
+    handler: async (params, context) => {
+      if (!params.all) {
+        return readResearchGpuAgentStatus(params)
+      }
+      // Why the desktop: server names resolve through its SSH targets, which a server's orcad lacks.
+      const all = await routeResearchRemoteRpc(context, 'researchGpu.statusAll', {})
+      return { ...(await readResearchGpuAgentStatus({ server: undefined })), all }
+    }
   }),
   defineMethod({
     // Why workspace: it runs sbatch as this user, which a terminal in Aster can do anyway.

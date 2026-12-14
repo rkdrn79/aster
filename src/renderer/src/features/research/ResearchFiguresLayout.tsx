@@ -13,7 +13,7 @@ import {
   STRIP_WIDTH,
   closeFiguresDrawer,
   figuresLayoutMode,
-  setFiguresWindowWidth,
+  setFiguresLayoutWidth,
   useFiguresLayout
 } from './research-figures-layout-mode'
 
@@ -30,7 +30,7 @@ const AGENT_LIMITS: SidePaneWidthLimits = {
   minSiblingWidth: 420
 }
 
-/** The figure list's mode, side panel's mode and the pill, from the window and the user's choices. */
+/** The figure list's mode, side panel's mode and the pill, from the layout's width and the user's choices. */
 export function useFiguresLayoutMode() {
   return useFiguresLayout(useShallow(figuresLayoutMode))
 }
@@ -44,17 +44,27 @@ export function ResearchFiguresLayout({
   strip,
   center,
   side,
-  pill
+  pill,
+  sideHidden = false
 }: {
   list: ReactNode
   strip: ReactNode
   center: ReactNode
   side: ReactNode
   pill: ReactNode
+  /** In a hub panel there is no side panel: the hub chat is the agent. */
+  sideHidden?: boolean
 }): React.JSX.Element {
-  const mode = useFiguresLayoutMode()
+  const prefs = useFiguresLayout()
   const [width, setWidth] = useState(0)
   const measure = useMeasuredWidth(useCallback((value: number | null) => setWidth(value ?? 0), []))
+  // Why this layout's own width: a hub panel is one narrow column whatever the window is. Until it
+  // is measured the store's last width stands in.
+  const layoutMode = figuresLayoutMode({
+    ...prefs,
+    layoutWidth: width > 0 ? width : prefs.layoutWidth
+  })
+  const mode = sideHidden ? { ...layoutMode, side: 'hidden' as const, pill: false } : layoutMode
   const [listPreferred, commitList] = useStoredSidePaneWidth(
     'aster.research-figures-list-width.v1',
     LIST_LIMITS
@@ -64,11 +74,11 @@ export function ResearchFiguresLayout({
     AGENT_LIMITS
   )
   useEffect(() => {
-    const onResize = (): void => setFiguresWindowWidth(window.innerWidth)
-    onResize()
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
+    // Why: the toggles and the page header read the mode from the store, so it learns the width too.
+    if (width > 0) {
+      setFiguresLayoutWidth(width)
+    }
+  }, [width])
   const docked = mode.side === 'docked'
   const listFull = mode.list === 'full'
   const agentBounds = sidePaneWidthBounds(

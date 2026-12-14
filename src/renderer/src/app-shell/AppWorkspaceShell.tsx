@@ -20,6 +20,8 @@ import { ResearchPreviewPage } from '@/features/research/ResearchPreviewPage'
 import { isResearchPage } from '@/features/research/research-navigation'
 import { ResearchSplitRow } from '@/features/research/ResearchSplitRow'
 import { canOpenResearchSides } from '@/features/research/research-split-open'
+import { openResearchPanelLink } from '@/features/research/research-panel-link-open'
+import { NativeChatPanelLinkContext } from '@/components/native-chat/NativeChatPanelLinkChip'
 import { SettingsPage, usePreloadSettingsPage } from './settings-page-preload'
 
 const Landing = lazy(() => import('../components/Landing'))
@@ -285,7 +287,12 @@ export function AppWorkspaceShell(props: {
                               'Terminal, browser, or editor rendering failed in this workspace. Retry to remount it.'
                             )}
                           >
-                            <Terminal />
+                            {/* Why: Workbench chats open panel links into the project's hub too. */}
+                            <NativeChatPanelLinkContext.Provider
+                              value={layout.researchUiEnabled ? openResearchPanelLink : null}
+                            >
+                              <Terminal />
+                            </NativeChatPanelLinkContext.Provider>
                           </RecoverableRenderErrorBoundary>
                         </Suspense>
                       </TerminalWorkbenchContainer>
@@ -304,7 +311,11 @@ export function AppWorkspaceShell(props: {
                           'Retry the page or navigate to another Aster view.'
                         )}
                       >
-                        <ActivePage layout={layout} />
+                        <NativeChatPanelLinkContext.Provider
+                          value={layout.researchUiEnabled ? openResearchPanelLink : null}
+                        >
+                          <ActivePage layout={layout} />
+                        </NativeChatPanelLinkContext.Provider>
                       </RecoverableRenderErrorBoundary>
                     </Suspense>
                   </div>

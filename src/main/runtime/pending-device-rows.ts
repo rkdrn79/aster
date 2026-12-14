@@ -61,6 +61,8 @@ export function rowsKeptByRotation(
     (device) =>
       !isPendingTokenRow(device) ||
       device.scope !== request.scope ||
+      // Why: a mirror credential is not an offer; it waits for its server's first Run.
+      device.pairingOrigin === 'mirror-peer' ||
       (request.origin !== undefined && device.pairingOrigin !== request.origin)
   )
 }

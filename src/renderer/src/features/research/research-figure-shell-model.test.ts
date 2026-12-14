@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { figureToolbarLayout, TOOLBAR_PRIORITY } from './research-figure-toolbar-layout'
-import { figuresLayoutMode, type FiguresLayoutPrefs } from './research-figures-layout-mode'
+import {
+  LIST_FULL_MIN_WIDTH,
+  figuresLayoutMode,
+  type FiguresLayoutPrefs
+} from './research-figures-layout-mode'
 import { figureCanvasState, figureQuickActions } from './research-figure-quick-actions'
 import {
   activeFigureSidePanelTab,
@@ -9,7 +13,7 @@ import {
 } from './research-figure-side-panel'
 
 const prefs = (change: Partial<FiguresLayoutPrefs>): FiguresLayoutPrefs => ({
-  windowWidth: 1600,
+  layoutWidth: 1600,
   focus: false,
   sideOpen: true,
   drawerOpen: false,
@@ -18,22 +22,37 @@ const prefs = (change: Partial<FiguresLayoutPrefs>): FiguresLayoutPrefs => ({
 })
 
 describe('figuresLayoutMode', () => {
-  it('shows the full list and the docked side panel on a wide window', () => {
+  it('shows the full list and the docked side panel in a wide layout', () => {
     expect(figuresLayoutMode(prefs({}))).toEqual({ list: 'full', side: 'docked', pill: false })
   })
 
-  it('starts the list as a strip below 1440 px, unless the user widened it', () => {
-    expect(figuresLayoutMode(prefs({ windowWidth: 1400 })).list).toBe('strip')
-    expect(figuresLayoutMode(prefs({ windowWidth: 1400, listOverride: 'full' })).list).toBe('full')
+  it('starts the list as a strip below 1100 px of layout, unless the user widened it', () => {
+    expect(figuresLayoutMode(prefs({ layoutWidth: 1000 })).list).toBe('strip')
+    expect(figuresLayoutMode(prefs({ layoutWidth: 1000, listOverride: 'full' })).list).toBe('full')
   })
 
-  it('turns the side panel into a closed drawer below 1200 px, with the pill instead', () => {
-    expect(figuresLayoutMode(prefs({ windowWidth: 1100 }))).toEqual({
+  it('turns the side panel into a closed drawer below 900 px of layout, with the pill instead', () => {
+    expect(figuresLayoutMode(prefs({ layoutWidth: 800 }))).toEqual({
       list: 'strip',
       side: 'hidden',
       pill: true
     })
-    expect(figuresLayoutMode(prefs({ windowWidth: 1100, drawerOpen: true })).side).toBe('drawer')
+    expect(figuresLayoutMode(prefs({ layoutWidth: 800, drawerOpen: true })).side).toBe('drawer')
+  })
+
+  it('follows the layout it sits in, not the window: a narrow hub column is a strip and drawer', () => {
+    const column = prefs({ layoutWidth: 290, listOverride: 'full' })
+    expect(figuresLayoutMode(column)).toEqual({ list: 'strip', side: 'hidden', pill: true })
+    expect(LIST_FULL_MIN_WIDTH).toBeGreaterThan(290)
+  })
+
+  it('keeps a chosen full list once the layout has room for it', () => {
+    expect(
+      figuresLayoutMode(prefs({ layoutWidth: LIST_FULL_MIN_WIDTH, listOverride: 'full' })).list
+    ).toBe('full')
+    expect(
+      figuresLayoutMode(prefs({ layoutWidth: LIST_FULL_MIN_WIDTH - 1, listOverride: 'full' })).list
+    ).toBe('strip')
   })
 
   it('folds both panes in focus mode', () => {

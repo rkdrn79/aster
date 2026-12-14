@@ -8,6 +8,8 @@ import {
 } from '../agent-hooks/managed-agent-hook-controls'
 import { reconcileStartupManagedAgentHooks } from '../agent-hooks/managed-agent-hook-startup'
 import { refreshInstalledOpenCodeStatusPlugins } from '../opencode/opencode-status-plugin-startup-refresh'
+import { deliverLocalAsterSkills } from '../skills/aster-skill-delivery-local'
+import { normalizeOptionalAsterSkills } from '../../shared/aster-skill-catalog'
 import type { ProfilePreferences } from '../persistence/loading-store/profile-preferences'
 import type { OrcadRuntimeCleanup } from './orcad-runtime-lifetime'
 
@@ -22,9 +24,21 @@ export function startOrcadManagedAgentHooks(
   registerCleanup: (cleanup: OrcadRuntimeCleanup) => void
 ): void {
   let stopping = false
+  const optionalSkillsKey = (settings: Parameters<typeof deliverLocalAsterSkills>[0]): string =>
+    normalizeOptionalAsterSkills(settings?.optionalAsterSkills).join(',')
+  let installedOptionalSkills = optionalSkillsKey(store.getSettings())
   const removeSettingsListener = store.onSettingsChanged((updates, settings) => {
     if ('agentStatusHooksEnabled' in updates) {
       setStatusHooksEnabled(isAgentStatusHooksEnabled(settings))
+    }
+    // Why compared: a desktop re-pushes its whole settings on every connect, and only a changed
+    // switch list needs the installer.
+    if (
+      'optionalAsterSkills' in updates &&
+      optionalSkillsKey(settings) !== installedOptionalSkills
+    ) {
+      installedOptionalSkills = optionalSkillsKey(settings)
+      void deliverLocalAsterSkills(settings)
     }
   })
   registerCleanup(() => {

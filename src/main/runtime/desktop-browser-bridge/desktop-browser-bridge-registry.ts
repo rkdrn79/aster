@@ -8,6 +8,9 @@ import { BrowserError } from '../../browser/browser-error'
 import {
   DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_CODE,
   DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_MESSAGE,
+  DESKTOP_RESEARCH_BRIDGE_OLD_DESKTOP_MESSAGE,
+  DESKTOP_RESEARCH_BRIDGE_UNAVAILABLE_MESSAGE,
+  isDesktopResearchBridgeMethod,
   type DesktopBrowserBridgeEvent,
   type DesktopBrowserBridgeResultParams
 } from '../../../shared/desktop-browser-bridge-protocol'
@@ -25,6 +28,8 @@ type Attachment = {
   pairedDeviceId: string
   /** True when the desktop declared it understands `cancel`; older desktops never receive one. */
   acceptsCancel?: boolean
+  /** True when the desktop declared it answers research placement requests. */
+  acceptsResearch?: boolean
   emit: (event: DesktopBrowserBridgeEvent) => void
 }
 
@@ -58,13 +63,23 @@ export class DesktopBrowserBridgeRegistry {
     return this.attachments.length > 0
   }
 
+  /** A desktop that can place Runs is attached. */
+  hasResearchAttachment(): boolean {
+    return this.attachments.some((entry) => entry.acceptsResearch)
+  }
+
   forward(
     request: DesktopBrowserBridgeForward,
     options: { timeoutMs: number; signal?: AbortSignal }
   ): Promise<unknown> {
-    const attachment = this.attachments.at(-1)
+    const research = isDesktopResearchBridgeMethod(request.method)
+    const attachment = research
+      ? this.attachments.findLast((entry) => entry.acceptsResearch)
+      : this.attachments.at(-1)
     if (!attachment) {
-      return Promise.reject(unavailableError())
+      return Promise.reject(
+        research ? researchUnavailableError(this.hasAttachment()) : unavailableError()
+      )
     }
     if (this.pendingCount(attachment.attachmentId) >= MAX_PENDING_PER_ATTACHMENT) {
       return Promise.reject(
@@ -190,6 +205,15 @@ export class DesktopBrowserBridgeRegistry {
     }
     return count
   }
+}
+
+function researchUnavailableError(desktopAttached: boolean): BrowserError {
+  return new BrowserError(
+    DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_CODE,
+    desktopAttached
+      ? DESKTOP_RESEARCH_BRIDGE_OLD_DESKTOP_MESSAGE
+      : DESKTOP_RESEARCH_BRIDGE_UNAVAILABLE_MESSAGE
+  )
 }
 
 function unavailableError(): BrowserError {

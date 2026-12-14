@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto'
 import type { z } from 'zod'
 import type {
   ResearchRunWatchCreated,
-  ResearchRunWatchSummary
+  ResearchRunWatchSummary,
+  ResearchRunWatchWoken
 } from '../../shared/research/research-run-agent-status'
 import { parseResearchRunName } from '../../shared/research/research-run-reference'
 import {
@@ -10,6 +11,7 @@ import {
   type ResearchRunWatch,
   type ResearchWatch
 } from '../../shared/research/research-run-watch'
+import { planResearchWatch } from '../../shared/research/research-watch-sweep'
 import {
   assertResearchWatchConditionsFit,
   formatResearchWatchCondition,
@@ -18,13 +20,19 @@ import {
 import type {
   ResearchRunWatchCancelParams,
   ResearchRunWatchListParams,
-  ResearchRunWatchParams
+  ResearchRunWatchParams,
+  ResearchRunWatchWakeParams
 } from '../../shared/rpc-contract/research-run-params'
-import { createResearchJobWatch } from './research-job-watch-api'
+import {
+  buildResearchJobWatch,
+  createResearchJobWatch,
+  type BuiltResearchWatch
+} from './research-job-watch-api'
+import { createResearchWatchSweep } from './research-watch-sweep-api'
 import { readResearchRunFiles } from './research-run-files'
 import { researchRunDir, resolveResearchRun } from './research-run-resolve'
 import { readResearchRunWatches, updateResearchRunWatches } from './research-run-watch-store'
-import { forgetResearchWatchCaches } from './research-run-watch-service'
+import { forgetResearchWatchCaches, wakeResearchWatchesNow } from './research-run-watch-service'
 import {
   researchWatchOwnerFrom,
   researchWatchOwnerWarnings,
@@ -41,9 +49,26 @@ export async function createResearchRunWatch(
   if (Boolean(params.run) === Boolean(params.job)) {
     throw new Error('Pass exactly one of --run <experiment>/<run-id> or --job <slurm-job-id>.')
   }
-  if (params.job) {
-    return createResearchJobWatch(params, params.job)
+  const kind = params.job ? 'job' : 'run'
+  const plan = planResearchWatch({ targets: params.job ?? params.run ?? '', on: params.on })
+  if (plan.kind === 'sweep') {
+    return createResearchWatchSweep(params, kind, plan.targets, plan.until, (member) =>
+      member.job ? buildResearchJobWatch(member, member.job) : buildResearchRunWatch(member)
+    )
   }
+  const single = { ...params, on: plan.on, [kind]: plan.target }
+  if (single.job) {
+    return createResearchJobWatch(single, single.job)
+  }
+  const { watch, warnings } = await buildResearchRunWatch(single)
+  await saveNewResearchWatch(watch)
+  return { watch: summarizeResearchRunWatch(watch), warnings }
+}
+
+/** The watch for one Run, read from its files but not saved yet. */
+export async function buildResearchRunWatch(
+  params: z.infer<typeof ResearchRunWatchParams>
+): Promise<BuiltResearchWatch<ResearchRunWatch>> {
   const run = params.run ?? ''
   const parsed = parseResearchWatchConditions(params.on)
   assertResearchWatchConditionsFit(parsed, 'run')
@@ -97,8 +122,7 @@ export async function createResearchRunWatch(
     runState: null,
     fired: []
   }
-  await saveNewResearchWatch(watch)
-  return { watch: summarizeResearchRunWatch(watch), warnings }
+  return { watch, warnings }
 }
 
 function matchesListFilter(
@@ -128,26 +152,50 @@ export async function listResearchRunWatches(
   }
 }
 
+/**
+ * `research watch wake`: sends the agent what Aster held while it was away, as one wake-up per
+ * chat. The Run page and in-chat cards call this too, through `researchWatches:wake`.
+ */
+export async function wakeResearchWatches(
+  params: z.infer<typeof ResearchRunWatchWakeParams>
+): Promise<ResearchRunWatchWoken> {
+  if (Boolean(params.id) === Boolean(params.all)) {
+    throw new Error('Pass a watch or sweep id, or --all.')
+  }
+  const id = params.id?.trim()
+  if (id) {
+    const { watches } = await readResearchRunWatches()
+    if (!watches.some((watch) => watch.id === id || watch.sweep?.id === id)) {
+      throw new Error(`No watch ${id}. List them with: research watch list --all`)
+    }
+  }
+  return { released: await wakeResearchWatchesNow(id ? { id } : { all: true }) }
+}
+
 export async function cancelResearchRunWatch(
   params: z.infer<typeof ResearchRunWatchCancelParams>
 ): Promise<{ watch: ResearchRunWatchSummary }> {
   const found: { watch: ResearchWatch | null } = { watch: null }
+  const cancelled: string[] = []
   await updateResearchRunWatches((document) => ({
     ...document,
     watches: document.watches.map((watch) => {
-      if (watch.id !== params.id) {
+      // A sweep id cancels every member.
+      if (watch.id !== params.id && watch.sweep?.id !== params.id) {
         return watch
       }
-      found.watch =
+      const next: ResearchWatch =
         watch.state === 'active'
           ? { ...watch, state: 'cancelled', endedAt: new Date().toISOString() }
           : watch
-      return found.watch
+      found.watch ??= next
+      cancelled.push(watch.id)
+      return next
     })
   }))
   if (!found.watch) {
     throw new Error(`No watch ${params.id}. List them with: research watch list --all`)
   }
-  forgetResearchWatchCaches(params.id)
+  cancelled.forEach(forgetResearchWatchCaches)
   return { watch: summarizeResearchRunWatch(found.watch) }
 }

@@ -142,5 +142,7 @@ describe('research Run watches', () => {
       expect.objectContaining({ name: 'loss', last: 1.9, best: 1.5, direction: 'minimize' })
     ])
     expect(status.log.lines).toEqual(['old Traceback before the watch'])
+    // run.json says running but nothing observed a live process: launched, never running.
+    expect(status.evidence).toMatchObject({ stage: 'launched', label: 'Run · launched' })
   })
 })

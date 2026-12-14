@@ -1,0 +1,199 @@
+{
+  "skill": "aster-experiment-design",
+  "source": "src/research-harness/track/SKILL.md at b2a6d1470f (release 1.2.7), section \"## Experiment design\"",
+  "blocks": [
+    {
+      "lead": "## Experiment design",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Use this when the user asks you to design or plan the experiments for a paper, a",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 0.24
+    },
+    {
+      "lead": "Measured on 167 papers' reviews and on plans written without this guide: models ",
+      "homes": ["SKILL.md", "references/compute-budget.md", "references/eval-protocol.md"],
+      "spans": [],
+      "coverage": 0.32
+    },
+    {
+      "lead": "### 0. Read, ask, and find the closest prior methods",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Read `context`, the manuscript's abstract, contributions and method (claims and ",
+      "homes": ["SKILL.md", "references/compute-budget.md"],
+      "spans": ["context", "plan list", "plan costs"],
+      "coverage": 0.56
+    },
+    {
+      "lead": "**Never invent a budget.** Record the person's own numbers with `\"source\": \"user",
+      "homes": ["references/compute-budget.md", "SKILL.md"],
+      "spans": [
+        "\"source\": \"user\"",
+        "\"compute-policy\"",
+        "aster gpu",
+        "\"gpus\": 4, \"days\": 10",
+        "reserve",
+        "scope.team",
+        "gpuHours",
+        "\"source\": \"unknown\""
+      ],
+      "coverage": 0.55
+    },
+    {
+      "lead": "**Closest prior methods, before anything else.** Reviewers' most common request ",
+      "homes": ["references/baselines.md"],
+      "spans": [
+        "node H/cli.mjs papers search \"<what the method does>\"",
+        "paper/references.bib",
+        ".aster/library/",
+        "baselineSearch.closest",
+        ", then compare against it (",
+        "closest-prior",
+        "\"reason\"",
+        "plan submit",
+        "library add --why \"closest prior method for <claim>\""
+      ],
+      "coverage": 0.44
+    },
+    {
+      "lead": "### 1. Draft",
+      "homes": ["references/plan-format.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "`plan new --title \"<paper or question>\" --file -` with the JSON below; change it",
+      "homes": ["references/plan-format.md"],
+      "spans": [
+        "plan new --title \"<paper or question>\" --file -",
+        "plan set --file -",
+        "plan set --merge --file -",
+        "plan show"
+      ],
+      "coverage": 0.34
+    },
+    {
+      "lead": "<!-- prettier-ignore -->",
+      "homes": [
+        "references/plan-format.md",
+        "references/compute-budget.md",
+        "references/baselines.md"
+      ],
+      "spans": [],
+      "coverage": 0.84
+    },
+    {
+      "lead": "Work in this order; `plan check` names the rule behind each:",
+      "homes": ["references/plan-format.md"],
+      "spans": ["plan check"],
+      "coverage": 0
+    },
+    {
+      "lead": "1. **Claims → questions.** Every main claim gets a question with a falsifiable h",
+      "homes": [
+        "references/compute-budget.md",
+        "references/plan-format.md",
+        "references/baselines.md",
+        "references/eval-protocol.md"
+      ],
+      "spans": [
+        "argued-only",
+        "baselineSearch.sources",
+        "baselines",
+        "notCompared",
+        "asymmetryReason",
+        "copiedFrom",
+        "\"replaces\"",
+        "compareTo",
+        "costBasis",
+        "plan costs",
+        "plan estimate --params N --tokens N --gpu a100",
+        "--step-seconds S --steps N",
+        "plan overview",
+        "plan.no-decision",
+        "command",
+        "cutReason"
+      ],
+      "coverage": 0.34
+    },
+    {
+      "lead": "### 2. Reviewer pre-mortem",
+      "homes": ["references/reviewer-pre-mortem.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "Before the plan is shown, three simulated reviewers read the method, the claims ",
+      "homes": ["references/reviewer-pre-mortem.md"],
+      "spans": [],
+      "coverage": 0.78
+    },
+    {
+      "lead": "1. `plan premortem brief --reviewer R1` (then R2, R3) prints each brief: the pla",
+      "homes": ["references/reviewer-pre-mortem.md", "SKILL.md"],
+      "spans": [
+        "plan premortem brief --reviewer R1",
+        "baselineSearch.closest",
+        "plan premortem record --file -",
+        "plan premortem resolve --file -",
+        "{\"resolutions\":[{\"id\":\"PM3\",\"as\":\"plan|out-of-scope|ask\",\"items\":[\"cell or item IDs\"],\"reason\":\"…\",\"costGpuHours\":18}]}",
+        "plan",
+        "items",
+        "out-of-scope",
+        "scope.outOfScope",
+        "ask"
+      ],
+      "coverage": 0.76
+    },
+    {
+      "lead": "A likely request (high or medium) for a missing baseline, a missing dataset or d",
+      "homes": ["references/reviewer-pre-mortem.md"],
+      "spans": ["ask"],
+      "coverage": 0.95
+    },
+    {
+      "lead": "### 3. Check and revise",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "`plan check` reports `plan.*` findings like `check`: `fail` blocks submitting, `",
+      "homes": ["SKILL.md"],
+      "spans": ["plan check", "plan.*", "check", "fail", "warn", "info"],
+      "coverage": 0.42
+    },
+    {
+      "lead": "### 4. Submit and present",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 1
+    },
+    {
+      "lead": "`plan submit` (refused while a fail remains). End your turn with one screen, not",
+      "homes": ["SKILL.md"],
+      "spans": ["plan submit", "plan show", "plan overview"],
+      "coverage": 0.6
+    },
+    {
+      "lead": "The person decides in Aster's Plan view (Experiments page): they state compute, ",
+      "homes": ["SKILL.md", "references/compute-budget.md"],
+      "spans": ["plan approve", "plan budget", "plan propose-stage"],
+      "coverage": 0.51
+    },
+    {
+      "lead": "After approval, run cells in plan order (follow \"When a Run ends\"), write the an",
+      "homes": ["SKILL.md"],
+      "spans": [],
+      "coverage": 0.9
+    }
+  ]
+}

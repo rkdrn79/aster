@@ -11,6 +11,7 @@ import type {
   AgentJournalRenderItem,
   AgentJournalSubmission
 } from './agent-session-journal-types'
+import { isAsterAuthoredMessageText } from './aster-context-block'
 import type { NativeChatBlock, NativeChatMessage } from './native-chat-types'
 import { deriveNativeChatRowContent, nativeChatRowRendersContent } from './native-chat-row-content'
 import { iterateProcessOutputLines } from './process-output-field-scanner'
@@ -196,6 +197,10 @@ export function projectAgentSessionConversationOutline(
       continue
     }
     const preview = nativeChatUserMessagePreview(message.blocks)
+    // Aster's own seeds and wake-ups are not something the person asked, so they take no entry.
+    if (isAsterAuthoredMessageText(preview.text)) {
+      continue
+    }
     const turnKey = turnKeys[index]
     const reply = turnKey === undefined ? undefined : replies.get(turnKey)
     entries.push({

@@ -18,6 +18,7 @@ import {
   type SampleRatingFilter,
   type SampleRatingScope
 } from './research-sample-rating-index'
+import { researchRecords } from './research-host-record-routes'
 import { useSampleRatings, type SampleRatingSummaryRequest } from './research-sample-rating-state'
 import { launchSampleJudge } from './research-sample-judge-launch'
 import { judgeRun, ratableRuns, type RatableRun } from './research-sample-rating-runs'
@@ -105,11 +106,18 @@ export function useSampleRatingSession(
         }))
       : []
   }, [activeMode, pair, ratable])
-  const ratings = useSampleRatings(
-    baseline?.run.workspacePath ?? null,
-    ratingExperiments,
-    summaryRequests
+  const ratingsHost = useMemo(
+    () =>
+      baseline
+        ? {
+            hostId: baseline.run.hostId,
+            workspaceId: baseline.run.workspaceId,
+            workspacePath: baseline.run.workspacePath
+          }
+        : null,
+    [baseline]
   )
+  const ratings = useSampleRatings(ratingsHost, ratingExperiments, summaryRequests)
   const index = useMemo(() => indexSampleRatings(ratings.ratings), [ratings.ratings])
 
   const sampleIds = useMemo(
@@ -168,8 +176,7 @@ export function useSampleRatingSession(
     },
     advance: boolean
   ): Promise<void> {
-    const workspacePath = baseline?.run.workspacePath
-    if (!activeId || !workspacePath || saving) {
+    if (!activeId || !ratingsHost || saving) {
       return
     }
     const unitKey = ratingUnitKey(activeId, input.run, input.against)
@@ -182,8 +189,8 @@ export function useSampleRatingSession(
     setSaving(true)
     setRateError(null)
     try {
-      await window.api.researchRatings.add({
-        workspacePath,
+      await researchRecords.ratings.add(ratingsHost, {
+        workspacePath: ratingsHost.workspacePath,
         experiment: input.experiment,
         sampleId: activeId,
         run: input.run,

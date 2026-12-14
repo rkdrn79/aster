@@ -16,7 +16,10 @@ export function usePhoneResearchPageRedirect(activeView: TopLevelView): void {
     const host = usePhoneHostResearch.getState()
     let tab: PhoneTab | null = null
     let screen: PhoneScreen | null = null
-    if (activeView === 'research-runs') {
+    if (activeView === 'research-hub') {
+      // Why: the phone's chat list is its hub; panels need a desktop-sized window.
+      tab = 'agents'
+    } else if (activeView === 'research-runs') {
       tab = 'runs'
     } else if (activeView === 'research-library') {
       tab = 'files'

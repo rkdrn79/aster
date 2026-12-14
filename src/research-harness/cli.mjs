@@ -4,7 +4,6 @@ import { resolveProjectRoot } from './research-catalog.mjs'
 import {
   addClaim,
   addClaimEvidence,
-  auditClaims,
   listClaims,
   refreshClaim,
   removeClaim,
@@ -19,31 +18,19 @@ import {
   splitCommand
 } from './research-cli-arguments.mjs'
 import { textOutput } from './research-cli-text-output.mjs'
-import * as analysisCli from './research-analysis-cli.mjs'
-import * as briefCli from './research-brief-cli.mjs'
-import * as proposalCli from './research-proposal-cli.mjs'
-import * as qualityCli from './research-quality-cli.mjs'
-import * as organizeCli from './research-organize-cli.mjs'
-import * as ratingsCli from './research-ratings-cli.mjs'
-import * as rebuttalCli from './research-rebuttal-cli.mjs'
-import * as figuresCli from './research-figures-cli.mjs'
-import * as figuresPlotCli from './research-figures-plot-cli.mjs'
-import * as libraryCli from './research-library-cli.mjs'
-import * as figuresRefsCli from './research-figures-refs-cli.mjs'
-import * as figuresCarefulCli from './research-figures-careful-cli.mjs'
-import * as figuresArtCli from './research-figures-art-cli.mjs'
-import * as figuresEditCli from './research-figures-edit-cli.mjs'
-import * as planCli from './research-plan-cli.mjs'
-import * as papersCli from './research-papers-cli.mjs'
-import * as writingCli from './research-writing-cli.mjs'
-import * as wandbCli from './research-wandb-cli.mjs'
+import { laneClis } from './research-lane-clis.mjs'
+import { auditClaimsWithStages } from './research-evidence.mjs'
 import { HarnessError, harnessErrorCode } from './research-harness-error.mjs'
 import { appendLoopNote, readLoopLedger } from './research-loop-ledger.mjs'
 import { parseMetricValue } from './research-metric-events.mjs'
 import { listRuns, projectContext, showRun } from './research-project-context.mjs'
 import { migrateProjectLayout } from './research-migrate.mjs'
 import { createExperiment, createRun, initializeResearchProject } from './research-project.mjs'
+import { cancelRun, runCancelText } from './research-run-cancel.mjs'
 import { execRun } from './research-run-exec.mjs'
+import { execRemoteRun, remoteRunExitCode } from './research-remote-run.mjs'
+import { backstopAfter, backstopBefore } from './research-rules-backstop.mjs'
+import { rulesPointerLine } from './research-rules-pointer.mjs'
 import { attachArtifact, finishRun, logMetric } from './research-run-updates.mjs'
 import { validateResearchProject } from './research-validation.mjs'
 import { verifyResearch } from './research-verification.mjs'
@@ -81,9 +68,32 @@ Runs
                                          record ASTER_METRIC lines in metrics.jsonl and ASTER_MEDIA
                                          lines in media.jsonl; record the exit; write summary.json.
                                          Exit code mirrors COMMAND. With --json the command's output
-                                         goes to stderr and stdout carries only the result.
+                                         goes to stderr and stdout carries only the result. When the
+                                         Run ends it also writes digest.json beside train.log (last
+                                         metrics, error hits, the last 20 stderr lines on failure).
+                                         A launch that breaks an agent rule (rules check) is refused
+                                         or noted first
+  run exec ... --on SERVER --gpus N --time LIMIT [--data DATASET-ID]... [--partition P] [--cpus N]
+           [--mem SIZE] [--allow-dirty] [--dry-run] -- COMMAND [ARGS...]
+                                         The same Run, sent to another server named in the project's
+                                         hosts.json. It goes through the person's own relay once they
+                                         registered a mirror there (their computer may be off), else
+                                         through the Aster desktop; with neither, Aster asks them to
+                                         register one. The Run record stays here and its state,
+                                         metrics, log and digest are copied back; big files stay there
+                                         as path@server. --gpus (0 for CPU) and --time are required so
+                                         the placement can be judged: over 1 GPU or 2 h the person
+                                         decides first, on a card in the chat, and you then run the
+                                         same command again. A dirty tree is refused unless
+                                         --allow-dirty ships it as a patch. A dataset missing there
+                                         is never copied. --dry-run prints the placement plan, the
+                                         route, the server comparison and the checks, and starts nothing.
+                                         Then: aster research watch --run EXPERIMENT/RUN --on exit
+  run cancel --run EXPERIMENT/RUN        Stop a running Run, here, under SLURM or on another server;
+                                         it ends as cancelled. Never kill or scancel by hand
   run list [--experiment SLUG] [--state STATE]
   run show EXPERIMENT/RUN [--log-lines N]
+  run digest EXPERIMENT/RUN              Rebuild the Run's small log digest (see Logs below)
   run log-metric --run EXPERIMENT/RUN [--step N] [--split NAME] [--timestamp ISO] NAME=VALUE...
   run finish --run EXPERIMENT/RUN --status succeeded|failed|cancelled [--exit-code N] [--note TEXT] [--force]
   run attach-artifact --run EXPERIMENT/RUN --file PATH [--mode copy|reference] [--name NAME]
@@ -260,28 +270,62 @@ const commands = {
   },
   'run exec': {
     spec: {
-      values: [...runCreationValues, '--cwd'],
-      booleans: ['--preflight', '--loop-preflight'],
-      repeatable: ['--metric-def'],
+      values: [
+        ...runCreationValues,
+        '--cwd',
+        '--on',
+        '--gpus',
+        '--time',
+        '--partition',
+        '--cpus',
+        '--mem'
+      ],
+      booleans: ['--preflight', '--loop-preflight', '--allow-dirty', '--dry-run'],
+      repeatable: ['--metric-def', '--data'],
       required: ['--experiment'],
       passthrough: true
     },
-    run: ({ project, options, passthrough, json, io }) =>
-      execRun(
-        project,
-        {
-          ...runCreationOptions(options),
-          argv: passthrough ?? [],
-          cwd: options['--cwd'],
-          preflight: options['--loop-preflight'] ? 'loop' : options['--preflight'] ? 'single' : null
-        },
-        {
+    run: ({ project, options, passthrough, json, io }) => {
+      const launch = {
+        ...runCreationOptions(options),
+        argv: passthrough ?? [],
+        cwd: options['--cwd'],
+        preflight: options['--loop-preflight'] ? 'loop' : options['--preflight'] ? 'single' : null
+      }
+      if (options['--on'] === undefined) {
+        const remoteOnly = ['--gpus', '--time', '--partition', '--cpus', '--mem', '--data']
+          .concat(['--allow-dirty', '--dry-run'])
+          .filter((flag) => options[flag] !== undefined)
+        if (remoteOnly.length) {
+          throw new HarnessError('usage', `${remoteOnly.join(', ')} go with --on <server>`)
+        }
+        return execRun(project, launch, {
           stdout: json ? process.stderr : process.stdout,
           stderr: process.stderr,
           notice: io.notice
-        }
-      ),
+        })
+      }
+      return execRemoteRun(
+        project,
+        {
+          ...launch,
+          on: options['--on'],
+          gpus: options['--gpus'],
+          time: options['--time'],
+          partition: options['--partition'],
+          cpus: options['--cpus'],
+          mem: options['--mem'],
+          data: options['--data'],
+          allowDirty: Boolean(options['--allow-dirty']),
+          dryRun: Boolean(options['--dry-run'])
+        },
+        io
+      )
+    },
     exitCode: (result) => {
+      if (result.remote) {
+        return remoteRunExitCode(result.remote)
+      }
       if (result.spawnError) {
         return 127
       }
@@ -290,6 +334,10 @@ const commands = {
       }
       return result.exitCode ?? 1
     }
+  },
+  'run cancel': {
+    spec: { values: ['--run'], required: ['--run'] },
+    run: ({ project, options }) => cancelRun(project, options['--run'])
   },
   'run log-metric': {
     spec: {
@@ -366,7 +414,7 @@ const commands = {
   'claim list': { spec: {}, run: ({ project }) => listClaims(project) },
   'claim audit': {
     spec: { values: ['--id'] },
-    run: ({ project, options }) => auditClaims(project, { id: options['--id'] ?? null }),
+    run: ({ project, options }) => auditClaimsWithStages(project, { id: options['--id'] ?? null }),
     failed: (result) => result.summary.mismatch + result.summary.missingEvidence > 0
   },
   'claim refresh': {
@@ -405,30 +453,11 @@ const commands = {
   }
 }
 
-// Why: each quality lane owns its command module; this file only merges them.
-const laneClis = [
-  briefCli,
-  qualityCli,
-  ratingsCli,
-  proposalCli,
-  organizeCli,
-  analysisCli,
-  wandbCli,
-  rebuttalCli,
-  figuresCli,
-  figuresPlotCli,
-  figuresRefsCli,
-  figuresCarefulCli,
-  figuresArtCli,
-  figuresEditCli,
-  planCli,
-  papersCli,
-  writingCli,
-  libraryCli
-]
 const usage = coreUsage + laneClis.map((cli) => cli.usage).join('')
 const allCommands = Object.assign({}, ...laneClis.map((cli) => cli.commands), commands)
-const allTextOutput = Object.assign({}, ...laneClis.map((cli) => cli.textOutput), textOutput)
+const allTextOutput = Object.assign({}, ...laneClis.map((cli) => cli.textOutput), textOutput, {
+  'run cancel': runCancelText
+})
 
 async function main(argv) {
   const json = requestsJson(argv)
@@ -458,12 +487,29 @@ async function main(argv) {
       return
     }
     const project = await resolveProjectRoot(options['--project'])
+    // Why before and after: the backstop re-checks the agent rules for agents without hooks. A
+    // deny refuses the launch; a warning is a note, so the result stays what the command made.
+    const launchNotices = backstopBefore(name, { options, passthrough })
+    for (const notice of launchNotices) {
+      io.notice(notice.text)
+    }
     const result = await command.run({ project, options, positionals, passthrough, json, io })
+    const paperNotices = await backstopAfter(name, { project, options, result })
+    const notices = [...launchNotices, ...paperNotices]
     if (json) {
-      process.stdout.write(`${JSON.stringify({ ok: true, ...result })}\n`)
+      process.stdout.write(
+        `${JSON.stringify({ ok: true, ...result, ...(notices.length ? { rules: notices } : {}) })}\n`
+      )
+      for (const notice of paperNotices) {
+        io.notice(notice.text)
+      }
     } else {
-      const text = allTextOutput[name](result)
+      const pointer = rulesPointerLine(name)
+      const text = `${allTextOutput[name](result)}${pointer ? `\n${pointer}` : ''}`
       ;(name === 'run exec' ? process.stderr : process.stdout).write(`${text}\n`)
+      for (const notice of paperNotices) {
+        io.notice(notice.text)
+      }
     }
     if (command.exitCode) {
       process.exitCode = command.exitCode(result)

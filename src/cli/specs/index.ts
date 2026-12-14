@@ -14,7 +14,14 @@ import { AGENT_HOOK_COMMAND_SPECS } from './agent-hooks'
 import { AGENT_LAUNCH_COMMAND_SPECS } from './agent-launch'
 import { DIAGNOSTICS_COMMAND_SPECS } from './diagnostics'
 import { RESEARCH_GPU_COMMAND_SPECS } from './research-gpu'
+import { RESEARCH_LOG_COMMAND_SPECS } from './research-log'
+import { RESEARCH_MEMORY_COMMAND_SPECS } from './research-memory'
+import { RESEARCH_MODEL_COMMAND_SPECS } from './research-model'
+import { RESEARCH_GRAPH_COMMAND_SPECS } from './research-graph'
+import { RESEARCH_REMOTE_RUN_COMMAND_SPECS } from './research-remote-run'
 import { RESEARCH_RUN_COMMAND_SPECS } from './research-runs'
+import { RESEARCH_STATE_COMMAND_SPECS } from './research-state'
+import { RESEARCH_WAIT_COMMAND_SPECS } from './research-wait'
 import { SPEECH_COMMAND_SPECS } from './speech'
 import { TERMINAL_DAEMON_COMMAND_SPECS } from './terminal-daemon'
 import { EMULATOR_COMMAND_SPECS } from './emulator'
@@ -46,7 +53,14 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...AGENT_LAUNCH_COMMAND_SPECS,
   ...DIAGNOSTICS_COMMAND_SPECS,
   ...RESEARCH_GPU_COMMAND_SPECS,
+  ...RESEARCH_LOG_COMMAND_SPECS,
+  ...RESEARCH_MEMORY_COMMAND_SPECS,
+  ...RESEARCH_MODEL_COMMAND_SPECS,
+  ...RESEARCH_GRAPH_COMMAND_SPECS,
+  ...RESEARCH_REMOTE_RUN_COMMAND_SPECS,
   ...RESEARCH_RUN_COMMAND_SPECS,
+  ...RESEARCH_STATE_COMMAND_SPECS,
+  ...RESEARCH_WAIT_COMMAND_SPECS,
   ...SPEECH_COMMAND_SPECS,
   ...TERMINAL_DAEMON_COMMAND_SPECS,
   ...INTROSPECTION_COMMAND_SPECS,

@@ -45,6 +45,11 @@ vi.mock('../window/focus-existing-window', () => ({ safelyRevealWindow: vi.fn() 
 
 import { BrowserWindow } from 'electron'
 import { safelyRevealWindow } from '../window/focus-existing-window'
+import {
+  isMainWindowUnavailable,
+  parseResearchWindowLaunchResult,
+  RESEARCH_WINDOW_MAIN_UNAVAILABLE
+} from '../../shared/research-page-window'
 import { registerResearchPageWindowHandlers } from './research-page-window'
 
 const event = { sender: {} }
@@ -125,6 +130,17 @@ describe('research window chat starts', () => {
         error: expect.stringMatching(/main window/)
       }
     )
+  })
+
+  it('answers a closed main window with the message a worker start recognises', async () => {
+    getTrustedUIRendererWebContentsMock.mockReturnValue(null)
+
+    const answered = await callHandler('researchWindow:launchChat', target, 'claude')
+    const result = parseResearchWindowLaunchResult(answered)
+    expect(result).toEqual({ error: RESEARCH_WINDOW_MAIN_UNAVAILABLE })
+    expect(result && isMainWindowUnavailable(result)).toBe(true)
+    expect(isMainWindowUnavailable({ error: 'no host' })).toBe(false)
+    expect(isMainWindowUnavailable({ sessionId: 's-1' })).toBe(false)
   })
 
   it('does not wait forever for a main window that never answers', async () => {

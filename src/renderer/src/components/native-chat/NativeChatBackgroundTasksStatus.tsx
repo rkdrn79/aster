@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { NATIVE_CHAT_OUTLINE_AXIS_INSET_CLASS } from './native-chat-appearance-style'
 import { Activity, Bot, ChevronDown, CircleHelp, SquareTerminal, Workflow } from 'lucide-react'
 import type { AgentSessionBackgroundTask } from '../../../../shared/agent-session-wire'
 import type {
@@ -9,6 +10,7 @@ import type { AgentChildWorkView } from '../../../../shared/agent-status-child-w
 import { AgentChildRowContent } from '@/components/AgentChildRowContent'
 import { agentChildRowName } from '@/components/agent-child-row-text'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { useNow } from '@/hooks/use-now'
 import {
   backgroundTasksHeaderText,
@@ -167,9 +169,15 @@ export function NativeChatBackgroundTasksStatus(props: {
   expanded: boolean
   onExpandedChange: (expanded: boolean) => void
   onStop: (taskId?: string) => void
-}): React.JSX.Element {
+  /** The chip row above already counts this work and its tasks chip opens the list, so only the
+   *  opened list is drawn: no second row of counts. */
+  listOnly?: boolean
+  /** The id the opening control points at, when that control is the tasks chip. */
+  listId?: string
+}): React.JSX.Element | null {
   const expanded = props.expanded
-  const taskListId = useId()
+  const ownTaskListId = useId()
+  const taskListId = props.listId ?? ownTaskListId
   const stripRef = useRef<HTMLDivElement>(null)
   const narrow = useNarrowStrip(stripRef)
   // The 1 Hz elapsed tick must not re-group, re-sort and re-translate the whole roster.
@@ -180,70 +188,86 @@ export function NativeChatBackgroundTasksStatus(props: {
         : buildBackgroundTaskGroups(props.tasks, props.settledTasks),
     [props.childViews, props.childRowContext, props.tasks, props.settledTasks]
   )
-  const now = useNow(1_000, props.isVisible && backgroundTasksStripTicks(groups, expanded))
+  const listOnly = props.listOnly === true
+  const drawn = !listOnly || expanded
+  const now = useNow(1_000, props.isVisible && drawn && backgroundTasksStripTicks(groups, expanded))
   const header = backgroundTasksHeaderContent(groups, { narrow, now })
   const headerText = backgroundTasksHeaderText(header)
+  if (!drawn) {
+    return null
+  }
   return (
     <div
       data-native-chat-background-tasks="true"
-      className="group/tasks shrink-0 bg-chat-canvas px-3 pt-2 sm:px-4"
+      className={`group/tasks shrink-0 bg-chat-canvas px-3 pt-2 sm:px-4 ${NATIVE_CHAT_OUTLINE_AXIS_INSET_CLASS}`}
     >
       {/* When the goal tab is the next sibling, take its width and share its top edge. */}
       <div className="mx-auto w-full max-w-(--chat-content-max-width) [[data-native-chat-background-tasks]:has(+[data-native-chat-thread-goal])_&]:px-2">
         <div
           ref={stripRef}
-          className="overflow-hidden rounded-lg border border-border bg-muted/50 text-xs text-muted-foreground shadow-xs [[data-native-chat-background-tasks]:has(+[data-native-chat-thread-goal])_&]:rounded-b-none [[data-native-chat-background-tasks]:has(+[data-native-chat-thread-goal])_&]:shadow-none"
+          className={cn(
+            'overflow-hidden rounded-lg border border-border bg-muted/50 text-xs text-muted-foreground',
+            // The chip panels beside the list are flat, so the list is too.
+            !listOnly && 'shadow-xs',
+            '[[data-native-chat-background-tasks]:has(+[data-native-chat-thread-goal])_&]:rounded-b-none [[data-native-chat-background-tasks]:has(+[data-native-chat-thread-goal])_&]:shadow-none'
+          )}
         >
-          <div className="flex h-8 items-center px-1">
-            <button
-              type="button"
-              className="flex h-6 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              aria-expanded={expanded}
-              aria-controls={taskListId}
-              aria-label={headerText}
-              onClick={() => props.onExpandedChange(!expanded)}
-            >
-              <span className="min-w-0 truncate tabular-nums">
-                {header.segments.map((segment, index) => {
-                  // A collapsed total spans kinds, so no single icon can stand for it.
-                  const kind = segment.kind
-                  const Icon = kind ? KIND_ICONS[kind] : null
-                  return (
-                    <span key={segment.kind ?? 'total'}>
-                      {/* A text token, not `--border`: that one is a divider line
+          {listOnly ? null : (
+            <div className="flex h-8 items-center px-1">
+              <button
+                type="button"
+                className="flex h-6 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                aria-expanded={expanded}
+                aria-controls={taskListId}
+                aria-label={headerText}
+                onClick={() => props.onExpandedChange(!expanded)}
+              >
+                <span className="min-w-0 truncate tabular-nums">
+                  {header.segments.map((segment, index) => {
+                    // A collapsed total spans kinds, so no single icon can stand for it.
+                    const kind = segment.kind
+                    const Icon = kind ? KIND_ICONS[kind] : null
+                    return (
+                      <span key={segment.kind ?? 'total'}>
+                        {/* A text token, not `--border`: that one is a divider line
                         (7% white in dark) and reads as invisible at this size. */}
-                      {index > 0 ? <span className="text-muted-foreground"> · </span> : null}
-                      {Icon && kind ? (
-                        <Icon
-                          aria-hidden="true"
-                          // The turn owns the voice: same icons, dimmed until it ends.
-                          className={`mr-1 inline size-4 align-[-0.25em] ${kindIconTone(
-                            kind,
-                            !props.indicatorActive
-                          )}`}
-                        />
-                      ) : null}
-                      <span className="font-medium text-foreground">{segment.text}</span>
+                        {index > 0 ? <span className="text-muted-foreground"> · </span> : null}
+                        {Icon && kind ? (
+                          <Icon
+                            aria-hidden="true"
+                            // The turn owns the voice: same icons, dimmed until it ends.
+                            className={`mr-1 inline size-4 align-[-0.25em] ${kindIconTone(
+                              kind,
+                              !props.indicatorActive
+                            )}`}
+                          />
+                        ) : null}
+                        <span className="font-medium text-foreground">{segment.text}</span>
+                      </span>
+                    )
+                  })}
+                  {header.detail ? (
+                    <span>
+                      {header.segments.length > 0 ? ' — ' : null}
+                      {header.detail}
                     </span>
-                  )
-                })}
-                {header.detail ? (
-                  <span>
-                    {header.segments.length > 0 ? ' — ' : null}
-                    {header.detail}
-                  </span>
-                ) : null}
-              </span>
-              <ChevronDown
-                aria-hidden="true"
-                className={`size-4 transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
-              />
-            </button>
-          </div>
+                  ) : null}
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`size-4 transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
+                />
+              </button>
+            </div>
+          )}
           {expanded ? (
             <div
               id={taskListId}
-              className="scrollbar-sleek max-h-40 overflow-y-auto border-t border-border px-3 py-2"
+              className={cn(
+                'scrollbar-sleek max-h-40 overflow-y-auto',
+                !listOnly && 'border-t border-border',
+                'px-3 py-2'
+              )}
             >
               {groups.length > 0 ? (
                 groups.map((group, index) => (

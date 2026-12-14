@@ -42,7 +42,8 @@ export async function startProjectPdfRevision(input: {
       prompt: buildWritingPdfRevisionPrompt(input.source, input.selection, input.instruction),
       promptDelivery: 'auto-submit',
       label,
-      noFallbackTerminal: true
+      noFallbackTerminal: true,
+      category: 'writing'
     },
     {
       id: createBrowserUuid(),

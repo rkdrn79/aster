@@ -1,0 +1,72 @@
+{
+  "skill": "aster-research-loop",
+  "invocation": "user",
+  "shouldTrigger": [
+    {
+      "prompt": "$aster-research-loop tune the learning rate until val accuracy passes 0.9.",
+      "split": "train"
+    },
+    {
+      "prompt": "Run the experiment loop overnight with a budget of 8 runs.",
+      "split": "train"
+    },
+    {
+      "prompt": "Keep iterating on the augmentation until the metric stops improving.",
+      "split": "train"
+    },
+    {
+      "prompt": "Sweep weight decay autonomously and stop after 6 hours.",
+      "split": "train"
+    },
+    {
+      "prompt": "Start the Aster research loop for the lr-sweep Experiment.",
+      "split": "train"
+    },
+    {
+      "prompt": "밤새 하이퍼파라미터 탐색 루프를 돌려줘.",
+      "split": "validation"
+    },
+    {
+      "prompt": "목표 정확도를 넘을 때까지 계속 실험해줘. 예산은 10 run이야.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Optimize the metric automatically: propose, run and record each hypothesis.",
+      "split": "validation"
+    }
+  ],
+  "nearMiss": [
+    {
+      "prompt": "Launch one run with seed 42.",
+      "split": "train"
+    },
+    {
+      "prompt": "Write a for loop that prints 1 to 10.",
+      "split": "train"
+    },
+    {
+      "prompt": "Plan the experiments for the paper.",
+      "split": "train"
+    },
+    {
+      "prompt": "Why is my training loop slow?",
+      "split": "train"
+    },
+    {
+      "prompt": "Compare the two finished runs.",
+      "split": "train"
+    },
+    {
+      "prompt": "Add a loop over datasets in eval.py.",
+      "split": "validation"
+    },
+    {
+      "prompt": "Run the test suite once.",
+      "split": "validation"
+    },
+    {
+      "prompt": "실험 하나만 돌려줘.",
+      "split": "validation"
+    }
+  ]
+}

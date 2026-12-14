@@ -168,8 +168,11 @@ describe('Figure agent prompts', () => {
     expect(draw.context).toContain('list the key structure from the text')
     expect(draw.context).toContain('fig.structure({ loops, fanouts, skips, feedback, text })')
     expect(draw.context).toContain('figures kit')
-    // Why: hosts may have no installed skill, or an old one; the CLI serves the matching guide.
-    expect(draw.context).toContain('`aster skills get aster-research-track --section Figures`')
+    // Why: the skill call loads it; a host that missed it still has the CLI's matching copy.
+    expect(draw.context).toContain('The aster-figures skill is loaded for this job')
+    expect(draw.context).toContain('`aster skills get aster-figures`')
+    expect(draw.context).toContain("The skill's Route table names the reference")
+    expect(draw.context).not.toContain('aster-research-track')
     expect(draw.context).not.toContain('one box per stage')
     expect(draw.context).toContain('"/home/me/proj/.aster/figures/src/method.figure.mjs"')
     const plot = body(buildFigureQuickPrompt({ ...context, figure: null }, 'plot'))

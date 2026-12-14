@@ -41,6 +41,24 @@ export const ResearchRunWatchListParams = z.object({
   all: OptionalBoolean
 })
 
+export const ResearchRunWatchWakeParams = z.object({
+  /** A watch id, or a sweep id (`s-…`) for all its members. */
+  id: OptionalString,
+  /** Every held event of every watch. */
+  all: OptionalBoolean
+})
+
 export const ResearchRunWatchCancelParams = z.object({
   id: requiredString('Missing watch id')
+})
+
+/** One cheap read of every item `research wait` is blocked on; the CLI loop calls it. */
+export const ResearchRunWaitPollParams = z.object({
+  /** SLURM job ids (or array tasks); `server` names their host. Exactly one of `jobs` and `runs`. */
+  jobs: z.array(z.string().min(1).max(64)).max(100).optional(),
+  /** `<experiment>/<run-id>` names, resolved as `research status` resolves them. */
+  runs: z.array(z.string().min(1).max(200)).max(100).optional(),
+  project: OptionalString,
+  server: OptionalString,
+  cwd: OptionalString
 })

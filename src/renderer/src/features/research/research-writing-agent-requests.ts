@@ -13,6 +13,8 @@ import { validateWritingAgentBinding } from './research-writing-agent-binding'
 import type { WritingMessageContext, WritingPromptContext } from './research-writing-agent-prompts'
 import { launchWritingAgent } from './research-writing-agent-session'
 import { resolveManuscriptFile } from './research-writing-source'
+import { withResearchChatSkill } from './research-skill-invocation'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 export type WritingRecord = Pick<
   ExperimentRecord,
@@ -121,7 +123,11 @@ export async function sendWritingPrompt(
   const result = await sendMessageToAgent({
     worktreeId: record.workspaceId,
     target: { kind: 'structured-session', sessionId: check.binding.sessionId },
-    prompt
+    prompt: withResearchChatSkill(prompt, {
+      workspaceId: record.workspaceId,
+      sessionId: check.binding.sessionId,
+      skill: RESEARCH_SKILLS.writing
+    })
   })
   if (result.status !== 'sent') {
     return sendFailureText(result.status)

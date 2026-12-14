@@ -1,9 +1,10 @@
 // The lines every Writing agent prompt shares: where to read the guide and the rules that keep a
 // draft honest. Pure strings, so the writing benchmark can import the app's prompts with tsx.
 
-/** Where every Writing agent reads its guide: the CLI prints the copy matching this Aster. */
-export const WRITING_GUIDE_LINE =
-  'If you have not read it in this chat, read the Writing guide first: `aster skills get aster-research-track --section Writing` prints the version that matches this Aster. An installed aster-research-track skill may be missing or older. On an older CLI without `--section`, read the `## Writing` part of `aster skills get aster-research-track`. Run `aster research harness-path` for H (the folder of the `cli.mjs` it prints); `node H/cli.mjs writing` lists the writing commands.'
+import { RESEARCH_SKILLS, skillFallbackLine } from './research-skill-pointers'
+
+/** The Writing skill, loaded by the call that opens a Writing job; the CLI copy is the fallback. */
+export const WRITING_GUIDE_LINE = `${skillFallbackLine(RESEARCH_SKILLS.writing)} The skill's Route table names one reference per section and job (for example \`intro\`, \`method\`, \`self-critique\`); read the ones you need before drafting, each prints with \`aster skills get aster-writing --reference <topic>\`. Run \`aster research harness-path\` for H (the folder of the \`cli.mjs\` it prints); \`node H/cli.mjs writing\` lists the writing commands.`
 
 /**
  * Never invent: numbers, citations and attributions come from the project or the person. Numbers

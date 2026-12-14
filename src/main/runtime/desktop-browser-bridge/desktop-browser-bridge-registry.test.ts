@@ -100,3 +100,82 @@ describe('DesktopBrowserBridgeRegistry', () => {
     }
   })
 })
+
+describe('research placement requests through the same channel', () => {
+  const plan = { method: 'researchRemote.plan', params: { server: 'Beta' } }
+
+  it('refuses plainly, with the reason and what to do, when no desktop is attached', async () => {
+    const registry = new DesktopBrowserBridgeRegistry()
+    await expect(registry.forward(plan, { timeoutMs: 1000 })).rejects.toMatchObject({
+      message: expect.stringContaining('none is attached to this server now')
+    })
+    await expect(registry.forward(plan, { timeoutMs: 1000 })).rejects.toMatchObject({
+      message: expect.stringContaining('run it here with run exec')
+    })
+  })
+
+  it('never sends a placement request to a desktop that did not declare it', async () => {
+    const registry = new DesktopBrowserBridgeRegistry()
+    const events: DesktopBrowserBridgeEvent[] = []
+    registry.attach({ connectionId: 'c', pairedDeviceId: 'd', emit: (event) => events.push(event) })
+    expect(registry.hasAttachment()).toBe(true)
+    expect(registry.hasResearchAttachment()).toBe(false)
+    await expect(registry.forward(plan, { timeoutMs: 1000 })).rejects.toMatchObject({
+      message: expect.stringContaining('is older than it and cannot place Runs')
+    })
+    expect(events).toEqual([])
+  })
+
+  it('sends it to the newest desktop that can place Runs, and settles on its answer', async () => {
+    const registry = new DesktopBrowserBridgeRegistry()
+    const older: DesktopBrowserBridgeEvent[] = []
+    const newer: DesktopBrowserBridgeEvent[] = []
+    const first = registry.attach({
+      connectionId: 'c1',
+      pairedDeviceId: 'd1',
+      acceptsResearch: true,
+      emit: (event) => older.push(event)
+    })
+    const second = registry.attach({
+      connectionId: 'c2',
+      pairedDeviceId: 'd2',
+      emit: (event) => newer.push(event)
+    })
+    const pending = registry.forward(plan, { timeoutMs: 60_000 })
+    // The newest attachment is a browser-only desktop; the one that can place Runs gets it.
+    expect(newer).toEqual([])
+    const sent = older[0]
+    expect(sent).toMatchObject({
+      type: 'request',
+      method: 'researchRemote.plan',
+      params: plan.params
+    })
+    const requestId = sent.type === 'request' ? sent.requestId : ''
+    expect(
+      registry.settle(
+        { connectionId: 'c1', pairedDeviceId: 'd1' },
+        {
+          attachmentId: first.attachmentId,
+          requestId,
+          ok: true,
+          result: { plan: null, refusals: ['x'] }
+        }
+      )
+    ).toBe(true)
+    await expect(pending).resolves.toEqual({ plan: null, refusals: ['x'] })
+    second.detach()
+  })
+
+  it('rejects the waiting request when the desktop goes away before it answers', async () => {
+    const registry = new DesktopBrowserBridgeRegistry()
+    const handle = registry.attach({
+      connectionId: 'c',
+      pairedDeviceId: 'd',
+      acceptsResearch: true,
+      emit: () => {}
+    })
+    const pending = registry.forward(plan, { timeoutMs: 60_000 })
+    handle.detach()
+    await expect(pending).rejects.toMatchObject({ code: 'desktop_browser_bridge_unavailable' })
+  })
+})

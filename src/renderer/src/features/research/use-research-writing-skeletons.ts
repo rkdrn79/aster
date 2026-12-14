@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { WritingSkeleton } from '../../../../shared/research/research-writing-results'
 import { installWindowVisibilityInterval } from '@/lib/window-visibility-interval'
 import { researchErrorText } from './research-error-text'
-import { researchHarnessBridge } from './use-research-harness-experiment'
+import { researchRecords } from './research-host-record-routes'
+import {
+  researchRecordsPollMs,
+  researchRecordsReachable,
+  type ResearchRecordsOwner
+} from './research-host-records'
 
 // Why polling: the Writing agent writes skeletons through the CLI in its own process, and the card
 // must show a new draft while the person is looking at the pane.
@@ -19,25 +24,30 @@ function sameSkeletons(left: WritingSkeleton[], right: WritingSkeleton[]): boole
   return JSON.stringify(left) === JSON.stringify(right)
 }
 
-/** The project's writing skeletons, re-read every few seconds while the pane is visible. */
+/**
+ * The project's writing skeletons, re-read every few seconds while the pane is visible (every
+ * 30 s for a project on a server).
+ */
 export function useResearchWritingSkeletons(
-  owner: { hostId: string; workspacePath: string },
+  owner: ResearchRecordsOwner,
   visible: boolean
 ): ResearchWritingSkeletonsState {
-  const available = owner.hostId === 'local' && Boolean(researchHarnessBridge().writingSkeletons)
-  const workspacePath = owner.workspacePath
+  const { hostId, workspaceId, workspacePath } = owner
+  const available = researchRecordsReachable(hostId)
   const [skeletons, setSkeletons] = useState<WritingSkeleton[]>([])
   const [error, setError] = useState<string | null>(null)
   const request = useRef(0)
 
   const refresh = useCallback(async (): Promise<void> => {
-    const list = researchHarnessBridge().writingSkeletons
-    if (!available || !list) {
+    if (!available) {
       return
     }
     const current = ++request.current
     try {
-      const next = await list({ workspacePath })
+      const next = await researchRecords.writing.skeletons(
+        { hostId, workspaceId },
+        { workspacePath }
+      )
       if (current === request.current) {
         setSkeletons((previous) => (sameSkeletons(previous, next) ? previous : next))
         setError(null)
@@ -47,19 +57,22 @@ export function useResearchWritingSkeletons(
         setError(researchErrorText(cause))
       }
     }
-  }, [available, workspacePath])
+  }, [available, hostId, workspaceId, workspacePath])
 
   useEffect(() => {
     if (!visible || !available) {
       return
     }
     void refresh()
-    const stop = installWindowVisibilityInterval({ run: () => void refresh(), intervalMs: POLL_MS })
+    const stop = installWindowVisibilityInterval({
+      run: () => void refresh(),
+      intervalMs: researchRecordsPollMs(hostId, POLL_MS)
+    })
     return () => {
       stop()
       request.current += 1
     }
-  }, [visible, available, refresh])
+  }, [visible, available, hostId, refresh])
 
   return { available, skeletons, error, refresh }
 }

@@ -9,6 +9,11 @@ import type { StructuredAgentSessionRuntimeDeps } from './structured-agent-sessi
 const installed = vi.hoisted(() =>
   vi.fn<(deps: StructuredAgentSessionRuntimeDeps) => Promise<void>>(async () => {})
 )
+// The chat handoff policy listens on the real host; these tests stand the host up as a stub.
+vi.mock('./structured-agent-session-handoff-install', () => ({
+  installStructuredChatHandoff: vi.fn()
+}))
+
 vi.mock('./structured-agent-session-runtime', () => ({
   ensureStructuredAgentSessionHost: installed
 }))

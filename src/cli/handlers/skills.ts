@@ -3,7 +3,13 @@ import type { CommandHandler } from '../dispatch'
 import { RuntimeClientError } from '../runtime-client'
 import { getRepeatedStringFlag } from '../flags'
 import { writeStdoutLine } from '../stdout-line'
-import { loadCanonicalGuides, type BundledSkillGuide } from './bundled-skill-guide-table'
+import {
+  loadCanonicalGuides,
+  loadLegacyGuideTopics,
+  type BundledSkillGuide,
+  type LegacyGuideTopic
+} from './bundled-skill-guide-table'
+import { cleanUpRetiredSkills } from './retired-skill-cleanup'
 import { SKILL_GUIDE_GET_HANDLER } from './skill-guide-get'
 import { resolveCliCommand, withCliRuntimeOnPath } from '../../shared/node-cli-command-resolution'
 import {
@@ -29,7 +35,8 @@ import { resolveBundledSkillPackagesDirectory } from '../bundled-skill-packages'
 
 function resolveSelectedSkillNames(
   flags: Map<string, string | boolean>,
-  guides: BundledSkillGuide[]
+  guides: BundledSkillGuide[],
+  legacyTopics: readonly LegacyGuideTopic[] = []
 ): string[] {
   const requestedSkills = getRepeatedStringFlag(flags, 'skill')
   const selectAll = flags.get('all') === true
@@ -51,7 +58,17 @@ function resolveSelectedSkillNames(
   )
   const canonicalNames = new Set<string>()
   for (const requested of requestedSkills) {
+    // Why: a retired name still installs what replaced it, so an old command keeps working.
+    const replaced =
+      legacyTopics.find((topic) => topic.name === requested || topic.aliases.includes(requested))
+        ?.replacedBy ?? []
+    for (const name of replaced) {
+      canonicalNames.add(name)
+    }
     const guide = guideByTopic.get(requested)
+    if (replaced.length > 0 && !guide) {
+      continue
+    }
     if (!guide) {
       throw new RuntimeClientError(
         'invalid_argument',
@@ -215,7 +232,7 @@ function formatSkillSelectionHelp(verb: SkillMutationVerb, skillNames: string[])
 function createSkillMutationHandler(verb: SkillMutationVerb): CommandHandler {
   return async ({ flags, json }) => {
     const guides = await loadCanonicalGuides()
-    const skillNames = resolveSelectedSkillNames(flags, guides)
+    const skillNames = resolveSelectedSkillNames(flags, guides, await loadLegacyGuideTopics())
 
     if (skillNames.length === 0) {
       const names = guides.map((guide) => guide.name)
@@ -269,6 +286,9 @@ function createSkillMutationHandler(verb: SkillMutationVerb): CommandHandler {
     // stderr — stdout is npx's own output, not this command's JSON channel.
     process.stderr.write(`Running: ${command}\n`)
     process.exitCode = await runNpxSkills(npxArgs)
+    if (process.exitCode === 0 && global) {
+      await cleanUpRetiredSkills()
+    }
   }
 }
 

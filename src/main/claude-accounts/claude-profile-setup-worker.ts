@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import { currentWorkerEntryLayout, resolveWorkerThreadEntryPath } from '../worker-thread-entry-path'
+import type { AsterOptionalSkill } from '../../shared/aster-skill-catalog'
 import type { ClaudeProfileDescriptor } from './claude-profile-paths'
 import type { ClaudeProfileSetupReport } from './claude-profile-setup'
 
@@ -12,6 +13,8 @@ export type ClaudeProfileSetupJob = {
   userConfigDir: string | undefined
   hooks: boolean
   claudeVersion: string | undefined
+  /** Settings' optional skills, so the profile's own skills folder gets the same set. */
+  optionalAsterSkills?: AsterOptionalSkill[]
 }
 
 const WORKER_FILENAME = 'claude-profile-setup-worker-entry.js'

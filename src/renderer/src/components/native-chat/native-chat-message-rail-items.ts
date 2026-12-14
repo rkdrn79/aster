@@ -11,6 +11,7 @@ import {
   nativeChatUserMessagePreview
 } from '../../../../shared/agent-session-conversation-outline'
 import type { NativeChatMessage } from '../../../../shared/native-chat-types'
+import { isNativeChatOutlineText } from './native-chat-outline-heading'
 import type { NativeChatTranscriptSlot } from './native-chat-transcript-slots'
 
 /** Ticks up to this count sit at the roomy pitch; past it they pack tight. */
@@ -98,6 +99,10 @@ export function buildNativeChatRailItems(
       continue
     }
     const preview = nativeChatUserMessagePreview(slot.message.blocks)
+    // Aster's own seeds and wake-ups are rows in the transcript, not something the person asked.
+    if (!isNativeChatOutlineText(preview.text)) {
+      continue
+    }
     const hasImages = preview.imageCount > 0
     const prior = previous[items.length]
     items.push(
@@ -126,7 +131,8 @@ export function mergeNativeChatRailOutline(
   const loadedIds = new Set(loaded.map((item) => item.id))
   const unloaded: NativeChatRailItem[] = []
   for (const entry of outline) {
-    if (!loadedIds.has(entry.id)) {
+    // An older host still lists Aster's own seeds and wake-ups; the loaded rows leave them out.
+    if (!loadedIds.has(entry.id) && isNativeChatOutlineText(entry.text)) {
       unloaded.push({ ...entry, slotIndex: null })
     }
   }

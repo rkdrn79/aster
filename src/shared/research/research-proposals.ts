@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { researchMirrorRequestSchema } from './research-mirror'
+import { researchPlacementSchema } from './research-remote-run'
 import { researchAgentIdentitySchema } from './research-quality-findings'
 
 // Why catch: these mirror the research harness's JSON results; a newer harness must not break the UI.
@@ -31,6 +33,10 @@ export const researchProposalSchema = z.object({
     .nullable()
     .catch(null),
   launchedRun: nullableText,
+  /** Set when the Run is to go to another server and needs the person's decision on where. */
+  placement: researchPlacementSchema.nullable().optional().catch(null),
+  /** Set when the Run's server needs a registered mirror, so it can go with the Mac off. */
+  mirror: researchMirrorRequestSchema.nullable().optional().catch(null),
   /** The Run needs code changes, so it is implemented in a Workbench chat (ADR-003). */
   needsCode: z.boolean().catch(false),
   /** Set when the user handed the approved proposal to a Workbench chat. */

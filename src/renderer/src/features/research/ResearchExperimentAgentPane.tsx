@@ -29,11 +29,13 @@ import {
   EXPERIMENT_CHAT_QUICK_PROMPTS,
   experimentChatPrompt,
   experimentChatScope,
+  experimentChatSkill,
   launchExperimentAgent,
   type ExperimentChatRequest
 } from './research-experiment-agent-chat'
 import { researchErrorText } from './research-error-text'
 import { ResearchChip } from './research-chip'
+import type { ResearchSkill } from './research-skill-pointers'
 
 /** Runs one send at a time and reports a refused one as a toast. */
 function useAgentSend(): {
@@ -77,7 +79,13 @@ function QuickPrompts({ experiment }: { experiment: ExperimentRecord }): React.J
   const scope = experimentChatScope(experiment)
   const { busy, run } = useAgentSend()
   const ask = (request: ExperimentChatRequest): void =>
-    run(() => askExperimentChat(experiment, (setup) => experimentChatPrompt(request, setup)))
+    run(() =>
+      askExperimentChat(
+        experiment,
+        (setup) => experimentChatPrompt(request, setup),
+        experimentChatSkill(request)
+      )
+    )
   const disabled = !scope || busy
   const overflow = EXPERIMENT_CHAT_QUICK_PROMPTS.slice(INLINE_QUICK_PROMPTS)
   return (
@@ -161,12 +169,15 @@ export function ResearchExperimentAgentPane({
 export function ResearchExperimentChatButton({
   experiment,
   build,
+  skill,
   variant = 'ghost',
   onSent,
   children
 }: {
   experiment: ExperimentRecord
   build: (setup: AgentReviewSetup) => string
+  /** The request's job, called at the top of the message (see research-skill-invocation). */
+  skill?: ResearchSkill
   variant?: 'default' | 'outline' | 'ghost'
   /** After the request reached the chat, for an inline acknowledgement. */
   onSent?: () => void
@@ -178,7 +189,7 @@ export function ResearchExperimentChatButton({
       size="xs"
       variant={variant}
       disabled={busy || !experimentChatScope(experiment)}
-      onClick={() => run(() => askExperimentChat(experiment, build), onSent)}
+      onClick={() => run(() => askExperimentChat(experiment, build, skill), onSent)}
     >
       {children}
     </Button>

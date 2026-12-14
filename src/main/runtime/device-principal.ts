@@ -29,6 +29,9 @@ export function devicePrincipalOf(device: DeviceEntry): DevicePrincipal {
 }
 
 export function callerScopeOf(device: DeviceEntry): RpcCallerScope {
+  if (device.pairingOrigin === 'mirror-peer') {
+    return { kind: 'mirror-peer' }
+  }
   return device.scope === 'mobile'
     ? { kind: 'mobile', delegated: device.parentDeviceId !== undefined }
     : {

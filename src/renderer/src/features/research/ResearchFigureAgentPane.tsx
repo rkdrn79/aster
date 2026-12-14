@@ -15,7 +15,7 @@ import { ResearchFigureCarefulCard } from './ResearchFigureCarefulCard'
 import { ResearchFigureModesBar } from './ResearchFigureModesBar'
 import { useEffectiveFigureModes } from './research-figure-reference-library'
 import type { ProjectFileOwner } from './research-project-files'
-import { useCarefulState, useFigureCriticWatcher } from './use-figure-careful'
+import { useCarefulState } from './use-figure-careful'
 import { ResearchFigureOverwriteDialog } from './ResearchFigureOverwriteDialog'
 import { noteTypedFigureMessage } from './research-figure-agent-actions'
 import { useFigureHistoryShortcut } from './research-figure-history-tab'
@@ -136,12 +136,7 @@ export function ResearchFigureAgentPane({
       ? { folder: folders.figure, slug: figureKey }
       : null
   const careful = useCarefulState(owner, carefulTarget, modes.careful)
-  useFigureCriticWatcher(
-    scope,
-    owner,
-    [...new Set([folders.work, folders.figure].filter((entry) => entry !== null))],
-    modes.careful
-  )
+  // Why no watcher here: Aster's background services start an art director an agent asks for.
   const escAtRef = useRef(0)
   useFigureHistoryShortcut()
   const decorateMessage = useCallback(

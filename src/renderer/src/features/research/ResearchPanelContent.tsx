@@ -1,0 +1,180 @@
+import { Activity, Suspense, lazy, useEffect, useMemo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { translate } from '@/i18n/i18n'
+import { useAppStore } from '@/store'
+import { isWebClientLocation } from '@/lib/web-client-location'
+import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
+import { selectResearchWorkspaceContext } from './research-workspace-context'
+import { ResearchPanelHostContext, type ResearchPanelHost } from './research-panel-host'
+import type { ResearchPanel } from './research-panel-dock-layout'
+import { researchPanelLabel } from './research-panel-kinds'
+import { selectResearchExperimentRecord } from './research-experiment-select'
+import { expectFigureSelection, selectFigure, useResearchFigures } from './research-figures-store'
+import { listedPlot } from './research-figure-selection'
+
+// Why lazy: a panel loads its page the first time it is shown, not when the hub opens.
+const ResearchWritingPage = lazy(() =>
+  import('./ResearchWritingPage').then((module) => ({ default: module.ResearchWritingPage }))
+)
+const ResearchFiguresPage = lazy(() =>
+  import('./ResearchFiguresPage').then((module) => ({ default: module.ResearchFiguresPage }))
+)
+const ResearchExperimentWorkspace = lazy(() =>
+  import('./ResearchExperimentWorkspace').then((module) => ({
+    default: module.ResearchExperimentWorkspace
+  }))
+)
+const ResearchLibraryPage = lazy(() =>
+  import('./ResearchLibraryPage').then((module) => ({ default: module.ResearchLibraryPage }))
+)
+const ResearchRebuttalPage = lazy(() =>
+  import('./ResearchRebuttalPage').then((module) => ({ default: module.ResearchRebuttalPage }))
+)
+const ResearchGraphPanel = lazy(() =>
+  import('./ResearchGraphPanel').then((module) => ({ default: module.ResearchGraphPanel }))
+)
+const ResearchMemoryPanel = lazy(() =>
+  import('./ResearchMemoryPanel').then((module) => ({ default: module.ResearchMemoryPanel }))
+)
+const FileExplorer = lazy(() => import('@/components/right-sidebar/FileExplorer'))
+const ResearchTerminalPanel = lazy(() =>
+  import('./ResearchTerminalPanel').then((module) => ({ default: module.ResearchTerminalPanel }))
+)
+
+/** Brings the object a link named into view: a figure, an Experiment. */
+function useApplyPanelTarget(panel: ResearchPanel): void {
+  const scope = useAppStore(
+    useShallow((state) => {
+      const context = selectResearchWorkspaceContext(state)
+      return { hostId: context.hostId, workspaceId: context.workspaceId }
+    })
+  )
+  const { kind, target, revision } = panel
+  useEffect(() => {
+    if (!target) {
+      return
+    }
+    if ((kind === 'experiment' || kind === 'runs') && target) {
+      void selectResearchExperimentRecord(target).catch(() => undefined)
+      return
+    }
+    if (kind === 'figures' && scope.hostId && scope.workspaceId) {
+      const owner = { hostId: scope.hostId, workspaceId: scope.workspaceId }
+      const listing = useResearchFigures.getState().listing
+      const selection = listedPlot(listing, target)
+        ? ({ kind: 'plot', slug: target } as const)
+        : ({ kind: 'figure', slug: target } as const)
+      selectFigure(owner, selection)
+      // Why: a figure the agent is still writing opens once the list has it.
+      expectFigureSelection(owner, selection)
+    }
+  }, [kind, target, revision, scope.hostId, scope.workspaceId])
+}
+
+function PanelBody({ panel }: { panel: ResearchPanel }): React.JSX.Element {
+  useApplyPanelTarget(panel)
+  switch (panel.kind) {
+    case 'manuscript':
+      return <ResearchWritingPage />
+    case 'figures':
+      return <ResearchFiguresPage />
+    case 'runs':
+      return <ResearchExperimentWorkspace pageTab="runs" />
+    case 'graph':
+      return <ResearchGraphPanel />
+    case 'experiment':
+      return <ResearchExperimentWorkspace pageTab="runs" />
+    case 'library':
+      return <ResearchLibraryPage />
+    case 'rebuttal':
+      return <ResearchRebuttalPage />
+    case 'memory':
+      return <ResearchMemoryPanel />
+    case 'files':
+      return <FileExplorer />
+    case 'terminal':
+      return <ResearchTerminalPanel />
+  }
+}
+
+const DESKTOP_ONLY_KINDS = new Set<ResearchPanel['kind']>([
+  'manuscript',
+  'figures',
+  'runs',
+  'experiment',
+  'library',
+  'rebuttal',
+  'memory'
+])
+
+/**
+ * One panel: mounted the first time it is shown, then kept with its state but paused (effects
+ * stopped, nothing painted) while another tab covers it.
+ */
+export function ResearchPanelContent({
+  panel,
+  visible,
+  mounted
+}: {
+  panel: ResearchPanel
+  visible: boolean
+  /** It has been shown at least once since the hub opened. */
+  mounted: boolean
+}): React.JSX.Element | null {
+  const host = useMemo<ResearchPanelHost>(
+    () => ({
+      panelId: panel.id,
+      kind: panel.kind,
+      target: panel.target,
+      revision: panel.revision,
+      visible
+    }),
+    [panel.id, panel.kind, panel.target, panel.revision, visible]
+  )
+  if (!mounted) {
+    return null
+  }
+  const label = researchPanelLabel(panel.kind)
+  return (
+    <Activity mode={visible ? 'visible' : 'hidden'}>
+      <div
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+        data-research-panel={panel.kind}
+        role="tabpanel"
+        id={`research-panel-${panel.id}`}
+        aria-label={label}
+      >
+        <ResearchPanelHostContext.Provider value={host}>
+          <RecoverableRenderErrorBoundary
+            boundaryId={`research.panel.${panel.kind}`}
+            surface="page"
+            resetKey={panel.id}
+            title={translate('research.panels.failedTitle', 'This panel failed to load')}
+            description={translate(
+              'research.panels.failedDescription',
+              'Retry it. The chat and other panels keep working.'
+            )}
+          >
+            {isWebClientLocation() && DESKTOP_ONLY_KINDS.has(panel.kind) ? (
+              <p role="status" className="p-4 text-sm text-muted-foreground">
+                {translate('research.panels.desktopOnly', '{{panel}} opens in the desktop app', {
+                  panel: label
+                })}
+              </p>
+            ) : (
+              <Suspense
+                fallback={
+                  <p role="status" className="p-4 text-sm text-muted-foreground">
+                    {translate('research.panels.loading', 'Opening {{panel}}…', { panel: label })}
+                  </p>
+                }
+              >
+                <PanelBody panel={panel} />
+              </Suspense>
+            )}
+          </RecoverableRenderErrorBoundary>
+        </ResearchPanelHostContext.Provider>
+      </div>
+    </Activity>
+  )
+}

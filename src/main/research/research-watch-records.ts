@@ -59,6 +59,9 @@ export function summarizeResearchRunWatch(watch: ResearchWatch): ResearchRunWatc
     owner: ownerLabel(watch.owner),
     message: watch.message,
     state: watch.state,
+    sweep: watch.sweep
+      ? { id: watch.sweep.id, until: watch.sweep.until, size: watch.sweep.size }
+      : null,
     createdAt: watch.createdAt,
     endedAt: watch.endedAt,
     lastCheckedAt: researchWatchLastCheckedAt(watch.id),
@@ -84,15 +87,22 @@ export function researchWatchOwnerFrom(
   return owner.terminalHandle || owner.paneKey || owner.agentSessionId ? owner : null
 }
 
-/** Appends a new watch and checks it right away. */
-export async function saveNewResearchWatch(watch: ResearchWatch): Promise<void> {
+/** Appends new watches (a sweep's members together) and checks them right away. */
+export async function saveNewResearchWatches(added: readonly ResearchWatch[]): Promise<void> {
   await updateResearchRunWatches((document) => {
-    if (document.watches.filter((entry) => entry.state === 'active').length >= MAX_ACTIVE_WATCHES) {
-      throw new Error(`There are already ${MAX_ACTIVE_WATCHES} active watches. Cancel some first.`)
+    const active = document.watches.filter((entry) => entry.state === 'active').length
+    if (active + added.length > MAX_ACTIVE_WATCHES) {
+      throw new Error(
+        `There are already ${active} active watches and the limit is ${MAX_ACTIVE_WATCHES}. Cancel some first.`
+      )
     }
-    return { ...document, watches: [...document.watches, watch] }
+    return { ...document, watches: [...document.watches, ...added] }
   })
   void runResearchRunWatchPass()
+}
+
+export function saveNewResearchWatch(watch: ResearchWatch): Promise<void> {
+  return saveNewResearchWatches([watch])
 }
 
 export function researchWatchOwnerWarnings(

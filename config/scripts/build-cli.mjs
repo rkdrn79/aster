@@ -1,9 +1,10 @@
 import { availableParallelism } from 'node:os'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runProcess, runProcessSync } from '@orca/process-host'
 import { resolvePinnedBunExecutable } from './pinned-bun-executable.mjs'
+import { copyCliResearchHarness } from './cli-research-harness-modules.mjs'
 import { describeProcessFailure } from './process-failure-message.mjs'
 import { isDirectInvocation } from './script-entry-detection.mjs'
 import {
@@ -21,7 +22,8 @@ export async function buildCli({
   check = runTypecheckProjects,
   execute = runProcess,
   compiler = process.env.ORCA_CLI_BUILD_COMPILER ?? 'bun',
-  resolveBunExecutable = (directory) => resolvePinnedBunExecutable(directory, runProcessSync)
+  resolveBunExecutable = (directory) => resolvePinnedBunExecutable(directory, runProcessSync),
+  copyResearchHarness = copyCliResearchHarness
 } = {}) {
   if (compiler !== 'bun' && compiler !== 'tsrs') {
     throw new Error(`Invalid ORCA_CLI_BUILD_COMPILER: ${compiler}`)
@@ -48,30 +50,32 @@ export async function buildCli({
     if (result.code !== 0) {
       throw new Error(`CLI compilation failed: ${describeProcessFailure(result)}`)
     }
-    return
-  }
-  const selection = selectTypecheckCompiler('bun', { root, resolveBunExecutable })
-  const failures = await check({
-    ...selection,
-    root,
-    projects: [{ config: CONFIG, heapGib: 2 }],
-    bunThreads: availableParallelism()
-  })
-  if (failures.length > 0) {
-    throw failures[0]
-  }
+  } else {
+    const selection = selectTypecheckCompiler('bun', { root, resolveBunExecutable })
+    const failures = await check({
+      ...selection,
+      root,
+      projects: [{ config: CONFIG, heapGib: 2 }],
+      bunThreads: availableParallelism()
+    })
+    if (failures.length > 0) {
+      throw failures[0]
+    }
 
-  // Bun has checked this exact project; retain TypeScript's emitter without checking it twice.
-  const result = await execute({
-    program: process.execPath,
-    args: [resolveProjectCompiler(CONFIG, root), ...emitArguments, '--noCheck'],
-    cwd: root,
-    stdio: 'inherit',
-    timeoutMs: null
-  })
-  if (result.code !== 0) {
-    throw new Error(`CLI emission failed: ${describeProcessFailure(result)}`)
+    // Bun has checked this exact project; retain TypeScript's emitter without checking it twice.
+    const result = await execute({
+      program: process.execPath,
+      args: [resolveProjectCompiler(CONFIG, root), ...emitArguments, '--noCheck'],
+      cwd: root,
+      stdio: 'inherit',
+      timeoutMs: null
+    })
+    if (result.code !== 0) {
+      throw new Error(`CLI emission failed: ${describeProcessFailure(result)}`)
+    }
   }
+  // Both compilers leave `research-harness/*.mjs` imports as relative requires; see the module.
+  copyResearchHarness({ root, outDir: resolve(root, outDir) })
 }
 
 if (isDirectInvocation(import.meta.url, process.argv[1])) {

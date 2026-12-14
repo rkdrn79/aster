@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SecuritySurface } from '@/components/ui/security-surface'
+import { translate } from '@/i18n/i18n'
 import type { ResearchProposal } from '../../../../shared/research/research-proposals'
 import type { ResearchProposalDecisions } from './research-proposal-list-state'
 import { researchErrorText } from './research-error-text'
@@ -21,7 +22,9 @@ const PROVIDER_LABELS: Record<string, string> = {
 
 function proposalAuthor(proposal: ResearchProposal): string {
   const provider = proposal.agent?.provider
-  return provider ? (PROVIDER_LABELS[provider] ?? provider) : 'an unidentified agent'
+  return provider
+    ? (PROVIDER_LABELS[provider] ?? provider)
+    : translate('research.proposalRow.authorUnknown', 'an unidentified agent')
 }
 
 function configValue(value: unknown): string {
@@ -38,9 +41,20 @@ function proposalDetails(
     ...Object.entries(proposal.configChanges ?? {}).map(
       ([key, value]) => `${key} ${configValue(value)}`
     ),
-    proposal.runs.length ? `from ${proposal.runs.map(runName).join(', ')}` : null,
-    findings ? `answers ${findings} ${findings === 1 ? 'finding' : 'findings'}` : null,
-    proposal.cwd && proposal.cwd !== '.' ? `in ${proposal.cwd}` : null
+    proposal.runs.length
+      ? translate('research.proposalRow.detailFrom', 'from {{runs}}', {
+          runs: proposal.runs.map(runName).join(', ')
+        })
+      : null,
+    findings
+      ? translate('research.proposalRow.detailAnswers', 'answers {{count}} findings', {
+          count: findings,
+          defaultValue_one: 'answers {{count}} finding'
+        })
+      : null,
+    proposal.cwd && proposal.cwd !== '.'
+      ? translate('research.proposalRow.detailIn', 'in {{cwd}}', { cwd: proposal.cwd })
+      : null
   ]
     .filter(Boolean)
     .join(' · ')
@@ -56,7 +70,7 @@ function ProposalCommand({ command }: { command: string }): React.JSX.Element {
             aria-hidden
             className="transition-transform group-data-[state=open]:rotate-90 motion-reduce:transition-none"
           />
-          Show command
+          {translate('research.proposalRow.showCommand', 'Show command')}
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>
@@ -67,8 +81,8 @@ function ProposalCommand({ command }: { command: string }): React.JSX.Element {
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label="Copy command"
-            title="Copy command"
+            aria-label={translate('research.proposalRow.copyCommand', 'Copy command')}
+            title={translate('research.proposalRow.copyCommand', 'Copy command')}
             onClick={() => void copyCommand(command)}
           >
             <Copy aria-hidden />
@@ -82,9 +96,13 @@ function ProposalCommand({ command }: { command: string }): React.JSX.Element {
 async function copyCommand(command: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(command)
-    toast.success('Command copied')
+    toast.success(translate('research.proposalRow.commandCopied', 'Command copied'))
   } catch (cause) {
-    toast.error(`Copy failed: ${researchErrorText(cause)}`)
+    toast.error(
+      translate('research.proposalRow.copyFailed', 'Copy failed: {{reason}}', {
+        reason: researchErrorText(cause)
+      })
+    )
   }
 }
 
@@ -112,7 +130,7 @@ function RejectAction({
     >
       <PopoverTrigger asChild>
         <Button size="xs" variant="ghost" disabled={busy}>
-          Reject
+          {translate('research.proposalRow.reject', 'Reject')}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
@@ -124,22 +142,28 @@ function RejectAction({
             onReject(note)
           }}
         >
-          <Label htmlFor={noteId}>Reason for the agent (optional)</Label>
+          <Label htmlFor={noteId}>
+            {translate('research.proposalRow.rejectReason', 'Reason for the agent (optional)')}
+          </Label>
           <Input
             id={noteId}
             density="compact"
             autoFocus
             maxLength={2000}
             value={note}
-            aria-label={`Reason for rejecting ${proposal.title}`}
+            aria-label={translate(
+              'research.proposalRow.rejectReasonLabel',
+              'Reason for rejecting {{title}}',
+              { title: proposal.title }
+            )}
             onChange={(event) => setNote(event.target.value)}
           />
           <div className="flex justify-end gap-1">
             <Button type="button" size="xs" variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {translate('research.proposalRow.cancel', 'Cancel')}
             </Button>
             <Button type="submit" size="xs">
-              Reject
+              {translate('research.proposalRow.reject', 'Reject')}
             </Button>
           </div>
         </form>
@@ -174,12 +198,18 @@ export function ResearchProposalRow({
     const rest = text.startsWith(`${id}: `) ? text.slice(id.length + 2) : null
     return rest === null ? text : `${rest.charAt(0).toUpperCase()}${rest.slice(1)}`
   }, proposal.rationale)
-  const identifiers = [`Proposal ${proposal.id}`, ...proposal.findings, ...proposal.runs].join('\n')
+  const identifiers = [
+    translate('research.proposalRow.identifier', 'Proposal {{id}}', { id: proposal.id }),
+    ...proposal.findings,
+    ...proposal.runs
+  ].join('\n')
   const decidedAt = proposal.decision?.at ?? proposal.at
   return (
     <SecuritySurface>
       <NotebookRow
-        aria-label={`Proposal ${proposal.title}`}
+        aria-label={translate('research.proposalRow.ariaLabel', 'Proposal {{title}}', {
+          title: proposal.title
+        })}
         marker={
           proposal.needsCode ? (
             <Code aria-hidden className="size-4" />
@@ -191,8 +221,28 @@ export function ResearchProposalRow({
         meta={
           <span title={identifiers}>
             {pending
-              ? `${proposal.needsCode ? 'Run that needs code' : 'Run'} proposed by ${proposalAuthor(proposal)} · ${researchRelativeTime(proposal.at)}`
-              : `Approved ${researchRelativeTime(decidedAt)}${proposal.decision?.note ? ` · “${proposal.decision.note}”` : ''} · needs a code change before it runs`}
+              ? proposal.needsCode
+                ? translate(
+                    'research.proposalRow.proposedByNeedsCode',
+                    'Run that needs code proposed by {{author}} · {{when}}',
+                    { author: proposalAuthor(proposal), when: researchRelativeTime(proposal.at) }
+                  )
+                : translate(
+                    'research.proposalRow.proposedBy',
+                    'Run proposed by {{author}} · {{when}}',
+                    { author: proposalAuthor(proposal), when: researchRelativeTime(proposal.at) }
+                  )
+              : proposal.decision?.note
+                ? translate(
+                    'research.proposalRow.approvedWithNote',
+                    'Approved {{when}} · “{{note}}” · needs a code change before it runs',
+                    { when: researchRelativeTime(decidedAt), note: proposal.decision.note }
+                  )
+                : translate(
+                    'research.proposalRow.approved',
+                    'Approved {{when}} · needs a code change before it runs',
+                    { when: researchRelativeTime(decidedAt) }
+                  )}
           </span>
         }
         actions={
@@ -204,7 +254,7 @@ export function ResearchProposalRow({
                 onClick={() => decisions.decide(proposal, 'approved', '')}
               >
                 <Check aria-hidden />
-                Approve
+                {translate('research.proposalRow.approve', 'Approve')}
               </Button>
               <RejectAction
                 proposal={proposal}
@@ -215,7 +265,7 @@ export function ResearchProposalRow({
           ) : (
             <Button size="xs" disabled={busy} onClick={onImplement}>
               <Code aria-hidden />
-              Implement in Workbench
+              {translate('research.proposalRow.implement', 'Implement in Workbench')}
             </Button>
           )
         }

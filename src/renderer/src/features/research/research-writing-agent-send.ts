@@ -4,6 +4,8 @@ import type { ActiveAgentNotesSendResult } from '@/lib/active-agent-note-send-re
 import { sendMessageToAgent } from '@/lib/agent-message-send'
 import type { WritingAgentBinding } from './research-writing-agent-binding'
 import { buildWritingAgentFileEditPrompt } from './research-writing-agent-prompts'
+import { withResearchChatSkill } from './research-skill-invocation'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 export { buildWritingAgentFileEditPrompt } from './research-writing-agent-prompts'
 
@@ -29,6 +31,13 @@ export async function sendWritingAgentRevision(input: {
   return (input.send ?? sendMessageToAgent)({
     worktreeId: input.worktreeId,
     target: { kind: 'structured-session', sessionId: input.binding.sessionId },
-    prompt: buildWritingAgentFileEditPrompt(input.selection, input.instruction)
+    prompt: withResearchChatSkill(
+      buildWritingAgentFileEditPrompt(input.selection, input.instruction),
+      {
+        workspaceId: input.worktreeId,
+        sessionId: input.binding.sessionId,
+        skill: RESEARCH_SKILLS.writing
+      }
+    )
   })
 }

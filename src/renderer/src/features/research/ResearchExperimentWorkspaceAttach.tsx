@@ -185,25 +185,27 @@ export function ResearchExperimentWorkspaceAttach({
           </Button>
         ) : null}
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Input
-          value={attach.logPath}
-          onChange={(event) => {
-            attach.setLogPath(event.target.value)
-            attach.setPreview(null)
-          }}
-          placeholder="Log file (optional)"
-          aria-label="Log file path"
-        />
-        <Input
-          value={attach.configPath}
-          onChange={(event) => {
-            attach.setConfigPath(event.target.value)
-            attach.setPreview(null)
-          }}
-          placeholder="Config file (optional)"
-          aria-label="Config file path"
-        />
+      <div className="@container">
+        <div className="grid gap-2 @md:grid-cols-2">
+          <Input
+            value={attach.logPath}
+            onChange={(event) => {
+              attach.setLogPath(event.target.value)
+              attach.setPreview(null)
+            }}
+            placeholder="Log file (optional)"
+            aria-label="Log file path"
+          />
+          <Input
+            value={attach.configPath}
+            onChange={(event) => {
+              attach.setConfigPath(event.target.value)
+              attach.setPreview(null)
+            }}
+            placeholder="Config file (optional)"
+            aria-label="Config file path"
+          />
+        </div>
       </div>
       <Input
         value={attach.manifestPath}

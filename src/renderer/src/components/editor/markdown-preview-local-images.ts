@@ -2,6 +2,7 @@ import remarkFrontmatter from 'remark-frontmatter'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
+import { isPlayableVideoPath } from '../../../../shared/media-file-extensions'
 import { resolveImageAbsolutePath } from './markdown-preview-links'
 import { getLocalImageCacheKey, loadLocalImageAbsolutePath } from './useLocalImageSrc'
 import type { RuntimeFileOperationArgs } from '@/runtime/runtime-file-client-types'
@@ -93,7 +94,8 @@ export function extractMarkdownPreviewLocalImageCandidates(
       return
     }
     const absolutePath = resolveImageAbsolutePath(rawSrc, filePath)
-    if (!absolutePath) {
+    // Why: a video streams through orca-media; reading its bytes as an image would load the whole file.
+    if (!absolutePath || isPlayableVideoPath(rawSrc)) {
       return
     }
     const cacheKey = getLocalImageCacheKey(

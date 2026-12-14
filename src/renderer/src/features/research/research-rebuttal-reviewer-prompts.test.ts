@@ -100,7 +100,7 @@ describe('simulated reviewer prompts', () => {
 
   it('points the simulated reviewer at the Rebuttal guide this Aster ships', () => {
     const text = reviewerBrief(snapshot(), 'R1').join('\n')
-    expect(text).toContain('aster skills get aster-research-track --section Rebuttal')
+    expect(text).toContain('aster skills get aster-rebuttal')
   })
 
   it('stays in character and uses no invented results', () => {

@@ -6,6 +6,8 @@ import type { OrcadOptions } from './orcad-start-contract'
 import { orcadWsPortOptions } from './orcad-ws-port-policy'
 import { OrcadPhoneRelay, readConfiguredRelayUrl, withRelayPairingEndpoint } from './orcad-relay'
 import { setPhoneRelayControl } from '../runtime/phone-relay-control'
+import { setResearchMirrorPeerAccess } from '../research/mirror/research-mirror-peer-access'
+import { startResearchMirrorRuns } from '../research/mirror/research-mirror-service'
 import { startOrcadPhoneNotify } from './orcad-phone-notify'
 
 /**
@@ -42,11 +44,14 @@ export async function startOrcadRpcServer(input: {
     phoneRelay.start(relayUrl)
   }
   setPhoneRelayControl(phoneRelay)
+  setResearchMirrorPeerAccess(phoneRelay)
   // Registered after the RPC stop so it runs first: no relay client is redialed mid-shutdown.
   registerCleanup(() => {
     setPhoneRelayControl(null)
+    setResearchMirrorPeerAccess(null)
     phoneRelay.stop()
   })
+  registerCleanup(startResearchMirrorRuns())
   startOrcadPhoneNotify({
     runtime: input.runtime,
     rpc,

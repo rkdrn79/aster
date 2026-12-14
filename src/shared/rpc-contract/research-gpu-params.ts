@@ -9,7 +9,9 @@ import {
 
 export const ResearchGpuStatusParams = z.object({
   /** SSH host label, ssh-config alias or target id; all hosts with GPU limits when absent. */
-  server: OptionalString
+  server: OptionalString,
+  /** Every SSH server the desktop knows, side by side; read through the connected desktop. */
+  all: OptionalBoolean
 })
 
 export const ResearchGpuSubmitParams = z.object({

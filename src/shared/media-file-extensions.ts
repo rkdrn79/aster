@@ -42,3 +42,25 @@ export function mediaFileType(filePath: string): { kind: MediaFileKind; mimeType
   }
   return { kind: mimeType.startsWith('video/') ? 'video' : 'audio', mimeType }
 }
+
+export type MediaElementTag = 'video' | 'audio' | 'img'
+
+/** A link or image address without its query and fragment, so `clip.mp4?raw=1#t=5` still reads as an mp4. */
+function addressPath(address: string): string {
+  const withoutFragment = address.split('#', 1)[0]
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(withoutFragment)
+    ? withoutFragment.split('?', 1)[0]
+    : withoutFragment
+}
+
+/** The element that shows a file, chosen by its extension alone: a video plays in `<video>`, audio in
+ *  `<audio>`, a raster image in `<img>`. Null for every other file. */
+export function mediaElementForPath(address: string): MediaElementTag | null {
+  const kind = mediaFileType(addressPath(address))?.kind
+  return kind === 'image' ? 'img' : (kind ?? null)
+}
+
+/** Whether a markdown link or image target plays in a `<video>`: mp4, m4v, mov or webm. */
+export function isPlayableVideoPath(address: string): boolean {
+  return mediaElementForPath(address) === 'video'
+}

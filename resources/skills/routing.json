@@ -1,0 +1,5279 @@
+[
+  {
+    "skill": "aster-core",
+    "hint": "Working in a research project: follow aster-core (aster skills get aster-core) for records, claims, logs and token rules before you record or claim anything.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:claim\\s+(?:add|scan|refresh|add-evidence)|experiment\\b|brief\\b|analysis\\s+add|preflight\\b|state\\s+(?:brief|note)|rules\\s+check|context\\b|library\\s+add|log\\s+(?:show|search))"
+      ],
+      "paths": [
+        "**/.aster/experiments/**",
+        "**/.aster/claims.json",
+        "**/research/experiments/**"
+      ],
+      "prompt": [
+        "record the claim",
+        "claim for",
+        "claim add",
+        "research agent",
+        "state brief",
+        "handoff note",
+        "agent-rules",
+        "rules check",
+        "blocked by a rule",
+        "read the log",
+        "log show",
+        "tie it to",
+        "link this chat",
+        "hook blocked",
+        "blocked my command",
+        "next session",
+        "new research project",
+        "first experiment",
+        "error lines",
+        "실험 기록",
+        "클레임",
+        "상태 브리프",
+        "토큰 아끼",
+        "다음 세션",
+        "claim을",
+        "컨텍스트"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "hint": "Planning experiments: follow aster-experiment-design (aster skills get aster-experiment-design); nothing runs until the user approves the plan.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+plan\\s+",
+        "(?:cli\\.mjs|aster research)\\s+papers\\s+search\\b"
+      ],
+      "paths": [
+        "**/.aster/plans/**",
+        "**/research/plans/**"
+      ],
+      "prompt": [
+        "experiment plan",
+        "plan the experiments",
+        "plan the new experiments",
+        "design the experiments",
+        "experiment suite",
+        "ablations",
+        "ablation study",
+        "baselines",
+        "in a plan",
+        "revise the plan",
+        "experiments should we cut",
+        "pre-mortem",
+        "gpu hours",
+        "how many seeds",
+        "feasibility",
+        "reproduce the paper",
+        "reproduce table",
+        "실험 계획",
+        "실험 설계",
+        "프리모템",
+        "어떤 실험",
+        "베이스라인",
+        "어블레이션",
+        "시드 몇",
+        "논문 재현",
+        "실험 계획을",
+        "파일럿",
+        "예산",
+        "게이트",
+        "cheaply check",
+        "필요한 실험",
+        "run first",
+        "can skip",
+        "실험 목록",
+        "실험 순서",
+        "다시 만들",
+        "gpu는",
+        "which experiments to cut"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "hint": "Writing paper text: follow aster-writing (aster skills get aster-writing); its Route table names the reference for each section; confirm the skeleton and ground every fact.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:writing\\s+|verify\\b.*--paper)"
+      ],
+      "paths": [
+        "**/*.tex",
+        "**/.aster/writing/**",
+        "**/research/writing/**"
+      ],
+      "prompt": [
+        "abstract",
+        "introduction",
+        "intro section",
+        "related work",
+        "method section",
+        "experiments section",
+        "results section",
+        "limitations section",
+        "conclusion section",
+        "appendix",
+        "paper title",
+        "camera-ready",
+        "camera ready",
+        "submission checklist",
+        "pre-submission",
+        "before submitting",
+        "double-blind",
+        "latex error",
+        "compile error",
+        "build error",
+        "undefined control sequence",
+        "rewrite the paper",
+        "paper text",
+        "this draft",
+        "padding",
+        "tighten",
+        "skeleton",
+        "claims more than",
+        "논문 작성",
+        "논문 초안",
+        "원고",
+        "초록",
+        "서론",
+        "인트로",
+        "관련 연구",
+        "방법 섹션",
+        "실험 섹션",
+        "결과 섹션",
+        "한계",
+        "결론",
+        "부록",
+        "제목",
+        "카메라레디",
+        "카메라 레디",
+        "제출 전",
+        "컴파일 에러",
+        "pdf 빌드",
+        "스켈레톤"
+      ]
+    }
+  },
+  {
+    "skill": "aster-rebuttal",
+    "hint": "Answering reviews: follow aster-rebuttal (aster skills get aster-rebuttal); its Route table names the reference per job; write rebuttal files with rebuttal commands only.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+rebuttal\\s+"
+      ],
+      "paths": [
+        "**/.aster/rebuttal/**",
+        "**/research/rebuttal/**",
+        "**/rebuttal*.tex"
+      ],
+      "prompt": [
+        "rebuttal",
+        "reviewer 1",
+        "reviewer 2",
+        "reviewer 3",
+        "reviewers' concerns",
+        "reviews back",
+        "wrote back",
+        "openreview",
+        "author response",
+        "general response",
+        "follow-up round",
+        "reply to the reviewers",
+        "reply to reviewers",
+        "promised change",
+        "반박",
+        "리뷰어",
+        "리뷰 답변",
+        "리버탈",
+        "총괄 답변",
+        "후속 질문"
+      ]
+    }
+  },
+  {
+    "skill": "aster-literature",
+    "hint": "Finding, reading or citing papers: follow aster-literature (aster skills get aster-literature); never write BibTeX from memory, and quote every number.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:papers\\s+search|library\\s+add|writing\\s+bib)\\b"
+      ],
+      "paths": [
+        "**/.aster/library/**",
+        "**/references.bib",
+        "**/notes/wiki/**"
+      ],
+      "prompt": [
+        "closest prior",
+        "find related papers",
+        "find papers",
+        "literature search",
+        "papers on",
+        "what should i read",
+        "read this pdf",
+        "explain this paper",
+        "section by section",
+        "check the paper",
+        "find the original",
+        "bibtex",
+        "references.bib",
+        "add a citation",
+        "citation key",
+        "cite key",
+        "real paper",
+        "research wiki",
+        "notes wiki",
+        "reading notes",
+        "sources disagree",
+        "contested claim",
+        "관련 논문",
+        "논문 pdf",
+        "논문 노트",
+        "논문 검색",
+        "논문 설명",
+        "참고문헌",
+        "인용이",
+        "인용 키",
+        "위키"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "hint": "Drawing a paper figure: follow aster-figures (aster skills get aster-figures); draw editable shapes by script, never a flat image.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+"
+      ],
+      "paths": [
+        "**/.aster/figures/**",
+        "**/research/figures/**",
+        "**/*.figure.mjs",
+        "**/*.excalidraw"
+      ],
+      "prompt": [
+        "figure for",
+        "overview figure",
+        "method figure",
+        "paper figure",
+        "teaser",
+        "redraw",
+        "architecture diagram",
+        "diagram",
+        "draw the method",
+        "editable shapes",
+        "arrow in figure",
+        "피규어",
+        "도식",
+        "그림",
+        "다이어그램",
+        "티저"
+      ]
+    }
+  },
+  {
+    "skill": "aster-runs",
+    "hint": "Launching or watching a Run or GPU job: follow aster-runs (aster skills get aster-runs); launch through run exec and wait with a watch, never a poll loop.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:run\\s+(?:exec|finish|annotate|log-metric|attach-artifact|digest)|new-run|watch\\b|wait\\b|status\\b|organize\\b)",
+        "\\baster\\s+gpu\\s+(?:status|submit)\\b",
+        "(?:^|[;&|(\\n])\\s*(?:sbatch|squeue|sacct|scancel|scontrol|srun|salloc|seff|torchrun|accelerate\\s+launch|deepspeed)\\b"
+      ],
+      "paths": [
+        "**/*.sbatch",
+        "**/slurm-*.out",
+        "**/.aster/experiments/**/runs/**"
+      ],
+      "prompt": [
+        "run exec",
+        "launch an experiment",
+        "launch the run",
+        "start a run",
+        "start the training",
+        "training with seed",
+        "new run",
+        "submit to slurm",
+        "slurm job",
+        "gpu budget",
+        "pending reason",
+        "preempted",
+        "resume from checkpoint",
+        "multi-node",
+        "wait for the run",
+        "wait for the job",
+        "another server",
+        "tell me when it finishes",
+        "when it finishes",
+        "time limit",
+        "resume from",
+        "free gpus",
+        "run finished",
+        "gpu box",
+        "pending",
+        "sbatch",
+        "학습 돌려",
+        "학습 시작",
+        "실험 돌려",
+        "실험 실행",
+        "런 등록",
+        "슬럼",
+        "대기열",
+        "체크포인트",
+        "끝나면 알려",
+        "이어서 학습",
+        "멀티노드"
+      ]
+    }
+  },
+  {
+    "skill": "aster-analysis",
+    "hint": "Turning Runs into results: follow aster-analysis (aster skills get aster-analysis); state n, spread and an interval for every comparison before a claim.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:analysis\\s+(?:add|list)|rate\\s+(?:add|list|summary)|brief\\s+set\\b.*--min-seeds)"
+      ],
+      "paths": [
+        "**/.aster/experiments/**/analysis/**",
+        "**/results/**/*.csv"
+      ],
+      "prompt": [
+        "significant",
+        "significance",
+        "confidence interval",
+        "seed variance",
+        "across seeds",
+        "std over seeds",
+        "paired bootstrap",
+        "results table",
+        "compare the runs",
+        "human evaluation",
+        "inter-annotator",
+        "first look at the data",
+        "유의성",
+        "유의한지",
+        "신뢰구간",
+        "시드 분산",
+        "결과 표",
+        "결과 비교",
+        "사람 평가",
+        "mcnemar",
+        "welch",
+        "llm as judge",
+        "시드 몇 개",
+        "표준편차",
+        "seed std",
+        "human eval",
+        "annotator",
+        "worth reporting",
+        "metrics.jsonl",
+        "훑어",
+        "std가",
+        "시드 2",
+        "actually best",
+        "llm judge",
+        "my own ratings",
+        "win rate"
+      ]
+    }
+  },
+  {
+    "skill": "aster-review",
+    "hint": "Before reporting or citing results: follow aster-review (aster skills get aster-review); audit claims and integrity, then say what was not checked.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:claim\\s+(?:audit|scan|refresh)|verify\\b|model\\s+resolve|quality\\s+add)"
+      ],
+      "prompt": [
+        "claim audit",
+        "audit the claims",
+        "verify this result",
+        "verify the result",
+        "before i report",
+        "before reporting",
+        "can i trust",
+        "evidence gate",
+        "is this result reliable",
+        "integrity audit",
+        "cross-model review",
+        "have codex review",
+        "red-team",
+        "repro audit",
+        "really done",
+        "결과 검증",
+        "결과를 보고하기 전에",
+        "근거가 있는지",
+        "교차 리뷰",
+        "다른 모델한테",
+        "재현 감사",
+        "진짜 끝났는지",
+        "kill argument",
+        "acc_norm",
+        "fake ground truth",
+        "did the test fail before",
+        "정말 고쳐졌",
+        "무결성",
+        "traces to a run",
+        "trace each number",
+        "same conditions",
+        "metric variant",
+        "test fail before",
+        "harshest reviewer",
+        "너무 좋은데",
+        "감사해줘",
+        "강건하다",
+        "number differ"
+      ]
+    }
+  },
+  {
+    "skill": "aster-debug",
+    "hint": "A run or research code misbehaves: follow aster-debug (aster skills get aster-debug); read the digest and make a symptom reproduce before you guess a cause.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+log\\s+(?:show|search)\\b",
+        "(?:^|[;&|(\\n])\\s*(?:nvidia-smi|py-spy|compute-sanitizer)\\b"
+      ],
+      "paths": [
+        "**/*.log",
+        "**/slurm-*.out"
+      ],
+      "prompt": [
+        "nan loss",
+        "loss is nan",
+        "loss went nan",
+        "loss spike",
+        "diverge",
+        "diverged",
+        "out of memory",
+        "cuda error",
+        "nccl",
+        "hangs",
+        "deadlock",
+        "different result every run",
+        "nondeterministic",
+        "not reproducible",
+        "data leakage",
+        "train/test overlap",
+        "slower than",
+        "throughput dropped",
+        "flaky",
+        "different eval accuracy",
+        "every run",
+        "slower since",
+        "bottleneck",
+        "nothing new in the log",
+        "one spike",
+        "3x slower",
+        "학습이 터졌",
+        "발산",
+        "디버깅",
+        "메모리 부족",
+        "멈췄",
+        "행 걸",
+        "누수",
+        "느려졌",
+        "재현이 안",
+        "스플릿",
+        "말이 안 돼",
+        "느려",
+        "값이 달라"
+      ]
+    }
+  },
+  {
+    "skill": "aster-coding",
+    "hint": "Changing, testing, reviewing or repairing code: follow aster-coding (aster skills get aster-coding); its Route table names the reference per job; run the project's whole test command before you call anything done.",
+    "triggers": {
+      "prompt": [
+        "refactor"
+      ],
+      "ko": [
+        "코드를 고쳐",
+        "코드 수정"
+      ]
+    }
+  },
+  {
+    "skill": "aster-analysis",
+    "reference": "data-first-look",
+    "hint": "Aster reference aster-analysis/data-first-look: Print shape, dtypes, nulls, duplicates and ranges of Run metrics before any claim, and log how many slices you tried.",
+    "summary": "Print shape, dtypes, nulls, duplicates and ranges of Run metrics before any claim, and log how many slices you tried.",
+    "when": "You are about to describe, compare or summarise numbers from Runs, summary.json, a table or a log.",
+    "triggers": {
+      "commands": [
+        "analysis (add|list)",
+        "organize --(run|experiment)",
+        "run show",
+        "research log show"
+      ],
+      "paths": [
+        "**/metrics.jsonl",
+        "**/summary.json",
+        ".aster/experiments/*/analysis/**"
+      ],
+      "prompt": [
+        "summarize these results",
+        "what do the metrics show",
+        "look at the run data",
+        "anything odd in the results",
+        "results look suspicious",
+        "analyze the metrics",
+        "describe the runs",
+        "per-seed table",
+        "summarize what these",
+        "runs show",
+        "looks odd",
+        "anything odd",
+        "first look",
+        "before i write",
+        "metrics.jsonl",
+        "per-seed"
+      ],
+      "ko": [
+        "결과 분석",
+        "메트릭 요약",
+        "데이터 먼저 확인",
+        "결과가 이상해",
+        "이상치",
+        "이상한 값",
+        "데이터부터",
+        "먼저 확인"
+      ]
+    }
+  },
+  {
+    "skill": "aster-analysis",
+    "reference": "human-evaluation",
+    "hint": "Aster reference aster-analysis/human-evaluation: Human or agent-judged evaluation: sample size, controls, agreement metric, judge validation, Aster rate commands.",
+    "summary": "Human or agent-judged evaluation: sample size, controls, agreement metric, judge validation, Aster rate commands.",
+    "when": "You plan, run or report ratings by people or by an agent judge, or use a judged metric for a result.",
+    "triggers": {
+      "commands": [
+        "rate (add|list|summary)"
+      ],
+      "prompt": [
+        "inter-annotator agreement",
+        "cohen kappa",
+        "krippendorff alpha",
+        "llm as judge",
+        "judge validation",
+        "how many annotators",
+        "blind a/b",
+        "attention checks",
+        "agreement metric",
+        "human raters",
+        "annotators",
+        "human evaluation design",
+        "design a human eval",
+        "human eval design",
+        "llm judge"
+      ],
+      "ko": [
+        "휴먼 이밸",
+        "평가자 일치도",
+        "어노테이터 수",
+        "llm 심사",
+        "블라인드 평가",
+        "인간 평가",
+        "라벨러",
+        "사람 평가 설계",
+        "사람 평가로",
+        "사람 평가 검증"
+      ]
+    }
+  },
+  {
+    "skill": "aster-analysis",
+    "reference": "seed-variance-protocol",
+    "hint": "Aster reference aster-analysis/seed-variance-protocol: How many seeds, how to run and name them, how to report the spread, and what to do with disagreeing or diverged seeds.",
+    "summary": "How many seeds, how to run and name them, how to report the spread, and what to do with disagreeing or diverged seeds.",
+    "when": "You plan or finish repeated Runs of one config, set min-seeds, or compare methods that each ran a few seeds.",
+    "triggers": {
+      "commands": [
+        "brief set .*--min-seeds",
+        "check --experiment"
+      ],
+      "prompt": [
+        "how many seeds",
+        "seed variance",
+        "run more seeds",
+        "multiple seeds",
+        "seed std",
+        "min-seeds",
+        "diverged seed",
+        "seeds disagree",
+        "tuning seeds",
+        "drop a seed",
+        "drop it and report",
+        "other four"
+      ],
+      "ko": [
+        "시드 몇 개",
+        "시드 분산",
+        "시드별 결과",
+        "시드가 갈려",
+        "부호가 갈려",
+        "시드마다",
+        "시드 3개"
+      ]
+    }
+  },
+  {
+    "skill": "aster-analysis",
+    "reference": "statistics-and-significance",
+    "hint": "Aster reference aster-analysis/statistics-and-significance: Seeds as units, paired and Welch comparisons, intervals, detectable effect, multiplicity, wording a null result.",
+    "summary": "Seeds as units, paired and Welch comparisons, intervals, detectable effect, multiplicity, wording a null result.",
+    "when": "You compare two methods, Runs or sweeps, or are about to write significant, better, equivalent or no difference.",
+    "triggers": {
+      "prompt": [
+        "is the difference significant",
+        "confidence interval",
+        "p-value",
+        "paired bootstrap",
+        "mcnemar",
+        "welch t-test",
+        "effect size",
+        "statistical power",
+        "multiple comparisons",
+        "is a beats b real",
+        "is that real",
+        "hyperparameter settings",
+        "p=0.0"
+      ],
+      "ko": [
+        "유의성 검정",
+        "신뢰구간",
+        "통계적으로 유의",
+        "효과 크기",
+        "다중 비교",
+        "두 모델 차이"
+      ]
+    }
+  },
+  {
+    "skill": "aster-analysis",
+    "reference": "tables-from-runs",
+    "hint": "Aster reference aster-analysis/tables-from-runs: Build a results table from metrics.jsonl at a matched step with a stated selection rule, then record and claim it.",
+    "summary": "Build a results table from metrics.jsonl at a matched step with a stated selection rule, then record and claim it.",
+    "when": "You build, update or check a table that compares Runs, a baseline, ablations or seeds.",
+    "triggers": {
+      "commands": [
+        "analysis add .*--kind table",
+        "claim add",
+        "organize --experiment"
+      ],
+      "paths": [
+        "**/analysis/*.csv",
+        "**/tables/*.tex",
+        "paper/**/*table*.tex"
+      ],
+      "prompt": [
+        "results table",
+        "comparison table",
+        "main results table",
+        "compare runs",
+        "compare against the baseline",
+        "same epoch comparison",
+        "make a latex table",
+        "ablation table",
+        "which run is best",
+        "same step",
+        "is b behind",
+        "behind the baseline",
+        "matched step"
+      ],
+      "ko": [
+        "결과 표",
+        "표로 정리",
+        "latex 표",
+        "베이스라인 비교",
+        "런 비교"
+      ]
+    }
+  },
+  {
+    "skill": "aster-coding",
+    "reference": "agent-instructions",
+    "hint": "Aster reference aster-coding/agent-instructions: Write or update AGENTS.md and CLAUDE.md - verified commands, generated-file map, costed pitfalls, no drift.",
+    "summary": "Write or update AGENTS.md and CLAUDE.md - verified commands, generated-file map, costed pitfalls, no drift.",
+    "when": "A repo's agent instruction file is being created, updated or reviewed, or an agent keeps making the same repo-specific mistake.",
+    "triggers": {
+      "paths": [
+        "**/AGENTS.md",
+        "**/AGENTS.override.md",
+        "**/CLAUDE.md",
+        "**/GEMINI.md",
+        "**/.cursorrules",
+        "**/.cursor/rules/**",
+        "**/.github/copilot-instructions.md"
+      ],
+      "prompt": [
+        "agents.md",
+        "claude.md",
+        "gemini.md",
+        "copilot-instructions",
+        ".cursorrules",
+        "cursor rules",
+        "instruction file",
+        "instructions file",
+        "agent instructions",
+        "update our claude.md",
+        "write an agents.md",
+        "set up agents.md",
+        "keeps making the same mistake"
+      ],
+      "ko": [
+        "에이전트 지침",
+        "에이전트 지침 파일",
+        "지침 파일",
+        "claude.md 정리",
+        "agents.md 정리",
+        "규칙 파일 써줘"
+      ]
+    }
+  },
+  {
+    "skill": "aster-coding",
+    "reference": "code-review",
+    "hint": "Aster reference aster-coding/code-review: Review a diff bug-first with cited evidence, a spec axis and a test-gap check; validate findings before reporting.",
+    "summary": "Review a diff bug-first with cited evidence, a spec axis and a test-gap check; validate findings before reporting.",
+    "when": "A diff, PR or agent-written change must be reviewed for bugs, missing tests or fit to the request.",
+    "triggers": {
+      "commands": [
+        "\\bgh\\s+pr\\s+(?:diff|view)\\b"
+      ],
+      "prompt": [
+        "review this diff",
+        "review the diff",
+        "code review",
+        "review this pr",
+        "review the pull request",
+        "review my changes",
+        "review the changes",
+        "find bugs in",
+        "bugs in this change",
+        "would any test fail",
+        "does this change do what",
+        "spec axis",
+        "what did the agent change",
+        "review the agent's code"
+      ],
+      "ko": [
+        "코드 리뷰",
+        "코드 검토",
+        "디프 리뷰",
+        "diff 리뷰",
+        "pr 리뷰",
+        "변경 사항 리뷰",
+        "코드 변경을 검토",
+        "버그 있는지 리뷰"
+      ]
+    }
+  },
+  {
+    "skill": "aster-coding",
+    "reference": "codebase-onboarding",
+    "hint": "Aster reference aster-coding/codebase-onboarding: Read an unfamiliar repo in order - commands from CI, a reading path, a glossary, a first task; observed vs inferred.",
+    "summary": "Read an unfamiliar repo in order - commands from CI, a reading path, a glossary, a first task; observed vs inferred.",
+    "when": "You start in a repo you have not read, a baseline repo is inherited, or someone asks how a codebase fits together.",
+    "triggers": {
+      "commands": [
+        "\\bgit\\s+clone\\b"
+      ],
+      "prompt": [
+        "unfamiliar repo",
+        "new repo",
+        "new codebase",
+        "first time in this repo",
+        "understand this codebase",
+        "understand this repo",
+        "how does this repo work",
+        "walk me through the repo",
+        "walk me through this repo",
+        "onboard me",
+        "onboarding to",
+        "repo tour",
+        "first task in this repo",
+        "baseline repo",
+        "inherit this repo",
+        "inherited this codebase",
+        "inherited this repo",
+        "where is the metric computed",
+        "where do i start in this"
+      ],
+      "ko": [
+        "처음 보는 레포",
+        "코드베이스 파악",
+        "레포 구조",
+        "레포 온보딩",
+        "이 레포 어떻게 돌아가",
+        "이어받은 레포",
+        "상속받은 코드"
+      ]
+    }
+  },
+  {
+    "skill": "aster-coding",
+    "reference": "git-repair",
+    "hint": "Aster reference aster-coding/git-repair: Repair git trouble safely - conflicts (including two agents' branches), bisect, history rewrites, stacks, lost commits.",
+    "summary": "Repair git trouble safely - conflicts (including two agents' branches), bisect, history rewrites, stacks, lost commits.",
+    "when": "A merge or rebase stops on conflicts, a bad commit must be found, history must be rewritten or recovered, or a branch is in a bad state.",
+    "triggers": {
+      "commands": [
+        "\\bgit\\s+(?:rebase|bisect|reflog|cherry-pick|merge|filter-repo|fsck\\s+--lost-found|reset\\s+--hard|push\\s+(?:-f\\b|--force))"
+      ],
+      "prompt": [
+        "merge conflict",
+        "merge conflicts",
+        "rebase",
+        "resolve the conflict",
+        "conflict markers",
+        "bisect",
+        "which commit broke",
+        "squash the commits",
+        "force push",
+        "force-with-lease",
+        "reflog",
+        "lost commit",
+        "detached head",
+        "undo the last commit",
+        "stacked branches",
+        "two agents' branches",
+        "committed a secret",
+        "committed an api key",
+        "committed a token"
+      ],
+      "ko": [
+        "깃 꼬였",
+        "커밋이 사라졌",
+        "충돌 해결",
+        "머지 충돌",
+        "리베이스",
+        "강제 푸시",
+        "어느 커밋부터",
+        "브랜치가 꼬였",
+        "시크릿을 커밋",
+        "실수로 커밋",
+        "키를 커밋"
+      ]
+    }
+  },
+  {
+    "skill": "aster-coding",
+    "reference": "performance",
+    "hint": "Aster reference aster-coding/performance: Measured speed and memory work on ordinary code - baseline, profile, one change, repeat, prove cause, set a budget.",
+    "summary": "Measured speed and memory work on ordinary code - baseline, profile, one change, repeat, prove cause, set a budget.",
+    "when": "A script, library, pipeline or service is slow, a speed-up or a regression budget is needed, or a leak must be proved by revert.",
+    "triggers": {
+      "commands": [
+        "\\b(?:hyperfine|cProfile|pyinstrument|scalene|tracemalloc|memray|valgrind|heaptrack)\\b|\\bperf\\s+(?:stat|record)\\b"
+      ],
+      "prompt": [
+        "make this faster",
+        "make it faster",
+        "faster without changing",
+        "speed up this function",
+        "speed up this script",
+        "optimize this function",
+        "optimize this code",
+        "performance regression",
+        "performance budget",
+        "benchmark this",
+        "hot path",
+        "profile this script",
+        "p95 latency",
+        "slow preprocessing",
+        "slow ci",
+        "slow test suite",
+        "test suite takes",
+        "ci takes",
+        "build takes",
+        "cpu bound"
+      ],
+      "ko": [
+        "이 함수 최적화",
+        "코드 최적화",
+        "성능 개선",
+        "속도 개선",
+        "더 빠르게",
+        "성능 벤치마크",
+        "프로파일링",
+        "전처리 최적화"
+      ]
+    }
+  },
+  {
+    "skill": "aster-coding",
+    "reference": "slop-cleanup",
+    "hint": "Aster reference aster-coding/slop-cleanup: Clean up messy or AI-generated code without changing behaviour - lock first, single-smell passes in a fixed order.",
+    "summary": "Clean up messy or AI-generated code without changing behaviour - lock first, single-smell passes in a fixed order.",
+    "when": "Code needs dead code, duplication, needless layers or boilerplate removed, or a behaviour-preserving refactor.",
+    "triggers": {
+      "prompt": [
+        "clean up this code",
+        "clean up this script",
+        "deslop",
+        "ai slop",
+        "remove dead code",
+        "dead code",
+        "dedupe this",
+        "duplicated code",
+        "behavior-preserving",
+        "behaviour-preserving",
+        "refactor without changing",
+        "without changing results",
+        "without changing behavior",
+        "needless abstraction",
+        "anti-slop",
+        "tidy this module"
+      ],
+      "ko": [
+        "코드 정리",
+        "죽은 코드",
+        "데드 코드",
+        "중복 코드",
+        "슬롭",
+        "결과는 그대로",
+        "리팩터링",
+        "리팩토링"
+      ]
+    }
+  },
+  {
+    "skill": "aster-coding",
+    "reference": "tests-first",
+    "hint": "Aster reference aster-coding/tests-first: Write the failing test first and watch it fail; test shapes that catch real breaks; golden runs for research code.",
+    "summary": "Write the failing test first and watch it fail; test shapes that catch real breaks; golden runs for research code.",
+    "when": "You are about to implement a feature or bug fix, or to write or change a test, in code with a runnable test command.",
+    "triggers": {
+      "paths": [
+        "**/tests/**",
+        "**/test/**",
+        "**/__tests__/**",
+        "**/test_*.py",
+        "**/*_test.py",
+        "**/*.test.{js,ts,jsx,tsx,mjs}",
+        "**/*.spec.{js,ts,jsx,tsx}"
+      ],
+      "prompt": [
+        "tests first",
+        "test first",
+        "test-driven",
+        "tdd",
+        "red green",
+        "failing test first",
+        "write the test first",
+        "write a test for",
+        "write tests for",
+        "add a regression test",
+        "add a unit test",
+        "unit test for",
+        "unit tests for",
+        "add tests for",
+        "should i mock",
+        "pytest fixture",
+        "golden test",
+        "characterization test"
+      ],
+      "ko": [
+        "테스트 먼저",
+        "테스트부터",
+        "테스트 짜",
+        "테스트 코드",
+        "테스트 작성",
+        "유닛 테스트",
+        "회귀 테스트",
+        "목 대신",
+        "골든 테스트"
+      ]
+    }
+  },
+  {
+    "skill": "aster-coding",
+    "reference": "verification-gate",
+    "hint": "Aster reference aster-coding/verification-gate: Gate a code change before merge: observed checks, failure origin, generated files, tests that count as evidence.",
+    "summary": "Gate a code change before merge: observed checks, failure origin, generated files, tests that count as evidence.",
+    "when": "A code change is about to be called ready, a PR is opened or merged, or a failing check needs an owner.",
+    "triggers": {
+      "commands": [
+        "\\bgh\\s+pr\\s+(?:create|merge|ready|checks)\\b"
+      ],
+      "prompt": [
+        "ready to merge",
+        "safe to merge",
+        "merge readiness",
+        "before merging",
+        "before i open the pr",
+        "pre-existing failure",
+        "already failing on main",
+        "failing on main",
+        "not caused by my change",
+        "ci is red",
+        "red checks",
+        "ci failed",
+        "required checks",
+        "checks are required",
+        "lint typecheck and tests",
+        "generated file",
+        "generated code",
+        "generated client",
+        "regenerate it",
+        "regenerate instead of editing",
+        "tests that guard nothing",
+        "test that cannot fail",
+        "test never fails"
+      ],
+      "ko": [
+        "머지해도 돼",
+        "머지 전에",
+        "pr 올리기 전",
+        "ci 깨졌",
+        "ci가 빨개",
+        "린트 타입체크",
+        "린트가 실패",
+        "원래 깨져 있던",
+        "필수 체크",
+        "생성 파일",
+        "자동 생성 파일"
+      ]
+    }
+  },
+  {
+    "skill": "aster-core",
+    "reference": "experiment-agent",
+    "hint": "Aster reference aster-core/experiment-agent: The Experiment agent designs and analyzes without changing code; the Workbench chat implements and launches",
+    "summary": "The Experiment agent designs and analyzes without changing code; the Workbench chat implements and launches",
+    "when": "Aster starts you as the research agent of one Experiment, or a Workbench chat receives an approved --needs-code proposal",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:proposal\\s+launched|brief\\s+set|analysis\\s+add)"
+      ],
+      "prompt": [
+        "experiment agent",
+        "workbench",
+        "needs-code",
+        "experiment chat",
+        "proposal handoff",
+        "research agent of this experiment",
+        "research agent of",
+        "started you as",
+        "this experiment and record",
+        "workbench chat"
+      ],
+      "ko": [
+        "실험 에이전트",
+        "코드 변경 필요",
+        "실험 채팅",
+        "연구 에이전트",
+        "워크벤치 채팅"
+      ]
+    }
+  },
+  {
+    "skill": "aster-core",
+    "reference": "logs-by-excerpt",
+    "hint": "Aster reference aster-core/logs-by-excerpt: Read a Run log as excerpts: the digest first, then log show --grep or --tail, and log search across Runs",
+    "summary": "Read a Run log as excerpts: the digest first, then log show --grep or --tail, and log search across Runs",
+    "when": "a Run failed or looks wrong and you need its log, or you look for an error across Runs",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:log\\s+(?:show|search)|run\\s+digest)\\b"
+      ],
+      "paths": [
+        "**/train.log",
+        "**/digest.json",
+        "**/*.log"
+      ],
+      "prompt": [
+        "log show",
+        "log search",
+        "read the log",
+        "why did the run fail",
+        "error in the log",
+        "run digest",
+        "training log",
+        "find the traceback",
+        "check its log",
+        "run logs",
+        "traceback from the last",
+        "whole log",
+        "logs for"
+      ],
+      "ko": [
+        "로그 확인",
+        "로그 보여",
+        "왜 실패",
+        "에러 로그",
+        "학습 로그",
+        "트레이스백"
+      ]
+    }
+  },
+  {
+    "skill": "aster-core",
+    "reference": "project-memory",
+    "hint": "Aster reference aster-core/project-memory: Propose what the project should remember across sessions, what memory refuses, and how the recall pack brings it back",
+    "summary": "Propose what the project should remember across sessions, what memory refuses, and how the recall pack brings it back",
+    "when": "you learn a dead end, server fact, lesson, decision or result that should outlive this chat, or the state brief shows a Memory section",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+memory\\s+(?:propose|approve|reject|defer|list|show|recall|edit|retire|sweep)\\b"
+      ],
+      "prompt": [
+        "remember this",
+        "project memory",
+        "save this lesson",
+        "dead end",
+        "server fact",
+        "do not forget",
+        "memory candidate",
+        "what did we learn",
+        "memory review"
+      ],
+      "ko": [
+        "기억해",
+        "프로젝트 기억",
+        "기억 검토",
+        "막다른 길",
+        "교훈",
+        "잊지 마"
+      ]
+    }
+  },
+  {
+    "skill": "aster-core",
+    "reference": "quality-and-proposals",
+    "hint": "Aster reference aster-core/quality-and-proposals: verify and check before reporting a result, quality add with evidence, rate add, and proposal add for Runs you decide on",
+    "summary": "verify and check before reporting a result, quality add with evidence, rate add, and proposal add for Runs you decide on",
+    "when": "you report an Experiment result, record a finding, rate samples against a rubric, or propose a Run",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:quality\\s+(?:add|resolve|list)|rate\\s+add|proposal\\s+add|check\\b|verify\\b)"
+      ],
+      "prompt": [
+        "quality check",
+        "finding",
+        "rubric",
+        "propose a run",
+        "report the result",
+        "record a finding",
+        "rate the samples",
+        "rerun proposal"
+      ],
+      "ko": [
+        "품질 검사",
+        "결과 보고",
+        "루브릭",
+        "런 제안",
+        "재실행 제안"
+      ]
+    }
+  },
+  {
+    "skill": "aster-core",
+    "reference": "records-and-layout",
+    "hint": "Aster reference aster-core/records-and-layout: Resolve the harness path, the .aster layout, linking a chat to an Experiment, starting a project, the Library",
+    "summary": "Resolve the harness path, the .aster layout, linking a chat to an Experiment, starting a project, the Library",
+    "when": "you start a project, cannot find the harness, record into an Experiment, or add a paper to the Library",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:init|experiment|context|validate|library\\s+add|harness-path|brief\\s+set)\\b"
+      ],
+      "paths": [
+        "**/.aster/project.json",
+        "**/research/project.json"
+      ],
+      "prompt": [
+        "new research project",
+        "set up research",
+        "aster layout",
+        "harness path",
+        "link to experiment",
+        "library add",
+        "empty repo",
+        "first experiment",
+        "to the project library",
+        "library as",
+        "closest prior method"
+      ],
+      "ko": [
+        "새 연구 프로젝트",
+        "연구 프로젝트 시작",
+        "하니스 경로",
+        "라이브러리에 추가",
+        "실험 연결",
+        "연결하는",
+        "연결해",
+        "채팅을",
+        "experiment에 연결"
+      ]
+    }
+  },
+  {
+    "skill": "aster-core",
+    "reference": "rules-and-escapes",
+    "hint": "Aster reference aster-core/rules-and-escapes: rules check, which agent rules exist, what a warn or deny means, and the escape comments that are allowed",
+    "summary": "rules check, which agent rules exist, what a warn or deny means, and the escape comments that are allowed",
+    "when": "a command or edit was blocked, warned or denied, or you want to know whether one is allowed before you run it",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+rules\\s+check\\b",
+        "aster:\\s*allow-(?:launch|wait)",
+        "ASTER_RULES_BACKSTOP"
+      ],
+      "paths": [
+        "**/sealed/**",
+        "**/.sealed/**",
+        "**/.aster/evaluator/**"
+      ],
+      "prompt": [
+        "blocked by a rule",
+        "rule denied",
+        "rules check",
+        "agent-rules",
+        "allow-launch",
+        "allow-wait",
+        "sealed folder",
+        "hosts-file-write",
+        "the hook denied",
+        "hook warning",
+        "command is allowed"
+      ],
+      "ko": [
+        "규칙에 막혔",
+        "훅이 거부",
+        "규칙 확인",
+        "봉인된 폴더",
+        "경고가 떴",
+        "막은 명령",
+        "막힌 명령",
+        "풀어야"
+      ]
+    }
+  },
+  {
+    "skill": "aster-core",
+    "reference": "state-brief-and-notes",
+    "hint": "Aster reference aster-core/state-brief-and-notes: Read the state brief in a fresh session and keep the state note (goal, UNVERIFIED assumptions, dead ends, next step)",
+    "summary": "Read the state brief in a fresh session and keep the state note (goal, UNVERIFIED assumptions, dead ends, next step)",
+    "when": "a chat is long, restarts after compaction or handoff, or you reach a point another session must continue from",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+state\\s+(?:brief|note)\\b"
+      ],
+      "prompt": [
+        "state brief",
+        "state note",
+        "handoff",
+        "hand off",
+        "continue in a fresh session",
+        "after compaction",
+        "resume the session",
+        "leave notes",
+        "next step note",
+        "note for the next session",
+        "next session",
+        "what failed"
+      ],
+      "ko": [
+        "상태 브리프",
+        "인계",
+        "핸드오프",
+        "이어서 작업",
+        "다음 단계 메모",
+        "압축 후",
+        "다음 세션"
+      ]
+    }
+  },
+  {
+    "skill": "aster-core",
+    "reference": "token-discipline",
+    "hint": "Aster reference aster-core/token-discipline: Keep the context small: find before read, excerpts, short output, subagent briefs, usage check, what the hooks trim",
+    "summary": "Keep the context small: find before read, excerpts, short output, subagent briefs, usage check, what the hooks trim",
+    "when": "output is long, the context is filling, a log or file is big, or you are about to brief a subagent",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+tokens\\b",
+        "\\baster\\s+skills\\s+get\\b"
+      ],
+      "prompt": [
+        "token usage",
+        "tokens spent",
+        "context is full",
+        "output is too long",
+        "reduce context",
+        "save tokens",
+        "brief a subagent",
+        "too many tokens",
+        "context is filling",
+        "keep it small",
+        "tokens did",
+        "agent sessions use",
+        "filling up"
+      ],
+      "ko": [
+        "토큰 아끼",
+        "토큰 사용량",
+        "컨텍스트가 가득",
+        "출력이 너무 길",
+        "서브에이전트에게"
+      ]
+    }
+  },
+  {
+    "skill": "aster-debug",
+    "reference": "distributed-hangs",
+    "hint": "Aster reference aster-debug/distributed-hangs: Find the rank that differs in a DDP, FSDP, DeepSpeed or NCCL hang or timeout, then fix the collective mismatch.",
+    "summary": "Find the rank that differs in a DDP, FSDP, DeepSpeed or NCCL hang or timeout, then fix the collective mismatch.",
+    "when": "Ranks are stuck, the log stops without an error, or NCCL reports a watchdog timeout or a collective timeout.",
+    "triggers": {
+      "commands": [
+        "NCCL_DEBUG|TORCH_DISTRIBUTED_DEBUG|py-spy\\s+dump|NCCL_SOCKET_IFNAME"
+      ],
+      "prompt": [
+        "nccl timeout",
+        "training hangs",
+        "all ranks stuck",
+        "ddp hang",
+        "find_unused_parameters",
+        "watchdog caught collective",
+        "deadlock",
+        "fsdp hang",
+        "nccl error",
+        "master port in use",
+        "hangs at step",
+        "watchdog",
+        "collective operation timeout",
+        "finished reduction",
+        "all_reduce",
+        "nccl_socket_ifname",
+        "every other rank",
+        "rank 0 runs eval"
+      ],
+      "ko": [
+        "학습이 멈췄어",
+        "행이 걸렸어",
+        "nccl 타임아웃",
+        "랭크가 멈춤",
+        "멀티 gpu 데드락",
+        "멀티 노드 학습이",
+        "시작하자마자 멈"
+      ]
+    }
+  },
+  {
+    "skill": "aster-debug",
+    "reference": "eval-leakage-and-splits",
+    "hint": "Aster reference aster-debug/eval-leakage-and-splits: Checks for train/test overlap, tuning on test, fit-on-all-data, group or time leakage, contamination, with controls.",
+    "summary": "Checks for train/test overlap, tuning on test, fit-on-all-data, group or time leakage, contamination, with controls.",
+    "when": "A score looks too good, the val/test gap is odd, or splits, preprocessing or checkpoint selection need an audit.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+quality\\s+add\\b.*--layer\\s+integrity"
+      ],
+      "paths": [
+        "**/split*.py",
+        "**/splits/**",
+        "**/prepare*.py"
+      ],
+      "prompt": [
+        "data leakage",
+        "test set leak",
+        "val accuracy too good",
+        "train test overlap",
+        "near duplicates",
+        "benchmark contamination",
+        "early stopping on test",
+        "shuffled label control",
+        "group split",
+        "fit on all data",
+        "test ids",
+        "train split",
+        "split leaking",
+        "is the split",
+        "original paper reports",
+        "checkpoint by test",
+        "by test accuracy"
+      ],
+      "ko": [
+        "데이터 누수",
+        "테스트셋 유출",
+        "검증 점수가 너무 좋아",
+        "스플릿 오염",
+        "중복 샘플",
+        "전체 데이터로",
+        "누수"
+      ]
+    }
+  },
+  {
+    "skill": "aster-debug",
+    "reference": "evidence-first-diagnosis",
+    "hint": "Aster reference aster-debug/evidence-first-diagnosis: Reproduce first, then hypotheses on different axes, cheapest probe, one change per rerun; for flaky or unclear failures.",
+    "summary": "Reproduce first, then hypotheses on different axes, cheapest probe, one change per rerun; for flaky or unclear failures.",
+    "when": "A failure has no matching narrower reference, fails some of the time, or an earlier fix did not hold.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+state\\s+note\\b.*assumptions"
+      ],
+      "prompt": [
+        "flaky",
+        "fails sometimes",
+        "one run in five",
+        "works on my machine",
+        "root cause",
+        "why is it failing",
+        "intermittent failure",
+        "reproduce the bug",
+        "hit rate",
+        "unverified",
+        "tried three",
+        "different fixes",
+        "where do i go from here",
+        "fails inside the sbatch",
+        "works on the login node",
+        "metric is still wrong"
+      ],
+      "ko": [
+        "원인을 모르겠어",
+        "가끔만 실패",
+        "재현이 안 돼",
+        "디버깅",
+        "근본 원인"
+      ]
+    }
+  },
+  {
+    "skill": "aster-debug",
+    "reference": "nondeterminism-first-divergence",
+    "hint": "Aster reference aster-debug/nondeterminism-first-divergence: Same seed, different result. Rule out known knobs, then fingerprint every op twice and diff for the first divergence.",
+    "summary": "Same seed, different result. Rule out known knobs, then fingerprint every op twice and diff for the first divergence.",
+    "when": "Two runs with the same seed and data give different loss or metrics, or a result is not bit-exact across layouts.",
+    "triggers": {
+      "commands": [
+        "use_deterministic_algorithms|CUBLAS_WORKSPACE_CONFIG|cudnn\\.deterministic"
+      ],
+      "prompt": [
+        "same seed different result",
+        "nondeterministic",
+        "not reproducible",
+        "runs diverge",
+        "bit exact",
+        "deterministic algorithms",
+        "first divergence",
+        "worker_init_fn",
+        "different loss every run",
+        "different loss after",
+        "first op",
+        "results still differ",
+        "differ run to run",
+        "use_deterministic_algorithms",
+        "cublas_workspace_config"
+      ],
+      "ko": [
+        "시드가 같은데 결과가 달라",
+        "재현이 안 돼",
+        "비결정적",
+        "결과가 매번 달라",
+        "재현성",
+        "시드 고정했는데",
+        "결과가 달라",
+        "4장이랑 8장"
+      ]
+    }
+  },
+  {
+    "skill": "aster-debug",
+    "reference": "oom-and-memory",
+    "hint": "Aster reference aster-debug/oom-and-memory: Classify a CUDA or host OOM, do the memory arithmetic, measure leaks, and fix in order of cost.",
+    "summary": "Classify a CUDA or host OOM, do the memory arithmetic, measure leaks, and fix in order of cost.",
+    "when": "A Run died with CUDA out of memory, exit 137, an OUT_OF_MEMORY job state, or memory grows step by step.",
+    "triggers": {
+      "commands": [
+        "PYTORCH_CUDA_ALLOC_CONF|memory_summary|max_memory_allocated|sacct\\b.*MaxRSS|\\baster\\s+gpu\\s+fit\\b"
+      ],
+      "prompt": [
+        "cuda out of memory",
+        "oom",
+        "out of memory",
+        "exit code 137",
+        "oom-kill",
+        "memory leak",
+        "gradient checkpointing",
+        "expandable_segments",
+        "kv cache memory",
+        "batch size too large",
+        "will a 13b",
+        "fit on one",
+        "do the arithmetic",
+        "exit 137",
+        "out_of_memory",
+        "memory grows"
+      ],
+      "ko": [
+        "메모리 부족",
+        "oom 났어",
+        "cuda 메모리",
+        "메모리 누수",
+        "배치 줄여야",
+        "메모리가",
+        "늘어나다가"
+      ]
+    }
+  },
+  {
+    "skill": "aster-debug",
+    "reference": "research-code-performance",
+    "hint": "Aster reference aster-debug/research-code-performance: Measured speed work on training code. Baseline, loader vs GPU bound, profiler, compile, AMP, proof by revert.",
+    "summary": "Measured speed work on training code. Baseline, loader vs GPU bound, profiler, compile, AMP, proof by revert.",
+    "when": "Training or eval is slower than before or than expected, GPU utilisation is low, or a speed-up must be shown.",
+    "triggers": {
+      "commands": [
+        "torch\\.profiler|TORCH_LOGS|OMP_NUM_THREADS|nvidia-smi\\s+dmon"
+      ],
+      "prompt": [
+        "slower than yesterday",
+        "training is slow",
+        "low gpu utilization",
+        "dataloader bottleneck",
+        "profile training",
+        "torch compile recompiles",
+        "throughput dropped",
+        "num_workers",
+        "samples per second",
+        "x slower",
+        "bottleneck",
+        "gpu utilization",
+        "dataloader workers",
+        "profile one",
+        "which ops dominate",
+        "recompile"
+      ],
+      "ko": [
+        "학습이 느려졌어",
+        "gpu 사용률이 낮아",
+        "병목",
+        "데이터로더가 느려",
+        "처리량",
+        "느려"
+      ]
+    }
+  },
+  {
+    "skill": "aster-debug",
+    "reference": "training-failure-tree",
+    "hint": "Aster reference aster-debug/training-failure-tree: Decision tree for nan or inf loss, divergence, spikes, plateaus, AMP, LR, clipping, eval mode and data bugs.",
+    "summary": "Decision tree for nan or inf loss, divergence, spikes, plateaus, AMP, LR, clipping, eval mode and data bugs.",
+    "when": "A Run's loss is nan or inf, blows up, spikes, sits flat, or looks wrong from the first step.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+watch\\b.*\\bnan\\b",
+        "(?:grep|rg)\\s[^\\n|;&]*\\b[Nn]a[Nn]\\b"
+      ],
+      "prompt": [
+        "loss is nan",
+        "nan loss",
+        "inf loss",
+        "loss diverged",
+        "loss spike",
+        "loss plateau",
+        "gradscaler",
+        "grad norm spike",
+        "loss not decreasing",
+        "initial loss",
+        "loss=nan"
+      ],
+      "ko": [
+        "loss가 nan",
+        "발산",
+        "손실이 튀",
+        "학습이 안 돼",
+        "그래디언트 폭발"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "ablations",
+    "hint": "Aster reference aster-experiment-design/ablations: One ablation per component with a fixed default and budget, factorials for interactions, probes and sensitivity.",
+    "summary": "One ablation per component with a fixed default and budget, factorials for interactions, probes and sensitivity.",
+    "when": "You plan ablations, mechanism probes or hyperparameter sensitivity, or a reviewer asks which component matters.",
+    "triggers": {
+      "prompt": [
+        "ablation study",
+        "remove a component",
+        "mechanism probe",
+        "hyperparameter sensitivity",
+        "factorial",
+        "one factor at a time",
+        "because of",
+        "ablation plan",
+        "which ablations",
+        "ablation structure",
+        "component ablation",
+        "plan the ablations",
+        "need an ablation",
+        "components of my method"
+      ],
+      "ko": [
+        "어블레이션",
+        "구성요소 제거",
+        "하이퍼파라미터 민감도",
+        "메커니즘 분석",
+        "어블레이션 계획",
+        "를 뺀 실험",
+        "뺀 실험",
+        "때문에 좋아졌"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "baselines",
+    "hint": "Aster reference aster-experiment-design/baselines: Find the closest prior methods, pick baseline roles, and make the comparison fair with reruns and equal tuning.",
+    "summary": "Find the closest prior methods, pick baseline roles, and make the comparison fair with reruns and equal tuning.",
+    "when": "You list baselines, search for the closest prior methods, or a reviewer says a baseline is missing or unfair.",
+    "triggers": {
+      "commands": [
+        "(cli\\.mjs|aster research)\\s+papers\\s+search\\b",
+        "(cli\\.mjs|aster research)\\s+library\\s+add\\b"
+      ],
+      "prompt": [
+        "baselines",
+        "closest prior method",
+        "missing baseline",
+        "unfair comparison",
+        "papers search",
+        "baselinesearch",
+        "equal tuning",
+        "reproduce the baseline",
+        "strong baseline",
+        "copied numbers",
+        "prior methods must",
+        "compare against",
+        "search arxiv",
+        "closest ones",
+        "same tuning trials",
+        "tuning trials",
+        "comparison is unfair"
+      ],
+      "ko": [
+        "비교 대상",
+        "공정한 비교",
+        "가장 가까운 선행 연구",
+        "튜닝 횟수",
+        "베이스라인 후보",
+        "베이스라인 선정"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "compute-budget",
+    "hint": "Aster reference aster-experiment-design/compute-budget: Record compute without inventing it, build costs from a basis, tier and cut cells, set stopping rules.",
+    "summary": "Record compute without inventing it, build costs from a basis, tier and cut cells, set stopping rules.",
+    "when": "You record compute, estimate cell costs, tier or cut cells, or a plan does not fit the budget.",
+    "triggers": {
+      "commands": [
+        "(cli\\.mjs|aster research)\\s+plan\\s+(costs|estimate|overview)\\b"
+      ],
+      "prompt": [
+        "gpu hours",
+        "compute budget",
+        "cost estimate",
+        "plan estimate",
+        "plan costs",
+        "what to cut",
+        "must should could",
+        "budget cuts",
+        "stopping rules",
+        "over budget"
+      ],
+      "ko": [
+        "gpu 시간",
+        "연산 예산",
+        "비용 추정",
+        "무엇을 자를지",
+        "중단 조건",
+        "안 들어가",
+        "무엇부터 잘라",
+        "잘라야",
+        "예산 안에"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "eval-protocol",
+    "hint": "Aster reference aster-experiment-design/eval-protocol: Datasets, metrics, one protocol for every arm, planned leakage checks, sealed folders and cost measurements.",
+    "summary": "Datasets, metrics, one protocol for every arm, planned leakage checks, sealed folders and cost measurements.",
+    "when": "You choose datasets and metrics, fix the checkpoint or decoding rule, plan leakage checks or plan cost and speed measurements.",
+    "triggers": {
+      "paths": [
+        "**/sealed/**",
+        "**/.sealed/**",
+        "**/.aster/evaluator/**"
+      ],
+      "prompt": [
+        "which datasets",
+        "standard benchmark",
+        "held-out set",
+        "ood setting",
+        "primary metric",
+        "leakage check",
+        "data split",
+        "checkpoint rule",
+        "speed claim",
+        "latency and memory",
+        "how to measure"
+      ],
+      "ko": [
+        "평가 데이터셋",
+        "지표 선택",
+        "데이터 누수",
+        "홀드아웃",
+        "속도 측정",
+        "속도 향상",
+        "지연시간",
+        "측정할지"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "experiment-tree",
+    "hint": "Aster reference aster-experiment-design/experiment-tree: Compare variants as a tree of Runs: one fixed run command, config on each node, a small fan per decision, then descend.",
+    "summary": "Compare variants as a tree of Runs: one fixed run command, config on each node, a small fan per decision, then descend.",
+    "when": "You plan or run a loop of variants (sweeps, ablation chains, tuning rounds) and need results that stay comparable.",
+    "triggers": {
+      "prompt": [
+        "experiment tree",
+        "tree of runs",
+        "branch per variant",
+        "fixed run command",
+        "descend onto the winner",
+        "frozen node",
+        "sweep of variants",
+        "promote the winner",
+        "branching every variant",
+        "descend from the winner",
+        "from the winner",
+        "variant from the root"
+      ],
+      "ko": [
+        "실험 트리",
+        "변형별 브랜치",
+        "고정된 실행 명령",
+        "승자에서 이어가기",
+        "반복 실험 구조",
+        "브랜치를 만들",
+        "같은 실행 명령",
+        "변형마다"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "experimental-rigor",
+    "hint": "Aster reference aster-experiment-design/experimental-rigor: Per-method audit of what was actually trained: splits, overfitting check, loss, metric, baselines, versions, seeds.",
+    "summary": "Per-method audit of what was actually trained: splits, overfitting check, loss, metric, baselines, versions, seeds.",
+    "when": "A plan builds on trained methods (existing Runs, a draft, a rebuttal) and you want a rigor input for the pre-mortem.",
+    "triggers": {
+      "prompt": [
+        "experimental rigor",
+        "per-method audit",
+        "train validation test split",
+        "overfitting diagnosis",
+        "is the setup complete",
+        "which methods were trained",
+        "reproducibility details",
+        "loss and metric stated",
+        "for each model we trained",
+        "actually trained",
+        "overfitting is checked",
+        "overfitting check"
+      ],
+      "ko": [
+        "실험 엄밀성",
+        "학습 방법별 점검",
+        "학습 검증 테스트 분할",
+        "과적합 진단",
+        "재현성 세부사항",
+        "과적합",
+        "검증 세트",
+        "학습한 방법마다"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "feasibility-spike",
+    "hint": "Aster reference aster-experiment-design/feasibility-spike: Split an idea into 2 to 5 falsifiable pilots, run the likeliest killer first, ask the open questions in one message.",
+    "summary": "Split an idea into 2 to 5 falsifiable pilots, run the likeliest killer first, ask the open questions in one message.",
+    "when": "An idea is untested and a full plan would be premature, or you are about to ask the person planning questions.",
+    "triggers": {
+      "prompt": [
+        "is this idea feasible",
+        "cheap falsifier",
+        "pilot first",
+        "before the big run",
+        "validate the idea",
+        "feasibility spike",
+        "given when then",
+        "grill me on this idea",
+        "is it even possible",
+        "falsifiable pilot",
+        "pilot questions",
+        "which one to run first"
+      ],
+      "ko": [
+        "본 실험 전에 파일럿",
+        "아이디어 검증",
+        "실현 가능성",
+        "싸게 먼저 확인",
+        "먼저 물어봐줘",
+        "번호 붙여서",
+        "뭘 알아야",
+        "질문이 있으면"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "plan-format",
+    "hint": "Aster reference aster-experiment-design/plan-format: The plan JSON with every field, plan set --merge, what plan check findings mean, and the order of work.",
+    "summary": "The plan JSON with every field, plan set --merge, what plan check findings mean, and the order of work.",
+    "when": "You write or revise a plan, or read a plan.* finding from plan check.",
+    "triggers": {
+      "commands": [
+        "(cli\\.mjs|aster research)\\s+plan\\s+(new|set|show|check|list)\\b"
+      ],
+      "paths": [
+        "**/.aster/plans/**",
+        "**/research/plans/**"
+      ],
+      "prompt": [
+        "plan json",
+        "plan new",
+        "plan set",
+        "plan check",
+        "stages and gates",
+        "stopping rule"
+      ],
+      "ko": [
+        "실험 계획 작성",
+        "플랜 점검",
+        "단계와 게이트"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "reproduce-a-paper",
+    "hint": "Aster reference aster-experiment-design/reproduce-a-paper: Reproduce a paper in stages: code inventory, gaps with provenance, smoke tiers, replication with labelled results.",
+    "summary": "Reproduce a paper in stages: code inventory, gaps with provenance, smoke tiers, replication with labelled results.",
+    "when": "The person asks to reproduce or re-run a paper, or a plan needs a baseline reproduced against its published number.",
+    "triggers": {
+      "prompt": [
+        "reproduce the paper",
+        "replicate the results",
+        "re-run the paper",
+        "reproduce table",
+        "paper has no code",
+        "missing hyperparameters",
+        "smoke test",
+        "matched within",
+        "reproduce a baseline"
+      ],
+      "ko": [
+        "논문 재현",
+        "재현 실험",
+        "코드 없는 논문",
+        "하이퍼파라미터 누락",
+        "스모크 테스트",
+        "재현하고 싶",
+        "똑같이 재현",
+        "결과를 똑같이",
+        "공개가 안",
+        "대체가 필요"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "research-graph",
+    "hint": "Aster reference aster-experiment-design/research-graph: Dependent research work as a graph Aster runs: parallel nodes, write scopes, a verify node; you end your turn.",
+    "summary": "Dependent research work as a graph Aster runs: parallel nodes, write scopes, a verify node; you end your turn.",
+    "when": "Several dependent pieces of work (Runs, analysis, figures, writing, audit) can run in parallel and Aster should drive them after your turn ends.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+graph\\s+"
+      ],
+      "prompt": [
+        "research graph",
+        "task graph",
+        "task dag",
+        "dag of",
+        "graph define",
+        "graph status",
+        "graph repair",
+        "verify node",
+        "write scope",
+        "parallel lanes"
+      ],
+      "ko": [
+        "연구 그래프",
+        "리서치 그래프",
+        "작업 그래프",
+        "병렬로 돌려",
+        "병렬로 진행"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "reviewer-pre-mortem",
+    "hint": "Aster reference aster-experiment-design/reviewer-pre-mortem: Three simulated reviewers (R1, R2, R3) demand experiments; record and resolve each request before showing the plan.",
+    "summary": "Three simulated reviewers (R1, R2, R3) demand experiments; record and resolve each request before showing the plan.",
+    "when": "A plan draft exists and is about to be shown, or the person asks what reviewers will ask for.",
+    "triggers": {
+      "commands": [
+        "(cli\\.mjs|aster research)\\s+plan\\s+premortem\\b"
+      ],
+      "prompt": [
+        "pre-mortem",
+        "reviewer pre-mortem",
+        "what will reviewers ask",
+        "simulate reviewers",
+        "premortem brief",
+        "premortem resolve",
+        "likely reviewer request",
+        "reviewer requests",
+        "simulate three reviewers",
+        "three reviewers",
+        "what they will ask for"
+      ],
+      "ko": [
+        "리뷰어 사전 점검",
+        "리뷰어가 물어볼 것",
+        "사전 부검",
+        "예상 리뷰어 요청",
+        "리뷰어가 어떤",
+        "미리 예상",
+        "요구할지"
+      ]
+    }
+  },
+  {
+    "skill": "aster-experiment-design",
+    "reference": "seeds-and-statistics-plan",
+    "hint": "Aster reference aster-experiment-design/seeds-and-statistics-plan: Plan-time seeds, repeat unit, variance, one win rule and judge validation; later statistics belong to `aster-analysis`.",
+    "summary": "Plan-time seeds, repeat unit, variance, one win rule and judge validation; later statistics belong to `aster-analysis`.",
+    "when": "You set statistics, seeds, selection splits or a judged metric in a plan, or a gain sits near the seed spread.",
+    "triggers": {
+      "prompt": [
+        "how many seeds",
+        "repeat unit",
+        "variance",
+        "confidence interval",
+        "paired bootstrap",
+        "minimum effect",
+        "multiple comparisons",
+        "judge validation",
+        "significance test",
+        "statistical test should",
+        "what statistical test",
+        "before we run anything"
+      ],
+      "ko": [
+        "시드 몇 개",
+        "유의성 검정",
+        "최소 효과",
+        "분산",
+        "신뢰구간",
+        "본 실험 전에",
+        "심판 점수",
+        "계획에 넣어"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "3d-perspective-scene",
+    "hint": "Aster reference aster-figures/3d-perspective-scene: 3D scenes in perspective: rays, cones, cameras, volumes, photos on planes; straight cameras, one view per figure.",
+    "summary": "3D scenes in perspective: rays, cones, cameras, volumes, photos on planes; straight cameras, one view per figure.",
+    "when": "The method lives in 3D and the reader must see where things are in space: rays through pixels, camera rigs, tri-planes, voxel grids.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+kit\\s+(?:perspective\\b|illustration\\b|examples\\s+(?:pixel-rays|ray-cone|triplane-render|multiview-rig|swin-vit|object-scene|volume-boxes)\\b)",
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+refs\\b[^\\n]*--kind\\s+(?:3d-vision|3d-scene)\\b"
+      ],
+      "kinds": [
+        "3d-scene",
+        "3d-vision",
+        "perspective"
+      ],
+      "prompt": [
+        "3d scene",
+        "perspective scene",
+        "camera rig",
+        "nerf rays",
+        "rays through pixels",
+        "view cone",
+        "tri-plane",
+        "voxel grid figure",
+        "volume rendering figure",
+        "3d figure",
+        "nerf figure",
+        "gaussian splatting figure",
+        "camera frustum"
+      ],
+      "ko": [
+        "3d 장면",
+        "3d 그림",
+        "3d 도식",
+        "원근",
+        "카메라 리그",
+        "광선 그림",
+        "볼륨 렌더링 그림",
+        "복셀 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "ablation-figure",
+    "hint": "Aster reference aster-figures/ablation-figure: Ablation figures: dot-and-whisker rows, bars, heat tables and sweeps, with the full model as the reference.",
+    "summary": "Ablation figures: dot-and-whisker rows, bars, heat tables and sweeps, with the full model as the reference.",
+    "when": "Showing what each component or setting contributes: ablations, effect sizes, hyperparameter sensitivity.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+plot\\s+(?:kit\\s+(?:dots|ramp)\\b|new\\b[^\\n]*--name\\s+\"?[^\"\\n]*ablat)"
+      ],
+      "kinds": [
+        "ablation"
+      ],
+      "prompt": [
+        "ablation figure",
+        "ablation plot",
+        "ablation chart",
+        "ablation graph",
+        "ablation study figure",
+        "component ablation plot",
+        "hyperparameter sensitivity plot",
+        "sensitivity plot",
+        "effect sizes figure"
+      ],
+      "ko": [
+        "ablation 그래프",
+        "ablation 그림",
+        "ablation 플롯",
+        "어블레이션 그림",
+        "어블레이션 그래프",
+        "절제 실험 그래프",
+        "민감도 그래프"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "area-and-recreate",
+    "hint": "Aster reference aster-figures/area-and-recreate: The scene format and the request modes: generate in an area, recreate from a reference, selection, sketch.",
+    "summary": "The scene format and the request modes: generate in an area, recreate from a reference, selection, sketch.",
+    "when": "A request names an area frame, a reference image to recreate, selected element ids, or a sketch image.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:reference|check\\s+--area)\\b"
+      ],
+      "paths": [
+        "**/figures/references/*",
+        "**/*.regions.json"
+      ],
+      "prompt": [
+        "generate in area",
+        "recreate from a reference",
+        "recreate this figure",
+        "from a reference image",
+        "from my sketch",
+        "selected elements",
+        "clean up this figure"
+      ],
+      "ko": [
+        "영역 안에 그려",
+        "레퍼런스에서 다시 그려",
+        "이미지로 다시 그려",
+        "선택한 요소",
+        "선택 영역"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "arrows-and-routing",
+    "hint": "Aster reference aster-figures/arrows-and-routing: Strict orthogonal arrows: straight or one elbow, routing, roles and weights, arrow labels, allowed exceptions.",
+    "summary": "Strict orthogonal arrows: straight or one elbow, routing, roles and weights, arrow labels, allowed exceptions.",
+    "when": "Drawing or fixing arrows, skips, forks, merges or return paths, or when a lint finding mentions an arrow, a bend or a detour.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+kit\\s+(?:arrows?|arrow|skip|fork|merge|lanes|zoom|bus|rails|allow)\\b"
+      ],
+      "prompt": [
+        "arrow in the figure",
+        "arrow routing",
+        "elbow arrow",
+        "right-angle arrow",
+        "orthogonal arrows",
+        "diagonal arrow",
+        "skip connection arrow",
+        "return path",
+        "arrow label",
+        "arrow over text",
+        "arrow through a box",
+        "long detour"
+      ],
+      "ko": [
+        "화살표 경로",
+        "화살표가 겹",
+        "화살표가 교차",
+        "직각 화살표",
+        "엘보 화살표",
+        "대각선 화살표",
+        "스킵 화살표"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "art-director-review",
+    "hint": "Aster reference aster-figures/art-director-review: Careful drawing and the art director rounds: sketches, review requests, recording fixes, and what to do offline.",
+    "summary": "Careful drawing and the art director rounds: sketches, review requests, recording fixes, and what to do offline.",
+    "when": "The request turns careful drawing on, or the agent runs figures careful, or an art director review is asked for.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+careful\\b"
+      ],
+      "paths": [
+        "**/.careful/**"
+      ],
+      "prompt": [
+        "careful drawing",
+        "careful mode",
+        "art director",
+        "art-director",
+        "art director review",
+        "figures careful",
+        "sketch compositions",
+        "ship or revise",
+        "review round"
+      ],
+      "ko": [
+        "아트 디렉터",
+        "아트디렉터",
+        "꼼꼼히 그리",
+        "신중하게 그리",
+        "스케치 비교",
+        "리뷰 라운드",
+        "그림 리뷰"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "attention-heatmap",
+    "hint": "Aster reference aster-figures/attention-heatmap: Attention maps and heatmaps: masks, similarity matrices, overlays on images, one colour scale, compact colour bars.",
+    "summary": "Attention maps and heatmaps: masks, similarity matrices, overlays on images, one colour scale, compact colour bars.",
+    "when": "Showing attention, saliency, activations, a similarity matrix or any heatmap over tokens, patches or an image.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:plot\\s+new\\b[^\\n]*--kind\\s+(?:heat|slices)|kit\\s+(?:attention|matrix|features|patches|highlight)\\b)"
+      ],
+      "kinds": [
+        "heat",
+        "slices",
+        "attention"
+      ],
+      "prompt": [
+        "attention map",
+        "attention maps",
+        "attention heatmap",
+        "attention visualization",
+        "attention mask figure",
+        "heatmap figure",
+        "saliency map",
+        "grad-cam",
+        "similarity matrix figure",
+        "activation map",
+        "cross-attention maps",
+        "attention pattern figure"
+      ],
+      "ko": [
+        "어텐션 맵",
+        "어텐션 히트맵",
+        "어텐션 시각화",
+        "히트맵 그림",
+        "활성화 맵",
+        "유사도 행렬 그림",
+        "어텐션 마스크 그림",
+        "어텐션 패턴"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "colour-and-style",
+    "hint": "Aster reference aster-figures/colour-and-style: Colour by meaning, the world and preset palettes, accent rules, trained and frozen marks; no colour by component type.",
+    "summary": "Colour by meaning, the world and preset palettes, accent rules, trained and frozen marks; no colour by component type.",
+    "when": "Choosing a style or palette, colouring parts, or when a figure looks generated or rainbow.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:new\\b[^\\n]*--style|kit\\s+(?:colou?rs|design)\\b|plot\\s+style\\b)"
+      ],
+      "prompt": [
+        "figure style",
+        "figure palette",
+        "figure colours",
+        "figure colors",
+        "colour by meaning",
+        "color by meaning",
+        "figure looks ai-generated",
+        "pastel boxes",
+        "rainbow colours",
+        "figure accent",
+        "palette for the figure"
+      ],
+      "ko": [
+        "그림 색",
+        "피규어 색",
+        "색상 팔레트",
+        "그림 스타일",
+        "ai가 그린 것 같",
+        "파스텔",
+        "색 의미"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "concept-image-and-hybrid",
+    "hint": "Aster reference aster-figures/concept-image-and-hybrid: The experimental concept image (redraw) and hybrid (generated art plus vector text) modes, with figures art.",
+    "summary": "The experimental concept image (redraw) and hybrid (generated art plus vector text) modes, with figures art.",
+    "when": "The request says the concept image switch is on, either as \"concept then redraw\" or \"hybrid: generated art + vector text\".",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:art\\b|kit\\s+art\\b)",
+        "codex\\s+exec\\b[^\\n]*image_generation"
+      ],
+      "paths": [
+        "**/art/*/*.prompt.txt",
+        "**/references/*-concept.png",
+        "**/art/*/*.grid.png"
+      ],
+      "prompt": [
+        "concept image",
+        "hybrid figure",
+        "generated art",
+        "figures art",
+        "textless art",
+        "image generation for the figure",
+        "art slot",
+        "concept then redraw"
+      ],
+      "ko": [
+        "컨셉 이미지",
+        "하이브리드 그림",
+        "생성한 이미지",
+        "이미지 생성으로",
+        "컨셉 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "correctness-check",
+    "hint": "Aster reference aster-figures/correctness-check: The pre-render check of a figure against the method text: signs, directions, scope, a worked example, asymmetry.",
+    "summary": "The pre-render check of a figure against the method text: signs, directions, scope, a worked example, asymmetry.",
+    "when": "Before the first render of a figure drawn from a method, and again before saying it is finished.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:context|critique)\\b"
+      ],
+      "prompt": [
+        "check the figure against the method",
+        "figure matches the method",
+        "figure is wrong",
+        "figure disagrees with the text",
+        "does the figure match",
+        "verify the figure",
+        "correctness of the figure"
+      ],
+      "ko": [
+        "방법과 일치하는지 그림",
+        "그림이 맞는지",
+        "그림 검증",
+        "그림의 부호",
+        "논문 내용과 다른 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "data-figures",
+    "hint": "Aster reference aster-figures/data-figures: Data figures as Python plots with aster_plot: figures plot new, run, check, preview, kinds, checks before finishing.",
+    "summary": "Data figures as Python plots with aster_plot: figures plot new, run, check, preview, kinds, checks before finishing.",
+    "when": "A figure shows numbers, samples or shapes of data; the plot script is written, run, checked and previewed.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+plot\\b",
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+kit\\s+data\\b"
+      ],
+      "paths": [
+        "**/*.plot.py",
+        "**/aster_plot.py"
+      ],
+      "prompt": [
+        "figures plot",
+        "aster_plot",
+        "plot script",
+        "plot.py",
+        "data figure",
+        "plot for the paper",
+        "plot the results for the paper",
+        "make a plot for the paper",
+        "results plot",
+        "results figure",
+        "matplotlib figure for the paper",
+        "paper plot"
+      ],
+      "ko": [
+        "플롯 스크립트",
+        "데이터 그림",
+        "논문용 그래프",
+        "논문용 플롯",
+        "결과 그래프",
+        "그래프 그려",
+        "플롯 그려",
+        "플롯해",
+        "차트 그려"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "data-pipeline",
+    "hint": "Aster reference aster-figures/data-pipeline: Data-pipeline and dataset-construction figures: stages with rules and counts, funnel, data engine, final dataset.",
+    "summary": "Data-pipeline and dataset-construction figures: stages with rules and counts, funnel, data engine, final dataset.",
+    "when": "Drawing how a dataset was built or filtered: sources, processing stages, counts, thumbnails, a data engine loop.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+kit\\s+(?:genres|pipeline|stage|funnel)\\b"
+      ],
+      "prompt": [
+        "data pipeline figure",
+        "data pipeline diagram",
+        "dataset construction figure",
+        "dataset pipeline figure",
+        "data curation figure",
+        "filtering funnel",
+        "dedup stage",
+        "annotation pipeline figure",
+        "how the dataset was built figure",
+        "data collection figure"
+      ],
+      "ko": [
+        "데이터 파이프라인 그림",
+        "데이터셋 구축 그림",
+        "데이터 수집 과정 그림",
+        "데이터 필터링 깔때기",
+        "데이터 엔진 그림",
+        "어노테이션 파이프라인 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "draw-with-kit",
+    "hint": "Aster reference aster-figures/draw-with-kit: Writing the drawing script with the kit: file locations, commands, habits, worked examples, ids, layout helpers.",
+    "summary": "Writing the drawing script with the kit: file locations, commands, habits, worked examples, ids, layout helpers.",
+    "when": "Starting or fixing a figure's drawing script, or when you need a kit function, a template or a worked example.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:kit|run|new|list|parts?|measure|refresh)\\b"
+      ],
+      "paths": [
+        "**/*.figure.mjs",
+        "**/aster-figures-kit.mjs"
+      ],
+      "prompt": [
+        "figure script",
+        "figures new",
+        "figures run",
+        "figures kit",
+        "kit examples",
+        "drawing script",
+        "openfigure",
+        "aster-figures-kit",
+        "editable shapes",
+        "excalidraw scene",
+        "redraw this figure"
+      ],
+      "ko": [
+        "그림 스크립트",
+        "피규어 스크립트",
+        "편집 가능한 도형",
+        "엑스칼리드로",
+        "다시 그려",
+        "키트 예제"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "editing-person-changes",
+    "hint": "Aster reference aster-figures/editing-person-changes: Keeping the person's hand edits over script runs: the ledger, figures edits, figures edit --set, releasing an edit.",
+    "summary": "Keeping the person's hand edits over script runs: the ledger, figures edits, figures edit --set, releasing an edit.",
+    "when": "The figure has hand edits (figures run, check or preview list them), or you want to change something the person moved or relabelled.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+edits?\\b"
+      ],
+      "paths": [
+        "**/*.edits.json",
+        "**/.aster/figures/src/*.edits.json"
+      ],
+      "prompt": [
+        "figures edits",
+        "figures edit",
+        "hand edit",
+        "hand edits",
+        "i moved",
+        "i edited the figure",
+        "i changed the figure",
+        "keep my edits",
+        "release the edit",
+        "person edits",
+        "edits ledger"
+      ],
+      "ko": [
+        "손으로 고친",
+        "직접 수정한",
+        "내가 옮긴",
+        "내가 고친",
+        "수동 편집",
+        "편집 유지"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "illustrations",
+    "hint": "Aster reference aster-figures/illustrations: Vector illustrations of physical things (robot arm, GPU rack, camera rig) with one look, role colours and native labels.",
+    "summary": "Vector illustrations of physical things (robot arm, GPU rack, camera rig) with one look, role colours and native labels.",
+    "when": "The reader must recognise a physical object or a place: robots, devices, racks, sensors, rooms, workcells.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+kit\\s+(?:illustrations?|draw)\\b"
+      ],
+      "prompt": [
+        "illustration of a robot",
+        "robot arm figure",
+        "gpu rack figure",
+        "camera rig illustration",
+        "sensor illustration",
+        "workcell figure",
+        "vector illustration",
+        "figures kit illustrations",
+        "systems teaser illustration"
+      ],
+      "ko": [
+        "논문 일러스트",
+        "벡터 일러스트",
+        "로봇 팔 그림",
+        "gpu 랙 그림",
+        "장치 그림",
+        "센서 그림",
+        "작업 공간 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "labels-math-and-type",
+    "hint": "Aster reference aster-figures/labels-math-and-type: Labels, TeX math, fonts, text sizes, operators and code cards; measuring a label before placing it.",
+    "summary": "Labels, TeX math, fonts, text sizes, operators and code cards; measuring a label before placing it.",
+    "when": "Writing a label, a formula, an operator node, a legend or a code card, or when a lint finding mentions text size or overlap.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:measure|kit\\s+(?:math|text|node|code|legend|switch))\\b"
+      ],
+      "prompt": [
+        "figure label",
+        "label math",
+        "math in the figure",
+        "tex in a label",
+        "latex in the figure",
+        "font in the figure",
+        "text size in the figure",
+        "operator node",
+        "concat node",
+        "code card",
+        "legend for the figure",
+        "small text in the figure"
+      ],
+      "ko": [
+        "그림 라벨",
+        "라벨 수식",
+        "그림 안의 수식",
+        "그림 글자 크기",
+        "그림 폰트",
+        "연산자 노드",
+        "그림 범례"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "loops-and-feedback",
+    "hint": "Aster reference aster-figures/loops-and-feedback: Figures whose method is a loop: agent loops, RLHF, data engines, feedback and gradient paths that stay short.",
+    "summary": "Figures whose method is a loop: agent loops, RLHF, data engines, feedback and gradient paths that stay short.",
+    "when": "The method acts, is evaluated and updates itself, or the figure needs a return path, a feedback arrow or a gradient arrow.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+kit\\s+(?:examples\\s+)?(?:agent-loop|reflexion|rl|agent|ring|cycle)\\b"
+      ],
+      "prompt": [
+        "agent loop figure",
+        "feedback loop figure",
+        "loop figure",
+        "rlhf figure",
+        "rl loop figure",
+        "data engine loop",
+        "reflexion figure",
+        "gradient path in the figure",
+        "return path in the figure",
+        "feedback arrow",
+        "closed loop figure"
+      ],
+      "ko": [
+        "에이전트 루프 그림",
+        "피드백 루프 그림",
+        "루프 그림",
+        "되돌아가는 화살표",
+        "그래디언트 경로",
+        "강화학습 루프 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "loss-and-objective",
+    "hint": "Aster reference aster-figures/loss-and-objective: Showing the training objective in a figure: name, symbol, compare link, formula or none, each term's scope.",
+    "summary": "Showing the training objective in a figure: name, symbol, compare link, formula or none, each term's scope.",
+    "when": "The method has a loss or objective that the figure must show, or a loss link is flagged by figures check.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:critique\\b|kit\\s+(?:loss|compared|highlight)\\b)"
+      ],
+      "kinds": [
+        "loss"
+      ],
+      "prompt": [
+        "loss term in the figure",
+        "objective in the figure",
+        "draw the loss",
+        "show the loss in the figure",
+        "loss link",
+        "draw the objective",
+        "training objective figure",
+        "stop-gradient arrow",
+        "teacher forcing figure",
+        "contrastive loss figure"
+      ],
+      "ko": [
+        "목적 함수 도식",
+        "손실 함수 그림",
+        "로스를 그려",
+        "손실 항 그림",
+        "스톱 그래디언트"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "method-overview",
+    "hint": "Aster reference aster-figures/method-overview: Designing a method overview from the method section: brief, spine layout, the naming detail, data glyphs, templates.",
+    "summary": "Designing a method overview from the method section: brief, spine layout, the naming detail, data glyphs, templates.",
+    "when": "Starting any new figure of a method (Figure 2), from a method section or a typed request.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:new|context|refs\\b[^\\n]*--kind\\s+method-overview)\\b"
+      ],
+      "kinds": [
+        "method-overview"
+      ],
+      "prompt": [
+        "method overview figure",
+        "method figure",
+        "overview figure",
+        "draw the method",
+        "method diagram",
+        "framework figure",
+        "figure for the method section",
+        "draw our method"
+      ],
+      "ko": [
+        "방법 도식",
+        "메서드 그림",
+        "방법론 그림",
+        "전체 개요도",
+        "프레임워크 그림",
+        "방법 개요 그림",
+        "제안 방법 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "multi-panel-layout",
+    "hint": "Aster reference aster-figures/multi-panel-layout: Page and panel layout: column sizes, titled panels, (a)(b)(c) sub-figures, small pages, shared legends, fit.",
+    "summary": "Page and panel layout: column sizes, titled panels, (a)(b)(c) sub-figures, small pages, shared legends, fit.",
+    "when": "Laying out a figure with several panels, setting or respecting a page size, compacting for a small page, or fixing an overfull or sparse page.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:new\\b[^\\n]*--size|kit\\s+(?:panel|teaserGrid|group|layout)\\b|plot\\s+new\\b[^\\n]*--kind\\s+results)"
+      ],
+      "kinds": [
+        "multi-panel-claim",
+        "results"
+      ],
+      "prompt": [
+        "multi-panel figure",
+        "subfigure",
+        "sub-figure",
+        "sub-caption",
+        "subcaption",
+        "single column figure",
+        "double column figure",
+        "figure is too tall",
+        "page is sparse",
+        "figure too crowded",
+        "panels in the figure"
+      ],
+      "ko": [
+        "멀티 패널",
+        "패널 배치",
+        "서브 피규어",
+        "서브캡션",
+        "단일 컬럼 그림",
+        "더블 컬럼 그림",
+        "그림이 너무 커",
+        "그림이 빽빽",
+        "페이지 크기"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "paper-look-and-focus",
+    "hint": "Aster reference aster-figures/paper-look-and-focus: The paper look (LaTeX face, thin lines, square corners) and the design pass: focus, each fact once, sizes, gaps.",
+    "summary": "The paper look (LaTeX face, thin lines, square corners) and the design pass: focus, each fact once, sizes, gaps.",
+    "when": "Making a figure look like a human-drawn paper figure, or acting on figures critique and generated-looking warnings.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:critique\\b|kit\\s+design\\b)"
+      ],
+      "prompt": [
+        "paper look",
+        "paper style figure",
+        "academic look",
+        "figures critique",
+        "fig.focus",
+        "declare the focus",
+        "each fact once",
+        "figure looks childish",
+        "not academic",
+        "hand-drawn look",
+        "design pass"
+      ],
+      "ko": [
+        "논문 스타일 그림",
+        "학술적인 그림",
+        "유치해 보여",
+        "초등학생이 그린",
+        "핵심 기여를 강조",
+        "디자인 패스",
+        "사람이 그린 것처럼"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "perspective-templates",
+    "hint": "Aster reference aster-figures/perspective-templates: Perspective templates and worked scripts: nerf-rays, mip-cone, triplane, camera-rig, swin, hash-grid, volume-boxes.",
+    "summary": "Perspective templates and worked scripts: nerf-rays, mip-cone, triplane, camera-rig, swin, hash-grid, volume-boxes.",
+    "when": "Starting a 3D figure from a template, or laying several scenes of one geometry in a row with one camera.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+kit\\s+(?:examples\\s+)?(?:nerf-rays|mip-cone|triplane|camera-rig|swin|hash-grid|volume-boxes|perspectives|pixel-rays|ray-cone|triplane-render|multiview-rig|swin-vit|object-scene)\\b"
+      ],
+      "prompt": [
+        "nerf template",
+        "mip-nerf cone",
+        "ray and cone panels",
+        "tri-plane template",
+        "swin windows figure",
+        "hash grid figure",
+        "volume boxes",
+        "fig.perspective",
+        "fig.perspectives",
+        "camera rig template",
+        "glass boxes with a sun"
+      ],
+      "ko": [
+        "nerf 템플릿",
+        "콘과 가우시안",
+        "트라이플레인",
+        "스윈 윈도우 그림",
+        "해시 그리드",
+        "볼륨 박스",
+        "원근 템플릿"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "pipeline-architecture",
+    "hint": "Aster reference aster-figures/pipeline-architecture: Method pipelines and model architectures as structure: U-Net, state fan-out, encoder-decoder, shapes, templates.",
+    "summary": "Method pipelines and model architectures as structure: U-Net, state fan-out, encoder-decoder, shapes, templates.",
+    "when": "Drawing a model architecture, a method pipeline or a system block diagram whose paper names structural motifs.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:kit\\s+(?:structure\\b|templates\\b|(?:examples\\s+)?(?:unet|unet-skips|state-fanout|encoder-pair|dense-stack|transformer|moe|dit|two-stream|lora|qformer|clip|vq)\\b)|refs\\b[^\\n]*--kind\\s+(?:pipeline|architecture|architecture-block|systems)\\b)"
+      ],
+      "kinds": [
+        "pipeline",
+        "architecture",
+        "architecture-block",
+        "systems",
+        "unet",
+        "transformer",
+        "encoder-decoder"
+      ],
+      "prompt": [
+        "pipeline figure",
+        "pipeline diagram",
+        "architecture figure",
+        "architecture diagram",
+        "model architecture figure",
+        "network architecture diagram",
+        "block diagram",
+        "system diagram",
+        "u-net figure",
+        "skip connection figure",
+        "encoder-decoder figure",
+        "draw the architecture",
+        "state fan-out"
+      ],
+      "ko": [
+        "파이프라인 그림",
+        "파이프라인 도식",
+        "아키텍처 그림",
+        "모델 구조도",
+        "구조도",
+        "블록 다이어그램",
+        "스킵 연결 그림",
+        "인코더 디코더 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "plots-in-diagrams",
+    "hint": "Aster reference aster-figures/plots-in-diagrams: Placing a rendered plot inside a diagram cell with fig.plot: sizes, naming, refresh and stale plots.",
+    "summary": "Placing a rendered plot inside a diagram cell with fig.plot: sizes, naming, refresh and stale plots.",
+    "when": "A diagram (a teaser, a method figure) shows real numbers in one of its cells.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:refresh\\b|kit\\s+(?:plots?|plotPoint|refreshPlots)\\b|plot\\s+new\\b[^\\n]*--size\\s+\\d+x\\d+\\s*u)"
+      ],
+      "prompt": [
+        "plot inside the diagram",
+        "plot in a diagram cell",
+        "fig.plot",
+        "fig.plots",
+        "plotpoint",
+        "embed the plot in the figure",
+        "schematic beside a plot",
+        "diagram with a real plot",
+        "refresh the plots"
+      ],
+      "ko": [
+        "다이어그램 안의 플롯",
+        "그림 안에 플롯",
+        "플롯을 넣",
+        "플롯 삽입",
+        "도식 옆에 그래프"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "preview-and-check-loop",
+    "hint": "Aster reference aster-figures/preview-and-check-loop: The check, preview and critique loop for a figure, what each preview message means, and publishing to the paper.",
+    "summary": "The check, preview and critique loop for a figure, what each preview message means, and publishing to the paper.",
+    "when": "After every edit of a figure, and whenever figures preview prints a warning, a failure or \"not connected\".",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:preview|check|show|critique|publish|list)\\b"
+      ],
+      "paths": [
+        "**/.aster/figures/*.excalidraw",
+        "**/research/figures/*.excalidraw"
+      ],
+      "prompt": [
+        "figures preview",
+        "preview failed",
+        "preview_failed",
+        "preview_unavailable",
+        "preview_timeout",
+        "figures check",
+        "check the figure",
+        "critique the figure",
+        "publish the figure",
+        "figures publish",
+        "preview is blank",
+        "print-size png",
+        "lint finding"
+      ],
+      "ko": [
+        "미리보기",
+        "프리뷰",
+        "그림 검사",
+        "피규어 체크",
+        "린트 경고",
+        "논문에 넣어",
+        "그림 확인",
+        "렌더가 안"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "qualitative-grid",
+    "hint": "Aster reference aster-figures/qualitative-grid: Qualitative examples: inputs and each method's outputs in a grid, text cards, the project's pictures, checks.",
+    "summary": "Qualitative examples: inputs and each method's outputs in a grid, text cards, the project's pictures, checks.",
+    "when": "Showing example outputs, samples, failure cases or a side-by-side comparison of methods on the same inputs.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+kit\\s+(?:card|mark|image|patches)\\b"
+      ],
+      "paths": [
+        "**/data/*/*.png",
+        "**/data/*/*.jpg"
+      ],
+      "prompt": [
+        "qualitative figure",
+        "qualitative examples figure",
+        "qualitative comparison figure",
+        "qualitative results figure",
+        "sample grid",
+        "side-by-side samples",
+        "example outputs figure",
+        "generated samples figure",
+        "failure cases figure",
+        "input and output grid",
+        "same inputs for every method"
+      ],
+      "ko": [
+        "정성적 결과 그림",
+        "정성 비교 그림",
+        "정성적 예시 그림",
+        "정성적 그림",
+        "샘플 그리드",
+        "생성 결과 비교 그림",
+        "실패 사례 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "reference-figures",
+    "hint": "Aster reference aster-figures/reference-figures: Picking 2 to 3 reference figures before drawing with figures refs, pinned references, and the references switch.",
+    "summary": "Picking 2 to 3 reference figures before drawing with figures refs, pinned references, and the references switch.",
+    "when": "Before drawing a new figure, or when the request says references are off, pinned or a folder is set.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+refs\\b"
+      ],
+      "paths": [
+        "**/.aster/figures/references.json",
+        "**/figure-references/**"
+      ],
+      "kinds": [
+        "3d-vision",
+        "generative",
+        "architecture",
+        "embodied",
+        "method-overview",
+        "3d-scene",
+        "pipeline",
+        "comparison",
+        "teaser",
+        "data-plot-as-diagram",
+        "architecture-block",
+        "systems",
+        "multi-panel-claim"
+      ],
+      "prompt": [
+        "reference figure",
+        "reference figures",
+        "figures refs",
+        "pinned reference",
+        "follow a reference figure",
+        "like the nerf figure",
+        "published figure to follow",
+        "references off",
+        "reference folder"
+      ],
+      "ko": [
+        "레퍼런스 그림",
+        "참고 그림",
+        "참조 그림",
+        "레퍼런스 고정",
+        "레퍼런스 끄",
+        "논문 그림처럼"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "results-bar-plot",
+    "hint": "Aster reference aster-figures/results-bar-plot: Results as bars: grouped bars with hatches, error bars, value labels, significance brackets, radar charts.",
+    "summary": "Results as bars: grouped bars with hatches, error bars, value labels, significance brackets, radar charts.",
+    "when": "Comparing methods across datasets or benchmarks with bars, a radar chart, or a plot that needs significance marks.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+plot\\s+(?:new\\b[^\\n]*--kind\\s+(?:bars|radar)\\b|kit\\s+(?:bars|radar|significance|stars)\\b)"
+      ],
+      "kinds": [
+        "bars",
+        "radar"
+      ],
+      "prompt": [
+        "bar chart for the paper",
+        "bar plot",
+        "grouped bars",
+        "results bar plot",
+        "bars with error bars",
+        "significance stars",
+        "significance brackets",
+        "radar chart",
+        "spider chart",
+        "benchmark bars"
+      ],
+      "ko": [
+        "막대 그래프",
+        "막대 차트",
+        "바 차트",
+        "그룹 막대",
+        "유의성 표시",
+        "레이더 차트",
+        "벤치마크 막대"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "results-line-plot",
+    "hint": "Aster reference aster-figures/results-line-plot: Results as lines: accuracy or loss against a swept variable, mean and spread over seeds, scaling plots, direct labels.",
+    "summary": "Results as lines: accuracy or loss against a swept variable, mean and spread over seeds, scaling plots, direct labels.",
+    "when": "Plotting a metric against budget, scale, shots, context length or any swept variable, with ours against baselines.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+plot\\s+(?:new\\b[^\\n]*--kind\\s+(?:curves|results)\\b|kit\\s+(?:curves|label_lines|inset)\\b)"
+      ],
+      "kinds": [
+        "curves",
+        "results"
+      ],
+      "prompt": [
+        "line plot for the paper",
+        "line chart for the paper",
+        "line graph for the paper",
+        "scaling plot",
+        "scaling law figure",
+        "plot accuracy against",
+        "performance vs budget",
+        "mean and std over seeds",
+        "error bars across seeds",
+        "plot ours against baselines",
+        "win rate vs steps"
+      ],
+      "ko": [
+        "라인 플롯",
+        "꺾은선 그래프",
+        "스케일링 그래프",
+        "시드 평균 그래프",
+        "베이스라인과 비교 그래프",
+        "논문용 선 그래프"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "scatter-and-correlation",
+    "hint": "Aster reference aster-figures/scatter-and-correlation: Scatter, correlation and trade-off figures and embeddings: styling, annotation, statistics stated honestly.",
+    "summary": "Scatter, correlation and trade-off figures and embeddings: styling, annotation, statistics stated honestly.",
+    "when": "Plotting one quantity against another, a correlation, a Pareto trade-off, or a 2D embedding of high-dimensional data.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+plot\\s+(?:new\\b[^\\n]*--kind\\s+(?:embedding|distributions|density)\\b|kit\\s+(?:embedding|project|parallel|joint|cloud)\\b)"
+      ],
+      "kinds": [
+        "embedding",
+        "density",
+        "distributions"
+      ],
+      "prompt": [
+        "scatter plot",
+        "scatterplot",
+        "correlation plot",
+        "correlation figure",
+        "regression line plot",
+        "trade-off plot",
+        "pareto front plot",
+        "accuracy vs cost plot",
+        "t-sne plot",
+        "umap plot",
+        "embedding plot",
+        "pca plot"
+      ],
+      "ko": [
+        "산점도",
+        "상관 그래프",
+        "상관관계 그림",
+        "파레토 그래프",
+        "트레이드오프 그래프",
+        "임베딩 시각화",
+        "티스니 그림",
+        "유맵 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "science-glyphs",
+    "hint": "Aster reference aster-figures/science-glyphs: Computed distributions, flows, fields, loss surfaces, manifolds and 4D scenes drawn inside a diagram.",
+    "summary": "Computed distributions, flows, fields, loss surfaces, manifolds and 4D scenes drawn inside a diagram.",
+    "when": "The idea is a distribution, a sampling process, an optimisation or a geometry, and the figure should draw it, not name it.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+kit\\s+(?:science|schematic|plots|density|flow|surface3d|manifold|scene3d|spacetime)\\b"
+      ],
+      "prompt": [
+        "flow matching figure",
+        "density figure",
+        "probability path",
+        "sample paths",
+        "loss landscape",
+        "loss surface figure",
+        "manifold figure",
+        "trajectory figure",
+        "spacetime volume",
+        "state graph figure"
+      ],
+      "ko": [
+        "밀도 그림",
+        "플로우 매칭 그림",
+        "확률 경로",
+        "샘플 경로",
+        "손실 지형",
+        "다양체 그림",
+        "궤적 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "science-plots",
+    "hint": "Aster reference aster-figures/science-plots: Science plots in Python: toy maths, flow and sample paths, fields, densities, 3D and 4D surfaces, optimiser paths.",
+    "summary": "Science plots in Python: toy maths, flow and sample paths, fields, densities, 3D and 4D surfaces, optimiser paths.",
+    "when": "The plot shows a distribution, a sampling or optimisation process, a field, a surface, a manifold or high-dimensional data.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+plot\\s+(?:new\\b[^\\n]*--kind\\s+(?:trajectories|teaser|sampling|landscape|field|density|distributions|surface|manifold|fourd|snapshots3d|trajectories3d|slices|embedding)|kit\\s+(?:toy|3d|science)\\b)"
+      ],
+      "kinds": [
+        "trajectories",
+        "sampling",
+        "landscape",
+        "field",
+        "density",
+        "distributions",
+        "surface",
+        "manifold",
+        "fourd",
+        "snapshots3d",
+        "trajectories3d",
+        "slices"
+      ],
+      "prompt": [
+        "optimizer paths",
+        "optimiser paths",
+        "toy loss",
+        "loss landscape plot",
+        "flow paths plot",
+        "ode and sde paths",
+        "vector field plot",
+        "2d density plot",
+        "loss surface plot"
+      ],
+      "ko": [
+        "옵티마이저 경로",
+        "손실 지형 그래프",
+        "벡터장 그래프",
+        "샘플 경로 그래프",
+        "밀도 그래프",
+        "3d 손실 곡면"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "tables",
+    "hint": "Aster reference aster-figures/tables: A table drawn as a figure: heat tables, benchmark grids, matrices; and when a table stays LaTeX in the manuscript.",
+    "summary": "A table drawn as a figure: heat tables, benchmark grids, matrices; and when a table stays LaTeX in the manuscript.",
+    "when": "A results table should be a figure (shaded, best in bold, ours highlighted), or a request says \"table\" and you must pick the right tool.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:plot\\s+(?:new\\b[^\\n]*--kind\\s+heat\\b|kit\\s+heat_table\\b)|kit\\s+(?:matrix|grid)\\b)"
+      ],
+      "kinds": [
+        "heat"
+      ],
+      "prompt": [
+        "table as a figure",
+        "results table figure",
+        "heat table",
+        "heat map table",
+        "shaded table",
+        "matrix figure",
+        "benchmark table figure"
+      ],
+      "ko": [
+        "표 그림",
+        "표를 그림으로",
+        "히트 테이블",
+        "표 히트맵",
+        "벤치마크 표 그림",
+        "표를 시각화"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "teaser",
+    "hint": "Aster reference aster-figures/teaser: Teaser and motivation figures: problem against fix on the same input, illustrative or paper look, generation teasers.",
+    "summary": "Teaser and motivation figures: problem against fix on the same input, illustrative or paper look, generation teasers.",
+    "when": "Drawing Figure 1, a teaser, a motivation figure, or \"prior work against ours\" for the first page of a paper.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+(?:kit\\s+(?:examples\\s+)?(?:\\S*teaser\\S*|flow-blueprint|interpolant-planes|coupling-compare|diffusion-teaser)|refs\\b[^\\n]*--kind\\s+(?:teaser|comparison))\\b"
+      ],
+      "kinds": [
+        "teaser",
+        "comparison",
+        "dynamic-teaser",
+        "flow-teaser"
+      ],
+      "prompt": [
+        "teaser",
+        "teaser figure",
+        "motivation figure",
+        "prior work vs ours",
+        "prior work versus ours",
+        "before and after figure",
+        "first-page figure",
+        "overview illustration",
+        "problem and fix figure",
+        "concept illustration",
+        "generation teaser",
+        "illustrative style"
+      ],
+      "ko": [
+        "티저",
+        "티저 피겨",
+        "티저 그림",
+        "모티베이션 그림",
+        "기존 방법 대비 그림",
+        "첫 페이지 그림",
+        "개요 일러스트",
+        "개념 그림"
+      ]
+    }
+  },
+  {
+    "skill": "aster-figures",
+    "reference": "training-curves",
+    "hint": "Aster reference aster-figures/training-curves: Training curves from Runs: loss or metric against step from metrics.jsonl, seeds, smoothing, train against validation.",
+    "summary": "Training curves from Runs: loss or metric against step from metrics.jsonl, seeds, smoothing, train against validation.",
+    "when": "Plotting loss or a metric over training from the project's Runs, for the paper or an appendix.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+figures\\s+plot\\s+(?:new\\b[^\\n]*--kind\\s+runs\\b|kit\\s+(?:load_runs|read_metrics)\\b)"
+      ],
+      "kinds": [
+        "runs",
+        "curves"
+      ],
+      "prompt": [
+        "plot the loss curves",
+        "plot the training curves",
+        "training curves figure",
+        "learning curve figure",
+        "plot the runs",
+        "curves from runs",
+        "train vs val curves",
+        "plot the validation curve",
+        "plot the training loss"
+      ],
+      "ko": [
+        "학습 곡선 그려",
+        "학습 곡선 그래프",
+        "로스 커브 그려",
+        "손실 곡선 그래프",
+        "러닝 커브 그려",
+        "학습 그래프",
+        "런 곡선"
+      ]
+    }
+  },
+  {
+    "skill": "aster-literature",
+    "reference": "citation-workflow",
+    "hint": "Aster reference aster-literature/citation-workflow: Add or audit citations without inventing BibTeX; verify by DOI or arXiv and match title, first author and year.",
+    "summary": "Add or audit citations without inventing BibTeX; verify by DOI or arXiv and match title, first author and year.",
+    "when": "Adding a citation or BibTeX entry, auditing paper/references.bib, or a cite key is missing or doubtful.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+writing\\s+bib\\b",
+        "doi\\.org|api\\.crossref\\.org|api\\.openalex\\.org|api\\.datacite\\.org"
+      ],
+      "paths": [
+        "**/references.bib",
+        "**/*.bib",
+        "**/refs.bib",
+        "**/library.bib"
+      ],
+      "kinds": [
+        "citation",
+        "bibtex",
+        "bib"
+      ],
+      "prompt": [
+        "bibtex",
+        "add a citation",
+        "add this citation",
+        "cite key",
+        "citation key",
+        "references.bib",
+        "is this reference real",
+        "verify the reference",
+        "verify the citations",
+        "hallucinated citation",
+        "fake citation",
+        "doi lookup",
+        "missing citation",
+        "check the bibliography",
+        "check each doi",
+        "wc-cite-key",
+        "wc-bib-missing",
+        "doi in my .bib"
+      ],
+      "ko": [
+        "인용 추가",
+        "참고문헌",
+        "레퍼런스 확인",
+        "인용 검증",
+        "가짜 인용",
+        "비브텍스",
+        "bibtex 만들어",
+        "인용 키"
+      ]
+    }
+  },
+  {
+    "skill": "aster-literature",
+    "reference": "contested-claims",
+    "hint": "Aster reference aster-literature/contested-claims: Gate for a disputed or unconfirmed claim: two independent originals, a primary source, an observed counter-search.",
+    "summary": "Gate for a disputed or unconfirmed claim: two independent originals, a primary source, an observed counter-search.",
+    "when": "A claim the paper or plan leans on is disputed, surprising or unconfirmed, or sources disagree and you must decide how to state it.",
+    "triggers": {
+      "kinds": [
+        "contested",
+        "claim-check"
+      ],
+      "prompt": [
+        "contested claim",
+        "is this claim true",
+        "sources disagree",
+        "conflicting results in the literature",
+        "confirm this claim",
+        "double-check this claim",
+        "independent sources",
+        "counter-search",
+        "is it really established",
+        "disputed result",
+        "fact-check the claim",
+        "disagree about",
+        "who found it first",
+        "could not confirm"
+      ],
+      "ko": [
+        "논란",
+        "주장이 맞는지",
+        "출처가 엇갈",
+        "상충하는 결과",
+        "독립적인 출처",
+        "반대 증거",
+        "사실 확인"
+      ]
+    }
+  },
+  {
+    "skill": "aster-literature",
+    "reference": "reading-a-paper",
+    "hint": "Aster reference aster-literature/reading-a-paper: Explain or mine a supplied paper section by section, with a coverage ledger and a verbatim quote behind each number.",
+    "summary": "Explain or mine a supplied paper section by section, with a coverage ledger and a verbatim quote behind each number.",
+    "when": "The person supplies a paper, PDF, arXiv link or excerpt to explain, summarise, or mine for claims, numbers or baselines.",
+    "triggers": {
+      "paths": [
+        "**/.aster/library/**",
+        "**/library/papers/*.pdf",
+        "**/papers/*.pdf"
+      ],
+      "kinds": [
+        "paper",
+        "reading"
+      ],
+      "prompt": [
+        "explain this paper",
+        "explain the paper",
+        "walk me through the paper",
+        "summarize this paper",
+        "summarise this paper",
+        "paper walkthrough",
+        "read this pdf",
+        "read the paper",
+        "section by section",
+        "what does this paper claim",
+        "quote the number",
+        "official code for this paper",
+        "explain this arxiv",
+        "skimmed the abstract",
+        "official code for",
+        "what does the paper say",
+        "what does table"
+      ],
+      "ko": [
+        "논문 설명",
+        "이 논문 설명",
+        "논문 읽어",
+        "논문 쉽게",
+        "논문 요약",
+        "논문 pdf",
+        "섹션별로",
+        "이 논문 해설"
+      ]
+    }
+  },
+  {
+    "skill": "aster-literature",
+    "reference": "related-work-search",
+    "hint": "Aster reference aster-literature/related-work-search: Find the closest prior work with a bounded search, then read the few papers that carry the answer.",
+    "summary": "Find the closest prior work with a bounded search, then read the few papers that carry the answer.",
+    "when": "Asked to find, list or rank papers on a topic, the closest prior methods, or what to read before planning or writing.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+papers\\s+search\\b"
+      ],
+      "kinds": [
+        "search",
+        "prior-work",
+        "closest"
+      ],
+      "prompt": [
+        "find papers on",
+        "find related papers",
+        "closest prior work",
+        "closest prior method",
+        "what should i read on",
+        "literature search",
+        "search the literature",
+        "find the baselines",
+        "who else has done",
+        "prior work on",
+        "search arxiv",
+        "what has been published",
+        "survey of the field",
+        "has anyone already",
+        "has anyone tried",
+        "check before we plan",
+        "papers search"
+      ],
+      "ko": [
+        "관련 논문 찾아",
+        "관련 연구 찾아",
+        "선행 연구 검색",
+        "논문 검색",
+        "가장 가까운 연구",
+        "문헌 조사",
+        "뭘 읽어야",
+        "비슷한 연구"
+      ]
+    }
+  },
+  {
+    "skill": "aster-literature",
+    "reference": "research-wiki",
+    "hint": "Aster reference aster-literature/research-wiki: Keep an optional notes/wiki/ of linked pages that compile what the project's papers say; ingest, query, lint.",
+    "summary": "Keep an optional notes/wiki/ of linked pages that compile what the project's papers say; ingest, query, lint.",
+    "when": "The person wants a persistent reading wiki or notes on the project's papers, or asks to ingest, query or lint it.",
+    "triggers": {
+      "paths": [
+        "**/notes/wiki/**",
+        "**/wiki/index.md",
+        "**/wiki/log.md",
+        "**/wiki/SCHEMA.md"
+      ],
+      "kinds": [
+        "wiki",
+        "notes"
+      ],
+      "prompt": [
+        "research wiki",
+        "reading notes",
+        "literature notes",
+        "knowledge base",
+        "ingest this paper into the wiki",
+        "add to the wiki",
+        "lint the wiki",
+        "wiki page",
+        "compile my notes",
+        "notes on the papers",
+        "paper notes",
+        "notes wiki",
+        "wiki for the papers",
+        "notes that link",
+        "orphan pages",
+        "wiki"
+      ],
+      "ko": [
+        "위키",
+        "읽기 노트",
+        "논문 노트",
+        "지식 베이스",
+        "노트 정리",
+        "위키에 추가",
+        "문헌 노트"
+      ]
+    }
+  },
+  {
+    "skill": "aster-rebuttal",
+    "reference": "drafting-and-edits",
+    "hint": "Aster reference aster-rebuttal/drafting-and-edits: Draft cluster replies, revise one passage, understand Undo and Ask first, and save reading translations.",
+    "summary": "Draft cluster replies, revise one passage, understand Undo and Ask first, and save reading translations.",
+    "when": "Writing or revising a reply, opening or general response, or saving a translation of one.",
+    "triggers": {
+      "commands": [
+        "rebuttal\\s+(?:response|translate)\\b"
+      ],
+      "paths": [
+        "**/responses/*.md",
+        "**/rebuttal*.md"
+      ],
+      "prompt": [
+        "draft the reply",
+        "write the response",
+        "revise the reply",
+        "edited by the agent",
+        "undo the edit",
+        "translate the reply",
+        "reading language",
+        "general response intro",
+        "answer for cluster",
+        "reply for cluster",
+        "reply to r1",
+        "reply to r2",
+        "reply to r3",
+        "paragraph of the reply",
+        "cluster reply",
+        "rebuttal ask first"
+      ],
+      "ko": [
+        "답변 초안",
+        "답변 수정",
+        "반박문 작성",
+        "번역 저장",
+        "읽기 번역",
+        "실행 취소",
+        "답변 번역",
+        "답변을 한국어",
+        "답변을 번역",
+        "한국어로도 저장"
+      ]
+    }
+  },
+  {
+    "skill": "aster-rebuttal",
+    "reference": "followups-and-assemble",
+    "hint": "Aster reference aster-rebuttal/followups-and-assemble: Record a reviewer's follow-up as a new round, answer only the delta, and assemble replies within the limits.",
+    "summary": "Record a reviewer's follow-up as a new round, answer only the delta, and assemble replies within the limits.",
+    "when": "A reviewer replied to the rebuttal, or you assemble reviewer and general replies and check the character limits.",
+    "triggers": {
+      "commands": [
+        "rebuttal\\s+(?:followup|assemble)\\b"
+      ],
+      "paths": [
+        "**/responses/reviewer-*.md",
+        "**/responses/general.md",
+        "**/responses/rebuttal.tex"
+      ],
+      "prompt": [
+        "reviewer replied",
+        "second round",
+        "round 2",
+        "discussion phase",
+        "assemble the replies",
+        "character limit",
+        "over the limit",
+        "shorten the reply",
+        "general response",
+        "shared answer",
+        "discussion reopened",
+        "follow-up round"
+      ],
+      "ko": [
+        "후속 질문",
+        "리뷰어 재답변",
+        "2차 라운드",
+        "글자 수 초과",
+        "답변 합치기",
+        "총괄 답변",
+        "재질문",
+        "다시 질문"
+      ]
+    }
+  },
+  {
+    "skill": "aster-rebuttal",
+    "reference": "paper-changes",
+    "hint": "Aster reference aster-rebuttal/paper-changes: Record promised paper changes with paper propose, track promises to done, and carry them into the camera-ready.",
+    "summary": "Record promised paper changes with paper propose, track promises to done, and carry them into the camera-ready.",
+    "when": "A reply promises a manuscript change, or you track which promised changes landed in the paper.",
+    "triggers": {
+      "commands": [
+        "rebuttal\\s+(?:paper|promises)\\b"
+      ],
+      "paths": [
+        "**/promises.json",
+        "**/paper-changes.json"
+      ],
+      "kinds": [
+        "text",
+        "experiment"
+      ],
+      "prompt": [
+        "promised change",
+        "paper change",
+        "propose the edit",
+        "revision checklist",
+        "camera-ready changes",
+        "apply the change",
+        "what did we promise",
+        "track the changes",
+        "add to the paper",
+        "we said we would add",
+        "is it in the paper",
+        "we promised"
+      ],
+      "ko": [
+        "논문 수정 제안",
+        "약속한 수정",
+        "수정 반영",
+        "카메라레디 반영",
+        "수정 체크리스트",
+        "약속한"
+      ]
+    }
+  },
+  {
+    "skill": "aster-rebuttal",
+    "reference": "points-and-clusters",
+    "hint": "Aster reference aster-rebuttal/points-and-clusters: Split reviews into atomic points, group them into clusters, and regroup without losing a written reply.",
+    "summary": "Split reviews into atomic points, group them into clusters, and regroup without losing a written reply.",
+    "when": "Turning pasted reviews into points and clusters, or merging, splitting, moving or removing clusters.",
+    "triggers": {
+      "commands": [
+        "rebuttal\\s+(?:points|clusters)\\b"
+      ],
+      "prompt": [
+        "split the review",
+        "atomic points",
+        "group the concerns",
+        "cluster the points",
+        "regroup",
+        "merge clusters",
+        "split a cluster",
+        "points set",
+        "clusters set",
+        "shared concern",
+        "make one answer",
+        "one answer for"
+      ],
+      "ko": [
+        "리뷰 쪼개기",
+        "지적 묶기",
+        "클러스터",
+        "포인트 분리",
+        "같은 지적 합치기",
+        "비슷한 것끼리 묶",
+        "지적을 묶"
+      ]
+    }
+  },
+  {
+    "skill": "aster-rebuttal",
+    "reference": "records-and-commands",
+    "hint": "Aster reference aster-rebuttal/records-and-commands: Rebuttal files on disk and every rebuttal command with its flags; read before writing a record.",
+    "summary": "Rebuttal files on disk and every rebuttal command with its flags; read before writing a record.",
+    "when": "You are about to create, read or change a rebuttal record and need the exact file, field or command.",
+    "triggers": {
+      "commands": [
+        "rebuttal\\s+(?:new|list|show|add-review|history|proposals)\\b"
+      ],
+      "paths": [
+        "**/.aster/rebuttal/**",
+        "**/research/rebuttal/**"
+      ],
+      "prompt": [
+        "rebuttal command",
+        "rebuttal files",
+        "rebuttal.json",
+        "points.json",
+        "clusters.json",
+        "add a review",
+        "new rebuttal",
+        "reviewer limits",
+        "reply limit",
+        "reviewer text",
+        "command adds a review"
+      ],
+      "ko": [
+        "반박 파일",
+        "리뷰 붙여넣기",
+        "새 반박",
+        "리뷰 추가",
+        "글자 수 제한"
+      ]
+    }
+  },
+  {
+    "skill": "aster-rebuttal",
+    "reference": "response-patterns",
+    "hint": "Aster reference aster-rebuttal/response-patterns: Reply patterns by reviewer stance and point type: response modes, reply shape, character budget, concede or push back.",
+    "summary": "Reply patterns by reviewer stance and point type: response modes, reply shape, character budget, concede or push back.",
+    "when": "Choosing how to answer a cluster, shaping a reply, or splitting the character budget across reviewers.",
+    "triggers": {
+      "kinds": [
+        "experiment-request",
+        "clarity",
+        "related-work",
+        "novelty",
+        "soundness",
+        "reproducibility",
+        "presentation",
+        "typo"
+      ],
+      "prompt": [
+        "how to respond",
+        "response strategy",
+        "rebuttal strategy",
+        "reply pattern",
+        "nearest work",
+        "character budget",
+        "answer first then evidence",
+        "friendly reviewer",
+        "negative reviewer",
+        "novelty dispute",
+        "weak baseline",
+        "how should we answer",
+        "how should i answer",
+        "characters between",
+        "split the characters",
+        "should i concede"
+      ],
+      "ko": [
+        "답변 전략",
+        "반박 전략",
+        "우호적인 리뷰어",
+        "부정적인 리뷰어",
+        "참신성 지적",
+        "수용할지",
+        "어떻게 답",
+        "전략을 알려"
+      ]
+    }
+  },
+  {
+    "skill": "aster-rebuttal",
+    "reference": "reviewer-guidelines",
+    "hint": "Aster reference aster-rebuttal/reviewer-guidelines: What reviewers are asked to judge and how strong reviews read, so a reply targets the real criteria.",
+    "summary": "What reviewers are asked to judge and how strong reviews read, so a reply targets the real criteria.",
+    "when": "You read a review to decide what it really asks, which concerns matter, or whether a reply should accept or push back.",
+    "triggers": {
+      "prompt": [
+        "reviewer guidelines",
+        "what do reviewers look for",
+        "how are papers scored",
+        "review criteria",
+        "reviewer instructions",
+        "soundness presentation contribution",
+        "is this concern fair",
+        "accept or push back",
+        "reviewer rating",
+        "meta-reviewer",
+        "area chair",
+        "reviewer's complaint",
+        "or can we ignore"
+      ],
+      "ko": [
+        "리뷰 기준",
+        "리뷰어 지침",
+        "리뷰 점수",
+        "지적이 타당한지",
+        "반박할지 수용할지",
+        "메타리뷰어",
+        "점수를 매기는",
+        "어떤 기준"
+      ]
+    }
+  },
+  {
+    "skill": "aster-rebuttal",
+    "reference": "safety-gates",
+    "hint": "Aster reference aster-rebuttal/safety-gates: Three gates before a reply is ready: provenance of facts, approval of promises, and coverage of every point.",
+    "summary": "Three gates before a reply is ready: provenance of facts, approval of promises, and coverage of every point.",
+    "when": "Before you run assemble, or tell the person a reply or the whole rebuttal is ready for their decision.",
+    "triggers": {
+      "commands": [
+        "rebuttal\\s+assemble\\b"
+      ],
+      "prompt": [
+        "is the rebuttal ready",
+        "check the rebuttal",
+        "check the replies",
+        "every concern answered",
+        "missing concern",
+        "unanswered point",
+        "grounded reply",
+        "overpromise",
+        "promise the person did not approve",
+        "unapproved promise",
+        "traces to a run",
+        "every number in the replies"
+      ],
+      "ko": [
+        "반박문 점검",
+        "제출 전 확인",
+        "빠진 지적",
+        "답변 누락",
+        "근거 확인",
+        "약속 과다",
+        "빠진 지적이 없는지",
+        "답변 근거 확인"
+      ]
+    }
+  },
+  {
+    "skill": "aster-rebuttal",
+    "reference": "simulated-reviewers",
+    "hint": "Aster reference aster-rebuttal/simulated-reviewers: Run as a simulated reviewer: read the reviewer's context and save next-concern predictions, nothing else.",
+    "summary": "Run as a simulated reviewer: read the reviewer's context and save next-concern predictions, nothing else.",
+    "when": "Aster started this chat as a simulated reviewer, or you predict what a reviewer will raise after the reply.",
+    "triggers": {
+      "commands": [
+        "rebuttal\\s+(?:reviewer-context|predictions)\\b"
+      ],
+      "paths": [
+        "**/predictions.json"
+      ],
+      "prompt": [
+        "simulated reviewer",
+        "simulate the reviewer",
+        "predict the reviewer",
+        "next concern",
+        "what will reviewer ask next",
+        "reviewer outlook",
+        "reviewer debate",
+        "would the reviewer be satisfied",
+        "act as reviewer",
+        "as reviewer 1",
+        "raise their score",
+        "after reading our reply",
+        "after reading this reply"
+      ],
+      "ko": [
+        "리뷰어 시뮬레이션",
+        "다음 지적 예측",
+        "리뷰어 예측",
+        "리뷰어 입장",
+        "다음에 물을 것",
+        "다음에 뭘 물을지",
+        "답변을 읽고"
+      ]
+    }
+  },
+  {
+    "skill": "aster-review",
+    "reference": "claims-audit",
+    "hint": "Aster reference aster-review/claims-audit: Run the evidence gate, trace paper numbers to Runs, grade each claim by type, and report observed, unresolved, bounded.",
+    "summary": "Run the evidence gate, trace paper numbers to Runs, grade each claim by type, and report observed, unresolved, bounded.",
+    "when": "You are about to report a Run result, compare Experiments, or cite result numbers in a manuscript.",
+    "triggers": {
+      "commands": [
+        "verify --experiment",
+        "claim (audit|scan|refresh)",
+        "quality add"
+      ],
+      "paths": [
+        ".aster/claims.json"
+      ],
+      "prompt": [
+        "verify this result",
+        "audit the claims",
+        "check the numbers in the paper",
+        "can i trust this number",
+        "before reporting the result",
+        "does the evidence support",
+        "claim audit",
+        "numbers match the runs",
+        "evidence gate",
+        "report the result"
+      ],
+      "ko": [
+        "결과 검증",
+        "논문 숫자 확인",
+        "주장 근거",
+        "클레임 감사",
+        "숫자들이 근거",
+        "근거가 있는지",
+        "인용할 숫자"
+      ]
+    }
+  },
+  {
+    "skill": "aster-review",
+    "reference": "cross-model-review",
+    "hint": "Aster reference aster-review/cross-model-review: Review a plan, draft or result set with another provider: blind findings, attack, defend, distill, kill-argument.",
+    "summary": "Review a plan, draft or result set with another provider: blind findings, attack, defend, distill, kill-argument.",
+    "when": "The person wants another model to review or red-team a plan, draft or result set before a spend, submission or rebuttal.",
+    "triggers": {
+      "commands": [
+        "research model resolve",
+        "agent list"
+      ],
+      "prompt": [
+        "have codex review",
+        "review with another model",
+        "red team this plan",
+        "simulate three reviewers",
+        "kill argument",
+        "adversarial review",
+        "second opinion on the draft",
+        "reviewer 2 simulation",
+        "red-team",
+        "skeptical reviewer",
+        "strongest rejection",
+        "rejection paragraph",
+        "second reader"
+      ],
+      "ko": [
+        "다른 모델로 리뷰",
+        "레드팀",
+        "반박 리뷰",
+        "리뷰어 시뮬레이션",
+        "초안 검토시켜줘"
+      ]
+    }
+  },
+  {
+    "skill": "aster-review",
+    "reference": "experiment-integrity-audit",
+    "hint": "Aster reference aster-review/experiment-integrity-audit: Six checks, A to F: fake ground truth, self-normalised scores, phantom results, dead code, scope overclaims.",
+    "summary": "Six checks, A to F: fake ground truth, self-normalised scores, phantom results, dead code, scope overclaims.",
+    "when": "Experiments for a claim set have finished and you are about to write claims, or a score looks too good.",
+    "triggers": {
+      "commands": [
+        "quality add .*--layer integrity",
+        "verify --experiment"
+      ],
+      "paths": [
+        "**/eval*.py",
+        "**/*metric*.py",
+        ".aster/evaluator/**",
+        "**/sealed/**"
+      ],
+      "prompt": [
+        "audit experiment integrity",
+        "is the ground truth real",
+        "score looks too good",
+        "check the evaluation code",
+        "fake ground truth",
+        "normalized by its own max",
+        "phantom results",
+        "comprehensive evaluation overclaim",
+        "2-dataset pilot",
+        "comprehensive",
+        "reference in eval",
+        "loaded from the dataset",
+        "generated by the model"
+      ],
+      "ko": [
+        "실험 무결성",
+        "평가 코드 감사",
+        "점수가 너무 좋아",
+        "정답 데이터 출처",
+        "점수를 자기",
+        "max로 나눈",
+        "평가 코드 봐"
+      ]
+    }
+  },
+  {
+    "skill": "aster-review",
+    "reference": "repro-audit",
+    "hint": "Aster reference aster-review/repro-audit: Compare reported conditions (metric variant, shots, split, prompt, decoding, seed, revisions) with a Run's record.",
+    "summary": "Compare reported conditions (metric variant, shots, split, prompt, decoding, seed, revisions) with a Run's record.",
+    "when": "A paper or table reports a score and you must check the Run used the same conditions, or a reproduced number differs.",
+    "triggers": {
+      "commands": [
+        "check --run",
+        "brief set .*--dataset-revision"
+      ],
+      "paths": [
+        "**/run.json",
+        "**/results*.json"
+      ],
+      "prompt": [
+        "same conditions as the paper",
+        "why does our number differ from the paper",
+        "acc vs acc_norm",
+        "check shots and metric variant",
+        "reproduction conditions",
+        "repro audit",
+        "formula matches the code",
+        "mean vs sum reduction",
+        "mmlu",
+        "shots and the metric",
+        "metric variant",
+        "formula in eq",
+        "match the loss code",
+        "mean or sum",
+        "differ from the paper",
+        "reports acc_norm",
+        "our log says acc"
+      ],
+      "ko": [
+        "논문 설정과 같은 조건",
+        "재현 조건 비교",
+        "논문 숫자와 달라",
+        "수식과 코드 일치"
+      ]
+    }
+  },
+  {
+    "skill": "aster-review",
+    "reference": "verification-before-done",
+    "hint": "Aster reference aster-review/verification-before-done: What counts as done in research code: observed checks, failure origin, red-before witness, Not checked list.",
+    "summary": "What counts as done in research code: observed checks, failure origin, red-before witness, Not checked list.",
+    "when": "You are about to say a fix, change, test run or experiment step is done, fixed, verified or passing.",
+    "triggers": {
+      "commands": [
+        "pytest",
+        "new-run",
+        "run finish"
+      ],
+      "prompt": [
+        "is it really fixed",
+        "the agent says all tests pass",
+        "did the test fail before the fix",
+        "verify before merge",
+        "prove it works",
+        "is it done",
+        "tests pass but",
+        "regression test for this bug",
+        "all tests pass",
+        "really ran",
+        "did the new test fail",
+        "fail before the fix",
+        "plain python outside",
+        "left to register",
+        "before i finish"
+      ],
+      "ko": [
+        "고쳤다고 하는데 확인",
+        "정말 끝났는지",
+        "테스트 통과 확인",
+        "완료 검증",
+        "고쳐졌는지"
+      ]
+    }
+  },
+  {
+    "skill": "aster-runs",
+    "reference": "checkpoint-and-resume",
+    "hint": "Aster reference aster-runs/checkpoint-and-resume: Checkpoint what resume needs, make jobs survive timeouts and preemption, and prove a resume matches an uninterrupted run",
+    "summary": "Checkpoint what resume needs, make jobs survive timeouts and preemption, and prove a resume matches an uninterrupted run",
+    "when": "a job can be preempted or hit its time limit, you write a checkpoint or resume path, or a resumed run looks different",
+    "triggers": {
+      "commands": [
+        "--(?:resume|resume_from|resume-from|load_checkpoint)\\b",
+        "--requeue|--signal=|scontrol\\s+requeue"
+      ],
+      "paths": [
+        "**/checkpoints/**",
+        "**/*.ckpt",
+        "**/*.pt",
+        "**/*.safetensors"
+      ],
+      "prompt": [
+        "resume from checkpoint",
+        "resume training",
+        "preempted",
+        "requeue",
+        "time limit",
+        "timeout",
+        "save every",
+        "resume matches",
+        "continue the run",
+        "restart from step",
+        "resume exactly",
+        "after a preemption",
+        "kink at the resume",
+        "resume step"
+      ],
+      "ko": [
+        "체크포인트",
+        "이어서 학습",
+        "재개",
+        "프리엠션",
+        "타임리밋",
+        "중단된 학습",
+        "재시작",
+        "체크포인트에서 이어",
+        "체크포인트 재개"
+      ]
+    }
+  },
+  {
+    "skill": "aster-runs",
+    "reference": "gpu-budget-and-submit",
+    "hint": "Aster reference aster-runs/gpu-budget-and-submit: Submit SLURM jobs under the project's GPU budget with aster gpu status and submit, and tie each job to its Run",
+    "summary": "Submit SLURM jobs under the project's GPU budget with aster gpu status and submit, and tie each job to its Run",
+    "when": "you are about to submit or check a GPU job on an SSH host listed in Aster Compute",
+    "triggers": {
+      "commands": [
+        "\\baster\\s+gpu\\s+(?:status|submit)\\b",
+        "(?:^|[;&|(\\n])\\s*(?:sbatch|scancel|scontrol\\s+release)\\b"
+      ],
+      "paths": [
+        "**/*.sbatch",
+        "**/slurm/*.sh"
+      ],
+      "prompt": [
+        "gpu budget",
+        "submit to slurm",
+        "gpu submit",
+        "gpu status",
+        "which gpus are free",
+        "free gpus",
+        "partition",
+        "held job",
+        "aster gpu",
+        "gpus are left",
+        "left in my budget",
+        "link this sbatch",
+        "sbatch job to the"
+      ],
+      "ko": [
+        "gpu 예산",
+        "슬럼에 제출",
+        "잡 제출",
+        "빈 gpu",
+        "파티션",
+        "홀드된 잡"
+      ]
+    }
+  },
+  {
+    "skill": "aster-runs",
+    "reference": "launch-with-run-exec",
+    "hint": "Aster reference aster-runs/launch-with-run-exec: Launch every training or eval through run exec: preflight, metric and media lines, W&B, long runs, naming",
+    "summary": "Launch every training or eval through run exec: preflight, metric and media lines, W&B, long runs, naming",
+    "when": "you are about to start a training or evaluation process, or write a launch command or job script",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:run\\s+exec|preflight)\\b",
+        "(?:^|[;&|(\\n])\\s*(?:torchrun|accelerate\\s+launch|deepspeed|python[0-9.]*\\s+\\S*(?:train|finetune|eval)\\S*\\.py)"
+      ],
+      "prompt": [
+        "run exec",
+        "launch an experiment",
+        "launch the run",
+        "start a run",
+        "start the training",
+        "training with seed",
+        "new run",
+        "preflight",
+        "metric lines",
+        "aster_metric",
+        "report metrics",
+        "metrics and images"
+      ],
+      "ko": [
+        "학습 돌려",
+        "학습 시작",
+        "실험 돌려",
+        "실험 실행",
+        "런 등록",
+        "시드 돌려"
+      ]
+    }
+  },
+  {
+    "skill": "aster-runs",
+    "reference": "multi-node-launch",
+    "hint": "Aster reference aster-runs/multi-node-launch: Launch one distributed Run across nodes: sbatch skeleton, MASTER_ADDR, one run exec, per-rank failure triage",
+    "summary": "Launch one distributed Run across nodes: sbatch skeleton, MASTER_ADDR, one run exec, per-rank failure triage",
+    "when": "a job uses more than one node, or a distributed launch fails with import, shape, NCCL or rendezvous errors",
+    "triggers": {
+      "commands": [
+        "(?:^|[;&|(\\n])\\s*(?:srun|torchrun|accelerate\\s+launch|deepspeed)\\b",
+        "torch\\.distributed\\.run",
+        "--nnodes"
+      ],
+      "paths": [
+        "**/*.sbatch",
+        "**/launch*.sh"
+      ],
+      "prompt": [
+        "multi-node",
+        "multinode",
+        "multiple nodes",
+        "two nodes",
+        "master_addr",
+        "master port",
+        "rendezvous",
+        "world size",
+        "nnodes",
+        "torchrun on slurm",
+        "srun torchrun",
+        "distributed training on slurm",
+        "2 nodes",
+        "nodes with",
+        "sbatch script for"
+      ],
+      "ko": [
+        "멀티노드",
+        "여러 노드",
+        "분산 학습 제출",
+        "마스터 주소",
+        "노드 두 개",
+        "두 노드",
+        "노드에서",
+        "분산 학습을 띄"
+      ]
+    }
+  },
+  {
+    "skill": "aster-runs",
+    "reference": "other-server-runs",
+    "hint": "Aster reference aster-runs/other-server-runs: Send a Run to another server with run exec --on, by the person's relay or desktop; stop it with run cancel",
+    "summary": "Send a Run to another server with run exec --on, by the person's relay or desktop; stop it with run cancel",
+    "when": "the home server has no free GPUs, the person wants a Run placed on another server, or a Run must be stopped",
+    "triggers": {
+      "commands": [
+        "run\\s+exec\\b[^\\n]*--on\\b",
+        "\\bgpu\\s+status\\b[^\\n]*--all\\b",
+        "remote-run\\s+(?:plan|launch|cancel)\\b",
+        "\\brun\\s+cancel\\b"
+      ],
+      "paths": [
+        "**/.aster/hosts.json",
+        "**/hosts.json"
+      ],
+      "prompt": [
+        "run on another server",
+        "run it on the other cluster",
+        "send the run to",
+        "no free gpus",
+        "gpus are full",
+        "place the run",
+        "run exec --on",
+        "gpu status --all",
+        "hosts.json",
+        "other server",
+        "awaiting the person's decision",
+        "placement card",
+        "register a mirror",
+        "mirror card",
+        "stop the run",
+        "cancel the run"
+      ],
+      "ko": [
+        "다른 서버에서 돌려",
+        "다른 클러스터",
+        "서버 옮겨서 실행",
+        "gpu가 꽉 찼",
+        "호스트 맵",
+        "다른 서버에서",
+        "배치 카드",
+        "실험을 돌릴 수 있어",
+        "미러 등록",
+        "런 취소"
+      ]
+    }
+  },
+  {
+    "skill": "aster-runs",
+    "reference": "slurm-triage",
+    "hint": "Aster reference aster-runs/slurm-triage: Triage a pending, failed or killed SLURM job: pending reasons, QOS and GRES limits, end states, GPU visibility",
+    "summary": "Triage a pending, failed or killed SLURM job: pending reasons, QOS and GRES limits, end states, GPU visibility",
+    "when": "a SLURM job sits pending, ended in a non-COMPLETED state, or its output is empty or wrong",
+    "triggers": {
+      "commands": [
+        "(?:^|[;&|(\\n])\\s*(?:squeue|sacct|scontrol\\s+show|sinfo|sprio|seff)\\b"
+      ],
+      "paths": [
+        "**/slurm-*.out",
+        "**/slurm-*.err",
+        "**/*.sbatch"
+      ],
+      "prompt": [
+        "job is pending",
+        "stuck in pending",
+        "pending reason",
+        "why is my job pending",
+        "job was killed",
+        "out of memory killed",
+        "node fail",
+        "preempted",
+        "qos limit",
+        "gres",
+        "squeue",
+        "sacct",
+        "sbatch error",
+        "slurm job failed",
+        "slurm job pending",
+        "timed out in slurm",
+        "job timed out",
+        "time_limit",
+        "state timeout"
+      ],
+      "ko": [
+        "잡이 안 올라가",
+        "대기열",
+        "슬럼",
+        "펜딩",
+        "잡이 죽었",
+        "타임아웃",
+        "프리엠션",
+        "timeout으로"
+      ]
+    }
+  },
+  {
+    "skill": "aster-runs",
+    "reference": "waiting-without-tokens",
+    "hint": "Aster reference aster-runs/waiting-without-tokens: Wait for jobs and Runs without sleep or polling: aster research wait, watch, sweeps, wake-ups, conditions",
+    "summary": "Wait for jobs and Runs without sleep or polling: aster research wait, watch, sweeps, wake-ups, conditions",
+    "when": "a job or Run is running and you need its result, or you are tempted to sleep, loop, tail -f or re-check status",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:wait|watch)\\b",
+        "(?:^|[;&|(\\n])\\s*(?:sleep\\s+\\d+|watch\\s+-n|squeue|sacct)\\b",
+        "tail\\s+-f"
+      ],
+      "prompt": [
+        "wait for the run",
+        "wait for the job",
+        "wait until it finishes",
+        "tell me when it ends",
+        "notify me when done",
+        "keep checking",
+        "poll the job",
+        "check on the job",
+        "is it done yet",
+        "sleep loop",
+        "tell me when all",
+        "all of them are done",
+        "burning tokens",
+        "without burning"
+      ],
+      "ko": [
+        "끝날 때까지 기다려",
+        "끝나면 알려줘",
+        "기다려줘",
+        "잡 상태 확인",
+        "계속 확인",
+        "기다렸다가"
+      ]
+    }
+  },
+  {
+    "skill": "aster-runs",
+    "reference": "when-a-run-ends",
+    "hint": "Aster reference aster-runs/when-a-run-ends: What to do when a Run ends: organize, check, annotate; and how to register and finish a Run you could not wrap",
+    "summary": "What to do when a Run ends: organize, check, annotate; and how to register and finish a Run you could not wrap",
+    "when": "run exec returned, a watch woke you for a Run, or a job ran outside run exec and needs a record",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+(?:organize|new-run|run\\s+(?:finish|annotate|attach-artifact|log-metric|show)|media|check)\\b"
+      ],
+      "paths": [
+        "**/.aster/experiments/**/runs/**/run.json",
+        "**/.aster/experiments/**/runs/**/summary.json"
+      ],
+      "prompt": [
+        "the run finished",
+        "the run ended",
+        "run is done",
+        "run failed",
+        "register the run",
+        "new-run",
+        "run finish",
+        "attach artifact",
+        "annotate the run",
+        "record the run",
+        "after the run ends",
+        "finished training",
+        "outside the harness",
+        "as a run and close",
+        "attach the final checkpoint",
+        "to the run by reference",
+        "close it"
+      ],
+      "ko": [
+        "런이 끝났",
+        "학습이 끝났",
+        "런 등록",
+        "런 종료 기록",
+        "결과 정리",
+        "산출물 첨부"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "abstract",
+    "hint": "Aster reference aster-writing/abstract: Write or revise the abstract last, from the confirmed skeleton and the body, at published length with sourced numbers.",
+    "summary": "Write or revise the abstract last, from the confirmed skeleton and the body, at published length with sourced numbers.",
+    "when": "Drafting, shortening or checking an abstract, or when its claims and numbers must match the body.",
+    "triggers": {
+      "commands": [
+        "writing\\s+(?:check|outline|skeleton\\s+\\w+)\\b.*--section\\s+abstract\\b"
+      ],
+      "paths": [
+        "**/abstract.tex",
+        "**/sections/*abstract*.tex"
+      ],
+      "kinds": [
+        "abstract"
+      ],
+      "prompt": [
+        "abstract",
+        "abstract is too long",
+        "shorten the abstract",
+        "rewrite the abstract",
+        "150 words",
+        "tl;dr of the paper",
+        "word limit",
+        "summary paragraph at the top"
+      ],
+      "ko": [
+        "초록",
+        "어브스트랙트",
+        "요약문",
+        "초록 다시 써",
+        "초록 줄여"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "anonymity-audit",
+    "hint": "Aster reference aster-writing/anonymity-audit: Audit a manuscript and its supplement for author-identifying leaks before a double-blind submission.",
+    "summary": "Audit a manuscript and its supplement for author-identifying leaks before a double-blind submission.",
+    "when": "Preparing a blind submission, after adding a code link, acknowledgements or self-citations, or before uploading supplementary files.",
+    "triggers": {
+      "commands": [
+        "\\b(?:pdfinfo|exiftool|pdftotext)\\b"
+      ],
+      "paths": [
+        "**/anonymous*",
+        "**/acknowledg*.tex",
+        "**/supplement*"
+      ],
+      "kinds": [
+        "anonymity",
+        "double-blind"
+      ],
+      "prompt": [
+        "double blind",
+        "double-blind",
+        "anonymous submission",
+        "anonymize",
+        "anonymity check",
+        "deanonymize",
+        "de-anonymize",
+        "author names in the pdf",
+        "self-citation phrasing",
+        "pdf metadata",
+        "anonymous github",
+        "desk reject anonymity",
+        "lab names",
+        "self-citations",
+        "who wrote the paper",
+        "leak into the source",
+        "pdfinfo"
+      ],
+      "ko": [
+        "익명",
+        "익명화",
+        "더블블라인드",
+        "저자 정보",
+        "저자명 제거",
+        "블라인드 제출",
+        "자기 인용",
+        "저자명"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "appendix",
+    "hint": "Aster reference aster-writing/appendix: Plan and write the appendix: what moves there, how the main text points to it, and where its numbers come from.",
+    "summary": "Plan and write the appendix: what moves there, how the main text points to it, and where its numbers come from.",
+    "when": "Writing or restructuring the appendix, moving material out of the main text, or filling a hyperparameter or implementation table.",
+    "triggers": {
+      "paths": [
+        "**/sections/*appendix*.tex",
+        "**/appendix*.tex",
+        "**/*supplement*.tex",
+        "**/sections/*implementation*.tex"
+      ],
+      "kinds": [
+        "appendix",
+        "supplementary",
+        "supplement"
+      ],
+      "prompt": [
+        "appendix",
+        "supplementary material",
+        "move to the appendix",
+        "implementation details",
+        "hyperparameter table",
+        "proof in the appendix",
+        "extra experiments",
+        "training details"
+      ],
+      "ko": [
+        "부록",
+        "보충 자료",
+        "부록으로 옮겨",
+        "하이퍼파라미터 표",
+        "구현 세부"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "camera-ready",
+    "hint": "Aster reference aster-writing/camera-ready: Turn an accepted blind submission into the camera-ready and arXiv versions, keeping every claim and promise intact.",
+    "summary": "Turn an accepted blind submission into the camera-ready and arXiv versions, keeping every claim and promise intact.",
+    "when": "The paper was accepted, the person asks for the camera-ready, de-anonymizing, the arXiv version or a code release.",
+    "triggers": {
+      "commands": [
+        "\\brebuttal\\s+(?:paper|promises)\\b",
+        "\\bclaim\\s+refresh\\b"
+      ],
+      "paths": [
+        "**/camera*ready*",
+        "**/camera-ready*",
+        "**/arxiv*/**",
+        "**/*.bbl"
+      ],
+      "kinds": [
+        "camera-ready",
+        "arxiv"
+      ],
+      "prompt": [
+        "camera ready",
+        "camera-ready",
+        "accepted paper",
+        "final version",
+        "de-anonymize",
+        "add author names",
+        "acknowledgments",
+        "arxiv upload",
+        "post to arxiv",
+        "preprint",
+        "code release",
+        "release the code",
+        "meta-review changes",
+        "final pdf",
+        "author list",
+        "affiliations",
+        "acknowledgements",
+        "source to arxiv",
+        "arxiv source"
+      ],
+      "ko": [
+        "카메라레디",
+        "카메라 레디",
+        "최종본",
+        "채택",
+        "저자 정보 추가",
+        "감사의 글",
+        "아카이브 업로드",
+        "코드 공개"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "citations-and-numbers",
+    "hint": "Aster reference aster-writing/citations-and-numbers: Which citation keys and which numbers a draft may use, where each comes from, and how to mark the source.",
+    "summary": "Which citation keys and which numbers a draft may use, where each comes from, and how to mark the source.",
+    "when": "Writing a \\cite, a result number, a \\todo for evidence, or reading WC-NUMBER, WC-CITE-KEY and WC-TODO-SOURCE findings.",
+    "triggers": {
+      "commands": [
+        "writing\\s+bib\\b",
+        "claim\\s+list\\b"
+      ],
+      "prompt": [
+        "cite key",
+        "writing bib",
+        "source for the number",
+        "which number to use",
+        "source comment",
+        "todo evidence",
+        "where does this number come from",
+        "cite only keys",
+        "citation placeholder",
+        "citation keys",
+        "cite keys",
+        "recorded claim",
+        "todo number",
+        "wc-todo",
+        "wc-number",
+        "results.csv"
+      ],
+      "ko": [
+        "인용 키",
+        "숫자 출처",
+        "어느 숫자를 써야",
+        "근거 표기",
+        "수치 출처"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "conclusion",
+    "hint": "Aster reference aster-writing/conclusion: Write the conclusion or discussion: one contribution sentence, findings, scoped implications, next steps.",
+    "summary": "Write the conclusion or discussion: one contribution sentence, findings, scoped implications, next steps.",
+    "when": "Writing or revising the conclusion, the discussion, or the closing paragraph of the paper.",
+    "triggers": {
+      "commands": [
+        "writing\\s+(?:check|outline)\\b.*--section\\s+conclusion\\b"
+      ],
+      "paths": [
+        "**/sections/*conclusion*.tex",
+        "**/*conclusion*.tex",
+        "**/sections/*discussion*.tex"
+      ],
+      "kinds": [
+        "conclusion",
+        "conclusions",
+        "discussion"
+      ],
+      "prompt": [
+        "conclusion section",
+        "concluding paragraph",
+        "closing paragraph",
+        "discussion section",
+        "future work",
+        "wrap up the paper",
+        "final paragraph",
+        "wrap-up",
+        "closing section",
+        "repeats the abstract",
+        "last paragraph of the paper",
+        "sections/conclusion.tex",
+        "--section conclusion"
+      ],
+      "ko": [
+        "결론",
+        "맺음말",
+        "논의 섹션",
+        "향후 연구",
+        "마무리 문단"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "experiments-setup",
+    "hint": "Aster reference aster-writing/experiments-setup: Write the experimental setup from Runs, claims and the plan, covering questions, baselines, metrics and run details.",
+    "summary": "Write the experimental setup from Runs, claims and the plan, covering questions, baselines, metrics and run details.",
+    "when": "Drafting or revising the experimental setup, baselines, metrics or implementation details of the experiments section.",
+    "triggers": {
+      "commands": [
+        "writing\\s+(?:check|outline|skeleton\\s+\\w+)\\b.*--section\\s+experiments\\b"
+      ],
+      "paths": [
+        "**/sections/*setup*.tex",
+        "**/sections/*experiment*.tex",
+        "**/sections/*evaluation*.tex"
+      ],
+      "kinds": [
+        "experiments",
+        "setup",
+        "experimental-setup"
+      ],
+      "prompt": [
+        "experimental setup",
+        "experiment setup",
+        "baselines paragraph",
+        "datasets and metrics",
+        "evaluation protocol",
+        "implementation details",
+        "hyperparameters in the paper",
+        "compute budget statement",
+        "experimental details",
+        "how many seeds",
+        "how we chose the splits",
+        "sections/setup.tex"
+      ],
+      "ko": [
+        "실험 설정",
+        "실험 세팅",
+        "베이스라인 설명",
+        "평가 지표 설명",
+        "구현 세부사항",
+        "하이퍼파라미터 서술"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "figures-and-tables-in-text",
+    "hint": "Aster reference aster-writing/figures-and-tables-in-text: Place, caption and refer to figures and tables in the text, and tie every number in them to a claim.",
+    "summary": "Place, caption and refer to figures and tables in the text, and tie every number in them to a claim.",
+    "when": "Writing a caption, pointing the text at a figure or table, fixing an unreferenced float, or recording a table number as a claim.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+claim\\s+(?:add|add-evidence|scan|audit|refresh)\\b"
+      ],
+      "paths": [
+        "**/figures/*.tex",
+        "**/tables/*.tex",
+        "**/sections/*table*.tex",
+        "**/*caption*.tex"
+      ],
+      "kinds": [
+        "caption",
+        "float"
+      ],
+      "prompt": [
+        "caption",
+        "figure caption",
+        "table caption",
+        "refer to the figure",
+        "cref",
+        "unreferenced figure",
+        "unreferenced table",
+        "float placement",
+        "number in the table",
+        "label and ref",
+        "never referenced",
+        "table cell",
+        "wf-",
+        "claim add"
+      ],
+      "ko": [
+        "캡션",
+        "그림 참조",
+        "표 참조",
+        "그림 설명",
+        "수치 근거",
+        "클레임 등록",
+        "클레임으로",
+        "수치를 클레임",
+        "본문 숫자"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "ground-rules",
+    "hint": "Aster reference aster-writing/ground-rules: The nine ground rules for drafting paper text: argue, ground every fact, credit, confirm, check, scope, size.",
+    "summary": "The nine ground rules for drafting paper text: argue, ground every fact, credit, confirm, check, scope, size.",
+    "when": "Before any draft or edit of paper text, and when a draft is flagged for invention, padding, overclaiming or misplaced results.",
+    "triggers": {
+      "prompt": [
+        "ground rules",
+        "never invent",
+        "invented facts",
+        "padding",
+        "overclaiming",
+        "beyond the evidence",
+        "length budget",
+        "results in the method",
+        "credit the method",
+        "keep my voice",
+        "on every task",
+        "only says what the evidence",
+        "right slot",
+        "fit the slot",
+        "make up any details"
+      ],
+      "ko": [
+        "지어내지",
+        "근거 없는 내용",
+        "과장",
+        "분량 맞춰",
+        "패딩",
+        "내 문체 유지",
+        "방법을 인용 말고"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "intro",
+    "hint": "Aster reference aster-writing/intro: Draft or revise the introduction paragraph by paragraph from a confirmed skeleton, with gap, insight and contributions.",
+    "summary": "Draft or revise the introduction paragraph by paragraph from a confirmed skeleton, with gap, insight and contributions.",
+    "when": "Writing or revising the introduction, its gap paragraph, teaser figure plan or contributions list.",
+    "triggers": {
+      "commands": [
+        "writing\\s+(?:check|outline|skeleton\\s+\\w+)\\b.*--section\\s+intro\\b"
+      ],
+      "paths": [
+        "**/sections/*intro*.tex",
+        "**/*introduction*.tex",
+        "**/intro.tex"
+      ],
+      "kinds": [
+        "intro",
+        "introduction"
+      ],
+      "prompt": [
+        "introduction",
+        "intro section",
+        "draft the intro",
+        "gap paragraph",
+        "contributions list",
+        "contribution bullets",
+        "intro teaser",
+        "opening paragraph",
+        "motivation paragraph",
+        "why anyone should care",
+        "first page of the paper",
+        "--section intro"
+      ],
+      "ko": [
+        "인트로",
+        "서론",
+        "소개 섹션",
+        "기여 목록",
+        "서론 다시 써",
+        "동기 문단"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "latex-compile-triage",
+    "hint": "Aster reference aster-writing/latex-compile-triage: Read a failed LaTeX or BibTeX build, find the first real error, and fix it without deleting content.",
+    "summary": "Read a failed LaTeX or BibTeX build, find the first real error, and fix it without deleting content.",
+    "when": "A build fails, a PDF shows \"?\" citations or references, a log has overfull boxes, or the Writing page reports a compile error.",
+    "triggers": {
+      "commands": [
+        "(?:^|\\s)(?:tectonic|latexmk|pdflatex|xelatex|lualatex|bibtex|biber)\\b"
+      ],
+      "paths": [
+        "**/*.blg",
+        "**/*.bbl",
+        "**/.aster/latex-build/**",
+        "**/main.log"
+      ],
+      "kinds": [
+        "compile",
+        "build"
+      ],
+      "prompt": [
+        "latex error",
+        "compile error",
+        "build error",
+        "undefined control sequence",
+        "missing $ inserted",
+        "undefined citation",
+        "undefined reference",
+        "overfull hbox",
+        "tectonic",
+        "bibtex error",
+        "biber",
+        "pdf will not build",
+        "build log",
+        "missing package",
+        "file not found sty",
+        "[?]",
+        "latex-build",
+        "latex build failed"
+      ],
+      "ko": [
+        "컴파일 에러",
+        "컴파일 오류",
+        "빌드 에러",
+        "빌드 실패",
+        "라텍스 오류",
+        "인용이 물음표",
+        "참고문헌 오류",
+        "패키지 없음",
+        "pdf 빌드",
+        "로그 좀"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "limitations",
+    "hint": "Aster reference aster-writing/limitations: Write an honest limitations section from the experiments and open findings, scoped to the evidence.",
+    "summary": "Write an honest limitations section from the experiments and open findings, scoped to the evidence.",
+    "when": "Writing or revising the limitations section, or the paragraph where the paper says where the method fails.",
+    "triggers": {
+      "paths": [
+        "**/sections/*limitation*.tex",
+        "**/*limitations*.tex"
+      ],
+      "kinds": [
+        "limitations",
+        "limitation"
+      ],
+      "prompt": [
+        "limitations section",
+        "limitation paragraph",
+        "where the method fails",
+        "failure cases",
+        "threats to validity",
+        "known weaknesses",
+        "scope of the claims",
+        "where does our method fail",
+        "cases where we lose",
+        "where we lose",
+        "sections/limitations.tex"
+      ],
+      "ko": [
+        "한계",
+        "한계점",
+        "제한 사항",
+        "한계 섹션",
+        "실패 사례"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "method",
+    "hint": "Aster reference aster-writing/method: Turn code or a confirmed skeleton into a method section ordered by idea, with reasons, notation and no results.",
+    "summary": "Turn code or a confirmed skeleton into a method section ordered by idea, with reasons, notation and no results.",
+    "when": "Drafting or revising the method or approach section, especially from code, or fixing code leaks and undefined symbols.",
+    "triggers": {
+      "commands": [
+        "writing\\s+(?:check|outline|skeleton\\s+\\w+)\\b.*--section\\s+method\\b",
+        "writing\\s+context\\s+--code\\b"
+      ],
+      "paths": [
+        "**/sections/*method*.tex",
+        "**/sections/*approach*.tex",
+        "**/method.tex"
+      ],
+      "kinds": [
+        "method",
+        "methods",
+        "approach"
+      ],
+      "prompt": [
+        "method section",
+        "methods section",
+        "approach section",
+        "from the code",
+        "code to method",
+        "turn the code into",
+        "describe the algorithm",
+        "notation",
+        "undefined symbol",
+        "design choice",
+        "sections/method.tex",
+        "writing context"
+      ],
+      "ko": [
+        "방법 섹션",
+        "방법론",
+        "방법 서술",
+        "코드로 방법",
+        "표기법",
+        "기호 정의"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "related-work",
+    "hint": "Aster reference aster-writing/related-work: Write or revise related work as 3-6 mechanism families with real citations, each ending on how this paper relates.",
+    "summary": "Write or revise related work as 3-6 mechanism families with real citations, each ending on how this paper relates.",
+    "when": "Drafting, restructuring or checking the related-work or background section and its citations.",
+    "triggers": {
+      "commands": [
+        "writing\\s+(?:check|outline|skeleton\\s+\\w+)\\b.*--section\\s+(?:related|background)\\b"
+      ],
+      "paths": [
+        "**/sections/*related*.tex",
+        "**/sections/*background*.tex",
+        "**/*prior*work*.tex"
+      ],
+      "kinds": [
+        "related",
+        "related-work",
+        "background"
+      ],
+      "prompt": [
+        "related work",
+        "related-work section",
+        "prior work section",
+        "literature section",
+        "group the prior work",
+        "families of prior methods",
+        "compare with prior work in text",
+        "differ from the prior methods",
+        "sections/related.tex",
+        "--section related"
+      ],
+      "ko": [
+        "관련 연구",
+        "관련연구",
+        "선행 연구",
+        "관련 연구 섹션",
+        "관련 연구 다시"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "results-and-analysis",
+    "hint": "Aster reference aster-writing/results-and-analysis: Write result and ablation paragraphs from Runs and tables, with takeaway, scope, hedged cause and sourced numbers.",
+    "summary": "Write result and ablation paragraphs from Runs and tables, with takeaway, scope, hedged cause and sourced numbers.",
+    "when": "Drafting or revising results, ablations, analysis or discussion of where the method loses, or checking the numbers in them.",
+    "triggers": {
+      "commands": [
+        "writing\\s+(?:check|outline)\\b.*--section\\s+experiments\\b",
+        "claim\\s+(?:add|scan)\\b"
+      ],
+      "paths": [
+        "**/sections/*result*.tex",
+        "**/sections/*analysis*.tex",
+        "**/sections/*ablation*.tex",
+        "**/sections/*discussion*.tex"
+      ],
+      "kinds": [
+        "results",
+        "analysis",
+        "ablation",
+        "ablations",
+        "experiments"
+      ],
+      "prompt": [
+        "results section",
+        "results paragraph",
+        "write the results",
+        "ablation results",
+        "ablation study results",
+        "ablations paragraph",
+        "analysis section",
+        "interpret the table",
+        "where the method loses",
+        "result numbers",
+        "main results table",
+        "put the numbers into the paper",
+        "accuracy numbers",
+        "wc-sweep",
+        "wc-aggregate"
+      ],
+      "ko": [
+        "실험 결과",
+        "결과 분석",
+        "결과 문단",
+        "어블레이션 결과",
+        "어블레이션 해석",
+        "어블레이션 문단",
+        "표 해석",
+        "결과 서술"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "revision-pass",
+    "hint": "Aster reference aster-writing/revision-pass: Tighten a selection, then check consistency of terms, notation, numbers, tense and rhythm across the paper.",
+    "summary": "Tighten a selection, then check consistency of terms, notation, numbers, tense and rhythm across the paper.",
+    "when": "Tightening or polishing existing text, or running a whole-paper consistency pass before a hand-off or submission.",
+    "triggers": {
+      "commands": [
+        "(?:cli\\.mjs|aster research)\\s+writing\\s+outline\\b"
+      ],
+      "prompt": [
+        "tighten",
+        "tightening",
+        "shorten this",
+        "cut this passage",
+        "make it more concise",
+        "consistency pass",
+        "terminology consistent",
+        "notation consistent",
+        "global pass",
+        "polish the draft",
+        "10-20% shorter",
+        "padded",
+        "reads like a template",
+        "keep my voice",
+        "writing outline",
+        "merge the paragraphs"
+      ],
+      "ko": [
+        "줄여",
+        "줄여줘",
+        "다듬어",
+        "퇴고",
+        "일관성",
+        "표기 통일",
+        "용어 통일"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "self-critique",
+    "hint": "Aster reference aster-writing/self-critique: The 16-item self-critique rubric scored after writing check, the short hand-off, and the notes that carry it forward.",
+    "summary": "The 16-item self-critique rubric scored after writing check, the short hand-off, and the notes that carry it forward.",
+    "when": "After a draft and its writing check, before reporting; and when handing off open placeholders to the next session.",
+    "triggers": {
+      "commands": [
+        "state\\s+note\\b"
+      ],
+      "prompt": [
+        "self-critique",
+        "self critique",
+        "score the draft",
+        "rubric",
+        "hand-off",
+        "handoff note",
+        "open placeholders",
+        "what remains",
+        "report back",
+        "what is still open",
+        "handed off",
+        "state note --section"
+      ],
+      "ko": [
+        "자기 비평",
+        "루브릭 점수",
+        "인수인계",
+        "남은 작업 정리"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "skeleton",
+    "hint": "Aster reference aster-writing/skeleton: The 5-line skeleton (GAP, WHY-NOT, INSIGHT, APPROACH, EVIDENCE): write, save, show, and wait for the person's confirm.",
+    "summary": "The 5-line skeleton (GAP, WHY-NOT, INSIGHT, APPROACH, EVIDENCE): write, save, show, and wait for the person's confirm.",
+    "when": "Before drafting an introduction, abstract, method or experiments section, or when the skeleton card or its status is mentioned.",
+    "triggers": {
+      "commands": [
+        "writing\\s+skeleton\\s+(?:get|set|confirm)\\b"
+      ],
+      "paths": [
+        "**/.aster/writing/*.skeleton.md",
+        "**/research/writing/*.skeleton.md"
+      ],
+      "prompt": [
+        "five-line skeleton",
+        "5-line skeleton",
+        "gap why-not insight",
+        "logic skeleton",
+        "skeleton card",
+        "confirm the skeleton",
+        "state the gap",
+        "one line each",
+        "writing skeleton",
+        "paper skeleton",
+        "skeleton lines",
+        ".skeleton.md"
+      ],
+      "ko": [
+        "골격 확정",
+        "논리 뼈대",
+        "스켈레톤 카드",
+        "스켈레톤 확정",
+        "논문 스켈레톤",
+        "스켈레톤 정리",
+        "스켈레톤부터"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "strong-papers",
+    "hint": "Aster reference aster-writing/strong-papers: What strong papers do that naive drafts do not, and which writing-check lint families catch the gap.",
+    "summary": "What strong papers do that naive drafts do not, and which writing-check lint families catch the gap.",
+    "when": "Judging whether a draft argues or only describes, reading lint findings, or when text reads as generated.",
+    "triggers": {
+      "commands": [
+        "writing\\s+outline\\b"
+      ],
+      "prompt": [
+        "what strong papers do",
+        "reads like ai",
+        "ai-sounding",
+        "generated prose",
+        "generic sentences",
+        "argue instead of describe",
+        "writing lint",
+        "lint families",
+        "hedge calibration",
+        "flagging",
+        "wl and ws",
+        "argues or only describes",
+        "obvious fix fails",
+        "writing outline"
+      ],
+      "ko": [
+        "좋은 논문은",
+        "ai가 쓴 티",
+        "생성한 글 같아",
+        "논증하는 글",
+        "린트 종류"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "submission-checklist",
+    "hint": "Aster reference aster-writing/submission-checklist: Run the pre-submission gates and the venue checklist items before a paper is uploaded for review.",
+    "summary": "Run the pre-submission gates and the venue checklist items before a paper is uploaded for review.",
+    "when": "The person says the paper is about to be submitted, asks for a pre-submission or venue checklist, or asks about page limits.",
+    "triggers": {
+      "commands": [
+        "\\bverify\\b.*--paper",
+        "\\bclaim\\s+scan\\b"
+      ],
+      "paths": [
+        "**/checklist*.tex",
+        "**/paper_checklist*",
+        "**/*checklist*.tex"
+      ],
+      "kinds": [
+        "submission",
+        "checklist"
+      ],
+      "prompt": [
+        "submission checklist",
+        "pre-submission",
+        "before submitting",
+        "ready to submit",
+        "submit the paper",
+        "paper checklist",
+        "neurips checklist",
+        "icml checklist",
+        "iclr checklist",
+        "acl checklist",
+        "page limit",
+        "desk reject",
+        "llm disclosure",
+        "reproducibility checklist",
+        "broader impact",
+        "ethics statement",
+        "pages is the main text",
+        "main text allowed",
+        "disclose that an llm",
+        "verify before uploading"
+      ],
+      "ko": [
+        "제출 전 점검",
+        "제출 체크리스트",
+        "제출 준비",
+        "학회 체크리스트",
+        "페이지 제한",
+        "데스크 리젝",
+        "재현성 체크리스트",
+        "윤리 선언",
+        "체크리스트 항목",
+        "빠진 게 없는지"
+      ]
+    }
+  },
+  {
+    "skill": "aster-writing",
+    "reference": "title",
+    "hint": "Aster reference aster-writing/title: Choose or revise the paper title so it states the finding at the evidence's strength, is searchable and is unique.",
+    "summary": "Choose or revise the paper title so it states the finding at the evidence's strength, is searchable and is unique.",
+    "when": "Proposing, shortening or checking the title, or naming the method or a coined term.",
+    "triggers": {
+      "paths": [
+        "**/title.tex"
+      ],
+      "kinds": [
+        "title"
+      ],
+      "prompt": [
+        "paper title",
+        "the title of the paper",
+        "title options",
+        "rename the paper",
+        "method name",
+        "name for the method",
+        "title is too long",
+        "good title for",
+        "what should we call",
+        "call the method",
+        "title.tex"
+      ],
+      "ko": [
+        "제목",
+        "논문 제목",
+        "타이틀",
+        "방법 이름",
+        "제목 후보"
+      ]
+    }
+  }
+]

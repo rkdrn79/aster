@@ -22,6 +22,14 @@ function runtimeImportSpecifiers(source, file) {
   const specifiers = []
 
   function visit(node) {
+    // ES modules (the research harness .mjs files) load siblings with import and export-from.
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteralLike(node.moduleSpecifier)
+    ) {
+      specifiers.push(node.moduleSpecifier.text)
+    }
     if (ts.isCallExpression(node) && node.arguments.length > 0) {
       const [argument] = node.arguments
       const expression = node.expression
@@ -252,7 +260,32 @@ function verifySkillsCliRuntime(outDir, artifactRoot = dirname(outDir), options 
     throw new Error('[verify-skills-cli-runtime] a dry-run reported execution')
   }
 
-  return { closureFiles: closure.length, commands: 5 }
+  // A command that loads a research harness module on demand, from the layout being verified.
+  const fit = parseJson(
+    'gpu fit',
+    runCli(absoluteOutDir, [
+      'gpu',
+      'fit',
+      '--params-b',
+      '1',
+      '--layers',
+      '16',
+      '--heads',
+      '16',
+      '--head-dim',
+      '64',
+      '--vram',
+      '80',
+      '--json'
+    ])
+  )
+  if (fit.ok !== true || fit.fits !== true) {
+    throw new Error(
+      '[verify-skills-cli-runtime] gpu fit did not report that a 1B model fits 80 GiB'
+    )
+  }
+
+  return { closureFiles: closure.length, commands: 6 }
 }
 
 if (require.main === module) {

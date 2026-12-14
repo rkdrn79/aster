@@ -7,6 +7,32 @@ import {
 } from '../agent-hooks/hook-stdin-contract'
 import { buildWindowsAgentHookCurlPostCommand } from '../agent-hooks/installer-utils'
 
+const SKILL_REFERENCE_EVENTS = ['UserPromptSubmit', 'PostToolUse', 'SessionStart'] as const
+
+/**
+ * Aster's skill references for Codex: the Claude agent hook runtime, when this host has it, answers
+ * the same events in Codex's hook output shape (`additionalContext`). Its answer is printed when the
+ * script exits, whichever exit it takes; nothing is printed when it has nothing to add. Changing
+ * these lines never changes the hooks.json command, so Codex's trust approval stays valid.
+ */
+function asterSkillReferenceLines(): string[] {
+  return [
+    'aster_skill_event=',
+    'case $payload in',
+    ...SKILL_REFERENCE_EVENTS.map(
+      (event) =>
+        `  *'"hook_event_name":"${event}"'*|*'"hook_event_name": "${event}"'*) aster_skill_event=${event} ;;`
+    ),
+    'esac',
+    'aster_skill_context=',
+    'aster_skill_runtime="${HOME-}/.orca/agent-hooks/aster-agent-hook.sh"',
+    'if [ -n "$aster_skill_event" ] && [ -r "$aster_skill_runtime" ]; then',
+    '  aster_skill_context=$(printf \'%s\' "$payload" | ASTER_AGENT_HOOK_AGENT=codex /bin/sh "$aster_skill_runtime" "$aster_skill_event" 2>/dev/null) || aster_skill_context=',
+    'fi',
+    `trap 'case $aster_skill_context in *additionalContext*) printf "%s\\n" "$aster_skill_context" ;; esac' EXIT`
+  ]
+}
+
 export function getManagedScript(target: 'local' | 'posix' = 'local'): string {
   if (target === 'local' && process.platform === 'win32') {
     return [
@@ -25,6 +51,7 @@ export function getManagedScript(target: 'local' | 'posix' = 'local'): string {
   return [
     '#!/bin/sh',
     ...buildPosixHookPayloadCapture(),
+    ...asterSkillReferenceLines(),
     ...buildPosixHookSpoolLines('codex'),
     // Why: sourcing refreshes PORT/TOKEN/ENV/VERSION from the current Orca so a surviving PTY keeps reporting after a restart (see claude/hook-service.ts).
     'load_hook_endpoint() {',

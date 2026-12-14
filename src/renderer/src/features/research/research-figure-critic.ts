@@ -7,15 +7,23 @@ import { FIGURE_ART_DIRECTOR_RULE } from '../../../../research-harness/research-
 import { researchChatTitle } from './research-chat-label'
 import { writingAgentScopeKey } from './research-conversation-home'
 import { figureAgentSessionId, type FiguresAgentScope } from './research-figure-chat-slots'
-import { readCarefulCritic, writeCarefulCritic } from './research-figure-careful'
+import {
+  criticAnswersWant,
+  readCarefulCritic,
+  readCarefulRecord,
+  writeCarefulCritic,
+  writeCarefulCriticFailure
+} from './research-figure-careful'
 import { currentFigurePromptModes } from './research-figure-reference-library'
 import type { FigureTarget } from './research-figures-export'
 import { useResearchRecords } from './research-records-store'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 // Careful drawing's art director: a separate chat Aster starts for one figure, with the same agent
 // (and so the same model settings) as the figure's own chat. The Figure agent reaches it through
 // Aster's orchestration mail (send a question, wait, read the reply); `figures careful --review`
-// reads the address written here.
+// reads the address written here. The background watch (ResearchFigureBackgroundRenderer) starts
+// the chat an agent asks for, whatever page or project window the person is on.
 
 /** The art director's standing brief: who it is, how requests arrive, what it answers. */
 export function buildFigureCriticPrompt(input: { slug: string; title: string | null }): string {
@@ -64,30 +72,39 @@ async function startCritic(
   scope: FiguresAgentScope,
   target: FigureTarget,
   title: string | null,
-  replace: boolean
+  replace: boolean,
+  serves: string | null
 ): Promise<string | null> {
   const current = await readCarefulCritic(target.owner, target)
   const sessionId = current?.address.slice('orca_session_id:'.length)
   if (current && sessionId && !replace && (await chatOpen(scope, sessionId))) {
     return null
   }
-  const agent = criticAgent(scope, target.slug)
-  const { launchResearchChat } = await import('./ResearchAgentChatPane')
-  const launched = await launchResearchChat({
+  const author = criticAgent(scope, target.slug)
+  // A worker on the Figures chain, from another provider than the Figure agent when one is set up.
+  const { launchRoutedResearchChat } = await import('./research-worker-launch')
+  const launched = await launchRoutedResearchChat({
+    category: 'figures',
+    reviewOf: author,
     hostId: scope.hostId,
     workspaceId: scope.workspaceId,
-    agent,
+    agent: author,
     prompt: buildFigureCriticPrompt({ slug: target.slug, title }),
     label: researchChatTitle('Art director', title ?? target.slug),
-    activate: false
+    activate: false,
+    skill: RESEARCH_SKILLS.figures,
+    // Why: the window that renders figures starts it, and with the main window closed that is a
+    // project window, which has no main window to route the start through.
+    startHereIfNoMainWindow: true
   })
   if ('error' in launched) {
     return `The art director could not start: ${launched.error}`
   }
   await writeCarefulCritic(target.owner, target, {
     address: `orca_session_id:${launched.sessionId}`,
-    agent,
-    startedAt: new Date().toISOString()
+    agent: launched.agent,
+    startedAt: new Date().toISOString(),
+    ...(serves ? { served: serves } : {})
   })
   return null
 }
@@ -99,14 +116,20 @@ async function startCritic(
 export function ensureFigureCritic(
   scope: FiguresAgentScope,
   target: FigureTarget,
-  options: { title?: string | null; replace?: boolean } = {}
+  options: { title?: string | null; replace?: boolean; serves?: string | null } = {}
 ): Promise<string | null> {
   const key = `${writingAgentScopeKey(scope)}|${target.folder}|${target.slug}`
   const running = starting.get(key)
   if (running) {
     return running
   }
-  const run = startCritic(scope, target, options.title ?? null, options.replace ?? false).catch(
+  const run = startCritic(
+    scope,
+    target,
+    options.title ?? null,
+    options.replace ?? false,
+    options.serves ?? null
+  ).catch(
     (cause: unknown) =>
       `The art director could not start: ${cause instanceof Error ? cause.message : String(cause)}`
   )
@@ -128,4 +151,36 @@ export function warmFigureCritic(scope: FiguresAgentScope, target: FigureTarget 
       toast.error(failure)
     }
   })
+}
+
+/**
+ * An agent ran `figures careful --review` with no art director (or asked for a new one): starts
+ * the chat for the ask the record holds, or says in the project why it could not, so the agent is
+ * told instead of waiting. Safe to call for a figure that needs nothing.
+ */
+export async function startWantedFigureCritic(target: FigureTarget): Promise<void> {
+  const record = await readCarefulRecord(target.owner, target).catch(() => null)
+  if (!record?.wantCritic) {
+    return
+  }
+  const critic = await readCarefulCritic(target.owner, target).catch(() => null)
+  if (criticAnswersWant(critic, record.wantCritic)) {
+    return
+  }
+  const scope = { hostId: target.owner.hostId, workspaceId: target.owner.workspaceId }
+  const failure = await ensureFigureCritic(scope, target, {
+    replace: true,
+    serves: record.wantCritic
+  })
+  if (failure) {
+    // Why a toast too: the person may be anywhere in Aster, and the agent is waiting on it.
+    toast.error(failure)
+  }
+  await writeCarefulCriticFailure(
+    target.owner,
+    target,
+    failure
+      ? { wantCritic: record.wantCritic, message: failure, at: new Date().toISOString() }
+      : null
+  ).catch(() => undefined)
 }

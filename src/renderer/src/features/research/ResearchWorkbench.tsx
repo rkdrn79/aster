@@ -69,12 +69,20 @@ export function ResearchWorkbench(): React.JSX.Element {
               size="sm"
               variant="ghost"
               aria-label={
-                activeTasks ? `Background tasks, ${activeTasks} active` : 'Background tasks'
+                activeTasks
+                  ? translate(
+                      'research.workbench.backgroundTasksActive',
+                      'Background tasks, {{count}} active',
+                      {
+                        count: activeTasks
+                      }
+                    )
+                  : translate('research.workbench.backgroundTasks', 'Background tasks')
               }
               onClick={() => setBackgroundTasksOpen(true)}
             >
               <Activity aria-hidden />
-              Background tasks
+              {translate('research.workbench.backgroundTasks', 'Background tasks')}
               {activeTasks ? <Badge variant="secondary">{activeTasks}</Badge> : null}
             </Button>
             <Button
@@ -84,7 +92,7 @@ export function ResearchWorkbench(): React.JSX.Element {
               onClick={() => setLoopOpen(true)}
             >
               <Repeat aria-hidden />
-              Start research loop
+              {translate('research.workbench.startLoop', 'Start research loop')}
             </Button>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -95,13 +103,19 @@ export function ResearchWorkbench(): React.JSX.Element {
                   onClick={() => setDelegateOpen(true)}
                 >
                   <Send aria-hidden />
-                  Delegate
+                  {translate('research.workbench.delegate', 'Delegate')}
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={4}>
                 {delegateDestinations.length
-                  ? 'Send a task to an agent on another computer'
-                  : 'Connect another computer to delegate'}
+                  ? translate(
+                      'research.workbench.delegateTooltip',
+                      'Send a task to an agent on another computer'
+                    )
+                  : translate(
+                      'research.workbench.delegateConnect',
+                      'Connect another computer to delegate'
+                    )}
               </TooltipContent>
             </Tooltip>
           </>
@@ -113,7 +127,13 @@ export function ResearchWorkbench(): React.JSX.Element {
           className="flex items-center gap-3 border-b border-border px-6 py-2 text-xs text-muted-foreground"
         >
           <span className="min-w-0 flex-1 truncate">
-            {experiment.name} belongs to another workspace.
+            {translate(
+              'research.workbench.otherWorkspace',
+              '{{name}} belongs to another workspace.',
+              {
+                name: experiment.name
+              }
+            )}
           </span>
           <Button
             size="xs"
@@ -125,7 +145,7 @@ export function ResearchWorkbench(): React.JSX.Element {
               }
             }}
           >
-            Open its workspace
+            {translate('research.workbench.openWorkspace', 'Open its workspace')}
           </Button>
         </div>
       ) : null}

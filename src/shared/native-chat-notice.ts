@@ -7,12 +7,14 @@ import {
   type AgentSessionHostStatusPresentation
 } from './agent-session-host-status-rows'
 import { AGENT_SESSION_ORCA_STOP_PRESENTATION } from './agent-session-orca-stop'
+import { AGENT_SESSION_HANDED_OFF_PRESENTATION } from './agent-session-handoff'
 import { NATIVE_CHAT_STOPPED_BEFORE_START_PRESENTATION } from './native-chat-stopped-before-start'
 import type { NativeChatBlock, NativeChatTextBlock } from './native-chat-types'
 
 export const NATIVE_CHAT_NOTICE_COPY = {
   compaction: 'Context compacted',
   contextCleared: 'Context cleared',
+  handedOff: 'Handed off to a fresh session',
   plan: 'Plan'
 } as const
 
@@ -20,7 +22,7 @@ export type NativeChatNoticeTone = 'warning' | 'error' | 'notice'
 
 export type NativeChatNoticeLook =
   /** A rule across the chat with its label. */
-  | { kind: 'divider'; label: 'compaction' | 'contextCleared' }
+  | { kind: 'divider'; label: 'compaction' | 'contextCleared' | 'handedOff' }
   /** Laid out in columns, so drawn in monospace. */
   | { kind: 'command-output' }
   /** The host's line in the reader's words, drawn faint. */
@@ -48,6 +50,9 @@ export function nativeChatNoticeLook(block: NativeChatTextBlock): NativeChatNoti
   }
   if (presentation === 'context-cleared') {
     return { kind: 'divider', label: 'contextCleared' }
+  }
+  if (presentation === AGENT_SESSION_HANDED_OFF_PRESENTATION) {
+    return { kind: 'divider', label: 'handedOff' }
   }
   if (presentation === 'command-output') {
     return { kind: 'command-output' }

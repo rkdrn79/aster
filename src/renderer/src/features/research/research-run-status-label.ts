@@ -1,6 +1,7 @@
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import type { ResearchRunManifest } from '../../../../shared/research/research-run-manifest'
 import type { ResearchHarnessRunStatus } from '../../../../shared/research/research-harness-results'
+import type { ResearchRunRemote } from '../../../../shared/research/research-remote-run'
 
 const STATUS_LABELS: Record<ResearchRunRecord['execution'], string> = {
   unknown: 'Status unknown',
@@ -15,6 +16,18 @@ export function researchRunStatusLabel(execution: ResearchRunRecord['execution']
   return STATUS_LABELS[execution]
 }
 
+/** Where a Run sent to another server is: its name, how far the launch got, and the way it went. */
+export type ResearchRunRemoteFacts = Pick<ResearchRunRemote, 'server' | 'phase' | 'route'>
+
+/** The facts a row needs from run.json's `remote` block; the route only when it names one. */
+export function remoteRunFacts(
+  remote: Pick<ResearchRunRemote, 'server' | 'phase' | 'route'>
+): ResearchRunRemoteFacts {
+  return remote.route
+    ? { server: remote.server, phase: remote.phase, route: remote.route }
+    : { server: remote.server, phase: remote.phase }
+}
+
 /** What a launcher recorded about a Run's process, from run.json or the harness. */
 export type ResearchRunStatusFacts = {
   state: ResearchRunRecord['execution']
@@ -26,6 +39,10 @@ export type ResearchRunStatusFacts = {
   liveness?: ResearchHarnessRunStatus['liveness']
   /** The host that recorded a Run this host cannot observe; it is never polled as live. */
   recordedOn?: string | null
+  /** Set when the Run was sent to another server; a Run kept at home has none. */
+  remote?: ResearchRunRemoteFacts | null
+  /** What the Run's records prove (`measured`, `verified`, ...); absent from older harnesses. */
+  stage?: string
 }
 
 export type ResearchRunStatusTone = ResearchRunRecord['execution'] | 'stalled'
@@ -101,8 +118,27 @@ export function runStatusFactsFromManifest(manifest: ResearchRunManifest): Resea
     durationMs:
       launch?.durationMs ??
       (Number.isFinite(started) && Number.isFinite(finished) ? finished - started : null),
-    signal: launch?.signal ?? null
+    signal: launch?.signal ?? null,
+    ...(manifest.remote ? { remote: remoteRunFacts(manifest.remote) } : {})
   }
+}
+
+/** Adds where a Run was sent, and the way it went, when run.json says so and the facts do not. */
+export function withRemoteRun(
+  facts: ResearchRunStatusFacts,
+  manifest: Pick<ResearchRunManifest, 'remote'> | null | undefined
+): ResearchRunStatusFacts {
+  const recorded = manifest?.remote
+  if (!recorded) {
+    return facts
+  }
+  if (!facts.remote) {
+    return { ...facts, remote: remoteRunFacts(recorded) }
+  }
+  // Why: a harness read may not carry the route yet; run.json names it.
+  return !facts.remote.route && recorded.route
+    ? { ...facts, remote: { ...facts.remote, route: recorded.route } }
+    : facts
 }
 
 /** Live facts win unless the researcher set the status by hand. */
@@ -110,7 +146,11 @@ export function effectiveRunStatusFacts(
   run: Pick<ResearchRunRecord, 'execution' | 'reportedBy'>,
   live: ResearchRunStatusFacts | null | undefined
 ): ResearchRunStatusFacts {
-  return live && run.reportedBy !== 'user' ? live : { state: run.execution }
+  if (live && run.reportedBy !== 'user') {
+    return live
+  }
+  // Why the stage survives a hand-set status: it comes from the records, not from the status.
+  return live?.stage ? { state: run.execution, stage: live.stage } : { state: run.execution }
 }
 
 /** Adds what this host observed: a Run recorded elsewhere is never shown as live here. */
@@ -120,4 +160,21 @@ export function withRecordedHost(
 ): ResearchRunStatusFacts {
   const host = recordedOn ?? (facts.liveness === 'foreign' ? facts.recordedOn : null) ?? null
   return host ? { ...facts, recordedOn: host } : facts
+}
+
+/**
+ * The status the Run's own page shows: the live read, else run.json; with the host that recorded
+ * it and the server it was sent to, which run.json can name before the harness's read does.
+ */
+export function inspectedRunStatusFacts(
+  run: Pick<ResearchRunRecord, 'execution' | 'reportedBy'>,
+  live: ResearchRunStatusFacts | null | undefined,
+  manifest: ResearchRunManifest | null,
+  recordedOn: string | null | undefined
+): ResearchRunStatusFacts {
+  const facts = effectiveRunStatusFacts(
+    run,
+    live ?? (manifest ? runStatusFactsFromManifest(manifest) : null)
+  )
+  return withRemoteRun(withRecordedHost(facts, recordedOn), manifest)
 }

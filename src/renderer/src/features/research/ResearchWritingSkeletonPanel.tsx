@@ -13,7 +13,7 @@ import {
 import { sendWritingPrompt, writingPromptContext } from './research-writing-agent-requests'
 import { researchErrorText } from './research-error-text'
 import { skeletonToShow } from './research-writing-skeleton-card'
-import { researchHarnessBridge } from './use-research-harness-experiment'
+import { researchRecords } from './research-host-record-routes'
 import type { ResearchWritingSkeletonsState } from './use-research-writing-skeletons'
 
 function skeletonSection(value: string): WritingSkeletonSection | null {
@@ -46,15 +46,11 @@ export function ResearchWritingSkeletonPanel({
   const workspacePath = experiment.workspacePath
 
   async function save(lines: Record<string, string> | null): Promise<string | null> {
-    const set = researchHarnessBridge().writingSkeletonSet
     if (!lines || !section) {
       return null
     }
-    if (!set) {
-      return 'This window cannot save skeletons; reload Aster.'
-    }
     try {
-      await set({ workspacePath, section, lines })
+      await researchRecords.writing.skeletonSet(experiment, { workspacePath, section, lines })
       await skeletons.refresh()
       return null
     } catch (cause) {
@@ -63,8 +59,7 @@ export function ResearchWritingSkeletonPanel({
   }
 
   async function confirm(lines: Record<string, string> | null): Promise<string | null> {
-    const confirmSkeleton = researchHarnessBridge().writingSkeletonConfirm
-    if (!section || !confirmSkeleton) {
+    if (!section) {
       return 'This window cannot confirm skeletons; reload Aster.'
     }
     const failure = await save(lines)
@@ -72,7 +67,10 @@ export function ResearchWritingSkeletonPanel({
       return failure
     }
     try {
-      const confirmed = await confirmSkeleton({ workspacePath, section })
+      const confirmed = await researchRecords.writing.skeletonConfirm(experiment, {
+        workspacePath,
+        section
+      })
       setPinned(confirmed.path)
       await skeletons.refresh()
       const context = writingPromptContext(experiment)

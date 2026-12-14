@@ -115,7 +115,7 @@ describe('ClaudeStructuredSessionAdapter turns and controls', () => {
     }
     await expect(
       adapter.cancelTurn({ sessionId: 'session-1', turnId: 'turn-2', fence: 7 })
-    ).resolves.toEqual({ cancelled: false })
+    ).resolves.toEqual({ cancelled: false, refusal: {} })
 
     claude.routes.interrupt = () => {
       throw new Error('claude interrupt request timed out')

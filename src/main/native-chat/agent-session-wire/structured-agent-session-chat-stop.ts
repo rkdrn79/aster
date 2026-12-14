@@ -2,9 +2,10 @@
 // body and one order: decide what it acts on, accept it (its receipt, its Stop event and every
 // queued send it settles, in one transaction), then, only while that target still stands, interrupt
 // and end the child: in this step when the interrupt failed with the turn still running, else in
-// the next step on the session's lane for a provider whose Stop ends its session. The body is
-// reachable only through `mutateWithChatStop`, which queues that step in the same synchronous call
-// as the mutation. Once saved, a failure is answered from the Stop's receipt and noted on the chat.
+// the next step on the session's lane for a provider whose Stop ends its session. A provider that
+// keeps its child after a Stop it took winds the stopped request down in that same next step. The
+// body is reachable only through `mutateWithChatStop`, which queues that step in the same
+// synchronous call as the mutation. Once saved, a failure is answered from the Stop's receipt and noted on the chat.
 
 import type {
   AgentSessionCancelResult,
@@ -58,7 +59,8 @@ export function mutateWithChatStop<TValue>(
 ): Promise<AgentSessionMutationResult<TValue>> {
   const { envelope, turnId } = params
   const { sessionId } = envelope
-  // Set by the Stop's step only when its provider's session ends; a replay leaves it unset.
+  // Set by the Stop's step when its provider's session ends, or its provider winds a Stop it took
+  // down before the next step; a replay leaves it unset.
   let windDown:
     | { owed: StructuredAgentSessionStopWindDown; ctx: AgentSessionTurnContext }
     | undefined
@@ -202,7 +204,10 @@ export function mutateWithChatStop<TValue>(
     {
       ...plan,
       run: (ctx) =>
-        run(ctx, async () => ({ outcome: await stop(ctx), endsSession: windDown !== undefined }))
+        run(ctx, async () => ({
+          outcome: await stop(ctx),
+          endsSession: windDown?.owed.endsChild === true
+        }))
     },
     openForWrite(context, envelope)
   )

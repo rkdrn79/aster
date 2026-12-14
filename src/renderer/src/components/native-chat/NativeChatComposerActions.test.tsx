@@ -101,6 +101,39 @@ describe('NativeChatComposerActions', () => {
     expect(screen.getByRole('button', { name: 'Stopping…' }).hasAttribute('disabled')).toBe(true)
   })
 
+  // Stop ends only the turn; while background tasks can be stopped, its menu offers those too.
+  it('offers stopping background tasks too beside Stop, only when there are some', async () => {
+    const props = {
+      attachDisabled: false,
+      dictationDisabled: false,
+      isWorking: true,
+      isDictating: false,
+      isDictationHoldMode: false,
+      onAttach: vi.fn(),
+      onDictationToggle: vi.fn(),
+      onDictationHoldStart: vi.fn(),
+      onDictationHoldEnd: vi.fn(),
+      onSend: vi.fn(),
+      onStop: vi.fn(),
+      sendDisabled: false,
+      sessionOptionsSurface: null,
+      sessionOptionsSnapshot: []
+    }
+    const { rerender } = render(<NativeChatComposerActions {...props} />)
+    expect(screen.queryByRole('button', { name: 'More ways to stop' })).toBeNull()
+
+    const onStopWithBackground = vi.fn()
+    rerender(<NativeChatComposerActions {...props} onStopWithBackground={onStopWithBackground} />)
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'More ways to stop' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop background tasks too' }))
+    expect(onStopWithBackground).toHaveBeenCalledTimes(1)
+    expect(props.onStop).not.toHaveBeenCalled()
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'More ways to stop' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop this turn' }))
+    expect(props.onStop).toHaveBeenCalledTimes(1)
+  })
+
   it('shows Send beside Stop while the agent works and a draft can go', () => {
     const onSend = vi.fn()
     const onStop = vi.fn()

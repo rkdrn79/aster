@@ -130,6 +130,9 @@ export class StructuredAgentSessionAdapterRouter implements StructuredAgentSessi
   stopEndsSession = (sessionId: string): boolean =>
     this.liveOwnerOrNull(sessionId)?.stopEndsSession?.(sessionId) ?? false
 
+  stopWindsDownKeptChild = (sessionId: string): boolean =>
+    this.liveOwnerOrNull(sessionId)?.stopWindsDownKeptChild?.(sessionId) ?? false
+
   awaitStoppedRequestEnd = async (sessionId: string, stoppedAt: number) =>
     this.liveOwnerOrNull(sessionId)?.awaitStoppedRequestEnd?.(sessionId, stoppedAt)
 

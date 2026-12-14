@@ -22,6 +22,9 @@ clearer.
 - Inline your styles, scripts and data. Libraries and fonts may load only from cdn.jsdelivr.net,
   unpkg.com, cdnjs.cloudflare.com, esm.sh, fonts.googleapis.com and fonts.gstatic.com. The page
   can't make network requests; use inline SVG or `data:` URLs for images.
+- Videos are allowed as H.264 MP4 `data:` URIs within the 512 KB limit
+  (`<video controls src="data:video/mp4;base64,...">`). Always add `controls`; never autoplay with
+  sound.
 - Don't size anything to the viewport height (`100vh`); Orca fits the frame to your content.
 - Optional: Orca's theme colors are available as CSS variables (`--background`, `--foreground`,
   `--muted-foreground`, `--border`, `--primary`, `--chart-1` to `--chart-5`).

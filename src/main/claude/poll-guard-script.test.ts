@@ -106,7 +106,10 @@ describe.skipIf(process.platform === 'win32')('Claude poll guard', () => {
     const reason = denied.decision === 'deny' ? denied.reason : ''
     expect(reason).toContain('`aster research watch --job 4242 --on exit`')
     expect(reason).toContain('`aster research watch --run <exp>/<run> --on exit`')
-    expect(reason).toContain('then end your turn. Aster types the result into this conversation.')
+    expect(reason).toContain(
+      'then end your turn. Aster wakes you with the result. Do not start heartbeat or sleep loops.'
+    )
+    expect(reason).not.toContain(CLAUDE_POLL_GUARD_ESCAPE)
     expect(reason.length).toBeLessThan(400)
   })
 
@@ -116,7 +119,12 @@ describe.skipIf(process.platform === 'win32')('Claude poll guard', () => {
     const third = guard('scontrol show job 4242')
     expect(third).toMatchObject({ decision: 'deny' })
     expect(third.decision === 'deny' && third.reason).toContain('3rd job/log status check')
-    expect(third.decision === 'deny' && third.reason).toContain(CLAUDE_POLL_GUARD_ESCAPE)
+    expect(third.decision === 'deny' && third.reason).toContain(
+      `${CLAUDE_POLL_GUARD_ESCAPE} is only for a one-off check while debugging, never for waiting.`
+    )
+    expect(third.decision === 'deny' && third.reason).toContain(
+      'check `aster research watch list` and the job state once, then continue.'
+    )
     expect(decisionOf('tail -n 30 logs/train.log')).toBe('deny')
     expect(decisionOf('nvidia-smi')).toBe('deny')
     expect(guard('squeue -u me', { session: 's2' }).decision).toBe('allow')

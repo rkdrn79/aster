@@ -21,7 +21,7 @@ import type * as RewindModule from './use-structured-agent-session-rewind'
 
 const mocks = vi.hoisted(() => ({
   call: vi.fn(),
-  sendArgs: Array.of<{ queue?: { capability: string; enabled: boolean } }>(),
+  sendArgs: Array.of<{ queue?: StructuredAgentSessionQueueDelivery }>(),
   operations: 0,
   rewindPending: false
 }))
@@ -66,8 +66,13 @@ vi.mock('./use-structured-agent-session-rewind', async (importOriginal) => {
   }
 })
 
+// The host lists Claude as an agent that takes a message into its running turn.
+vi.mock('@/runtime/use-host-structured-agent', () => ({
+  useHostStructuredAgent: () => ({ agent: 'claude', capabilities: { steering: 'inject' } })
+}))
+
 vi.mock('./use-structured-agent-session-sends', () => ({
-  useStructuredAgentSessionSends: (args: { queue?: { capability: string; enabled: boolean } }) => {
+  useStructuredAgentSessionSends: (args: { queue?: StructuredAgentSessionQueueDelivery }) => {
     mocks.sendArgs.push(args)
     return {
       pending: pendingSends,
@@ -92,6 +97,10 @@ import {
 } from './native-chat-draft-cache'
 import { useStructuredAgentSession } from './use-structured-agent-session'
 import { nativeChatStructuredStopControls } from './native-chat-structured-stop-controls'
+import {
+  structuredAgentSessionNewSendsQueue,
+  type StructuredAgentSessionQueueDelivery
+} from './structured-agent-session-queue-request'
 
 const RUNNING_TURN: AgentJournalRenderItem = {
   itemId: 'turn-1',
@@ -132,7 +141,7 @@ function draft(id: string): AgentSessionQueuedMessage {
   }
 }
 
-function render(queueFollowUps?: boolean) {
+function render(followUp?: 'steer' | 'queue', hostStopping = false) {
   return renderHook(() =>
     useStructuredAgentSession({
       sessionId: 'session-1',
@@ -140,9 +149,16 @@ function render(queueFollowUps?: boolean) {
       target: { kind: 'local' },
       isVisible: true,
       composerScopeKey: 'scope-1',
-      ...(queueFollowUps === undefined ? {} : { queueFollowUps })
+      hostStopping,
+      ...(followUp === undefined ? {} : { followUp })
     })
   )
+}
+
+/** Whether the last send the chat would make now asks the host to queue it. */
+function lastSendQueues(): boolean {
+  const queue = mocks.sendArgs.at(-1)?.queue
+  return queue !== undefined && structuredAgentSessionNewSendsQueue(queue)
 }
 
 function cancels(): unknown[] {
@@ -188,33 +204,32 @@ describe('against a capable host', () => {
     ])
   })
 
-  it('queues sends while the setting is on, immediately when it is off', () => {
+  it('steers sends into the running turn by default, and queues them while the setting queues', () => {
     render()
     expect(mocks.sendArgs.at(-1)?.queue).toEqual({
       capability: 'supported',
-      enabled: true
+      enabled: true,
+      followUp: 'steer',
+      steerBlocked: null
     })
+    expect(lastSendQueues()).toBe(false)
     mocks.sendArgs.length = 0
-    render(false)
-    expect(mocks.sendArgs.at(-1)?.queue).toEqual({
-      capability: 'supported',
-      enabled: false
-    })
+    render('queue')
+    expect(mocks.sendArgs.at(-1)?.queue).toMatchObject({ followUp: 'queue' })
+    expect(lastSendQueues()).toBe(true)
   })
 
   // While a Stop runs, the composer says what a send made now does: queued after the stop, or sent.
   describe('the words for a send after a Stop', () => {
-    const afterStop = (queueFollowUps?: boolean) => {
-      const { result } = render(queueFollowUps)
+    const afterStop = (followUp?: 'steer' | 'queue') => {
+      const { result } = render(followUp, true)
       return nativeChatStructuredStopControls(result.current, true).composer.afterStop
     }
 
-    it('say it queues while the setting is on', () => {
+    // A turn being stopped takes no steer, so even a chat that steers queues it for after.
+    it('say it queues, whether the chat steers or queues', () => {
       expect(afterStop()).toBe('queue')
-    })
-
-    it('say it is sent while the setting is off, though the host queues', () => {
-      expect(afterStop(false)).toBe('send')
+      expect(afterStop('queue')).toBe('queue')
     })
 
     it('say it is sent while every pending prompt is one this build cannot answer', () => {
@@ -228,22 +243,23 @@ describe('against a capable host', () => {
     const newer = newerApproval()
     items = [newer]
     render()
-    expect(mocks.sendArgs.at(-1)?.queue).toEqual({
-      capability: 'supported',
-      enabled: false
-    })
+    expect(mocks.sendArgs.at(-1)?.queue).toMatchObject({ capability: 'supported', enabled: false })
+    expect(lastSendQueues()).toBe(false)
     mocks.sendArgs.length = 0
     items = [newer, approval({ kind: 'plan', text: 'do it' })]
     render()
-    expect(mocks.sendArgs.at(-1)?.queue).toEqual({
+    // A card this build can answer holds the turn: the send waits behind it as a card.
+    expect(mocks.sendArgs.at(-1)?.queue).toMatchObject({
       capability: 'supported',
-      enabled: true
+      enabled: true,
+      steerBlocked: 'prompt'
     })
+    expect(lastSendQueues()).toBe(true)
   })
 
   it('Stop is a plain cancel: drafts stay as cards and no text lands in the composer', async () => {
     queuedMessages = [{ ...draft('draft-1'), paused: true }]
-    const { result } = render(false)
+    const { result } = render('steer')
     await act(async () => {
       await result.current.stop()
     })
@@ -661,22 +677,18 @@ describe('a /compact against a host that holds commands in line', () => {
     ...(held ? { paused: true as const, pausedReason: 'send_failed' as const } : {})
   })
 
-  it('a send behind a waiting command card queues, even with follow-ups off', () => {
+  it('a send behind a waiting command card queues, even while the chat steers', () => {
     queuedMessages = [compactCard(false)]
-    render(false)
-    expect(mocks.sendArgs.at(-1)?.queue).toEqual({
-      capability: 'supported',
-      enabled: true
-    })
+    render('steer')
+    expect(mocks.sendArgs.at(-1)?.queue).toMatchObject({ steerBlocked: 'command' })
+    expect(lastSendQueues()).toBe(true)
   })
 
   it('a send-failed command card, which the queue skips, does not force a send to queue', () => {
     queuedMessages = [compactCard(true)]
-    render(false)
-    expect(mocks.sendArgs.at(-1)?.queue).toEqual({
-      capability: 'supported',
-      enabled: false
-    })
+    render('steer')
+    expect(mocks.sendArgs.at(-1)?.queue).toMatchObject({ steerBlocked: null })
+    expect(lastSendQueues()).toBe(false)
   })
 })
 

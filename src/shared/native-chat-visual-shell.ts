@@ -5,8 +5,8 @@ import { PANEL_DESIGN_TOKEN_ALLOWLIST } from './plugins/plugin-panel-shell'
  * Same placement rule as the plugin panel shell: the CSP meta parses before any visual markup, so
  * nothing later in the document can loosen it, and the visual's own <html>/<head> merge into ours.
  *
- * Network: scripts, styles, fonts and images may load from a pinned set of public CDNs; nothing may
- * fetch, open sockets, frame, or submit. A page can still encode data in a request to an allowed
+ * Network: scripts, styles, fonts and images may load from a pinned set of public CDNs; video and
+ * audio only from data: or blob: URLs; nothing may fetch, open sockets, frame, or submit. A page can still encode data in a request to an allowed
  * CDN — an accepted, disclosed risk, not a guarantee that no data leaves.
  *
  * Electron-free string builder: desktop, the web client and mobile build the same document.
@@ -23,6 +23,8 @@ export const NATIVE_CHAT_VISUAL_CDN_ORIGINS = [
 
 const ASSET_SOURCES = `'unsafe-inline' data: blob: ${NATIVE_CHAT_VISUAL_CDN_ORIGINS.join(' ')}`
 const MEDIA_SOURCES = `data: blob: ${NATIVE_CHAT_VISUAL_CDN_ORIGINS.join(' ')}`
+// Video and audio only from bytes inside the visual itself; the CDNs host libraries, not media.
+const AUDIO_VIDEO_SOURCES = 'data: blob:'
 
 // A srcdoc page otherwise resolves '#x' against Orca's own URL, so an in-page link would leave it.
 // It precedes the CSP, whose `base-uri 'none'` then refuses any base the visual declares.
@@ -39,7 +41,7 @@ const POLICY_WITHOUT_BASE = [
   "child-src 'none'",
   "worker-src 'none'",
   "object-src 'none'",
-  "media-src 'none'",
+  `media-src ${AUDIO_VIDEO_SOURCES}`,
   "manifest-src 'none'",
   "form-action 'none'"
 ]

@@ -42,14 +42,20 @@ import type {
 } from './structured-agent-session-adapter'
 import type { StructuredAgentRegistry } from './structured-agent-registry'
 import { conversationCommandBlocked } from './structured-conversation-command-admission'
-import { structuredAgentSessionCommandTurn } from '../../../shared/structured-agent-session-command-turn-identity'
+import {
+  isStructuredAgentSessionCommandTurnId,
+  structuredAgentSessionCommandTurn
+} from '../../../shared/structured-agent-session-command-turn-identity'
 import { refuseQueuedCommand } from './structured-agent-session-queued-command-refusal'
 import {
   contextStructuredAgentSessionCurrentWork,
   type StructuredAgentSessionCurrentWork
 } from './structured-agent-session-current-work'
 
-export { structuredAgentSessionCommandTurn } from '../../../shared/structured-agent-session-command-turn-identity'
+export {
+  isStructuredAgentSessionCommandTurnId,
+  structuredAgentSessionCommandTurn
+} from '../../../shared/structured-agent-session-command-turn-identity'
 
 export const STRUCTURED_AGENT_SESSION_COMPACT_COMMAND = 'compact'
 
@@ -101,10 +107,6 @@ export function structuredAgentSessionCommandRunning(
 ): boolean {
   const turnId = work.activeTurnId()
   return turnId !== null && isStructuredAgentSessionCommandTurnId(turnId)
-}
-
-export function isStructuredAgentSessionCommandTurnId(turnId: string): boolean {
-  return turnId.startsWith('compact:')
 }
 
 const STOP_NOTE_PREFIX = 'stop:'

@@ -183,16 +183,26 @@ describe('ChatBehaviorSetting shell environment', () => {
   })
 })
 
-describe('ChatBehaviorSetting queue follow-ups', () => {
-  const QUEUE_TOGGLE = '[aria-label="Toggle queue follow-ups"]'
+describe('ChatBehaviorSetting queue while the agent works', () => {
+  const QUEUE_TOGGLE = '[aria-label="Toggle queueing messages while the agent works"]'
 
-  it('shows the switch, with copy naming the image exception, when the host queues messages', () => {
+  it('shows the switch off by default, saying a message steers into the turn', () => {
     setLocalRuntimeCapabilitiesForTests([AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY])
     const updateSettings = vi.fn()
     const { container } = renderSetting({}, updateSettings)
-    expect(container.textContent).toContain('Messages with images send right away.')
+    expect(container.textContent).toContain('goes into its current turn')
+    expect(container.querySelector(QUEUE_TOGGLE)?.getAttribute('aria-checked')).toBe('false')
     fireEvent.click(container.querySelector(QUEUE_TOGGLE)!)
-    expect(updateSettings).toHaveBeenCalledWith({ nativeChatQueueFollowUps: false })
+    expect(updateSettings).toHaveBeenCalledWith({ nativeChatFollowUpMode: 'queue' })
+  })
+
+  it('turns queueing back off to steering', () => {
+    setLocalRuntimeCapabilitiesForTests([AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY])
+    const updateSettings = vi.fn()
+    const { container } = renderSetting({ nativeChatFollowUpMode: 'queue' }, updateSettings)
+    expect(container.querySelector(QUEUE_TOGGLE)?.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(container.querySelector(QUEUE_TOGGLE)!)
+    expect(updateSettings).toHaveBeenCalledWith({ nativeChatFollowUpMode: 'steer' })
   })
 
   it('hides the switch when the host does not queue messages, since it would do nothing', () => {

@@ -12,7 +12,10 @@ import {
   structuredAgentSessionCommandChangesConversation
 } from '../../../../shared/structured-agent-session-composer'
 import type { AgentType } from '../../../../shared/agent-status-types'
-import { dispatchNativeChatStructuredComposerText } from './native-chat-structured-composer-dispatch'
+import {
+  dispatchNativeChatStructuredComposerText,
+  type NativeChatStructuredComposerSendOptions
+} from './native-chat-structured-composer-dispatch'
 import type { NativeChatStructuredComposerTransport } from './native-chat-composer-types'
 import type { NativeChatComposerImageAttachment } from './NativeChatComposerField'
 import { nativeChatAttachImagesAgainReason } from './native-chat-image-reattach'
@@ -50,7 +53,8 @@ function isNativeChatStructuredHostCommand(
 
 export type NativeChatStructuredComposerSend = (
   text: string,
-  attachments?: readonly NativeChatComposerImageAttachment[]
+  attachments?: readonly NativeChatComposerImageAttachment[],
+  options?: NativeChatStructuredComposerSendOptions
 ) => Promise<void>
 
 /** Send through the structured journal transport, clearing the composer only
@@ -66,7 +70,7 @@ export function useNativeChatStructuredComposerSend({
   setCaret
 }: UseNativeChatStructuredComposerSendArgs): NativeChatStructuredComposerSend {
   return useCallback<NativeChatStructuredComposerSend>(
-    async (text, attachments = imageAttachments): Promise<void> => {
+    async (text, attachments = imageAttachments, options = {}): Promise<void> => {
       // A picked command is held like Send: it would carry attachments still uploading, pathless.
       if (!structuredTransport || attachments.some((attachment) => attachment.pending)) {
         return
@@ -104,7 +108,8 @@ export function useNativeChatStructuredComposerSend({
         structuredTransport,
         text,
         attachments,
-        promptSkillRefs(submitted.document)
+        promptSkillRefs(submitted.document),
+        options
       )
         .then(({ accepted, error, refusedWhile, revealsTranscript }) => {
           structuredTransport.onError(error, refusedWhile ? { refusedWhile } : undefined)

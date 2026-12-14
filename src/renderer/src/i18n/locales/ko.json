@@ -13032,7 +13032,17 @@
           "nowResumed_one": "대화 {{count}}개를 이어서 진행했습니다.",
           "nowResumed_other": "대화 {{count}}개를 이어서 진행했습니다.",
           "nowCurrent": "{{host}}은(는) 이미 {{version}}입니다.",
-          "nowDeferred": "아직 업데이트하지 못했습니다: {{reason}}"
+          "nowDeferred": "아직 업데이트하지 못했습니다: {{reason}}",
+          "waitingBackground": "업데이트 대기 중: {{host}}에서 에이전트 {{count}}개가 백그라운드 작업을 기다리는 중",
+          "waitingBackground_one": "업데이트 대기 중: {{host}}에서 에이전트 {{count}}개가 백그라운드 작업을 기다리는 중",
+          "waitingBackground_other": "업데이트 대기 중: {{host}}에서 에이전트 {{count}}개가 백그라운드 작업을 기다리는 중",
+          "waitingAgentsAndBackground": "업데이트 대기 중: {{host}}에서 {{working}}, {{waiting}}",
+          "agentsWorkingPart": "에이전트 {{count}}개 작업 중",
+          "agentsWorkingPart_one": "에이전트 {{count}}개 작업 중",
+          "agentsWorkingPart_other": "에이전트 {{count}}개 작업 중",
+          "agentsWaitingPart": "{{count}}개는 백그라운드 작업 대기 중",
+          "agentsWaitingPart_one": "{{count}}개는 백그라운드 작업 대기 중",
+          "agentsWaitingPart_other": "{{count}}개는 백그라운드 작업 대기 중"
         }
       },
       "right": {
@@ -18835,7 +18845,10 @@
         "workedFor": "{{value0}} 작업 완료",
         "interruptedAfter": "{{value0}} 후 중단됨",
         "failedAfter": "{{value0}} 후 실패",
-        "toggleDetails": "턴 세부정보 전환"
+        "toggleDetails": "턴 세부정보 전환",
+        "steerOrQueue": "작업 중인 에이전트에게 바로 전달하거나, {{keys}}로 이번 턴 이후 대기열에 추가",
+        "steer": "작업 중인 에이전트에게 바로 전달",
+        "queueAfterTurn": "이번 턴 이후에 실행할 메시지를 대기열에 추가"
       },
       "jumpToLatest": "최신으로 이동",
       "newRowsAnnouncement": "자리를 비운 동안 새 메시지가 도착했습니다",
@@ -19194,6 +19207,11 @@
       },
       "claudeSignIn": {
         "signingIn": "로그인 중…"
+      },
+      "stopMenu": {
+        "label": "다른 중지 방법",
+        "turnOnly": "이번 턴만 중지",
+        "withBackground": "백그라운드 작업도 중지"
       }
     },
     "tab": {
@@ -19571,9 +19589,6 @@
         }
       },
       "nativeChat": {
-        "queueFollowUpsTitle": "후속 메시지 대기열에 추가",
-        "queueFollowUpsCopy": "Agent가 작업하는 동안 보낸 메시지는 지금 보내기, 편집, 삭제할 수 있는 카드로 대기합니다. 이미지가 포함된 메시지는 바로 전송됩니다.",
-        "queueFollowUpsToggleLabel": "후속 메시지 대기열 전환",
         "inlineVisualsTitle": "인라인 시각 자료",
         "inlineVisualsCopy": "에이전트가 답변 안에 차트, 다이어그램, 목업을 표시하도록 합니다. 새로 시작한 채팅에 적용됩니다.",
         "inlineVisualsToggleLabel": "인라인 시각 자료 전환",
@@ -19584,7 +19599,10 @@
         "queueSearchSteer": "지금 보내기",
         "shellEnvSearchVariables": "환경 변수",
         "shellEnvSearchPath": "PATH",
-        "shellEnvSearchProxy": "프록시"
+        "shellEnvSearchProxy": "프록시",
+        "queueWhileWorkingTitle": "에이전트가 작업 중일 때 메시지 대기열에 추가",
+        "queueWhileWorkingCopy": "끄면 에이전트가 작업 중일 때 보낸 메시지가, 에이전트가 받을 수 있으면 진행 중인 턴에 바로 들어갑니다. 켜면 턴이 끝날 때까지 카드로 대기합니다. Alt+Enter(Mac에서는 Option+Enter)는 항상 대기열에 추가하고, 카드의 지금 보내기는 바로 보냅니다.",
+        "queueWhileWorkingToggleLabel": "작업 중 메시지 대기열 켜기/끄기"
       }
     },
     "agentChildRow": {

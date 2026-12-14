@@ -88,6 +88,9 @@ beforeEach(async () => {
     readProcessStartTime: async () => 1_700_000_000_000,
     now: () => NOW
   })
+  // These pin the close a session-ending Stop runs, which a second Stop of the same request reaches
+  // (`claudeStopRepeats`); here every Stop is one.
+  adapter.stopEndsSession = () => true
   store = await openTestAgentSessionRecordStore(root)
   host = new StructuredAgentSessionHost({
     agents: claudeAndCodexDeclared(),

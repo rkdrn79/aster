@@ -28,9 +28,16 @@ export type StructuredAgentSessionAdapterStop = {
    *  resumes the conversation. Absent or false keeps the child after a Stop the provider took; a
    *  failed interrupt still ends a child running the turn the Stop meant. */
   stopEndsSession?(sessionId: string): boolean
-  /** What a Stop that ends the session waits on before it ends the child: resolves once the provider
-   *  has nothing in flight, a send it has not answered included, or when its grace, counted from
-   *  `stoppedAt` (when the interrupt went out), runs out. */
+  /** A Stop the provider took, which keeps its child (`stopEndsSession` false), still winds the
+   *  stopped request down in the Stop's next step: that step waits on `awaitStoppedRequestEnd`
+   *  before the Stop's settle closes. Absent or false: such a Stop settles as it always has, with
+   *  no wind-down of its own. Only a provider whose Stop interrupts the turn and keeps its child
+   *  opts in. */
+  stopWindsDownKeptChild?(sessionId: string): boolean
+  /** What a Stop that ends the session waits on before it ends the child, and what a Stop the
+   *  provider took and kept its child for waits on before its settle closes: resolves once the
+   *  provider has nothing in flight, a send it has not answered included, or when its grace,
+   *  counted from `stoppedAt` (when the interrupt went out), runs out. */
   awaitStoppedRequestEnd?(sessionId: string, stoppedAt: number): Promise<void>
   /** Where the pending card's own Cancel goes. Undefined: `cancelTurn` with the prompt. */
   routePromptCancel?(input: {

@@ -43,7 +43,7 @@ export async function runScheduledServerUpdate(
     return { outcome: 'failed', reason: 'The SSH host for this server is no longer registered.' }
   }
   let captured: ServerUpdateHold | undefined
-  let refusedAgents: number | null = null
+  let refused: RefusedChats | null = null
   const deps = managedServerUpdateDeps(userDataPath, {
     intent: request.intent === 'now' ? 'update' : 'connect',
     gate: () => ({
@@ -52,11 +52,11 @@ export async function runScheduledServerUpdate(
       holdActivation: async (deploy) => {
         const hold = await request.hold(true)
         if (hold.refusedAgents !== undefined) {
-          refusedAgents = hold.refusedAgents
+          refused = { agents: hold.refusedAgents, waiting: hold.refusedWaiting ?? 0 }
           return {
             refused: {
               code: ORCAD_UPDATE_AGENTS_WORKING_CODE,
-              reason: `${describeAgentsWorking(hold.refusedAgents, options.hostLabel)}; the current server keeps running.`
+              reason: `${describeAgentsWorking(refused.agents, options.hostLabel, refused.waiting)}; the current server keeps running.`
             }
           }
         }
@@ -95,15 +95,18 @@ export async function runScheduledServerUpdate(
     clearManagedServerNotes(target.id, environmentId)
   }
   return {
-    ...scheduledOutcome(settled, checked.note?.detail, refusedAgents),
+    ...scheduledOutcome(settled, checked.note?.detail, refused),
     ...(captured ? { hold: captured } : {})
   }
 }
 
+/** The chats the last look before the stop found holding the update. */
+type RefusedChats = { agents: number; waiting: number }
+
 function scheduledOutcome(
   outcome: ManagedOrcadAutoUpdateOutcome | null,
   checkFailure: string | undefined,
-  refusedAgents: number | null
+  refused: RefusedChats | null
 ): ScheduledServerUpdate {
   if (!outcome) {
     return { outcome: 'failed', reason: checkFailure ?? 'The update check did not finish.' }
@@ -118,7 +121,7 @@ function scheduledOutcome(
     case 'failed':
       return { outcome: 'failed', reason: outcome.reason }
     case 'deferred':
-      return { outcome: 'waiting', wait: deferredWait(outcome, refusedAgents) }
+      return { outcome: 'waiting', wait: deferredWait(outcome, refused) }
     case 'skipped':
       return skippedOutcome(outcome.reason)
   }
@@ -126,12 +129,18 @@ function scheduledOutcome(
 
 function deferredWait(
   outcome: Extract<ManagedOrcadAutoUpdateOutcome, { outcome: 'deferred' }>,
-  refusedAgents: number | null
+  refused: RefusedChats | null
 ): Extract<ScheduledServerUpdate, { outcome: 'waiting' }>['wait'] {
   if (outcome.code === ORCAD_UPDATE_AGENTS_WORKING_CODE) {
-    return refusedAgents
-      ? { reason: 'agents-working', agents: refusedAgents }
-      : { reason: 'unreachable', detail: 'The server did not report its chats.' }
+    // Nothing counted means the last look could not read the chats at all.
+    if (!refused || refused.agents + refused.waiting === 0) {
+      return { reason: 'unreachable', detail: 'The server did not report its chats.' }
+    }
+    return {
+      reason: 'agents-working',
+      agents: refused.agents,
+      ...(refused.waiting > 0 ? { waiting: refused.waiting } : {})
+    }
   }
   if (
     outcome.code === ORCAD_ACTIVATION_FENCE_BUSY_CODE ||

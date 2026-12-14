@@ -196,16 +196,16 @@
     {
       "name": "aster-research-loop",
       "sourcePath": "skills/aster-research-loop",
-      "packageDigest": "5c4c08476090e61e81d1f5e7d64da959d75d548e1ced8b288fe387a82740d823",
+      "packageDigest": "d29b76ed294004e34b2ac8083a3950fb92f228fe065d8cad30acf89a7b3e7068",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 8322,
+          "size": 8628,
           "executable": false,
           "classification": "text",
-          "exactSha256": "c1c241d8dbb6ac00c8278cb0896e3890f83d6716b49795589c2ffb9ed6676dbb",
-          "textNormalizedSha256": "c1c241d8dbb6ac00c8278cb0896e3890f83d6716b49795589c2ffb9ed6676dbb",
-          "identitySha256": "c1c241d8dbb6ac00c8278cb0896e3890f83d6716b49795589c2ffb9ed6676dbb"
+          "exactSha256": "67f4bbe9600b6542d871bd1f50a20cd436442ce7f863f6301ec504d0dbfddd3d",
+          "textNormalizedSha256": "67f4bbe9600b6542d871bd1f50a20cd436442ce7f863f6301ec504d0dbfddd3d",
+          "identitySha256": "67f4bbe9600b6542d871bd1f50a20cd436442ce7f863f6301ec504d0dbfddd3d"
         }
       ]
     },
@@ -228,16 +228,16 @@
     {
       "name": "aster-research-track",
       "sourcePath": "skills/aster-research-track",
-      "packageDigest": "8084088e5374675c8a2a4a8e55b75e8fcf1032d45a45e54d4125d962ac76c6e8",
+      "packageDigest": "707fcc8d39248183b780f0e3d876e8601ce082591f085bfc601576ce077533bc",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 151274,
+          "size": 151584,
           "executable": false,
           "classification": "text",
-          "exactSha256": "a7966604e2c7c7a50813e8b403925a228b0d614258d79938f5606ba76166286b",
-          "textNormalizedSha256": "a7966604e2c7c7a50813e8b403925a228b0d614258d79938f5606ba76166286b",
-          "identitySha256": "a7966604e2c7c7a50813e8b403925a228b0d614258d79938f5606ba76166286b"
+          "exactSha256": "34cb02a16d7f35089ce2dd05eda7b1e565f7a467eb2027c1d3bea67a3ab1624d",
+          "textNormalizedSha256": "34cb02a16d7f35089ce2dd05eda7b1e565f7a467eb2027c1d3bea67a3ab1624d",
+          "identitySha256": "34cb02a16d7f35089ce2dd05eda7b1e565f7a467eb2027c1d3bea67a3ab1624d"
         }
       ]
     },

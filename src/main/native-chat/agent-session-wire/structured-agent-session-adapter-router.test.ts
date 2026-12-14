@@ -192,6 +192,18 @@ describe('StructuredAgentSessionAdapterRouter.stopEndsSession', () => {
     expect(router.stopEndsSession('session-1')).toBe(true)
   })
 
+  it("asks the session's live owner whether a Stop it took winds down, and says no with none or when it does not say", async () => {
+    const claude = adapterOf(vi.fn(async () => true))
+    const codex = adapterOf(vi.fn(async () => false))
+    const router = claudeAndCodexRouter({ claude, codex }, async () => {})
+
+    expect(router.stopWindsDownKeptChild('session-1')).toBe(false)
+    await router.acquire({ identity: claudeIdentity('session-1'), fence: 1, spawnToken: 'spawn-1' })
+    expect(router.stopWindsDownKeptChild('session-1')).toBe(false)
+    claude.stopWindsDownKeptChild = () => true
+    expect(router.stopWindsDownKeptChild('session-1')).toBe(true)
+  })
+
   it("waits on the session's live owner to wind the Stop down, and on nothing with none", async () => {
     const claude = adapterOf(vi.fn(async () => true))
     claude.awaitStoppedRequestEnd = vi.fn(async () => undefined)

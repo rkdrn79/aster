@@ -130,8 +130,8 @@ type PerformCancelInput = {
   /** After that throw: whether the host let go of the child, its exit proven before a later
    *  cleanup step failed. */
   childReleased?: () => boolean
-  /** Hands the child's end to the Stop's next serialized step, for a provider whose Stop ends
-   *  its session. */
+  /** Hands the Stop's next serialized step what it owes: the provider's wind-down, then the
+   *  child's end for a provider whose Stop ends its session. */
   endSession?: (windDown: StructuredAgentSessionStopWindDown) => void
   /** Whether this Stop withdrew any queued message; awaited only after the interrupt. */
   withdrewQueued?: Promise<boolean>
@@ -242,6 +242,7 @@ async function cancelAndNote(
     binding.closedByWindDown = true
     input.endSession?.({
       waitsForProvider: taken === true,
+      endsChild: true,
       stoppedAt,
       stopNote: noteIdentity,
       settled: closeSettle
@@ -288,6 +289,24 @@ async function cancelAndNote(
   } else if (!cancelled && taken === false && input.turnId !== undefined) {
     // Nothing was left of the turn it named and nothing else ended: a Stop that ends nothing writes no row.
     note = null
+  }
+  if (
+    !binding.closedByWindDown &&
+    taken === true &&
+    input.endSession !== undefined &&
+    ctx.adapter.stopWindsDownKeptChild?.(ctx.sessionId) === true
+  ) {
+    // A provider that keeps its child after a Stop it took still winds the stopped request down
+    // its own way: until that ends, in the Stop's next step, what ends is the Stop's, a turn its
+    // echo opens after the Stop included. Nothing sent meanwhile reaches the child before it.
+    binding.closedByWindDown = true
+    input.endSession({
+      waitsForProvider: true,
+      endsChild: false,
+      stoppedAt,
+      stopNote: noteIdentity,
+      settled: closeSettle
+    })
   }
   if (cancelled) {
     binding.turnId = stoppedTurn ?? stoppedTurnId ?? undefined

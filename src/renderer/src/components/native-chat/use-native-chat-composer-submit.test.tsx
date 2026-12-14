@@ -232,6 +232,12 @@ describe('composer goal mode', () => {
     expect(calls.sendStructured).toHaveBeenCalledWith('hello', [])
   })
 
+  it('carries the queue key with a structured message, so it waits for after the turn', () => {
+    const { hook, calls } = harness({ draft: 'hello' })
+    act(() => hook.result.current.send({ queue: true }))
+    expect(calls.sendStructured).toHaveBeenCalledWith('hello', [], { queue: true })
+  })
+
   it('leaves the PTY lane alone: every draft goes to the PTY send, and goal mode never activates', () => {
     const { hook, calls } = harness({ draft: '/goal', lane: 'pty' })
     act(() => hook.result.current.send())

@@ -27,7 +27,7 @@ import {
   closeClaudeSession,
   finishClaudeCloseAfterExit
 } from './claude-structured-session-close'
-import { claudeStoppedRequestEndWait } from './claude-request-end-wait'
+import { claudeStoppedRequestEndWait, claudeStopRepeats } from './claude-stop-escalation'
 import {
   drainClaudeObservedExits,
   observeClaudeSessionExit,
@@ -180,9 +180,12 @@ export class ClaudeStructuredSessionAdapter implements StructuredAgentSessionAda
         this.deps.onDispatchSettledLate?.({ sessionId: request.sessionId, ...settlement }),
       ...(this.deps.requestTimeoutMs === undefined ? {} : { timeoutMs: this.deps.requestTimeoutMs })
     })
-  // Stop is a session boundary for Claude: an interrupt can answer while background work keeps the
-  // CLI running, and a refused one leaves the turn running.
-  stopEndsSession = (): boolean => true
+  // A Stop interrupts the turn and keeps Claude's process, so background shells and subagents live
+  // on and the next send reaches the same child; Claude's own result ends the stopped turn. The host
+  // ends the child when the interrupt is refused or goes unanswered with the turn still running.
+  // Only a second Stop of the same request within a few seconds ends it here.
+  stopEndsSession = (sessionId: string): boolean => claudeStopRepeats(this.sessions.get(sessionId))
+  stopWindsDownKeptChild = (): boolean => true
   awaitStoppedRequestEnd = claudeStoppedRequestEndWait(this.sessions)
   routePromptCancel = claudePromptCancelRoute
   dismissPrompt: NonNullable<StructuredAgentSessionAdapter['dismissPrompt']> = (request) =>

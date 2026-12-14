@@ -78,9 +78,12 @@ aster gpu submit --server my-cluster --project my-paper --workdir /scratch/me/my
 
 ## Wait for the Run instead of polling
 
-Do not loop on `sleep`, `squeue` or `tail` while a job runs. Create a watch, report what you
-started, and end your turn. Aster types the evidence into this conversation when a condition
-fires, once your turn is over and your prompt is idle:
+Do not loop on `sleep`, `squeue` or `tail` while a job runs, and do not start heartbeat loops.
+Create the watch, report what you started, then end your turn. Aster wakes you with the result
+when a condition fires, once your turn is over and your prompt is idle. `# aster: allow-wait` is
+only for a one-off check while debugging, never for waiting. If you are woken by "watch delivery
+failed" or the user says nothing happened, check `aster research watch list` and the job state
+once, then continue.
 
 ```bash
 aster research watch --run lora-r16/seed-42 --on failed,nan,stall:30 --on 'log:OOM|Traceback'

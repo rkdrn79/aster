@@ -1,6 +1,7 @@
-// A Claude child's close and its exit, on the shipping adapter and host. A Stop begins the child's
-// close; every later stop, start and provider write joins it; the exit, whenever it is proven, ends
-// the child's record; and a close still unverifiable fails what needed the child, holding nothing.
+// A Claude child's close and its exit, on the shipping adapter and host. A session-ending Stop (a
+// second Stop of the same request) begins the child's close; every later stop, start and provider
+// write joins it; the exit, whenever it is proven, ends the child's record; and a close still
+// unverifiable fails what needed the child, holding nothing.
 
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -85,6 +86,9 @@ beforeEach(async () => {
     readProcessStartTime: async () => 1_700_000_000_000,
     now: () => now
   })
+  // These pin the close a session-ending Stop runs, which a second Stop of the same request reaches
+  // (`claudeStopRepeats`); here every Stop is one.
+  adapter.stopEndsSession = () => true
   store = await openTestAgentSessionRecordStore(root)
   host = new StructuredAgentSessionHost({
     agents: claudeAndCodexAgents(adapter),

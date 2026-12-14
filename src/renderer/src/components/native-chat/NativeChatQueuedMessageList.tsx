@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '../../store'
+import { nativeChatFollowUpMode } from '../../../../shared/native-chat-follow-up-mode'
 import { translate } from '@/i18n/i18n'
 import {
   NativeChatQueuedMessageCard,
@@ -47,6 +48,9 @@ export function NativeChatQueuedMessageList({
   editAttachTo?: QueuedEditAttachTarget
 }): React.JSX.Element {
   const updateSettings = useAppStore((store) => store.updateSettings)
+  const queuesWhileWorking = useAppStore(
+    (store) => nativeChatFollowUpMode(store.settings) === 'queue'
+  )
   const regionRef = useRef<HTMLDivElement>(null)
   const queueRef = useRef<HTMLDivElement>(null)
   const { cards, pause } = controller
@@ -80,10 +84,12 @@ export function NativeChatQueuedMessageList({
       listRef.current.scrollTop = listRef.current.scrollHeight
     }
   }, [newestPosition, newestIsPersons])
-  // Only a host that queues sends has queueing to turn off; a kept card shows without it.
-  const turnOffQueueing = controller.queueCapable
-    ? () => void updateSettings({ nativeChatQueueFollowUps: false })
-    : undefined
+  // Only a host that queues sends has queueing to turn off; a kept card shows without it. Off
+  // means Enter steers again, which is also the default.
+  const turnOffQueueing =
+    controller.queueCapable && queuesWhileWorking
+      ? () => void updateSettings({ nativeChatFollowUpMode: 'steer' })
+      : undefined
   // Only when focus was on the queue (a card, or the header) — never pull it from wherever the user
   // moved on to. A question or approval holding the composer's slot takes it instead.
   const refocusAfter = (action: Promise<unknown>): void => {

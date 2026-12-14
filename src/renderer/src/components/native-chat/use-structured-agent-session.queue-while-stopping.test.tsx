@@ -74,7 +74,7 @@ function renderStopping() {
       target: { kind: 'local' },
       isVisible: true,
       composerScopeKey: 'scope-1',
-      queueFollowUps: false,
+      followUp: 'steer',
       hostStopping: true
     })
   )
@@ -104,7 +104,7 @@ it('does not mark a send made before the chat read Stopping', async () => {
         target: { kind: 'local' },
         isVisible: true,
         composerScopeKey: 'scope-1',
-        queueFollowUps: false,
+        followUp: 'steer',
         hostStopping
       }),
     { initialProps: { hostStopping: false } }

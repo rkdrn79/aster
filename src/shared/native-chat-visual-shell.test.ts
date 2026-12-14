@@ -43,7 +43,6 @@ describe('NATIVE_CHAT_VISUAL_CSP', () => {
       'child-src',
       'worker-src',
       'object-src',
-      'media-src',
       'manifest-src',
       'form-action',
       'base-uri'
@@ -62,6 +61,12 @@ describe('NATIVE_CHAT_VISUAL_CSP', () => {
     expect(policy.get('img-src')).toBe(
       'data: blob: https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://esm.sh https://fonts.googleapis.com https://fonts.gstatic.com'
     )
+  })
+
+  it('plays video and audio only from data: or blob: URLs, never the network', () => {
+    expect(NATIVE_CHAT_VISUAL_CSP).toContain('media-src data: blob:;')
+    expect(directives().get('media-src')).toBe('data: blob:')
+    expect(directives(NATIVE_CHAT_VISUAL_HOST_CSP).get('media-src')).toBe('data: blob:')
   })
 })
 

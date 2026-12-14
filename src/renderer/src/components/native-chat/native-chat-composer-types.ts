@@ -14,7 +14,7 @@ import type {
 } from '../../../../shared/native-chat-session-options'
 import type { NativeChatLaunchDraft } from '@/lib/native-chat-launch-prompt'
 import type { NativeChatComposerImageAttachment } from './NativeChatComposerField'
-import type { NativeChatAfterStopSend } from './native-chat-composer-target'
+import type { NativeChatAfterStopSend, NativeChatWorkingSend } from './native-chat-composer-target'
 import type { NativeChatLocalCommandAnswer } from './use-native-chat-local-command-answer'
 import type { NativeChatRecallSource } from './native-chat-sent-prompt-history'
 
@@ -103,8 +103,14 @@ export type NativeChatComposerProps = {
   /** The chat reads Stopping: the placeholder says a message runs after the stop, queued as a
    *  card where the host holds sends as cards (`queue`), else sent and held by the host (`send`). */
   afterStop?: NativeChatAfterStopSend
+  /** The agent works: the placeholder says whether Enter steers the message into the running turn
+   *  (with the queue key where the host queues) or queues it for after the turn. */
+  whileWorking?: NativeChatWorkingSend
   /** Interrupt the hosted agent, usually by sending ESC into the PTY. */
   onStop?: () => void
+  /** The stop menu's second action: stop the turn and the background tasks it left running.
+   *  Absent while no background task can be stopped. */
+  onStopWithBackground?: () => void
   /** Render an optimistic echo until the real transcript turn lands. */
   onOptimisticSend?: (text: string, imagePaths?: string[]) => string | undefined
   /** Settle an optimistic echo whose write was refused or never acknowledged. */

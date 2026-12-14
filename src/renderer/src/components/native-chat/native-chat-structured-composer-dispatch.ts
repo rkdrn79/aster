@@ -4,11 +4,15 @@ import type { StructuredAgentSessionCommandOutcome } from '../../../../shared/st
 import type { NativeChatStructuredComposerTransport } from './native-chat-composer-types'
 import type { NativeChatComposerImageAttachment } from './NativeChatComposerField'
 
+/** How the person sent it: `queue` when they held the queue modifier (Alt/Option+Enter). */
+export type NativeChatStructuredComposerSendOptions = { queue?: boolean }
+
 export async function dispatchNativeChatStructuredComposerText(
   transport: NativeChatStructuredComposerTransport,
   draftText: string,
   attachments: readonly NativeChatComposerImageAttachment[] = [],
-  skills: readonly AgentJournalSkillRef[] = []
+  skills: readonly AgentJournalSkillRef[] = [],
+  options: NativeChatStructuredComposerSendOptions = {}
 ): Promise<Omit<StructuredAgentSessionCommandOutcome, 'handled'> & { revealsTranscript: boolean }> {
   // The one place a chip's image gets its number: its place among the images this message carries.
   const prompt = imageReferencesToPromptMarkers(
@@ -20,9 +24,13 @@ export async function dispatchNativeChatStructuredComposerText(
   if (handled) {
     return { ...command, revealsTranscript: false }
   }
+  const request = {
+    ...(skills.length > 0 ? { skills } : {}),
+    ...(options.queue ? { queue: true as const } : {})
+  }
   const admission =
-    skills.length > 0
-      ? transport.send(prompt, attachments, { skills })
+    Object.keys(request).length > 0
+      ? transport.send(prompt, attachments, request)
       : transport.send(prompt, attachments)
   return { accepted: admission !== false, error: null, revealsTranscript: admission === true }
 }

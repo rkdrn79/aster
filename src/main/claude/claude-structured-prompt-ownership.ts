@@ -3,7 +3,10 @@ import {
   AgentSessionPromptUnavailableError,
   type StructuredAgentSessionAdapter
 } from '../native-chat/agent-session-wire/structured-agent-session-adapter'
-import type { StructuredAgentSessionAdapterStop } from '../native-chat/agent-session-wire/structured-agent-session-adapter-stop'
+import type {
+  AgentSessionCancelOutcome,
+  StructuredAgentSessionAdapterStop
+} from '../native-chat/agent-session-wire/structured-agent-session-adapter-stop'
 import { answerClaudePrompt, cancelClaudeTurn } from './claude-structured-control-actions'
 import type { ClaudeLateDispatchSettlement } from './claude-replay-turn-resolution'
 import { buildClaudePromptReply, claudePromptDismissal } from './claude-structured-prompt-replies'
@@ -41,7 +44,7 @@ function cancelClaudeConversation(
   request: CancelInput,
   timeoutMs: number | undefined,
   onDispatchSettledLate: ClaudeLateDispatchSettlement | undefined
-): Promise<{ cancelled: boolean }> {
+): Promise<AgentSessionCancelOutcome> {
   const acquisitionGeneration = session.acquisitionGeneration
   const isCurrent = (): boolean =>
     sessions.get(request.sessionId) === session &&
@@ -57,14 +60,14 @@ export async function cancelClaudeStructuredTurn(input: {
   sessions: Map<string, ClaudeSession>
   timeoutMs?: number
   onDispatchSettledLate?: ClaudeLateDispatchSettlement
-}): Promise<{ cancelled: boolean }> {
+}): Promise<AgentSessionCancelOutcome> {
   const { request, sessions } = input
-  // A Stop ends the child next, so its interrupt shares the grace with Claude's wind-down after it.
+  // An interrupt Claude leaves unanswered this long ends the child, so a stuck turn never waits out
+  // the whole control deadline.
   const timeoutMs = Math.min(input.timeoutMs ?? CLAUDE_STOP_GRACE_MS, CLAUDE_STOP_GRACE_MS)
   const session = requireSession(sessions, request.sessionId)
   const acquisitionGeneration = session.acquisitionGeneration
-  // A CLI still starting answers no interrupt: Stop ends its child next (`stopEndsSession`), and
-  // that end settles every message it was handed and never echoed as stopped.
+  // A card's own Cancel is routed elsewhere, so a prompt here interrupts nothing.
   if (request.prompt) {
     return { cancelled: false }
   }

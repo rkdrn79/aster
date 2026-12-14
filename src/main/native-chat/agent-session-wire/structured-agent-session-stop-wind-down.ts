@@ -1,5 +1,5 @@
-// A session-ending Stop's second step: the provider's wind-down, then the child's end, and what
-// the Stop's note says when that end fails while the work runs on.
+// A Stop's second step: the provider's wind-down, then, for a Stop that ends the session, the
+// child's end, and what the Stop's note says when that end fails while the work runs on.
 
 import { agentSessionFailureFact } from '../../../shared/agent-session-failure'
 import { agentSessionFailureWords } from '../../../shared/agent-session-failure-words'
@@ -18,11 +18,14 @@ import { structuredAgentSessionFailedStopMark } from './structured-agent-session
 import { structuredAgentSessionStopNoteIdentity } from './structured-agent-session-command-turn'
 import { structuredAgentSessionNamedTurnScope } from './structured-agent-session-turn-stop-notes'
 
-/** What a Stop that ends the provider's session leaves its next serialized step: whether the
- *  provider took the interrupt, so its wind-down is worth waiting on, and when the interrupt went
- *  out. No turn id: that step runs right behind the Stop, so no later turn can slip in between. */
+/** What a Stop leaves its next serialized step: whether the provider took the interrupt, so its
+ *  wind-down is worth waiting on, when the interrupt went out, and whether the step then ends the
+ *  child (a Stop that ends the provider's session) or keeps it (a Stop the provider took whose own
+ *  wind-down still settles the turn). No turn id: that step runs right behind the Stop, so no later
+ *  turn can slip in between. */
 export type StructuredAgentSessionStopWindDown = {
   waitsForProvider: boolean
+  endsChild: boolean
   stoppedAt: number
   /** The note the Stop wrote, which a failed wind-down revises. */
   stopNote: AgentJournalItemIdentity
@@ -33,8 +36,8 @@ export type StructuredAgentSessionStopWindDown = {
 }
 
 /**
- * A session-ending Stop's second step, queued behind its first in the same tick so nothing sent
- * meanwhile reaches the child it ends. The Stop has answered: a failure here is reported, and while
+ * A Stop's second step, queued behind its first in the same tick so nothing sent meanwhile reaches
+ * the child before the stopped request wound down, or the child it ends. The Stop has answered: a failure here is reported, and while
  * the work runs on its note is revised to say the Stop went unconfirmed. A close it could not prove
  * keeps the child on record, and the next operation that reaches the agent joins that close.
  */
@@ -49,7 +52,9 @@ export async function endStoppedStructuredAgentSession(
     if (windDown.waitsForProvider) {
       await ctx.adapter.awaitStoppedRequestEnd?.(ctx.sessionId, windDown.stoppedAt)
     }
-    await stopChild()
+    if (windDown.endsChild) {
+      await stopChild()
+    }
   } catch (error) {
     onError(error)
     failedOn = structuredAgentSessionFailedStopMark(

@@ -6,6 +6,7 @@ import type {
 import { ServerAutoUpdateScheduler } from './server-auto-update-scheduler'
 import {
   AGENTS_RECHECK_MS,
+  WATCH_ONLY_HOLD_MAX_MS,
   type ScheduledServerUpdate,
   type ServerAutoUpdateSchedulerDeps,
   type ServerUpdateHold,
@@ -27,10 +28,11 @@ function harness(options: {
   const timers: Timer[] = []
   const published: ServerAutoUpdateHostStatus[][] = []
   const traces: { event: string; attributes: Record<string, unknown> }[] = []
-  const chatAnswers = [...(options.chats ?? [{ busy: [], recent: [] }])]
+  const chatAnswers = [...(options.chats ?? [idle()])]
   let active = OLD
+  const clock = { now: Date.parse('2026-11-29T10:00:00.000Z') }
   const deps: ServerAutoUpdateSchedulerDeps = {
-    now: () => new Date('2026-11-29T10:00:00.000Z'),
+    now: () => new Date(clock.now),
     setTimer: (run, ms) => {
       const timer = { run, ms, cancelled: false }
       timers.push(timer)
@@ -61,7 +63,11 @@ function harness(options: {
           if (hold.refusedAgents !== undefined) {
             return {
               outcome: 'waiting' as const,
-              wait: { reason: 'agents-working' as const, agents: hold.refusedAgents },
+              wait: {
+                reason: 'agents-working' as const,
+                agents: hold.refusedAgents,
+                ...(hold.refusedWaiting ? { waiting: hold.refusedWaiting } : {})
+              },
               hold
             }
           }
@@ -69,7 +75,10 @@ function harness(options: {
           return { outcome: 'updated' as const, activeVersion: NEW, previousVersion: OLD, hold }
         })
     ),
-    resume: vi.fn(async (_id: string, sessionIds: string[]) => sessionIds.length),
+    resume: vi.fn<ServerAutoUpdateSchedulerDeps['resume']>(async (_id, chats) => ({
+      continued: chats.mayCut.length,
+      told: chats.background.filter((id) => !chats.mayCut.includes(id)).length
+    })),
     publish: (statuses) => published.push(statuses),
     trace: (event, attributes) => traces.push({ event, attributes })
   }
@@ -86,12 +95,26 @@ function harness(options: {
     await new Promise((resolve) => setTimeout(resolve, 0))
     return timer
   }
-  return { scheduler, deps, timers, published, traces, status, fireNext }
+  return { scheduler, deps, clock, timers, published, traces, status, fireNext }
 }
 
-const busy = (...ids: string[]): ServerChatActivity => ({
-  busy: ids.map((sessionId) => ({ sessionId, agent: 'claude' })),
-  recent: []
+function idle(patch: Partial<ServerChatActivity> = {}): ServerChatActivity {
+  return { busy: [], waiting: [], background: [], recent: [], ...patch }
+}
+
+const busy = (...ids: string[]): ServerChatActivity =>
+  idle({ busy: ids.map((sessionId) => ({ sessionId, agent: 'claude' })) })
+
+/** A chat whose turn ended while it still waits on work it started. */
+const waitingOn = (
+  sessionId: string,
+  work: { tasks?: number; subagents?: number; watches?: number }
+): ServerChatActivity['waiting'][number] => ({
+  sessionId,
+  agent: 'claude',
+  tasks: work.tasks ?? 0,
+  subagents: work.subagents ?? 0,
+  watches: work.watches ?? 0
 })
 
 describe('server auto-update scheduler', () => {
@@ -116,7 +139,7 @@ describe('server auto-update scheduler', () => {
   })
 
   it('waits while agents work, re-checks, and updates once the host is idle', async () => {
-    const h = harness({ chats: [busy('chat-a', 'chat-b'), { busy: [], recent: [] }] })
+    const h = harness({ chats: [busy('chat-a', 'chat-b'), idle()] })
     await h.scheduler.check('env-vip', 'connect')
     expect(h.deps.update).not.toHaveBeenCalled()
     expect(h.status()).toMatchObject({
@@ -134,7 +157,7 @@ describe('server auto-update scheduler', () => {
   })
 
   it('keeps the old server when chats start right before the stop', async () => {
-    const h = harness({ chats: [{ busy: [], recent: [] }, busy('chat-late')] })
+    const h = harness({ chats: [idle(), busy('chat-late')] })
     await h.scheduler.check('env-vip', 'connect')
     expect(h.status()).toMatchObject({ phase: 'waiting', wait: { reason: 'agents-working' } })
     expect(h.status().activeVersion).toBe(OLD)
@@ -144,15 +167,133 @@ describe('server auto-update scheduler', () => {
     const h = harness({ chats: [busy('chat-a', 'chat-b')] })
     const result = await h.scheduler.updateNow('env-vip')
     expect(result).toEqual({ outcome: 'updated', activeVersion: NEW, resumedChats: 2 })
-    expect(h.deps.resume).toHaveBeenCalledWith('env-vip', ['chat-a', 'chat-b'])
+    expect(h.deps.resume).toHaveBeenCalledWith('env-vip', {
+      mayCut: ['chat-a', 'chat-b'],
+      background: [],
+      update: { id: expect.stringContaining(`${OLD}>${NEW}`), at: h.clock.now }
+    })
     expect(h.status()).toMatchObject({ phase: 'updated', resumedChats: 2 })
     expect(h.traces.map((trace) => trace.event)).toContain('server.autoUpdate.chatsContinued')
   })
 
   it('also continues chats that moved just before the stop', async () => {
-    const h = harness({ chats: [{ busy: [], recent: ['chat-recent'] }] })
+    const h = harness({ chats: [idle({ recent: ['chat-recent'] })] })
     await h.scheduler.check('env-vip', 'startup')
-    expect(h.deps.resume).toHaveBeenCalledWith('env-vip', ['chat-recent'])
+    expect(h.deps.resume).toHaveBeenCalledWith(
+      'env-vip',
+      expect.objectContaining({ mayCut: ['chat-recent'], background: [] })
+    )
+  })
+
+  it('waits on a chat whose turn ended while its background shell or subagent runs', async () => {
+    const waiting = idle({
+      waiting: [waitingOn('chat-shell', { tasks: 1 })],
+      background: ['chat-shell']
+    })
+    const h = harness({ chats: [waiting, idle()] })
+    await h.scheduler.check('env-vip', 'connect')
+    expect(h.deps.update).not.toHaveBeenCalled()
+    expect(h.status()).toMatchObject({
+      phase: 'waiting',
+      wait: { reason: 'agents-working', agents: 0, waiting: 1 }
+    })
+    expect(h.traces.at(-1)).toMatchObject({
+      attributes: { detail: '1 agent waiting on background work on VIP' }
+    })
+    await h.fireNext()
+    await vi.waitFor(() => expect(h.status().phase).toBe('updated'))
+    expect(h.deps.resume).not.toHaveBeenCalled()
+  })
+
+  it('counts working and waiting agents apart on the waiting line', async () => {
+    const h = harness({
+      chats: [
+        idle({
+          busy: busy('chat-a', 'chat-b').busy,
+          waiting: [waitingOn('chat-sub', { subagents: 2 })],
+          background: ['chat-sub']
+        })
+      ]
+    })
+    await h.scheduler.check('env-vip', 'connect')
+    expect(h.status().wait).toMatchObject({ reason: 'agents-working', agents: 2, waiting: 1 })
+    expect(h.traces.at(-1)).toMatchObject({
+      attributes: { detail: '2 agents working, 1 waiting on background work on VIP' }
+    })
+  })
+
+  it('keeps the old server when a chat starts waiting on background work right before the stop', async () => {
+    const h = harness({
+      chats: [
+        idle(),
+        idle({ waiting: [waitingOn('chat-late', { tasks: 1 })], background: ['chat-late'] })
+      ]
+    })
+    await h.scheduler.check('env-vip', 'connect')
+    expect(h.status()).toMatchObject({
+      phase: 'waiting',
+      wait: { reason: 'agents-working', agents: 0, waiting: 1 }
+    })
+    expect(h.status().activeVersion).toBe(OLD)
+  })
+
+  it('waits on chats watching research jobs only for a bounded time, then updates', async () => {
+    const watching = idle({ waiting: [waitingOn('chat-watch', { watches: 1 })] })
+    const h = harness({ chats: [watching] })
+    await h.scheduler.check('env-vip', 'connect')
+    expect(h.status()).toMatchObject({ phase: 'waiting', wait: { waiting: 1 } })
+    h.clock.now += WATCH_ONLY_HOLD_MAX_MS - 1
+    await h.fireNext()
+    expect(h.status().phase).toBe('waiting')
+    h.clock.now += 1
+    await h.fireNext()
+    await vi.waitFor(() => expect(h.status().phase).toBe('updated'))
+    // The watch is saved on the host and checks again under the new server: nothing to tell.
+    expect(h.deps.resume).not.toHaveBeenCalled()
+  })
+
+  it('restarts the watch-only hold once other background work joins it', async () => {
+    const watching = idle({ waiting: [waitingOn('chat-watch', { watches: 1 })] })
+    const shell = idle({
+      waiting: [waitingOn('chat-watch', { watches: 1, tasks: 1 })],
+      background: ['chat-watch']
+    })
+    const h = harness({ chats: [watching, shell, watching] })
+    await h.scheduler.check('env-vip', 'connect')
+    h.clock.now += WATCH_ONLY_HOLD_MAX_MS
+    await h.fireNext()
+    expect(h.status().phase).toBe('waiting')
+    h.clock.now += 1
+    await h.fireNext()
+    expect(h.status().phase).toBe('waiting')
+    expect(h.deps.update).not.toHaveBeenCalled()
+  })
+
+  it('Update now runs past background work and names the chats whose work it ended', async () => {
+    const h = harness({
+      chats: [
+        idle({
+          busy: busy('chat-a').busy,
+          waiting: [waitingOn('chat-shell', { tasks: 1 }), waitingOn('chat-watch', { watches: 1 })],
+          background: ['chat-a', 'chat-shell']
+        })
+      ]
+    })
+    const result = await h.scheduler.updateNow('env-vip')
+    expect(h.deps.resume).toHaveBeenCalledWith('env-vip', {
+      mayCut: ['chat-a'],
+      background: ['chat-a', 'chat-shell'],
+      update: { id: expect.stringContaining('env-vip'), at: h.clock.now }
+    })
+    expect(result).toEqual({ outcome: 'updated', activeVersion: NEW, resumedChats: 2 })
+    expect(h.traces).toContainEqual({
+      event: 'server.autoUpdate.chatsContinued',
+      attributes: expect.objectContaining({
+        continued: 1,
+        backgroundCandidates: 2,
+        toldBackgroundStopped: 1
+      })
+    })
   })
 
   it('reports a failed update with the old version still serving and does not retry', async () => {

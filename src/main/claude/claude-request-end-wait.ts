@@ -1,7 +1,9 @@
-// A Stop ends Claude's child. Before it does, Claude gets what is left of the grace to wind down what
-// it has in flight through its own path: an unechoed send echoes and opens its turn, the stopped turn
-// ends with its own result, and Claude writes both to its transcript. Keyed on Claude's own request,
-// not on a journal turn: a Stop pressed before the echo has no turn row yet.
+// A Stop that ends Claude's child (a repeated Stop, `claude-stop-escalation`) first gives Claude
+// what is left of the grace to wind down what it has in flight through its own path: an unechoed
+// send echoes and opens its turn, the stopped turn ends with its own result, and Claude writes both
+// to its transcript. Keyed on Claude's own request, not on a journal turn: a Stop pressed before the
+// echo has no turn row yet. The same grace bounds every Stop's interrupt: one Claude leaves
+// unanswered that long ends the child.
 
 import type { ClaudeSession } from './claude-structured-session-state'
 
@@ -11,7 +13,7 @@ export const CLAUDE_STOP_GRACE_MS = 3_000
 const waiters = new WeakMap<ClaudeSession, Set<() => void>>()
 
 /** Claude has a turn open, or a send it has not answered yet. */
-function claudeRequestInFlight(session: ClaudeSession): boolean {
+export function claudeRequestInFlight(session: ClaudeSession): boolean {
   return (session.translator?.currentTurnId ?? null) !== null || session.dispatchWaiters.length > 0
 }
 

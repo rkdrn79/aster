@@ -59,6 +59,25 @@ describe('serverAutoUpdateStatusLine', () => {
     expect(line?.text).toBe('Update waiting: 1 agent working on gpu-box')
   })
 
+  it('counts agents waiting on background work apart from working ones', () => {
+    const line = (agents: number, waiting: number): string | undefined =>
+      serverAutoUpdateStatusLine(
+        status({
+          phase: 'waiting',
+          wait: { reason: 'agents-working', agents, waiting, since: 'x' }
+        }),
+        NOW
+      )?.text
+    expect(line(2, 1)).toBe(
+      'Update waiting: 2 agents working, 1 waiting on background work on gpu-box'
+    )
+    expect(line(1, 2)).toBe(
+      'Update waiting: 1 agent working, 2 waiting on background work on gpu-box'
+    )
+    expect(line(0, 1)).toBe('Update waiting: 1 agent waiting on background work on gpu-box')
+    expect(line(0, 3)).toBe('Update waiting: 3 agents waiting on background work on gpu-box')
+  })
+
   it('shows the detail for other waits and asks for an OK in ask mode', () => {
     expect(
       serverAutoUpdateStatusLine(

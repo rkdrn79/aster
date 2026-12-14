@@ -17,10 +17,20 @@ export const NATIVE_CHAT_CONTEXT_PASTE_MAX_BYTES = 16 * 1024 * 1024
  *  host to hold until the stop lands. */
 export type NativeChatAfterStopSend = 'queue' | 'send'
 
+/** What Enter does with a message while the agent works: steered into the running turn, with the
+ *  queue one modifier away where the host queues (`steer-or-queue`), or held as a card (`queue`). */
+export type NativeChatWorkingSend = 'steer-or-queue' | 'steer' | 'queue'
+
+/** The queue modifier as the platform writes it. */
+export function nativeChatQueueKeys(mac: boolean): string {
+  return mac ? '⌥↩' : 'Alt+Enter'
+}
+
 export function nativeChatComposerPlaceholder(
   hasPty: boolean,
   canSend: boolean,
-  afterStop?: NativeChatAfterStopSend
+  afterStop?: NativeChatAfterStopSend,
+  whileWorking?: { send: NativeChatWorkingSend; mac: boolean }
 ): string {
   if (!hasPty) {
     return translate(
@@ -41,6 +51,22 @@ export function nativeChatComposerPlaceholder(
     return translate(
       'components.native-chat.status.sendAfterStop',
       NATIVE_CHAT_TURN_STATUS_COPY.sendAfterStop
+    )
+  }
+  if (whileWorking?.send === 'steer-or-queue') {
+    return translate(
+      'components.native-chat.status.steerOrQueue',
+      NATIVE_CHAT_TURN_STATUS_COPY.steerOrQueue,
+      { keys: nativeChatQueueKeys(whileWorking.mac) }
+    )
+  }
+  if (whileWorking?.send === 'steer') {
+    return translate('components.native-chat.status.steer', NATIVE_CHAT_TURN_STATUS_COPY.steer)
+  }
+  if (whileWorking?.send === 'queue') {
+    return translate(
+      'components.native-chat.status.queueAfterTurn',
+      NATIVE_CHAT_TURN_STATUS_COPY.queueAfterTurn
     )
   }
   return translate('components.native-chat.composer.placeholder', NATIVE_CHAT_COMPOSER_PLACEHOLDER)

@@ -3,9 +3,11 @@
  *
  * A host is checked when the desktop starts (which includes the first start after an app update),
  * when it connects, and again while an update waits. In `idle` mode it updates only once no chat
- * agent on it is working; terminals and jobs live in the separate daemon and carry across. `ask`
- * reports the update and waits for Update now; `off` never touches the host. Update now runs past
- * working agents and continues the chats it cut once the new server answers.
+ * agent on it is working or waiting on background shells, subagents or research watches it
+ * started; terminals and jobs live in the separate daemon and carry across. `ask` reports the
+ * update and waits for Update now; `off` never touches the host. Update now runs past working
+ * agents, continues the chats it cut once the new server answers, and tells each chat whose
+ * background work it ended.
  */
 import type {
   ServerAutoUpdateHostStatus,
@@ -13,9 +15,13 @@ import type {
   ServerAutoUpdateWait
 } from '../../../shared/server-auto-update'
 import {
+  agentsWorkingWait,
+  chatsHoldUpdate,
   heldVersionStatus,
   recheckDelay,
+  resumeLandedUpdate,
   type HeldWhy,
+  updateHoldFor,
   waitText,
   type ScheduledServerUpdate,
   type ServerAutoUpdateHost,
@@ -23,11 +29,14 @@ import {
   type ServerUpdateHold,
   type ServerVersionCheck
 } from './server-auto-update-policy'
+import type { ServerChatActivity } from './server-chat-activity'
 
 type Entry = {
   status: ServerAutoUpdateHostStatus
   timer: (() => void) | null
   running: Promise<unknown> | null
+  /** Since when every chat holding the update waits only on research watches. */
+  watchesOnlySince: number | null
 }
 
 export class ServerAutoUpdateScheduler {
@@ -143,11 +152,17 @@ export class ServerAutoUpdateScheduler {
       )
       return
     }
-    if (chats.busy.length > 0) {
-      this.wait(entry, host, { reason: 'agents-working', agents: chats.busy.length }, trigger)
+    if (this.holdsUpdate(entry, chats)) {
+      this.wait(entry, host, agentsWorkingWait(chats), trigger)
       return
     }
     await this.runUpdate(host, entry, 'auto', trigger)
+  }
+
+  private holdsUpdate(entry: Entry, chats: ServerChatActivity): boolean {
+    const held = chatsHoldUpdate(chats, entry.watchesOnlySince, this.deps.now().getTime())
+    entry.watchesOnlySince = held.watchesOnlySince
+    return held.holds
   }
 
   private async runUpdate(
@@ -157,15 +172,14 @@ export class ServerAutoUpdateScheduler {
     trigger: string
   ): Promise<ServerAutoUpdateNowResult> {
     const startedAt = this.deps.now()
-    let mayCut: string[] = []
+    let lastLook: ServerUpdateHold = { mayCut: [] }
     const hold = async (refuseIfBusy: boolean): Promise<ServerUpdateHold> => {
       const chats = await this.deps.chats(host.environmentId)
-      const busy = chats?.busy.map((chat) => chat.sessionId) ?? []
-      if (refuseIfBusy && (chats === null || busy.length > 0)) {
-        return { refusedAgents: busy.length, mayCut: [] }
-      }
-      mayCut = [...busy, ...(chats?.recent ?? [])]
-      return { mayCut }
+      lastLook = updateHoldFor(
+        chats,
+        refuseIfBusy && (chats === null || this.holdsUpdate(entry, chats))
+      )
+      return lastLook
     }
     let result: ScheduledServerUpdate & { hold?: ServerUpdateHold }
     try {
@@ -204,7 +218,10 @@ export class ServerAutoUpdateScheduler {
           failure: undefined,
           resumedChats: 0
         })
-        const resumed = mayCut.length > 0 ? await this.resume(host, mayCut) : 0
+        const resumed = await resumeLandedUpdate(this.deps, host, lastLook, {
+          ...result,
+          startedAt
+        })
         this.set(entry, { resumedChats: resumed })
         return { outcome: 'updated', activeVersion: result.activeVersion, resumedChats: resumed }
       }
@@ -220,21 +237,6 @@ export class ServerAutoUpdateScheduler {
         // Why no retry timer: the old server keeps serving; the next launch or Update now retries.
         this.settle(entry, { phase: 'failed', failure: result.reason })
         return { outcome: 'failed', reason: result.reason }
-    }
-  }
-
-  private async resume(host: ServerAutoUpdateHost, sessionIds: string[]): Promise<number> {
-    try {
-      const resumed = await this.deps.resume(host.environmentId, sessionIds)
-      this.deps.trace('server.autoUpdate.chatsContinued', {
-        host: host.hostLabel,
-        candidates: sessionIds.length,
-        continued: resumed
-      })
-      return resumed
-    } catch (error) {
-      console.warn('[server-auto-update] Could not continue chats after the update:', error)
-      return 0
     }
   }
 
@@ -300,7 +302,8 @@ export class ServerAutoUpdateScheduler {
           phase: host.mode === 'off' ? 'off' : 'unknown'
         },
         timer: null,
-        running: null
+        running: null,
+        watchesOnlySince: null
       }
       this.entries.set(host.environmentId, entry)
     }

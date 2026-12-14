@@ -4,9 +4,16 @@ import { CLI_NAME } from '../../shared/product-brand'
 
 const RUN_TARGET_FLAGS = ['run', 'project', 'server']
 
-/** The one thing an agent must do after creating a watch, so the wait costs no tokens. */
+/** The one thing an agent must do to wait for a Run or job, so the wait costs no tokens. */
 export const RESEARCH_WATCH_END_TURN_NOTE =
-  'End your turn after creating the watch; Aster types the result into this conversation.'
+  'Create the watch, then end your turn. Aster wakes you with the result. Do not start heartbeat or sleep loops.'
+
+/** Printed once a watch exists, so the agent does not create a second one. */
+export const RESEARCH_WATCH_CREATED_NOTE =
+  'Now end your turn. Aster wakes you with the result. Do not start heartbeat or sleep loops.'
+
+/** What to do when a wake-up did not arrive, so the agent checks once instead of polling. */
+export const RESEARCH_WATCH_DELIVERY_FAILED_NOTE = `If you are woken by "watch delivery failed" or the user says nothing happened, check \`${CLI_NAME} research watch list\` and the job state once, then continue.`
 
 export const RESEARCH_RUN_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -76,7 +83,9 @@ export const RESEARCH_RUN_COMMAND_SPECS: CommandSpec[] = [
       '--job watches a plain SLURM job (sbatch or gpu submit): exit, failed, succeeded, started (left PENDING), stall:<minutes> (no new output in its StdOut file) and log:<regex> on that file. --server names the host the job runs on; omit it for this host.',
       'Quote metric and log conditions for the shell. log:<regex> takes the rest of its value, so put it last or in its own --on.',
       'Each condition fires once. When the Run or job ends without a matching end condition, the watch still reports the end and closes.',
-      'Aster checks every 15 s on this host and every 60 s over SSH, and types the evidence into this agent once its turn is over. Do not poll with sleep, squeue, sacct or tail meanwhile.',
+      'Aster checks every 15 s on this host and every 60 s over SSH, and wakes this agent with the evidence once its turn is over. Do not poll with sleep, squeue, sacct or tail meanwhile.',
+      '`# aster: allow-wait` is only for a one-off check while debugging, never for waiting.',
+      RESEARCH_WATCH_DELIVERY_FAILED_NOTE,
       '--notify none sends only a desktop and phone notification.'
     ],
     examples: [

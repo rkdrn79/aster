@@ -45,12 +45,13 @@ function setup(
   return { handler: hook.result.current, callbacks }
 }
 
-function enter(modifiers: Partial<{ metaKey: boolean; ctrlKey: boolean }> = {}) {
+function enter(modifiers: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean }> = {}) {
   return {
     key: 'Enter',
     shiftKey: false,
     metaKey: false,
     ctrlKey: false,
+    altKey: false,
     keyCode: 0,
     nativeEvent: { isComposing: false },
     preventDefault: vi.fn(),
@@ -116,5 +117,19 @@ describe('composer steer chord', () => {
     press(handler, enter())
     expect(steerQueued).not.toHaveBeenCalled()
     expect(callbacks.send).toHaveBeenCalledTimes(1)
+  })
+
+  // A plain Enter sends as the chat routes it, which steers into a running turn by default;
+  // Alt/Option+Enter asks for the queue instead, on every platform.
+  it.each([true, false])('Alt+Enter sends the draft queued for after the turn (Mac: %s)', (mac) => {
+    platform.isMac = mac
+    const plain = setup(undefined, { draft: 'next' })
+    press(plain.handler, enter())
+    expect(plain.callbacks.send).toHaveBeenCalledWith(undefined)
+    const queued = setup(undefined, { draft: 'next' })
+    const event = enter({ altKey: true })
+    press(queued.handler, event)
+    expect(queued.callbacks.send).toHaveBeenCalledWith({ queue: true })
+    expect(event.preventDefault).toHaveBeenCalled()
   })
 })

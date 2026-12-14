@@ -108,7 +108,11 @@ export function useStructuredAgentSessionSends(args: {
       if (!text.trim() && attachments.length === 0) {
         return false
       }
-      const delivery = structuredAgentSessionQueueRequest(queue)
+      // Steered into the running turn unless it must, or was asked to, wait as a card.
+      const delivery = structuredAgentSessionQueueRequest(queue, {
+        text,
+        ...(request?.queue ? { queue: true } : {})
+      })
       const options = sendOptions?.()
       const sent = sendStructuredAgentSessionMessage({
         sessionId,

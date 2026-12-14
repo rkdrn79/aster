@@ -230,9 +230,11 @@ export type GlobalSettings = GlobalSettingsBase & {
   /** Opt-in: resume working structured chats automatically on the next launch. Off still offers
    *  the list, so the user sees exactly what would run before anything spends tokens. */
   nativeChatResumeWorkOnRestart?: boolean
-  /** Chat-wide: hold a mid-turn send as an editable queued draft that goes when the turn ends
-   *  (capable hosts only). Absent = on; off keeps mid-turn sends immediate. */
-  nativeChatQueueFollowUps?: boolean
+  /** Chat-wide: what Enter does with a message typed while the agent works (`nativeChatFollowUpMode`
+   *  reads it). `steer`, and absent, hands it to the running turn where the agent takes one, else
+   *  holds it as a queued card; `queue` holds it as an editable card that goes when the turn ends
+   *  (capable hosts only). Replaces the retired `nativeChatQueueFollowUps`. */
+  nativeChatFollowUpMode?: 'steer' | 'queue'
   /** Teach newly started native chats to create inline visuals; absent means on. */
   nativeChatInlineVisuals?: boolean
   /** Structured chat only: Codex/Claude children inherit the whole login-shell environment.

@@ -9,6 +9,7 @@ import {
 } from '../../../../shared/server-auto-update'
 import { translate } from '@/i18n/i18n'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
+import { agentsWorkingLine } from './server-auto-update-agents-copy'
 
 export function serverAutoUpdateModeLabel(mode: ServerAutoUpdateMode): string {
   switch (mode) {
@@ -102,7 +103,7 @@ function waitingLine(status: ServerAutoUpdateHostStatus): string {
   }
   switch (wait.reason) {
     case 'agents-working':
-      return agentsWorkingLine(wait.agents, status.hostLabel)
+      return agentsWorkingLine(wait.agents, wait.waiting ?? 0, status.hostLabel)
     case 'ask':
       return translate(
         'auto.components.settings.serverAutoUpdate.waitingAsk',
@@ -117,18 +118,6 @@ function waitingLine(status: ServerAutoUpdateHostStatus): string {
         { detail: wait.detail }
       )
   }
-}
-
-function agentsWorkingLine(agents: number, hostLabel: string): string {
-  return translate(
-    'auto.components.settings.serverAutoUpdate.waitingAgents',
-    'Update waiting: {{count}} agents working on {{host}}',
-    {
-      count: agents,
-      host: hostLabel,
-      defaultValue_one: 'Update waiting: {{count}} agent working on {{host}}'
-    }
-  )
 }
 
 function updatedLine(status: ServerAutoUpdateHostStatus, now: number): string {

@@ -212,34 +212,37 @@ it('ends a hung /compact Claude will not interrupt by stopping it, and answers t
   })
 })
 
-it('ends a stopped /compact on its own interrupted result, then ends its child; a late copy never reaches the next one', async () => {
+it('ends a stopped /compact on its own interrupted result and keeps its child; a late copy never ends the next one', async () => {
   claude.routes.interrupt = () => ({})
   const first = await compact()
   const { connection, uuid: firstUuid } = await sent('/compact')
 
   await expect(stop(first)).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
-  // The interrupt was taken: the child waits for Claude to end the command itself.
-  expect(connection.closed).toBe(false)
+  // The interrupt was taken: Claude ends the command itself, and the child stays.
   frame(connection, result(firstUuid, INTERRUPTED))
-  await vi.waitFor(() => expect(connection.closed).toBe(true))
-  expect(await commandState(first)).toMatchObject({
-    state: 'interrupted',
-    outcome: 'cancellation'
-  })
+  await vi.waitFor(async () =>
+    expect(await commandState(first)).toMatchObject({
+      state: 'interrupted',
+      outcome: 'cancellation'
+    })
+  )
+  expect(connection.closed).toBe(false)
 
   const second = await compact()
-  const next = await vi.waitFor(() => {
-    const started = claude.connections.at(-1)
-    expect(started).not.toBe(connection)
-    expect(started?.sent.some((message) => JSON.stringify(message).includes('/compact'))).toBe(true)
-    return started!
+  // The same child takes the next command.
+  const secondUuid = await vi.waitFor(() => {
+    const compacts = connection.sent.filter((message) =>
+      JSON.stringify(message).includes('/compact')
+    )
+    expect(compacts).toHaveLength(2)
+    return String(compacts.at(-1)?.uuid)
   })
-  const secondUuid = String(next.sent.at(-1)?.uuid)
+  expect(claude.connections).toHaveLength(1)
   frame(connection, result(firstUuid, INTERRUPTED))
   expect((await commandState(second))?.state).toBe('running')
 
-  frame(next, { type: 'system', subtype: 'compact_boundary', uuid: 'boundary' })
-  frame(next, result(secondUuid))
+  frame(connection, { type: 'system', subtype: 'compact_boundary', uuid: 'boundary' })
+  frame(connection, result(secondUuid))
   await vi.waitFor(async () =>
     expect(await commandState(second)).toMatchObject({ state: 'completed', outcome: 'success' })
   )

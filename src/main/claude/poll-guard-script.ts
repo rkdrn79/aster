@@ -192,12 +192,12 @@ END {
   if (job == "") job = "<job-id>"
   watch_job = "\`" cli " research watch --job " job " --on exit\` (plain SLURM job; add --server <name> for another host)"
   watch_run = "\`" cli " research watch --run <exp>/<run> --on exit\` (harness Run)"
-  tail_text = ", then end your turn. Aster types the result into this conversation."
+  tail_text = ", then end your turn. Aster wakes you with the result. Do not start heartbeat or sleep loops."
   reason = ""
   if (blocking == "" && slept >= 60) blocking = "sleep"
   if (blocking == "" && loop && sleeps_any) blocking = "sleep loop"
   if (blocking != "") {
-    reason = "Aster: do not wait with " blocking "; every poll re-reads this whole conversation. Run " watch_job " or " watch_run tail_text
+    reason = "Aster: do not wait with " blocking "; every poll re-reads this whole conversation. Create a watch with " watch_job " or " watch_run tail_text
   } else if (status && session != "") {
     recent = 0
     kept = 0
@@ -210,7 +210,7 @@ END {
     }
     close(state)
     if (recent >= 2) {
-      reason = "Aster: this is a 3rd job/log status check within 10 min; each re-reads this whole conversation. Run " watch_job " or " watch_run tail_text " Debugging, not waiting? Add the comment # aster: allow-wait"
+      reason = "Aster: this is a 3rd job/log status check within 10 min; each re-reads this whole conversation. Create a watch with " watch_job " or " watch_run tail_text " The comment # aster: allow-wait is only for a one-off check while debugging, never for waiting. If a message says watch delivery failed, or the user says nothing happened, check \`" cli " research watch list\` and the job state once, then continue."
     } else {
       for (k = 1; k <= kept; k++) print keep[k] > tmp
       print session "\\t" now > tmp

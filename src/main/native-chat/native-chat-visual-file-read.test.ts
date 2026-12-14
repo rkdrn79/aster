@@ -160,6 +160,21 @@ describe('readNativeChatVisualFile', () => {
     })
   })
 
+  it('reads a visual with a data: MP4 video, under the same byte cap', async () => {
+    // An MP4 `ftyp` box; the host checks the file, not the media inside it.
+    const video = (base64: string) =>
+      `<!doctype html><video controls src="data:video/mp4;base64,${base64}"></video>`
+    const html = video('AAAAGGZ0eXBpc29t')
+    await writeFile(join(folder, 'clip.html'), html)
+    expect(await readNativeChatVisualFile(folder, 'clip.html')).toMatchObject({ ok: true, html })
+
+    await writeFile(join(folder, 'long-clip.html'), video('A'.repeat(NATIVE_CHAT_VISUAL_MAX_BYTES)))
+    expect(await readNativeChatVisualFile(folder, 'long-clip.html')).toEqual({
+      ok: false,
+      error: 'too_large'
+    })
+  })
+
   it('refuses binary and invalid UTF-8 content', async () => {
     await writeFile(join(folder, 'zero-byte.html'), Buffer.from([0x3c, 0x00, 0x3e]))
     await writeFile(join(folder, 'latin1.html'), Buffer.from([0x3c, 0xe9, 0x3e]))

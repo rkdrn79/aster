@@ -1,7 +1,7 @@
 // Which turn a Claude Stop's event makes the person's cancellation, on the shipping adapter: the
-// Stop ends the child, so whatever its event binds is what the child's end cut. Older CLIs end an
-// interrupted turn with an error result that names no reason, and the journal's Stop rule decides
-// it as it writes the end.
+// Stop interrupts the turn and keeps the child, so whatever its event binds is what Claude's own
+// end cut. Older CLIs end an interrupted turn with an error result that names no reason, and the
+// journal's Stop rule decides it as it writes the end.
 
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -169,7 +169,11 @@ it("reads an older CLI's error end after a Stop pressed before the echo as inter
   await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
   await laneDrained()
 
-  expect(await lastTurn()).toMatchObject({ state: 'interrupted', outcome: 'cancellation' })
+  // Claude's own frames end the turn; the child stays.
+  await eventually(async () =>
+    expect(await lastTurn()).toMatchObject({ state: 'interrupted', outcome: 'cancellation' })
+  )
+  expect(connection.closed).toBe(false)
 })
 
 // A phone names the turn it last saw, which is over: a late Stop, an accepted no-op. The follow-up
@@ -220,21 +224,19 @@ it("keeps an older CLI's error end on a later turn a failure, with its error tex
   await sendUnechoed(stopped, 'Write a long reply.')
   await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
   await laneDrained()
-  expect(await lastTurn()).toMatchObject({ outcome: 'cancellation' })
+  await eventually(async () => expect(await lastTurn()).toMatchObject({ outcome: 'cancellation' }))
 
-  // The next send starts a new child on the same conversation.
+  // The next send goes to the same child: the Stop kept it.
   const body = hostTestMessage('Carry on.')
   expect(
     await host.send(CALLER, { envelope: envelope('agentSession.send', { body }), body })
   ).toMatchObject({ ok: true })
-  const resumed = await eventually(() => {
-    const started = claude.connections.at(-1)!
-    expect(started).not.toBe(stopped)
-    expect(started.sent.some((message) => JSON.stringify(message).includes('Carry on.'))).toBe(true)
-    return started
-  })
-  echoLatest(resumed)
-  frame(resumed, {
+  await eventually(() =>
+    expect(stopped.sent.some((message) => JSON.stringify(message).includes('Carry on.'))).toBe(true)
+  )
+  expect(claude.connections).toHaveLength(1)
+  echoLatest(stopped)
+  frame(stopped, {
     type: 'result',
     subtype: 'error_during_execution',
     is_error: true,

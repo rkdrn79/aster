@@ -26,10 +26,8 @@ import {
   type ServerAutoUpdateHost,
   type ServerVersionCheck
 } from '../../managed-server/auto-update/server-auto-update-policy'
-import {
-  continueChatsCutByUpdate,
-  readServerChatActivity
-} from '../../managed-server/auto-update/server-chat-activity'
+import { readServerChatActivity } from '../../managed-server/auto-update/server-chat-activity'
+import { resumeChatsAfterUpdate } from '../../managed-server/auto-update/server-chat-background-note'
 import { managedServerChatCaller } from '../../managed-server/auto-update/server-chat-caller'
 import {
   getSshConnectionManager,
@@ -118,6 +116,8 @@ export function installServerAutoUpdate(
   const hosts = (): ServerAutoUpdateHost[] => linkedHosts(options)
   const host = (environmentId: string): ServerAutoUpdateHost | undefined =>
     hosts().find((candidate) => candidate.environmentId === environmentId)
+  // The chats each landed update told that their background work stopped, so none hears it twice.
+  const toldBackgroundStopped = new Set<string>()
   const created = new ServerAutoUpdateScheduler({
     now: () => new Date(),
     setTimer: (run, ms) => {
@@ -134,13 +134,14 @@ export function installServerAutoUpdate(
         hostLabel: host(environmentId)?.hostLabel ?? environmentId,
         invalidateTransport: options.invalidateTransport
       }),
-    resume: async (environmentId, sessionIds) =>
-      (
-        await continueChatsCutByUpdate(
-          managedServerChatCaller(userDataPath(), environmentId),
-          sessionIds
-        )
-      ).length,
+    resume: async (environmentId, chats) => {
+      const { continued, told } = await resumeChatsAfterUpdate(
+        managedServerChatCaller(userDataPath(), environmentId),
+        chats,
+        toldBackgroundStopped
+      )
+      return { continued: continued.length, told: told.length }
+    },
     publish: (statuses: ServerAutoUpdateHostStatus[]) =>
       options.broadcast(SERVER_AUTO_UPDATE_CHANGED_CHANNEL, statuses),
     trace

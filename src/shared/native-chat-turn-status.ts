@@ -14,6 +14,13 @@ export const NATIVE_CHAT_TURN_STATUS_COPY = {
   queueAfterStop: 'Queue a message to run after the stop',
   /** The same where it does not: the host holds the send until the stop lands. */
   sendAfterStop: 'Send a message to run after the stop',
+  /** The composer's placeholder while the agent works and a message goes into the running turn,
+   *  with the key that queues it for after the turn instead. */
+  steerOrQueue: 'Steer the agent while it works, or press {{keys}} to queue for after this turn',
+  /** The same where the host has no queue: a message goes into the running turn. */
+  steer: 'Steer the agent while it works',
+  /** While the agent works and a message waits as a card for after the turn. */
+  queueAfterTurn: 'Queue a message for after this turn',
   workingFor: 'Working for {{value0}}',
   workedFor: 'Worked for {{value0}}',
   interruptedAfter: 'Interrupted after {{value0}}',

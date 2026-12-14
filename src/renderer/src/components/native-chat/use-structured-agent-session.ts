@@ -3,7 +3,8 @@ import { useMemo, useRef } from 'react'
 import { useStructuredAgentSessionSendOptions } from './use-structured-agent-session-send-options'
 import { useStructuredAgentSessionSends } from './use-structured-agent-session-sends'
 import { useStructuredAgentSessionCommandWrite } from './use-structured-agent-session-command-write'
-import { structuredAgentSessionNewSendsQueue } from './structured-agent-session-queue-request'
+import type { NativeChatFollowUpMode } from '../../../../shared/native-chat-follow-up-mode'
+import { useStructuredAgentSessionFollowUp } from './use-structured-agent-session-follow-up'
 import type { AgentType } from '../../../../shared/agent-status-types'
 import type { AgentSessionCancelResult } from '../../../../shared/agent-session-wire'
 import type { RuntimeClientTarget } from '../../../../shared/runtime-client-target'
@@ -36,12 +37,8 @@ import { useStructuredAgentSessionContextUsage } from './use-structured-agent-se
 import { useStructuredAgentSessionRailOutline } from './use-structured-agent-session-rail-outline'
 import { useStructuredAgentSessionQueuedMessages } from './use-structured-agent-session-queued-messages'
 import { structuredConversationCommandRunner } from './structured-conversation-command-send'
-import {
-  commandCardWaiting,
-  pendingSendsOutsideQueuedCards
-} from './structured-agent-session-queued-cards'
+import { pendingSendsOutsideQueuedCards } from './structured-agent-session-queued-cards'
 import { hostStatesTurnScopes } from '../../../../shared/native-chat-turn-membership'
-import { pendingPromptsAllUnanswerableHere } from '../../../../shared/agent-session-approval-subject'
 import { withNativeChatCutTurnNotices } from '../../../../shared/native-chat-cut-turn-notice'
 import { useNativeChatContextClearFloor } from './use-native-chat-context-clear-floor'
 import { useStructuredAgentSessionRewind } from './use-structured-agent-session-rewind'
@@ -63,8 +60,8 @@ export function useStructuredAgentSession(args: {
   launch?: StructuredAgentSessionLaunchView
   /** The composer Edit copies a card's text into. */
   composerScopeKey?: string
-  /** The chat-wide "queue follow-ups" setting; off keeps mid-turn sends immediate. */
-  queueFollowUps?: boolean
+  /** The chat-wide follow-up setting: what Enter does while the agent works. Absent: steer. */
+  followUp?: NativeChatFollowUpMode
   /** The host says a person's Stop is still ending this session's work. */
   hostStopping?: boolean
   /** The option values the host's status carries; a change re-reads the chat's options. */
@@ -79,7 +76,7 @@ export function useStructuredAgentSession(args: {
     isVisible,
     launch,
     providerStarting = false,
-    queueFollowUps = true,
+    followUp = 'steer',
     sessionId,
     target,
     transportEnabled = true
@@ -142,16 +139,16 @@ export function useStructuredAgentSession(args: {
   const stopControlInput = { sessionId, target, transportState, hostStopping, mutate }
   const stopControl = useStructuredAgentSessionStop(stopControlInput)
   const prompts = pendingStructuredSessionPrompts(transportState)
-  const promptsUnanswerableHere = pendingPromptsAllUnanswerableHere(prompts)
-  // A send after a command the queue will run goes behind it, even with follow-ups off.
-  // A host's queue waits on any pending prompt, and nothing here can settle one this build cannot
-  // answer: the send must start a turn, after which the card's cancel works.
-  const commandWaiting = commandCardWaiting(transportState.queuedMessages)
-  const queueEnabled = (queueFollowUps || commandWaiting) && !promptsUnanswerableHere
-  const queue = useMemo(
-    () => ({ capability: queueCapability, enabled: queueEnabled }),
-    [queueCapability, queueEnabled]
-  )
+  const followUpRoute = useStructuredAgentSessionFollowUp({
+    target,
+    agent,
+    followUp,
+    queueCapability,
+    prompts,
+    stopping: stopControl.stopping,
+    transportState
+  })
+  const { queue } = followUpRoute
   const sends = useStructuredAgentSessionSends({
     sessionId,
     target,
@@ -312,9 +309,7 @@ export function useStructuredAgentSession(args: {
     }),
     stopPressed: stopControl.pressed,
     queuedMessages: queuedController,
-    /** A send made now while the agent works is held as a queued card: the host queues, and this
-     *  send asks it to (the setting is on and no pending prompt blocks the queue). */
-    sendsQueue: structuredAgentSessionNewSendsQueue(queue),
+    ...followUpRoute.controls,
     cancel: cancelStructuredAgentSessionPrompt.bind(null, target, mutate),
     stopBackgroundTask: (taskId?: string) =>
       mutate<AgentSessionCancelResult>('agentSession.cancel', 'agentSession.cancel', {

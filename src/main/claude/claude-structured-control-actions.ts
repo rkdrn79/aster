@@ -6,6 +6,8 @@ import { ClaudeControlRequestTimeoutError } from './claude-agent-sdk-control-req
 import { settleCancelledClaudeDispatchWaiters } from './claude-structured-dispatch'
 import type { ClaudeLateDispatchSettlement } from './claude-replay-turn-resolution'
 import type { ClaudeSession } from './claude-structured-session-state'
+import type { AgentSessionCancelOutcome } from '../native-chat/agent-session-wire/structured-agent-session-adapter-stop'
+import { noteClaudeStopInterrupt } from './claude-stop-escalation'
 
 const INTERRUPT_CANCEL_QUEUED_CAPABILITY = 'interrupt_cancel_queued_v1'
 
@@ -21,19 +23,22 @@ export type ClaudeTurnCancellationGuard = () => boolean
  * cancels the queue alongside the abort; otherwise the interrupt receipt lists `still_queued`
  * uuids, and each is withdrawn best-effort with `cancel_async_message`. Either way, every send
  * the CLI confirms it withdrew settles as cancelled. Older CLIs resolve no receipt, so there is
- * nothing to sweep.
+ * nothing to sweep. A refusal is reported as one, so the host ends the child when the turn runs on;
+ * an interrupt Claude took keeps the child, and its background work with it.
  */
 export async function cancelClaudeTurn(
   session: ClaudeSession,
   timeoutMs: number | undefined,
   isCurrent: ClaudeTurnCancellationGuard = () => true,
   onDispatchSettledLate?: ClaudeLateDispatchSettlement
-): Promise<{ cancelled: boolean }> {
+): Promise<AgentSessionCancelOutcome> {
   // The SDK interrupt is session-scoped. Re-check the caller's turn/fence
   // immediately before issuing it so a delayed request cannot stop a later turn.
   if (!isCurrent()) {
     return { cancelled: false }
   }
+  // A second Stop of this request soon after ends the child (`claudeStopRepeats`).
+  noteClaudeStopInterrupt(session)
   const cancelQueued = supportsClaudeQueuedInterruptCancellation(session)
   try {
     const receipt = await session.connection.interrupt({
@@ -53,10 +58,11 @@ export async function cancelClaudeTurn(
     }
     return { cancelled: true }
   } catch (error) {
-    // The CLI refused. Any other error leaves the interrupt's effect unknown. Either way the Stop
-    // ends the child next, so its Stop event stands.
+    // The CLI refused: the turn may run on, so the host ends the child while it does. Any other
+    // error, a timeout included, leaves the interrupt's effect unknown, which the host treats the
+    // same way. Either way the Stop event stands.
     if (error instanceof ClaudeControlRequestError) {
-      return { cancelled: false }
+      return { cancelled: false, refusal: {} }
     }
     throw error
   }

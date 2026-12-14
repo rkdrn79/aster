@@ -33,7 +33,9 @@ not write records by hand meanwhile.
 
 Every turn re-reads this whole conversation, so each line you pull in is paid for again on every later call. Keep the context small:
 
-- **Wait without polling.** For a harness Run: `aster research watch --run <experiment>/<run-id> --on exit` (add `failed`, `nan` or `stall:<minutes>` as needed). For a plain SLURM job: `aster research watch --job <slurm-job-id> --on exit`. Then end your turn; Aster types the result into this chat when the watch fires. Never loop on `sleep`, `squeue`, `tail -f` or repeated status checks.
+- **Wait without polling.** For a harness Run: `aster research watch --run <experiment>/<run-id> --on exit` (add `failed`, `nan` or `stall:<minutes>` as needed). For a plain SLURM job: `aster research watch --job <slurm-job-id> --on exit`. Create the watch, then end your turn. Aster wakes you with the result.
+  - Do not start heartbeat or sleep loops, and never loop on `sleep`, `squeue`, `tail -f` or repeated status checks. `# aster: allow-wait` is only for a one-off check while debugging, never for waiting.
+  - If you are woken by "watch delivery failed" or the user says nothing happened, check `aster research watch list` and the job state once, then continue.
 - **Find before you read.** Locate the spot with `rg -n '<pattern>' <path>` (or `grep -n`), then read only that line range. Read a whole file only when it is short and you need all of it.
 - **Read a file once.** Do not read it again unless it changed since (you edited it, or a command rewrote it).
 - **Keep command output short.** Add `| tail -n 40` to long output, prefer `--json` summaries, and use `aster research status --run <experiment>/<run-id>` instead of dumping logs.
@@ -95,7 +97,7 @@ It creates the Run, records the project repository's HEAD, dirty flag and `code.
       print("ASTER_MEDIA " + json.dumps({"path": os.path.abspath(path), "step": step, "label": label, "sampleId": sample_id}), flush=True)
   ```
 
-- Long runs: start it in the background and note the `[aster] started <experiment>/<run>` line on stderr. If `aster research --help` lists `watch`, sleep with `aster research watch --run <ref> --on exit --notify self` instead of polling. Otherwise check `run show <ref>` or `run list --state running` at sensible intervals.
+- Long runs: start it in the background and note the `[aster] started <experiment>/<run>` line on stderr. If `aster research --help` lists `watch`, create `aster research watch --run <ref> --on exit --notify self`, then end your turn; Aster wakes you with the result. Otherwise check `run show <ref>` or `run list --state running` at sensible intervals.
 - One Run is one execution attempt. Reruns and seeds get new Runs. Agent completion is not Run success; only the recorded exit is.
 - A metric's `split` names data (`train`, `val`, `test`), never a seed: put the seed in the config and the Run name (`--name "C seed 42"`). A rerun keeps the name; Aster numbers repeats as attempts and marks a failed attempt superseded once a later one succeeds.
 

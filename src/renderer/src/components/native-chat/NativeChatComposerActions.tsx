@@ -1,5 +1,11 @@
-import { ArrowUp, CircleAlert, Mic, Plus, Square } from 'lucide-react'
+import { ArrowUp, ChevronDown, CircleAlert, Mic, Plus, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
 import type {
@@ -34,6 +40,9 @@ export type NativeChatComposerActionsProps = {
   onDictationHoldEnd: () => void
   onSend: () => void
   onStop?: () => void
+  /** Present while background tasks can be stopped: the Stop control gains a menu whose second
+   *  action stops them with the turn. A plain Stop keeps them running. */
+  onStopWithBackground?: () => void
   sessionOptionsSurface: SessionOptionsSurface | null
   sessionOptionsSnapshot: SessionOptionDescriptor[]
   sessionOptionsPickerRequest?: NativeChatOptionPickerRequest | null
@@ -63,6 +72,7 @@ export function NativeChatComposerActions({
   onDictationHoldEnd,
   onSend,
   onStop,
+  onStopWithBackground,
   sessionOptionsSurface,
   sessionOptionsSnapshot,
   sessionOptionsPickerRequest,
@@ -210,6 +220,13 @@ export function NativeChatComposerActions({
         </Tooltip>
         <DraftNotSavedIcon shown={draftNotSaved === true} />
         {workingSendButton}
+        {stops && onStop && onStopWithBackground ? (
+          <StopMenu
+            disabled={isStopping}
+            onStop={onStop}
+            onStopWithBackground={onStopWithBackground}
+          />
+        ) : null}
         {sendReason ? (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -225,6 +242,44 @@ export function NativeChatComposerActions({
         )}
       </div>
     </div>
+  )
+}
+
+/** Beside Stop while background tasks run: Stop alone ends only the turn, so the work it started
+ *  keeps going; this menu also offers ending that work with it. */
+function StopMenu({
+  disabled,
+  onStop,
+  onStopWithBackground
+}: {
+  disabled: boolean
+  onStop: () => void
+  onStopWithBackground: () => void
+}): React.JSX.Element {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={translate('components.native-chat.stopMenu.label', 'More ways to stop')}
+          disabled={disabled}
+          onMouseDown={(event) => event.preventDefault()}
+          className="pointer-coarse:size-10"
+        >
+          <ChevronDown className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" side="top">
+        <DropdownMenuItem onSelect={onStop}>
+          {translate('components.native-chat.stopMenu.turnOnly', 'Stop this turn')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onStopWithBackground}>
+          {translate('components.native-chat.stopMenu.withBackground', 'Stop background tasks too')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

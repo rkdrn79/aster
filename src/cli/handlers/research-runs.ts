@@ -11,7 +11,7 @@ import { printResult } from '../format'
 import { RuntimeClientError } from '../runtime-client'
 import { writeStdoutLine } from '../stdout-line'
 import { resolveBundledResearchHarnessCli } from '../bundled-research-harness'
-import { RESEARCH_WATCH_END_TURN_NOTE } from '../specs/research-runs'
+import { RESEARCH_WATCH_CREATED_NOTE } from '../specs/research-runs'
 import { RESEARCH_TOKENS_HANDLERS } from './research-tokens'
 
 function runTargetFlags(flags: Map<string, string | boolean>, cwd: string) {
@@ -55,7 +55,7 @@ function formatCreated(created: ResearchRunWatchCreated): string {
   return [
     `Watching ${watchedThing(created.watch)} (${created.watch.host}) as ${created.watch.id}: ${created.watch.conditions.join(', ')}.`,
     created.watch.owner
-      ? RESEARCH_WATCH_END_TURN_NOTE
+      ? RESEARCH_WATCH_CREATED_NOTE
       : 'No agent will be woken; Aster sends a desktop notification when a condition fires.',
     ...created.warnings
   ].join('\n')

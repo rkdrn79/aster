@@ -10,11 +10,10 @@ import {
 } from '../../shared/research/research-run-watch'
 import { describeResearchWatchRunState } from '../../shared/research/research-run-watch-evaluation'
 import { describeResearchJobState } from '../../shared/research/research-job-watch'
-import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/structured-agent-session-registry'
 import type { RuntimeTerminalAgentStatusState } from '../../shared/runtime-terminal-contracts'
-import { sendAgentTurn } from '../runtime/orchestration/send-agent-turn'
 import type { RuntimeAgentPromptWriteOptions } from '../runtime/runtime-terminal-contracts'
 import { researchRunStatusCommand } from './research-run-watch-advance'
+import { deliverResearchWatchToChat } from './research-watch-chat-delivery'
 
 /** What a watch uses of the Orca runtime: agent status, settlement, the prompt writer, alerts. */
 export type ResearchWatchRuntime = {
@@ -36,16 +35,18 @@ export type ResearchWatchRuntime = {
     title: string
     body?: string
   }): Promise<{ delivered: boolean }>
+  /** Builds the chat host if nothing has yet; absent where chats never run. */
+  ensureStructuredAgentSessionHost?(): Promise<void>
 }
 
 export type ResearchWatchDeliveryResult =
   | { state: 'delivered'; detail: string }
   /** Nothing was typed; the next pass tries again. */
   | { state: 'retry'; detail: string }
+  /** Nothing was typed, and no retry would change that. */
+  | { state: 'failed'; detail: string }
 
 const SETTLE_WAIT_MS = 2_000
-const DELIVERY_EXPIRY_MS = 24 * 60 * 60_000
-const STRUCTURED_SEND_BUDGET_MS = 5_000
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -131,40 +132,6 @@ async function deliverToTerminal(
   }
 }
 
-/** A structured chat takes it through its own send, queued behind a running turn like a person's. */
-async function deliverToSession(
-  sessionId: string,
-  operationId: string,
-  text: string
-): Promise<ResearchWatchDeliveryResult> {
-  const host = getStructuredAgentSessionHost()
-  const fence = host?.deps.store.getRecord(sessionId)?.lease.runtimeFence
-  if (!host || fence === undefined || fence === null) {
-    return { state: 'retry', detail: 'the owner chat is not attached' }
-  }
-  try {
-    const outcome = await sendAgentTurn({
-      kind: 'structured-session',
-      host,
-      sessionId,
-      callerKey: `trusted-local:research-watch:${sessionId}`,
-      budgetMs: STRUCTURED_SEND_BUDGET_MS,
-      turn: {
-        body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text }] },
-        // Stable per event: a retry replays the recorded answer instead of sending twice.
-        operationId,
-        expectedRuntimeFence: fence,
-        delivery: 'queue'
-      }
-    })
-    return outcome.kind === 'refused'
-      ? { state: 'retry', detail: `the chat refused it (${outcome.refusal.code})` }
-      : { state: 'delivered', detail: outcome.kind === 'queued' ? 'queued in the chat' : 'sent' }
-  } catch (error) {
-    return { state: 'retry', detail: errorText(error).slice(0, 300) }
-  }
-}
-
 export function deliverResearchWatchMessage(
   runtime: ResearchWatchRuntime,
   owner: ResearchWatchOwner,
@@ -172,7 +139,12 @@ export function deliverResearchWatchMessage(
   text: string
 ): Promise<ResearchWatchDeliveryResult> {
   return owner.agentSessionId
-    ? deliverToSession(owner.agentSessionId, operationId, text)
+    ? deliverResearchWatchToChat(
+        runtime.ensureStructuredAgentSessionHost?.bind(runtime),
+        owner.agentSessionId,
+        operationId,
+        text
+      )
     : deliverToTerminal(runtime, owner, text)
 }
 
@@ -216,7 +188,7 @@ function formatJobWatchDelivery(
   return lines.join('\n')
 }
 
-function researchWatchTitle(watch: ResearchWatch, event: ResearchWatchEvent): string {
+export function researchWatchTitle(watch: ResearchWatch, event: ResearchWatchEvent): string {
   const what = event.implicit ? 'ended' : event.condition
   return isResearchJobWatch(watch)
     ? `Job ${watch.job.jobId}${watch.job.name ? ` ${watch.job.name}` : ''}: ${what}`
@@ -252,74 +224,4 @@ function formatRunWatchDelivery(
   }
   lines.push(`Details: ${researchRunStatusCommand(watch)}`)
   return lines.join('\n')
-}
-
-export async function deliverResearchWatchEvents<W extends ResearchWatch>(
-  runtime: ResearchWatchRuntime | null,
-  watch: W,
-  now: Date
-): Promise<W> {
-  const at = now.toISOString()
-  let fired = watch.fired
-  if (runtime) {
-    fired = await Promise.all(
-      fired.map(async (event) => {
-        if (event.notifiedAt) {
-          return event
-        }
-        await notifyResearchWatchEvent(runtime, researchWatchTitle(watch, event), event.evidence)
-        return { ...event, notifiedAt: at }
-      })
-    )
-  }
-  const pending = fired.flatMap((event, index) =>
-    event.delivery.state === 'pending' ? [index] : []
-  )
-  if (!pending.length || !watch.owner) {
-    return { ...watch, fired }
-  }
-  const expired = pending.filter(
-    (index) => Date.parse(fired[index].firedAt) + DELIVERY_EXPIRY_MS < now.getTime()
-  )
-  const live = pending.filter((index) => !expired.includes(index))
-  const outcome =
-    live.length && runtime
-      ? await deliverResearchWatchMessage(
-          runtime,
-          watch.owner,
-          `research-watch:${watch.id}:${live.join('-')}`,
-          formatResearchWatchDelivery(
-            watch,
-            live.map((index) => fired[index])
-          )
-        )
-      : null
-  return {
-    ...watch,
-    fired: fired.map((event, index) => {
-      if (expired.includes(index)) {
-        return {
-          ...event,
-          delivery: { ...event.delivery, state: 'expired', detail: 'not delivered within a day' }
-        }
-      }
-      if (!live.includes(index) || !outcome) {
-        return event
-      }
-      return {
-        ...event,
-        delivery: {
-          state: outcome.state === 'delivered' ? 'delivered' : 'pending',
-          attempts: event.delivery.attempts + 1,
-          lastAttemptAt: at,
-          deliveredAt: outcome.state === 'delivered' ? at : null,
-          detail: outcome.detail.slice(0, 400)
-        }
-      }
-    })
-  }
-}
-
-export function researchWatchNeedsDelivery(watch: ResearchWatch): boolean {
-  return watch.fired.some((event) => !event.notifiedAt || event.delivery.state === 'pending')
 }

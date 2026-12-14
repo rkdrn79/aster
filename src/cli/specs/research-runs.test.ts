@@ -53,7 +53,13 @@ describe('research watch command specs', () => {
     const help = formatCommandHelp(watch!)
     expect(help).toContain(RESEARCH_WATCH_END_TURN_NOTE)
     expect(RESEARCH_WATCH_END_TURN_NOTE).toBe(
-      'End your turn after creating the watch; Aster types the result into this conversation.'
+      'Create the watch, then end your turn. Aster wakes you with the result. Do not start heartbeat or sleep loops.'
+    )
+    expect(help).toContain(
+      '`# aster: allow-wait` is only for a one-off check while debugging, never for waiting.'
+    )
+    expect(help).toContain(
+      `If you are woken by "watch delivery failed" or the user says nothing happened, check \`${CLI_NAME} research watch list\` and the job state once, then continue.`
     )
     expect(help).toContain(`${CLI_NAME} research watch --job 123456 --on exit`)
     expect(help).toContain('started (left PENDING)')
@@ -104,5 +110,6 @@ describe('gpu submit follow-up watch', () => {
   it('documents the hint on gpu submit', () => {
     const submit = RESEARCH_GPU_COMMAND_SPECS.find((spec) => spec.path.join(' ') === 'gpu submit')
     expect(formatCommandHelp(submit!)).toContain('watchCommand')
+    expect(formatCommandHelp(submit!)).toContain(RESEARCH_WATCH_END_TURN_NOTE)
   })
 })

@@ -14,7 +14,8 @@ import type { NativeChatComposerNotice } from './native-chat-composer-notice'
 import type { NativeChatContextUsageSummary } from './native-chat-context-usage-summary'
 import {
   nativeChatComposerPlaceholder,
-  type NativeChatAfterStopSend
+  type NativeChatAfterStopSend,
+  type NativeChatWorkingSend
 } from './native-chat-composer-target'
 import type {
   SessionOptionDescriptor,
@@ -26,6 +27,7 @@ import type { NativeChatComposerGoalMode } from './use-native-chat-composer-subm
 import { translate } from '@/i18n/i18n'
 import { useNativeChatComposerDraftUnsaved } from './use-native-chat-draft-unsaved'
 import { NativeChatPlaceholderContext } from './native-chat-placeholder-context'
+import { isMacPlatform } from './native-chat-shortcut'
 
 export type NativeChatComposerFieldProps = {
   /** Pane identity published to the drop pipeline so a native file drop lands
@@ -58,6 +60,8 @@ export type NativeChatComposerFieldProps = {
   /** The chat reads Stopping: the placeholder says a message runs after the stop, queued as a
    *  card where the host holds sends as cards (`queue`), else sent and held by the host (`send`). */
   afterStop?: NativeChatAfterStopSend
+  /** The agent works: the placeholder says what Enter does with a message now. */
+  whileWorking?: NativeChatWorkingSend
   attachDisabled: boolean
   dictationDisabled: boolean
   isDictating: boolean
@@ -79,6 +83,8 @@ export type NativeChatComposerFieldProps = {
   onDictationHoldEnd: () => void
   onSend: () => void
   onStop?: () => void
+  /** The stop menu's "Stop background tasks too"; absent while none can be stopped. */
+  onStopWithBackground?: () => void
   sessionOptionsSurface: SessionOptionsSurface | null
   sessionOptionsSnapshot: SessionOptionDescriptor[]
   contextUsage?: NativeChatContextUsageSummary | null
@@ -145,6 +151,7 @@ export function NativeChatComposerField({
   isWorking,
   isStopping = false,
   afterStop,
+  whileWorking,
   attachDisabled,
   dictationDisabled,
   isDictating,
@@ -166,6 +173,7 @@ export function NativeChatComposerField({
   onDictationHoldEnd,
   onSend,
   onStop,
+  onStopWithBackground,
   sessionOptionsSurface,
   sessionOptionsSnapshot,
   contextUsage,
@@ -175,6 +183,8 @@ export function NativeChatComposerField({
 }: NativeChatComposerFieldProps): React.JSX.Element {
   const draftNotSaved = useNativeChatComposerDraftUnsaved(draftScopeKey)
   const placeholderOverride = useContext(NativeChatPlaceholderContext)
+  // Read only while the agent works and no Stop is being made; Stopping has its own words.
+  const working = isWorking && !afterStop ? whileWorking : undefined
   const optionCount =
     autocomplete.mode === 'slash'
       ? autocomplete.items.length
@@ -343,9 +353,14 @@ export function NativeChatComposerField({
                       'Describe your goal, define measurable outcomes for best results'
                     )
                   : (unavailableHint ??
-                    (placeholderOverride && hasPty && canSend && !afterStop
+                    (placeholderOverride && hasPty && canSend && !afterStop && !working
                       ? placeholderOverride
-                      : nativeChatComposerPlaceholder(hasPty, canSend, afterStop)))
+                      : nativeChatComposerPlaceholder(
+                          hasPty,
+                          canSend,
+                          afterStop,
+                          working ? { send: working, mac: isMacPlatform() } : undefined
+                        )))
               }
               // Why: coarse-pointer min-height follows the app's touch target convention, and its
               // 16px text keeps iOS from zooming the page in when the field takes focus.
@@ -378,6 +393,7 @@ export function NativeChatComposerField({
                 onDictationHoldEnd={onDictationHoldEnd}
                 onSend={onSend}
                 onStop={onStop}
+                {...(onStopWithBackground ? { onStopWithBackground } : {})}
                 sessionOptionsSurface={sessionOptionsSurface}
                 sessionOptionsSnapshot={sessionOptionsSnapshot}
                 contextUsage={contextUsage}

@@ -1998,6 +1998,10 @@
           }
         },
         "serverAutoUpdate": {
+          "agentsWaitingPart_one": "{{count}} waiting on background work",
+          "agentsWaitingPart_other": "{{count}} waiting on background work",
+          "agentsWorkingPart_one": "{{count}} agent working",
+          "agentsWorkingPart_other": "{{count}} agents working",
           "chatsContinued_one": "{{count}} chat continued",
           "chatsContinued_other": "{{count}} chats continued",
           "confirmBody_one": "{{count}} agent is working on {{host}}. Updating now stops its current reply; Aster continues that chat after the update. Terminals and jobs keep running.",
@@ -2005,7 +2009,9 @@
           "nowResumed_one": "{{count}} chat continued.",
           "nowResumed_other": "{{count}} chats continued.",
           "waitingAgents_one": "Update waiting: {{count}} agent working on {{host}}",
-          "waitingAgents_other": "Update waiting: {{count}} agents working on {{host}}"
+          "waitingAgents_other": "Update waiting: {{count}} agents working on {{host}}",
+          "waitingBackground_one": "Update waiting: {{count}} agent waiting on background work on {{host}}",
+          "waitingBackground_other": "Update waiting: {{count}} agents waiting on background work on {{host}}"
         },
         "settingOwnership": {
           "clientDefaultProjectScopes": "Client default + project scopes",
@@ -3292,8 +3298,11 @@
         "failedAfter": "Failed after {{value0}}",
         "interruptedAfter": "Interrupted after {{value0}}",
         "queueAfterStop": "Queue a message to run after the stop",
+        "queueAfterTurn": "Queue a message for after this turn",
         "responding": "Agent is responding",
         "sendAfterStop": "Send a message to run after the stop",
+        "steer": "Steer the agent while it works",
+        "steerOrQueue": "Steer the agent while it works, or press {{keys}} to queue for after this turn",
         "toggleDetails": "Toggle turn details",
         "workedFor": "Worked for {{value0}}",
         "workingFor": "Working for {{value0}}"

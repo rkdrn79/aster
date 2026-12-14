@@ -1,6 +1,7 @@
 import type { CommandSpec } from '../args'
 import { GLOBAL_FLAGS } from '../args'
 import { CLI_NAME } from '../../shared/product-brand'
+import { RESEARCH_WATCH_END_TURN_NOTE } from './research-runs'
 
 export const RESEARCH_GPU_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -40,7 +41,7 @@ export const RESEARCH_GPU_COMMAND_SPECS: CommandSpec[] = [
       '--dry-run asks the scheduler for a start estimate and the budget verdict without creating a job.',
       'The job is tagged with its project, so it counts toward that project wherever it runs.',
       "--link-run ties the job to an existing Run under .aster/experiments/ (research/experiments/ in older projects) in --run-project (default --workdir): its output goes to the Run's train.log, run.json records the job, and Aster writes how the job ended there.",
-      `A real submission prints the watch to run next (JSON: watchCommand), e.g. ${CLI_NAME} research watch --job <id> --on exit. Run it and end your turn instead of polling squeue or the log.`
+      `A real submission prints the watch to run next (JSON: watchCommand), e.g. ${CLI_NAME} research watch --job <id> --on exit. ${RESEARCH_WATCH_END_TURN_NOTE} Do not poll squeue or the log.`
     ],
     examples: [
       `${CLI_NAME} gpu submit --server my-cluster --project my-paper --workdir /scratch/me/my-paper --script scripts/train.sbatch --gpus 2 --dry-run`,

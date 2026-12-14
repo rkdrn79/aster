@@ -67,6 +67,9 @@ type RetiredGlobalSettings = {
   opencodeGoApiKey?: unknown
   experimentalStructuredNativeChat?: unknown
   openAgentTabsInChatByDefault?: unknown
+  // Replaced by `nativeChatFollowUpMode`. Its on default was saved for every profile, so a saved
+  // `true` is no choice to carry over: every profile now steers until it picks queueing again.
+  nativeChatQueueFollowUps?: unknown
 }
 
 export function stripRetiredGlobalSettings(
@@ -81,6 +84,7 @@ export function stripRetiredGlobalSettings(
     opencodeGoApiKey: _legacyOpenCodeGoApiKey,
     experimentalStructuredNativeChat: _legacyStructuredNativeChat,
     openAgentTabsInChatByDefault: _legacyChatDefaultView,
+    nativeChatQueueFollowUps: _legacyQueueFollowUps,
     ...rest
   } = (settings ?? {}) as Partial<GlobalSettings> & RetiredGlobalSettings
   void _legacySetupScriptLaunchMode
@@ -91,6 +95,7 @@ export function stripRetiredGlobalSettings(
   void _legacyOpenCodeGoApiKey
   void _legacyStructuredNativeChat
   void _legacyChatDefaultView
+  void _legacyQueueFollowUps
   return rest
 }
 

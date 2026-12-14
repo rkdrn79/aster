@@ -1,6 +1,8 @@
-// A Stop ends Claude's child on the shipping adapter, whatever Claude answered the interrupt. The
-// Stop answers on the interrupt; its next serialized step ends the child once Claude has wound down
-// what it had in flight, or the grace runs out. The chat rests; the next send resumes it.
+// A Stop interrupts Claude's turn on the shipping adapter and keeps its child, so background work
+// lives on and the next send reaches the same process. The Stop answers on the interrupt; its next
+// serialized step waits for Claude to wind down what it had in flight, or for the grace to run out,
+// before anything else reaches the child. A refused or unanswered interrupt ends the child, and so
+// does a second Stop of the same request within a few seconds.
 
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -63,7 +65,7 @@ let server: AgentHookServer
 let statusSubject: AgentStatusStructuredSessionSubject | undefined
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'orca-claude-stop-ends-session-'))
+  root = await mkdtemp(join(tmpdir(), 'orca-claude-stop-keeps-session-'))
   resetHostTestOperationIds()
   queued = []
   events = []
@@ -122,7 +124,9 @@ beforeEach(async () => {
       forget: (subject) => server.dropStructuredStatus(subject),
       publishChildWork: (subject, evidence, provider) =>
         server.ingestStructuredChildWork(subject, evidence, provider),
-      readChildWork: (subject) => server.getStructuredChildWorkViews(subject)
+      readChildWork: (subject) => server.getStructuredChildWorkViews(subject),
+      // As the app's hook server wires it: the records list every run, so Stop all ends no agent.
+      readChildWorkHandles: (subject) => server.getStructuredChildWorkHandles(subject)
     },
     now: () => NOW
   })
@@ -282,33 +286,6 @@ async function statusTexts(): Promise<string[]> {
   )
 }
 
-it('answers on the interrupt, ends the child once the stopped turn ends, and rests at that turn', async () => {
-  const connection = claude.connections[0]!
-  const eventsAtClose = stopEventsAtClose(connection)
-  await openTurn(connection)
-
-  await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
-  // The Stop answered on the interrupt Claude took: the child waits for Claude to end the turn.
-  expect(connection.closed).toBe(false)
-  expect(await statusTexts()).toEqual(['Cancellation requested.'])
-  const ended = Date.now()
-  frame(connection, INTERRUPTED_RESULT)
-  await laneDrained()
-  // The turn's own end releases the wait; the grace is not waited out.
-  expect(Date.now() - ended).toBeLessThan(CLAUDE_STOP_GRACE_MS / 2)
-
-  expect(connection.closed).toBe(true)
-  expect(eventsAtClose()).toBe(1)
-  expect(store.getRecord(SESSION)?.lease.claimStatus).toBe('released')
-  expect(await turnOutcome()).toBe('cancellation')
-  // The resume point is the stopped turn's own, so the next send continues after it.
-  expect(events.findLast((event) => event.type === 'handle')).toMatchObject({
-    type: 'handle',
-    providerSessionId: PROVIDER_SESSION_ID,
-    leafUuid: 'stopped-turn-leaf'
-  })
-})
-
 /** Sends a message Claude takes but has not echoed yet: no turn row, the chat still working. */
 async function sendUnechoed(connection: FakeConnection): Promise<string> {
   const clientMessageId = await send('Write a long reply.')
@@ -337,6 +314,43 @@ async function agentStatus() {
     : null
 }
 
+async function activeTurn(): Promise<string | null> {
+  await host.flushStreamedEvents(SESSION)
+  return activeStructuredAgentSessionTurnId((await host.journalSnapshot(SESSION)).items)
+}
+
+function interrupts(connection: FakeConnection): number {
+  return connection.calls.filter((call) => call.subtype === 'interrupt').length
+}
+
+it('answers on the interrupt, keeps the child once the stopped turn ends, and rests at that turn', async () => {
+  const connection = claude.connections[0]!
+  await openTurn(connection)
+  const fence = store.getRecord(SESSION)!.lease.runtimeFence
+
+  await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
+  expect(await statusTexts()).toEqual(['Cancellation requested.'])
+  const ended = Date.now()
+  frame(connection, INTERRUPTED_RESULT)
+  await laneDrained()
+  // The turn's own end releases the Stop's wind-down; the grace is not waited out.
+  expect(Date.now() - ended).toBeLessThan(CLAUDE_STOP_GRACE_MS / 2)
+
+  // The turn ends, the chat rests and the composer unlocks, while the same process lives on.
+  expect(connection.closed).toBe(false)
+  expect(claude.connections).toHaveLength(1)
+  expect(await turnOutcome()).toBe('cancellation')
+  expect(await activeTurn()).toBeNull()
+  expect(await agentStatus()).toEqual({
+    state: 'done',
+    mainAgent: { state: 'done', outcome: 'cancellation' }
+  })
+  expect(store.getRecord(SESSION)?.lease).toMatchObject({
+    claimStatus: 'live',
+    runtimeFence: fence
+  })
+})
+
 it('reads a Stop pressed before Claude echoed the send as interrupted, not as a finished turn', async () => {
   const connection = claude.connections[0]!
   // As Claude winds down a request interrupted before its echo: echo, marker, aborted result, idle.
@@ -363,18 +377,27 @@ it('reads a Stop pressed before Claude echoed the send as interrupted, not as a 
   await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
   await laneDrained()
 
-  expect(connection.closed).toBe(true)
+  expect(connection.closed).toBe(false)
   expect(await dispatch(clientMessageId)).toMatchObject({ state: 'accepted' })
   expect(await turnOutcome()).toBe('cancellation')
   expect(await agentStatus()).toMatchObject({ mainAgent: { outcome: 'cancellation' } })
 })
 
-it('ends the child once the grace runs out when Claude says nothing after a Stop before the echo', async () => {
+it('keeps the child when Claude says nothing after a Stop before the echo, and a second Stop ends it', async () => {
   const connection = claude.connections[0]!
   const eventsAtClose = stopEventsAtClose(connection)
   claude.routes.interrupt = () => ({ still_queued: [], cancelled: [] })
   const clientMessageId = await sendUnechoed(connection)
 
+  // The Stop's wind-down waits out the grace for Claude, then lets go; the child stays.
+  await expect(stopAcrossGrace(connection, 'request-end')).resolves.toMatchObject({
+    ok: true,
+    value: { cancelled: true }
+  })
+  await laneDrained()
+  expect(connection.closed).toBe(false)
+
+  // Pressed again soon after, with that request still in flight: the escalation ends the child.
   await expect(stopAcrossGrace(connection, 'request-end')).resolves.toMatchObject({
     ok: true,
     value: { cancelled: true }
@@ -383,11 +406,12 @@ it('ends the child once the grace runs out when Claude says nothing after a Stop
 
   // As before the wait: the send Claude never answered is doubt once its child ends.
   expect(connection.closed).toBe(true)
+  expect(interrupts(connection)).toBe(2)
   expect(eventsAtClose()).toBe(1)
   expect(await dispatch(clientMessageId)).toMatchObject({ state: 'unknown' })
-}, 15_000)
+}, 20_000)
 
-it('withdraws a follow-up Claude queued behind the turn before the child ends, never doubt', async () => {
+it('withdraws a follow-up Claude queued behind the turn, never doubt, and keeps the child', async () => {
   const connection = claude.connections[0]!
   await openTurn(connection)
   const followUp = await send('And then this.')
@@ -397,16 +421,14 @@ it('withdraws a follow-up Claude queued behind the turn before the child ends, n
 
   await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
 
-  // Withdrawn by Claude's own receipt while the child still runs, so it is never re-sent and never
-  // read as delivered.
-  expect(connection.closed).toBe(false)
+  // Withdrawn by Claude's own receipt, so it is never re-sent and never read as delivered.
   expect(await dispatch(followUp)).toEqual({
     state: 'rejected',
     reason: DISPATCH_REJECTED_CANCELLED
   })
   frame(connection, INTERRUPTED_RESULT)
   await laneDrained()
-  expect(connection.closed).toBe(true)
+  expect(connection.closed).toBe(false)
 })
 
 it('ends the child at once when Claude refuses the interrupt, and says only that the stop was asked', async () => {
@@ -466,9 +488,7 @@ it('ends the child within the grace when Claude never answers the interrupt', as
   expect(await statusTexts()).toEqual(['Cancellation requested.'])
 }, 15_000)
 
-it('ends background work Claude runs when the Stop ends the child', async () => {
-  const connection = claude.connections[0]!
-  await openTurn(connection)
+function startBackgroundAgent(connection: FakeConnection): void {
   frame(connection, {
     type: 'system',
     subtype: 'task_started',
@@ -477,23 +497,78 @@ it('ends background work Claude runs when the Stop ends the child', async () => 
     task_type: 'local_agent',
     is_backgrounded: true
   })
-  const background = { providerId: 'background-1', kind: 'agent' }
+}
+
+const BACKGROUND = { providerId: 'background-1', kind: 'agent' }
+
+it('keeps background work Claude runs alive through a Stop, and the chat monitors it', async () => {
+  const connection = claude.connections[0]!
+  await openTurn(connection)
+  startBackgroundAgent(connection)
   // The host's child record, which the strip, the sidebar and Monitoring all read.
   expect(childRecords()).toEqual([
-    expect.objectContaining({ ...background, state: 'working', membership: 'live' })
+    expect.objectContaining({ ...BACKGROUND, state: 'working', membership: 'live' })
   ])
 
   await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
   frame(connection, INTERRUPTED_RESULT)
   await laneDrained()
-  // The work ran inside Claude's process, so it ends with it: its record settles, and the chat
-  // reads done, Interrupted, with nothing left for Monitoring.
+
+  // The work runs inside Claude's process, which the Stop kept: its record stays live, and the
+  // main agent reads done, Interrupted, beside it.
+  expect(connection.closed).toBe(false)
+  expect(childRecords()).toEqual([
+    expect.objectContaining({ ...BACKGROUND, state: 'working', membership: 'live' })
+  ])
+  expect(await agentStatus()).toMatchObject({
+    mainAgent: { state: 'done', outcome: 'cancellation' }
+  })
+  expect(await activeTurn()).toBeNull()
+  expect(connection.calls.some((call) => call.subtype === 'stop_task')).toBe(false)
+})
+
+it('stops background work only through its own Stop, keeping the child', async () => {
+  const connection = claude.connections[0]!
+  await openTurn(connection)
+  startBackgroundAgent(connection)
+  await stop()
+  frame(connection, INTERRUPTED_RESULT)
+  await laneDrained()
+
+  // The stop menu's "Stop background tasks too" sends the strip's Stop all after the turn's Stop.
+  const fields = { turnId: 'background-tasks', scope: 'background-tasks' as const }
+  const stopped = await host.cancel(CALLER, {
+    envelope: envelope('agentSession.cancel', fields),
+    ...fields
+  })
+  expect(stopped).toMatchObject({ ok: true })
+  await eventually(() => {
+    const stops = connection.calls.filter((call) => call.subtype === 'stop_task')
+    expect(stops).toHaveLength(1)
+    expect(JSON.stringify(stops[0])).toContain('background-1')
+  })
+  expect(connection.closed).toBe(false)
+})
+
+it('ends background work when a second Stop of the same turn ends the child', async () => {
+  const connection = claude.connections[0]!
+  await openTurn(connection)
+  startBackgroundAgent(connection)
+
+  // Claude took the first interrupt but has not ended the turn when the second Stop comes.
+  await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
+  await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
+  frame(connection, INTERRUPTED_RESULT)
+  await laneDrained()
+
+  expect(connection.closed).toBe(true)
+  expect(interrupts(connection)).toBe(2)
+  // Claude accepted no Stop of this task: ending its process is loss of contact.
   expect(childRecords()).toEqual([
     expect.objectContaining({
-      ...background,
+      ...BACKGROUND,
       state: 'done',
       membership: 'settled',
-      // Claude accepted no Stop of this task: ending its process is loss of contact.
       outcome: 'unknown'
     })
   ])
@@ -501,10 +576,11 @@ it('ends background work Claude runs when the Stop ends the child', async () => 
     state: 'done',
     mainAgent: { state: 'done', outcome: 'cancellation' }
   })
-  expect(connection.closed).toBe(true)
+  expect(await statusTexts()).toEqual(['Cancellation requested.'])
+  expect(logs.entries).toEqual([])
 })
 
-it('starts a new child for the next send after a Stop, on the same Claude conversation', async () => {
+it('sends the next message after a Stop to the same live child, not a resumed one', async () => {
   const connection = claude.connections[0]!
   await openTurn(connection)
   await stop()
@@ -512,76 +588,47 @@ it('starts a new child for the next send after a Stop, on the same Claude conver
   await laneDrained()
 
   const next = await send('Carry on.')
-  const resumed = await eventually(() => {
-    const started = claude.connections.at(-1)
-    expect(started).not.toBe(connection)
-    expect(started && wrote(started, 'Carry on.')).toBe(true)
-    return started!
-  })
-  // The wake resumes the same Claude conversation; the first test pins the leaf it resumes after.
-  expect(store.getRecord(SESSION)?.providerHandleChain.at(-1)?.handle).toMatchObject({
-    nativeId: PROVIDER_SESSION_ID
-  })
-  expect(resumed.closed).toBe(false)
+  await eventually(() => expect(wrote(connection, 'Carry on.')).toBe(true))
+  expect(claude.connections).toHaveLength(1)
+  expect(connection.closed).toBe(false)
   expect(await dispatch(next)).toMatchObject({ state: 'pending' })
 })
 
-it('delivers a send issued with the pre-Stop fence during the Stop to the resumed child only', async () => {
+it('holds a send issued during the Stop until the stopped turn ends, then gives it to the same child', async () => {
   const connection = claude.connections[0]!
   await openTurn(connection)
   const fence = store.getRecord(SESSION)!.lease.runtimeFence
-  let childrenWhenClosed: number | undefined
-  const close = connection.close
-  connection.close = async () => {
-    const proven = await close()
-    childrenWhenClosed = claude.connections.length
-    return proven
-  }
-
   let answer!: () => void
   claude.routes.interrupt = () =>
     new Promise((resolve) => {
       answer = () => resolve({ still_queued: [], cancelled: [] })
     })
 
-  // Issued while the Stop's first step waits on the interrupt: the client still holds the fence
-  // the rest moves.
+  // Issued while the Stop's first step waits on the interrupt, with the fence the client holds.
   const stopped = stop()
   await interruptSent(connection)
   const sent = send('Typed during the Stop.', fence)
   answer()
   expect(await stopped).toMatchObject({ ok: true, value: { cancelled: true } })
+  // The Stop's wind-down holds the lane until Claude ends the turn it interrupted.
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(wrote(connection, 'Typed during the Stop.')).toBe(false)
   frame(connection, INTERRUPTED_RESULT)
 
   await expect(sent).resolves.toEqual(expect.any(String))
-  const resumed = await eventually(() => {
-    const started = claude.connections.at(-1)!
-    expect(started).not.toBe(connection)
-    expect(wrote(started, 'Typed during the Stop.')).toBe(true)
-    return started
-  })
-  // Handed over only after the old child's close resolved, and never to that child.
-  expect(childrenWhenClosed).toBe(1)
-  expect(resumed.closed).toBe(false)
-  expect(wrote(connection, 'Typed during the Stop.')).toBe(false)
-  expect(store.getRecord(SESSION)!.lease.runtimeFence).not.toBe(fence)
+  await eventually(() => expect(wrote(connection, 'Typed during the Stop.')).toBe(true))
+  expect(claude.connections).toHaveLength(1)
+  expect(store.getRecord(SESSION)!.lease.runtimeFence).toBe(fence)
   expect((await statusTexts()).filter((text) => text !== 'Cancellation requested.')).toEqual([])
 })
 
-it('sends a queue-if-active message issued while the Stop ends the child directly to the resumed child', async () => {
+it("sends a queue-if-active message issued during the Stop's wind-down directly once the turn ends", async () => {
   const connection = claude.connections[0]!
   await openTurn(connection)
   const fence = store.getRecord(SESSION)!.lease.runtimeFence
-  let childrenWhenClosed: number | undefined
-  const close = connection.close
-  connection.close = async () => {
-    const proven = await close()
-    childrenWhenClosed = claude.connections.length
-    return proven
-  }
 
   await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
-  // Issued while the Stop's second step waits for the stopped turn, with the fence it moves.
+  // Issued while the Stop's second step waits for the stopped turn.
   const body = hostTestMessage('Queued during the Stop.')
   const sent = host.send(CALLER, {
     envelope: envelope('agentSession.send', { body, delivery: 'queue-if-active' }, fence),
@@ -592,16 +639,11 @@ it('sends a queue-if-active message issued while the Stop ends the child directl
 
   // Nothing runs after the rest, so it goes out as a direct submission, not a queued card.
   expect(await sent).toMatchObject({ ok: true, value: { submission: expect.any(Object) } })
-  await eventually(() => {
-    const started = claude.connections.at(-1)!
-    expect(started).not.toBe(connection)
-    expect(wrote(started, 'Queued during the Stop.')).toBe(true)
-  })
-  expect(childrenWhenClosed).toBe(1)
-  expect(wrote(connection, 'Queued during the Stop.')).toBe(false)
+  await eventually(() => expect(wrote(connection, 'Queued during the Stop.')).toBe(true))
+  expect(claude.connections).toHaveLength(1)
 })
 
-it("runs nothing queued during the Stop's first step before the child's end", async () => {
+it("runs nothing queued during the Stop's first step before the stopped turn ends", async () => {
   const connection = claude.connections[0]!
   await openTurn(connection)
   let answer!: () => void
@@ -613,24 +655,29 @@ it("runs nothing queued during the Stop's first step before the child's end", as
   const stopped = stop()
   await interruptSent(connection)
   // Any later operation on the chat, such as a prompt answer or an option change, queues here.
-  let childLiveForNextOperation: boolean | undefined
+  let resultFramed = false
+  let ranAfterTurnEnd: boolean | undefined
   const next = host['tasks'].serialize(SESSION, async () => {
-    childLiveForNextOperation = !connection.closed
+    ranAfterTurnEnd = resultFramed
   })
   answer()
   await stopped
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  resultFramed = true
   frame(connection, INTERRUPTED_RESULT)
   await next
 
-  expect(childLiveForNextOperation).toBe(false)
+  expect(ranAfterTurnEnd).toBe(true)
+  expect(connection.closed).toBe(false)
 })
 
-it('still answers the Stop, with its row, when the child cannot be proven gone; the failure is reported', async () => {
+it('still answers a repeated Stop, with its row, when the child cannot be proven gone; the failure is reported', async () => {
   const connection = claude.connections[0]!
   await openTurn(connection)
   const close = connection.close
   connection.close = async () => false
 
+  await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
   await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
   frame(connection, INTERRUPTED_RESULT)
   await laneDrained()
@@ -656,11 +703,7 @@ it('leaves the child and the follow-up alone for a Stop naming the turn that jus
   const connection = claude.connections[0]!
   const ended = await openTurn(connection)
   frame(connection, { type: 'result', subtype: 'success', is_error: false, uuid: 'result-1' })
-  await eventually(async () =>
-    expect(
-      activeStructuredAgentSessionTurnId((await host.journalSnapshot(SESSION)).items)
-    ).toBeNull()
-  )
+  await eventually(async () => expect(await activeTurn()).toBeNull())
   // Handed over but not yet echoed: no turn of its own for a client to name.
   await send('Follow-up.')
   await eventually(() => expect(wrote(connection, 'Follow-up.')).toBe(true))
@@ -673,17 +716,19 @@ it('leaves the child and the follow-up alone for a Stop naming the turn that jus
   expect(await statusTexts()).toEqual([])
 }, 15_000)
 
-it('keeps a second Stop pressed while the first ends the child quiet', async () => {
+it('keeps a Stop pressed after the stopped turn ended quiet, and the child alive', async () => {
   const connection = claude.connections[0]!
   await openTurn(connection)
 
   await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: true } })
-  const second = stop()
   frame(connection, INTERRUPTED_RESULT)
+  await laneDrained()
+  // Within the window, but nothing the first Stop meant is left: nothing to escalate.
+  await expect(stop()).resolves.toMatchObject({ ok: true, value: { cancelled: false } })
+  await laneDrained()
 
-  await expect(second).resolves.toMatchObject({ ok: true, value: { cancelled: false } })
-  expect(connection.closed).toBe(true)
-  expect(connection.calls.filter((call) => call.subtype === 'interrupt')).toHaveLength(1)
+  expect(connection.closed).toBe(false)
+  expect(interrupts(connection)).toBe(1)
   expect(await statusTexts()).toEqual(['Cancellation requested.'])
   expect(logs.entries).toEqual([])
 })
@@ -764,9 +809,8 @@ it('dismisses an approval card on its Cancel with the Deny reply, and the turn a
   expect(await statusTexts()).toEqual([])
 })
 
-it("ends a question card's Cancel the way the chat's Stop does, and the next send resumes", async () => {
+it("stops the turn on a question card's Cancel the way the chat's Stop does, keeping the child", async () => {
   const connection = claude.connections[0]!
-  const eventsAtClose = stopEventsAtClose(connection)
   const turnId = await openTurn(connection)
   const request = new AbortController()
   const { answered, card } = await ask(
@@ -783,28 +827,23 @@ it("ends a question card's Cancel the way the chat's Stop does, and the next sen
   // As Claude does once interrupted: it cancels the request it was holding.
   request.abort()
   await host.flushStreamedEvents(SESSION)
-  // Settled with the Stop's first step, before the child ends: not answerable meanwhile.
-  expect(connection.closed).toBe(false)
+  // Settled with the Stop's first step: not answerable while the turn winds down.
   const cancelledHere = { state: 'cancelled', resolvedBy: CALLER.callerKey }
   expect(await cardResolution(card.itemId)).toMatchObject(cancelledHere)
   expect(connection.calls.some((call) => call.subtype === 'interrupt')).toBe(true)
   frame(connection, INTERRUPTED_RESULT)
   await laneDrained()
 
-  expect(connection.closed).toBe(true)
-  expect(eventsAtClose()).toBe(1)
+  expect(connection.closed).toBe(false)
   expect(await turnOutcome()).toBe('cancellation')
-  // The child's end takes Claude's request with it: no reply raced the interrupt, and nothing
-  // wrote over the user's cancel.
-  expect(await answered.promise).not.toMatchObject({ behavior: expect.any(String) })
+  // The Stop kept the child, so the dismissal answers Claude's request itself, and nothing wrote
+  // over the user's cancel.
+  await answered.promise
   expect(await cardResolution(card.itemId)).toMatchObject(cancelledHere)
   expect(await statusTexts()).toEqual(['Cancellation requested.'])
   await send('Carry on.')
-  await eventually(() => {
-    const started = claude.connections.at(-1)!
-    expect(started).not.toBe(connection)
-    expect(wrote(started, 'Carry on.')).toBe(true)
-  })
+  await eventually(() => expect(wrote(connection, 'Carry on.')).toBe(true))
+  expect(claude.connections).toHaveLength(1)
 })
 
 it("declines a question card's Cancel itself when the Stop finds nothing to stop", async () => {

@@ -140,7 +140,7 @@ export function buildDefaultSettings(args: {
     researchUiEnabled: true,
     experimentalNativeChat: true,
     nativeChatResumeWorkOnRestart: false,
-    nativeChatQueueFollowUps: true,
+    nativeChatFollowUpMode: 'steer',
     nativeChatInlineVisuals: true,
     nativeChatInheritShellEnvironment: true,
     nativeChatShellEnvironmentVariables: [],

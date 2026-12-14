@@ -13398,7 +13398,17 @@
           "nowResumed_one": "{{count}} chat continued.",
           "nowResumed_other": "{{count}} chats continued.",
           "nowCurrent": "{{host}} is already on {{version}}.",
-          "nowDeferred": "Not updated yet: {{reason}}"
+          "nowDeferred": "Not updated yet: {{reason}}",
+          "waitingBackground": "Update waiting: {{count}} agents waiting on background work on {{host}}",
+          "waitingBackground_one": "Update waiting: {{count}} agent waiting on background work on {{host}}",
+          "waitingBackground_other": "Update waiting: {{count}} agents waiting on background work on {{host}}",
+          "waitingAgentsAndBackground": "Update waiting: {{working}}, {{waiting}} on {{host}}",
+          "agentsWorkingPart": "{{count}} agents working",
+          "agentsWorkingPart_one": "{{count}} agent working",
+          "agentsWorkingPart_other": "{{count}} agents working",
+          "agentsWaitingPart": "{{count}} waiting on background work",
+          "agentsWaitingPart_one": "{{count}} waiting on background work",
+          "agentsWaitingPart_other": "{{count}} waiting on background work"
         }
       },
       "right": {
@@ -19295,7 +19305,10 @@
         "workedFor": "Worked for {{value0}}",
         "interruptedAfter": "Interrupted after {{value0}}",
         "failedAfter": "Failed after {{value0}}",
-        "toggleDetails": "Toggle turn details"
+        "toggleDetails": "Toggle turn details",
+        "steerOrQueue": "Steer the agent while it works, or press {{keys}} to queue for after this turn",
+        "steer": "Steer the agent while it works",
+        "queueAfterTurn": "Queue a message for after this turn"
       },
       "backgroundTasks": {
         "monitoring": "Monitoring background tasks",
@@ -19663,7 +19676,12 @@
         "unavailable": "This chat can't go back."
       },
       "messageQueuedBehindStep": "Queued — sends after the current step",
-      "messageConfirmingDelivery": "Checking delivery…"
+      "messageConfirmingDelivery": "Checking delivery…",
+      "stopMenu": {
+        "label": "More ways to stop",
+        "turnOnly": "Stop this turn",
+        "withBackground": "Stop background tasks too"
+      }
     },
     "tab": {
       "bar": {
@@ -20035,12 +20053,9 @@
         }
       },
       "nativeChat": {
-        "queueFollowUpsTitle": "Queue follow-ups",
         "inlineVisualsTitle": "Inline visuals",
         "inlineVisualsCopy": "Let the agent show charts, diagrams and mockups inside its replies. Applies to newly started chats.",
         "inlineVisualsToggleLabel": "Toggle inline visuals",
-        "queueFollowUpsCopy": "Messages you send while the agent is working wait as cards you can steer, edit, or delete. Messages with images send right away.",
-        "queueFollowUpsToggleLabel": "Toggle queue follow-ups",
         "behaviorTitle": "Behavior",
         "resumeSearchUpdate": "update",
         "resumeSearchRelaunch": "relaunch",
@@ -20048,7 +20063,10 @@
         "queueSearchSteer": "steer",
         "shellEnvSearchVariables": "environment variables",
         "shellEnvSearchPath": "PATH",
-        "shellEnvSearchProxy": "proxy"
+        "shellEnvSearchProxy": "proxy",
+        "queueWhileWorkingTitle": "Queue messages while the agent works",
+        "queueWhileWorkingCopy": "Off: a message you send while the agent works goes into its current turn, when the agent can take it. On: it waits as a card until the turn ends. Alt+Enter (Option+Enter on a Mac) always queues, and a card’s Steer sends it now.",
+        "queueWhileWorkingToggleLabel": "Toggle queueing messages while the agent works"
       }
     },
     "agentChildRow": {

@@ -191,7 +191,7 @@ describe("a user's Stop inside a live Claude chat", () => {
 
       await expect(
         adapter.cancelTurn({ sessionId: 'session-1', ...(named ? { turnId } : {}), fence: 7 })
-      ).resolves.toEqual({ cancelled: false })
+      ).resolves.toEqual({ cancelled: false, refusal: {} })
       connection.handlers.onMessage?.(CUT_SHORT)
 
       expect(settled(bodies, turnId)).toMatchObject({ state: 'interrupted' })

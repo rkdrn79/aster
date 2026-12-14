@@ -8,7 +8,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  updateSettings: vi.fn()
+  updateSettings: vi.fn(),
+  // A chat set to queue, where a card's menu offers turning that off (the steer case has its own file).
+  settings: { nativeChatFollowUpMode: 'queue' }
 }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
@@ -18,7 +20,7 @@ vi.mock('@/runtime/structured-conversation-name', () => ({
   useStructuredChatTabConversationName: () => null
 }))
 vi.mock('../../store', () => {
-  const state = { updateSettings: mocks.updateSettings }
+  const state = { updateSettings: mocks.updateSettings, settings: mocks.settings }
   const useAppStore = (selector: (value: typeof state) => unknown): unknown => selector(state)
   useAppStore.getState = () => state
   return { useAppStore }
@@ -806,7 +808,7 @@ describe('NativeChatQueuedMessageList', () => {
     expect(owner.edit).toHaveBeenCalledWith('draft-1')
     fireEvent.pointerDown(screen.getByRole('button', { name: 'More actions' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Turn off queueing' }))
-    expect(mocks.updateSettings).toHaveBeenCalledWith({ nativeChatQueueFollowUps: false })
+    expect(mocks.updateSettings).toHaveBeenCalledWith({ nativeChatFollowUpMode: 'steer' })
   })
 
   // A kept message shows as a card even where the host does not queue sends; there the setting

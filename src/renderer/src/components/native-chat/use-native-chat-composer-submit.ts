@@ -5,6 +5,7 @@ import {
   type NativeChatPickerItem
 } from '../../../../shared/native-chat-picker-items'
 import type { NativeChatStructuredComposerTransport } from './native-chat-composer-types'
+import type { NativeChatStructuredComposerSendOptions } from './native-chat-structured-composer-dispatch'
 import type { NativeChatComposerImageAttachment } from './NativeChatComposerField'
 import { nativeChatImagesHoldSend } from './native-chat-image-reattach'
 import {
@@ -41,12 +42,19 @@ export function useNativeChatComposerSubmit(args: {
   imageAttachments: readonly NativeChatComposerImageAttachment[]
   disabled: boolean
   sendPty: () => void
-  sendStructured: (text: string, attachments: readonly NativeChatComposerImageAttachment[]) => void
+  sendStructured: (
+    text: string,
+    attachments: readonly NativeChatComposerImageAttachment[],
+    options?: NativeChatStructuredComposerSendOptions
+  ) => void
   /** Runs a command Orca owns, like `/resume`; true means the draft never reaches the agent. */
   consumeOrcaCommand?: (draft: string) => boolean
   setDraft: (value: string) => void
   setCaret: (caret: number) => void
-}): { send: () => void; goalMode: NativeChatComposerGoalMode } {
+}): {
+  send: (options?: NativeChatStructuredComposerSendOptions) => void
+  goalMode: NativeChatComposerGoalMode
+} {
   const { caret, disabled, draft, draftScopeKey, imageAttachments, sendPty, sendStructured } = args
   const { consumeOrcaCommand, setCaret, setDraft, structuredTransport } = args
   const threadGoal = structuredTransport?.threadGoal
@@ -103,43 +111,51 @@ export function useNativeChatComposerSubmit(args: {
     })
   }, [draft, draftScopeKey, imageAttachments.length, setCaret, structuredTransport, threadGoal])
 
-  const send = useCallback(() => {
-    // Before goal mode too: a navigation command must never become an objective.
-    if (consumeOrcaCommand?.(draft)) {
-      return
-    }
-    if (nativeChatImagesHoldSend(imageAttachments)) {
-      return
-    }
-    if (threadGoal && structuredTransport && isBareStructuredAgentSessionGoalCommand(draft)) {
-      // Same entrance as picking `/goal`: the token becomes the chip. Typed inside
-      // goal mode it is still the entrance, never an objective.
-      setDraft('')
-      setCaret(0)
-      setEntered(true)
-    } else if (active) {
-      if (!disabled) {
-        setGoal()
+  // `options.queue`: the person held the queue modifier; only a structured message carries it.
+  const send = useCallback(
+    (options?: NativeChatStructuredComposerSendOptions) => {
+      // Before goal mode too: a navigation command must never become an objective.
+      if (consumeOrcaCommand?.(draft)) {
+        return
       }
-    } else if (!structuredTransport) {
-      sendPty()
-    } else if ((draft.trim() !== '' || imageAttachments.length > 0) && !disabled) {
-      sendStructured(draft, imageAttachments)
-    }
-  }, [
-    active,
-    consumeOrcaCommand,
-    disabled,
-    draft,
-    imageAttachments,
-    sendPty,
-    sendStructured,
-    setCaret,
-    setDraft,
-    setGoal,
-    structuredTransport,
-    threadGoal
-  ])
+      if (nativeChatImagesHoldSend(imageAttachments)) {
+        return
+      }
+      if (threadGoal && structuredTransport && isBareStructuredAgentSessionGoalCommand(draft)) {
+        // Same entrance as picking `/goal`: the token becomes the chip. Typed inside
+        // goal mode it is still the entrance, never an objective.
+        setDraft('')
+        setCaret(0)
+        setEntered(true)
+      } else if (active) {
+        if (!disabled) {
+          setGoal()
+        }
+      } else if (!structuredTransport) {
+        sendPty()
+      } else if ((draft.trim() !== '' || imageAttachments.length > 0) && !disabled) {
+        if (options?.queue) {
+          sendStructured(draft, imageAttachments, { queue: true })
+        } else {
+          sendStructured(draft, imageAttachments)
+        }
+      }
+    },
+    [
+      active,
+      consumeOrcaCommand,
+      disabled,
+      draft,
+      imageAttachments,
+      sendPty,
+      sendStructured,
+      setCaret,
+      setDraft,
+      setGoal,
+      structuredTransport,
+      threadGoal
+    ]
+  )
 
   const exit = useCallback(() => setEntered(false), [])
   const goalMode = useMemo(() => ({ active, exit, interceptPick }), [active, exit, interceptPick])

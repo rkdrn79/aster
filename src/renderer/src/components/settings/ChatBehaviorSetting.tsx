@@ -1,4 +1,5 @@
 import type { GlobalSettings } from '../../../../shared/global-settings-types'
+import { nativeChatFollowUpMode } from '../../../../shared/native-chat-follow-up-mode'
 import { translate } from '@/i18n/i18n'
 import type { RuntimeClientTarget } from '../../../../shared/runtime-client-target'
 import { useStructuredAgentSessionHostQueuesMessages } from '@/runtime/structured-agent-session-host-capability'
@@ -13,7 +14,7 @@ import { getChatPermissionSearchEntry } from './chat-permission-search'
 import { matchesSettingsSearch } from './settings-search'
 
 // This screen edits this machine's settings, so it asks this machine's runtime; a paired host that
-// predates queueing sends a follow-up right away whatever the switch says.
+// predates queueing sends a message right away whatever the switch says.
 const STRUCTURED_CHAT_HOST: RuntimeClientTarget = { kind: 'local' }
 
 type ChatBehaviorSettingProps = {
@@ -41,7 +42,8 @@ export function ChatBehaviorSetting({
     return null
   }
   const resumeOnRestartEnabled = settings.nativeChatResumeWorkOnRestart === true
-  const queueFollowUpsEnabled = settings.nativeChatQueueFollowUps !== false
+  // Off steers a message sent while the agent works into its turn; on holds it as a card.
+  const queueWhileWorking = nativeChatFollowUpMode(settings) === 'queue'
   return (
     <section id="chat-behavior" className="space-y-3">
       <SettingsSubsectionHeader title={getChatBehaviorTitle()} />
@@ -82,13 +84,15 @@ export function ChatBehaviorSetting({
                 <SettingsSwitchRow
                   label={entries.queueFollowUps.title}
                   description={entries.queueFollowUps.description}
-                  checked={queueFollowUpsEnabled}
+                  checked={queueWhileWorking}
                   ariaLabel={translate(
-                    'components.settings.nativeChat.queueFollowUpsToggleLabel',
-                    'Toggle queue follow-ups'
+                    'components.settings.nativeChat.queueWhileWorkingToggleLabel',
+                    'Toggle queueing messages while the agent works'
                   )}
                   onChange={() =>
-                    updateSettings({ nativeChatQueueFollowUps: !queueFollowUpsEnabled })
+                    updateSettings({
+                      nativeChatFollowUpMode: queueWhileWorking ? 'steer' : 'queue'
+                    })
                   }
                 />
               </SearchableSetting>

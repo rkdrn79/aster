@@ -8,7 +8,10 @@ export const RESEARCH_WATCH_DELIVERY_STATES = [
   'pending',
   'delivered',
   'no-owner',
-  'expired'
+  'expired',
+  /** The owner refused it in a way no retry can change (the chat is gone, closed, or its agent
+   *  rejected the message); `detail` says which. */
+  'failed'
 ] as const
 
 const runStateSchema = z.object({
@@ -33,7 +36,12 @@ export const researchWatchEventSchema = z.object({
     attempts: z.number().int().nonnegative(),
     lastAttemptAt: isoTime.nullable(),
     deliveredAt: isoTime.nullable(),
-    detail: z.string().max(400).nullable()
+    detail: z.string().max(400).nullable(),
+    /** The chat operation id of the latest attempt. Absent on events only an older build tried,
+     *  whose ids every chat refused; those get one more try after the update. */
+    operationId: z.string().max(64).nullable().optional(),
+    /** When the "still not delivered" notification went out, so it goes out once. */
+    overdueNotifiedAt: isoTime.nullable().optional()
   })
 })
 export type ResearchWatchEvent = z.infer<typeof researchWatchEventSchema>

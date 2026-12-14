@@ -26,3 +26,9 @@ export function structuredAgentSessionCommandTurn(clientMessageId: string): {
     resultIdentity: { provider: 'orca', clientMessageId: `command-result:${clientMessageId}` }
   }
 }
+
+/** Whether a turn id is a command's (`structuredAgentSessionCommandTurn`), which takes no input
+ *  while it runs. */
+export function isStructuredAgentSessionCommandTurnId(turnId: string): boolean {
+  return turnId.startsWith('compact:')
+}

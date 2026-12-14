@@ -16,11 +16,11 @@ import {
 } from './research-run-files'
 import { advanceResearchJobWatch, readResearchJobCheck } from './research-job-watch-check'
 import { advanceResearchRunWatch, researchWatchLocation } from './research-run-watch-advance'
+import type { ResearchWatchRuntime } from './research-run-watch-delivery'
 import {
   deliverResearchWatchEvents,
-  researchWatchNeedsDelivery,
-  type ResearchWatchRuntime
-} from './research-run-watch-delivery'
+  researchWatchNeedsDelivery
+} from './research-watch-event-delivery'
 import { readResearchRunWatches, updateResearchRunWatches } from './research-run-watch-store'
 import { latestSlurmLinkForRun, readResearchSlurmRunLinks } from './research-slurm-run-links'
 
@@ -189,7 +189,7 @@ async function watchPass(now: Date): Promise<void> {
     const document = await readResearchRunWatches()
     activeWatchCount = document.watches.filter((watch) => watch.state === 'active').length
     const due = document.watches.filter(
-      (watch) => checkDue(watch, now.getTime()) || researchWatchNeedsDelivery(watch)
+      (watch) => checkDue(watch, now.getTime()) || researchWatchNeedsDelivery(watch, now)
     )
     if (!due.length && !document.watches.some((watch) => watch.endedAt)) {
       return
@@ -203,7 +203,7 @@ async function watchPass(now: Date): Promise<void> {
       const checked = checkDue(watch, now.getTime())
         ? await checkWatch(withLiveProgress(watch), links, now)
         : watch
-      const delivered = researchWatchNeedsDelivery(checked)
+      const delivered = researchWatchNeedsDelivery(checked, now)
         ? await deliverResearchWatchEvents(runtime, checked, now)
         : checked
       progressAtByWatch.set(watch.id, delivered.lastProgressAt)
@@ -216,7 +216,7 @@ async function watchPass(now: Date): Promise<void> {
       Boolean(
         watch.endedAt &&
         Date.parse(watch.endedAt) < retainAfter &&
-        !researchWatchNeedsDelivery(watch)
+        !researchWatchNeedsDelivery(watch, now)
       )
     if (!patches.size && !document.watches.some(stale)) {
       return

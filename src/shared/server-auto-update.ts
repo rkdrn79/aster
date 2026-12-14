@@ -42,7 +42,9 @@ export function resolveServerAutoUpdateMode(
 
 /** Why an update that is due has not run yet. */
 export type ServerAutoUpdateWait =
-  | { reason: 'agents-working'; agents: number }
+  /** `agents` are mid-reply; `waiting` ended their turn but wait on background shells,
+   *  subagents or research watches they started (absent on statuses from older builds). */
+  | { reason: 'agents-working'; agents: number; waiting?: number }
   /** Terminals that the update cannot prove it would carry across (not merely running ones). */
   | { reason: 'terminals'; detail: string }
   | { reason: 'unreachable'; detail: string }
@@ -104,6 +106,13 @@ export function slackBridgeRestartCommand(unit: string): string {
 }
 
 /** The English waiting line, for logs and the trace; the UI words it through its catalog. */
-export function describeAgentsWorking(agents: number, hostLabel: string): string {
-  return `${agents} agent${agents === 1 ? '' : 's'} working on ${hostLabel}`
+export function describeAgentsWorking(agents: number, hostLabel: string, waiting = 0): string {
+  const working = `${agents} agent${agents === 1 ? '' : 's'} working`
+  if (waiting <= 0) {
+    return `${working} on ${hostLabel}`
+  }
+  const waits = `waiting on background work on ${hostLabel}`
+  return agents > 0
+    ? `${working}, ${waiting} ${waits}`
+    : `${waiting} agent${waiting === 1 ? '' : 's'} ${waits}`
 }

@@ -175,14 +175,17 @@ describe('cancelClaudeTurn', () => {
     })
   })
 
-  it('reports a not-running interrupt as not cancelled without throwing', async () => {
+  it('reports a refused interrupt as a refusal without throwing, so the host can end the child', async () => {
     const { session } = sessionWith({
       interrupt: async () => {
         throw new ClaudeControlRequestError('interrupt', 'not running')
       }
     })
 
-    await expect(cancelClaudeTurn(session, 5_000)).resolves.toEqual({ cancelled: false })
+    await expect(cancelClaudeTurn(session, 5_000)).resolves.toEqual({
+      cancelled: false,
+      refusal: {}
+    })
   })
 
   it('propagates a transport failure such as an interrupt timeout', async () => {

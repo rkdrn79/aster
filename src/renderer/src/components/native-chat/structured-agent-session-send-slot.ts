@@ -37,7 +37,12 @@ export type StructuredAgentSessionSendInput = {
 export type StructuredAgentSessionSendRequest = Pick<
   StructuredAgentSessionSendInput,
   'callerKeepsText' | 'usageLimitContinuationOfTurnItemId' | 'skills'
-> & { onSettled?: (outcome: StructuredAgentSessionSendOutcome) => void }
+> & {
+  onSettled?: (outcome: StructuredAgentSessionSendOutcome) => void
+  /** The person asked for this one to wait as a card for after the turn (the queue modifier),
+   *  where the chat would otherwise steer it into the running turn. */
+  queue?: true
+}
 
 /** Takes the chat's one send slot, drawn as sending; null while another send of the chat is out. */
 export function takeStructuredAgentSessionSendSlot(

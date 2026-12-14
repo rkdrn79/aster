@@ -24,10 +24,13 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
   },
   queueFollowUps: {
     targetSectionId: 'chat-queue-follow-ups',
-    title: translate('components.settings.nativeChat.queueFollowUpsTitle', 'Queue follow-ups'),
+    title: translate(
+      'components.settings.nativeChat.queueWhileWorkingTitle',
+      'Queue messages while the agent works'
+    ),
     description: translate(
-      'components.settings.nativeChat.queueFollowUpsCopy',
-      'Messages you send while the agent is working wait as cards you can steer, edit, or delete. Messages with images send right away.'
+      'components.settings.nativeChat.queueWhileWorkingCopy',
+      'Off: a message you send while the agent works goes into its current turn, when the agent can take it. On: it waits as a card until the turn ends. Alt+Enter (Option+Enter on a Mac) always queues, and a card’s Steer sends it now.'
     ),
     keywords: [
       translate('components.settings.nativeChat.queueSearchQueue', 'queue'),

@@ -190,6 +190,9 @@ describe('the bundled skill', () => {
     })
     expect(SKILL_TEXT).toContain(`At most ${NATIVE_CHAT_VISUAL_MAX_PER_MESSAGE} per reply`)
     expect(SKILL_TEXT).toContain(`under ${NATIVE_CHAT_VISUAL_MAX_BYTES / 1024} KB`)
+    expect(SKILL_TEXT).toContain(
+      `H.264 MP4 \`data:\` URIs within the ${NATIVE_CHAT_VISUAL_MAX_BYTES / 1024} KB limit`
+    )
     expect(SKILL_TEXT).toContain(NATIVE_CHAT_SCRATCH_DIR_ENV)
     expect(SKILL_TEXT).toMatch(new RegExp(`^name: ${NATIVE_CHAT_VISUALS_SKILL_NAME}$`, 'm'))
   })

@@ -29,7 +29,9 @@ export type UseNativeChatComposerKeyDownArgs = {
   dispatchPickerCommand: (item: Extract<NativeChatPickerItem, { kind: 'command' }>) => void
   dismissPicker: (triggerKey: string) => void
   interrupt: () => void
-  send: () => void
+  /** `queue`: Alt/Option+Enter, which holds a message for after the running turn instead of
+   *  steering it in. */
+  send: (options?: { queue?: boolean }) => void
   /** Cmd/Ctrl+Enter from an empty composer: send the newest queued draft now; false falls
    *  through to send. */
   steerQueued?: (() => boolean) | undefined
@@ -133,7 +135,8 @@ export function useNativeChatComposerKeyDown({
           return
         }
         event.preventDefault()
-        send()
+        // Alt/Option+Enter queues for after the turn; a plain Enter steers where the turn takes it.
+        send(event.altKey ? { queue: true } : undefined)
         return
       }
       const arrow = event.key === 'ArrowUp' || event.key === 'ArrowDown'

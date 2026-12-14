@@ -51,6 +51,8 @@ function setup(options: { mode?: ServerAutoUpdateMode } = {}) {
       busy: Object.entries(host.chats())
         .filter(([, chat]) => chat.status === 'working')
         .map(([sessionId]) => ({ sessionId, agent: 'claude' })),
+      waiting: [],
+      background: [],
       recent: []
     }),
     update: vi.fn<ServerAutoUpdateSchedulerDeps['update']>(async (_id, request) => {
@@ -88,16 +90,16 @@ function setup(options: { mode?: ServerAutoUpdateMode } = {}) {
       }
     }),
     // Like agentSession.continueInterrupted: only a reply the stop cut is carried on.
-    resume: async (_id, sessionIds) => {
+    resume: async (_id, { mayCut }) => {
       let continued = 0
-      for (const id of sessionIds) {
+      for (const id of mayCut) {
         const chat = host.chat(id)
         if (chat.turn === 'cut') {
           host.writeChat(id, { ...chat, status: 'working', continued: chat.continued + 1 })
           continued += 1
         }
       }
-      return continued
+      return { continued, told: 0 }
     },
     publish: () => {},
     trace: (event, attributes) => traces.push({ event, attributes })

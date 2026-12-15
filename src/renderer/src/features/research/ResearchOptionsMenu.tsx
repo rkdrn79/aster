@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { FolderInput, FolderTree, MoreHorizontal } from 'lucide-react'
+import { Eye, FolderInput, FolderTree, MoreHorizontal, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
@@ -16,6 +19,11 @@ import { startResearchAdoptInBackground } from './research-adopt-conversation'
 import { ResearchLayoutMigrateDialog } from './ResearchLayoutMigrateDialog'
 import type { MigratedWorkspace } from './research-layout-migration-records'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
+import { hiddenResearchSpaces, isDefaultResearchOrder } from './research-sidebar-order'
+import { resetResearchOrder, showResearchSpaceRow } from './research-sidebar-order-actions'
+import { researchProjectItemLabel } from './research-sidebar-tree-labels'
+import { useResearchSidebarTreeState } from './research-sidebar-tree-state'
+import { RESEARCH_SPACE_ICONS } from './ResearchSidebarTreeRow'
 
 /** The current local project when it still keeps records in the pre-ADR-004 research/ tree. */
 function useLegacyLayoutWorkspace(): [MigratedWorkspace | null, () => void] {
@@ -57,6 +65,8 @@ export function ResearchOptionsMenu(): React.JSX.Element {
   const insideProject = useAppStore(selectResearchInsideProject)
   const [legacyWorkspace, clearLegacyWorkspace] = useLegacyLayoutWorkspace()
   const [migrating, setMigrating] = useState<MigratedWorkspace | null>(null)
+  const order = useResearchSidebarTreeState((state) => state.order)
+  const hiddenSpaces = hiddenResearchSpaces(order)
 
   return (
     <>
@@ -86,6 +96,30 @@ export function ResearchOptionsMenu(): React.JSX.Element {
               <DropdownMenuSeparator />
             </>
           ) : null}
+          {hiddenSpaces.length > 0 ? (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Eye aria-hidden />
+                {translate('research.order.showHidden', 'Show hidden')}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {hiddenSpaces.map((space) => {
+                  const Icon = RESEARCH_SPACE_ICONS[space]
+                  return (
+                    <DropdownMenuItem key={space} onSelect={() => showResearchSpaceRow(space)}>
+                      <Icon aria-hidden />
+                      {researchProjectItemLabel(space)}
+                    </DropdownMenuItem>
+                  )
+                })}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ) : null}
+          <DropdownMenuItem disabled={isDefaultResearchOrder(order)} onSelect={resetResearchOrder}>
+            <RotateCcw aria-hidden />
+            {translate('research.order.reset', 'Reset order')}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => useAppStore.getState().openSettingsPage()}>
             {translate('research.navigation.settings', 'Settings')}
           </DropdownMenuItem>

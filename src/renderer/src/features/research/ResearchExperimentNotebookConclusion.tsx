@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import { experimentChatPrompt, experimentChatSkill } from './research-experiment-agent-chat'
 import { ResearchExperimentChatButton } from './ResearchExperimentAgentPane'
 import type { ExperimentWorkspace } from './research-experiment-workspace-state'
@@ -58,7 +59,7 @@ function ConclusionEditor({
       <Textarea
         id={id}
         autoFocus
-        aria-label="Conclusion"
+        aria-label={translate('research.notebook.conclusion.title', 'Conclusion')}
         value={draft}
         onChange={(event) => {
           const next = event.target.value
@@ -72,7 +73,10 @@ function ConclusionEditor({
             close()
           }
         }}
-        placeholder="What the Runs show, how sure you are, and what they do not show"
+        placeholder={translate(
+          'research.notebook.conclusion.placeholder',
+          'What the Runs show, how sure you are, and what they do not show'
+        )}
         className="min-h-24"
         maxLength={4000}
       />
@@ -84,17 +88,19 @@ function ConclusionEditor({
       <div className="flex items-center justify-end gap-2">
         {changed ? (
           <span className="mr-auto flex items-center gap-1 text-xs text-muted-foreground">
-            Draft kept until you save
+            {translate('research.notebook.common.draftKept', 'Draft kept until you save')}
             <Button type="button" size="xs" variant="ghost" onClick={discard} disabled={saving}>
-              Discard changes
+              {translate('research.notebook.common.discardChanges', 'Discard changes')}
             </Button>
           </span>
         ) : null}
         <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={close}>
-          Cancel
+          {translate('common.cancel', 'Cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={saving}>
-          {saving ? 'Saving…' : 'Save conclusion'}
+          {saving
+            ? translate('research.notebook.common.saving', 'Saving…')
+            : translate('research.notebook.conclusion.save', 'Save conclusion')}
         </Button>
       </div>
     </form>
@@ -121,7 +127,7 @@ export function ResearchExperimentNotebookConclusion({
     : null
   return (
     <NotebookSection
-      label="Conclusion"
+      label={translate('research.notebook.conclusion.title', 'Conclusion')}
       action={
         editing ? null : (
           <>
@@ -130,12 +136,14 @@ export function ResearchExperimentNotebookConclusion({
               build={(setup) => experimentChatPrompt('draft-conclusion', setup)}
               skill={experimentChatSkill('draft-conclusion')}
             >
-              Ask agent to draft
+              {translate('research.notebook.conclusion.askAgent', 'Ask agent to draft')}
             </ResearchExperimentChatButton>
             {draft === null ? (
               <Button size="xs" variant="ghost" onClick={() => setEditingId(experiment.id)}>
                 <Pencil aria-hidden />
-                {conclusion ? 'Edit' : 'Write'}
+                {conclusion
+                  ? translate('research.notebook.common.edit', 'Edit')
+                  : translate('research.notebook.conclusion.write', 'Write')}
               </Button>
             ) : null}
           </>
@@ -144,7 +152,7 @@ export function ResearchExperimentNotebookConclusion({
     >
       {!editing && draft !== null ? (
         <NotebookDraftNotice
-          label="Unsaved conclusion"
+          label={translate('research.notebook.conclusion.unsaved', 'Unsaved conclusion')}
           preview={draft}
           onResume={() => setEditingId(experiment.id)}
           onDiscard={() => writeNotebookDraft('conclusion', experiment.id, null)}
@@ -163,7 +171,9 @@ export function ResearchExperimentNotebookConclusion({
       ) : conclusion ? (
         <p className="whitespace-pre-wrap text-sm">{conclusion}</p>
       ) : (
-        <p className="text-sm text-muted-foreground">Not concluded yet</p>
+        <p className="text-sm text-muted-foreground">
+          {translate('research.notebook.conclusion.empty', 'Not concluded yet')}
+        </p>
       )}
     </NotebookSection>
   )

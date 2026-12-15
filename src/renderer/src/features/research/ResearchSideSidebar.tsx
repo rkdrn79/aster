@@ -17,9 +17,11 @@ import { useRemoteHostLabel } from './research-host-label'
 import { openResearchView } from './research-navigation'
 import { useResearchPanelDockLayout } from './research-panel-dock-store'
 import { openResearchExperiments, openResearchSpace } from './research-sidebar-open'
-import { RESEARCH_SPACES } from './research-sidebar-tree'
+import { visibleResearchItems, type ResearchProjectItem } from './research-sidebar-order'
+import { useResearchSidebarTreeState } from './research-sidebar-tree-state'
 import { researchExperimentsCurrent, researchSpaceCurrent } from './research-sidebar-tree-current'
 import { RESEARCH_SPACE_ICONS, researchSpaceLabel } from './ResearchSidebarTreeRow'
+import { RESEARCH_SPACES } from './research-sidebar-tree'
 import { toggleResearchSideSidebar, useResearchSideSidebarCollapsed } from './research-side-sidebar'
 
 function RailButton({
@@ -70,6 +72,48 @@ function ResearchSideRail(): React.JSX.Element {
   const shownSpace =
     researchExperimentsCurrent(place) ||
     RESEARCH_SPACES.some((space) => researchSpaceCurrent(space, place))
+  // Why the person's order: the rail is the same list as the full sidebar, as icons.
+  const order = useResearchSidebarTreeState((state) => state.order)
+  const railItem = (item: ResearchProjectItem): React.ReactNode => {
+    if (item === 'chat') {
+      return (
+        <RailButton
+          key={item}
+          label={translate('research.navigation.hub', 'Chat')}
+          current={activeView === 'research-hub' && !shownSpace}
+          onClick={() => openResearchView('research-hub')}
+        >
+          <MessageSquareText aria-hidden />
+        </RailButton>
+      )
+    }
+    if (!project) {
+      return null
+    }
+    if (item === 'experiments') {
+      return (
+        <RailButton
+          key={item}
+          label={translate('research.navigation.experiments', 'Experiments')}
+          current={researchExperimentsCurrent(place)}
+          onClick={() => openResearchExperiments(project)}
+        >
+          <FlaskConical aria-hidden />
+        </RailButton>
+      )
+    }
+    const Icon = RESEARCH_SPACE_ICONS[item]
+    return (
+      <RailButton
+        key={item}
+        label={researchSpaceLabel(item)}
+        current={researchSpaceCurrent(item, place)}
+        onClick={() => openResearchSpace(project, item)}
+      >
+        <Icon aria-hidden />
+      </RailButton>
+    )
+  }
   return (
     <nav
       aria-label={translate('research.navigation.pagesOf', '{{name}} pages', { name })}
@@ -91,37 +135,7 @@ function ResearchSideRail(): React.JSX.Element {
         </button>
       </ResearchProjectSwitcher>
       <span aria-hidden className="my-1 h-px w-6 bg-worktree-sidebar-border" />
-      <RailButton
-        label={translate('research.navigation.hub', 'Chat')}
-        current={activeView === 'research-hub' && !shownSpace}
-        onClick={() => openResearchView('research-hub')}
-      >
-        <MessageSquareText aria-hidden />
-      </RailButton>
-      {project ? (
-        <>
-          <RailButton
-            label={translate('research.navigation.experiments', 'Experiments')}
-            current={researchExperimentsCurrent(place)}
-            onClick={() => openResearchExperiments(project)}
-          >
-            <FlaskConical aria-hidden />
-          </RailButton>
-          {RESEARCH_SPACES.map((space) => {
-            const Icon = RESEARCH_SPACE_ICONS[space]
-            return (
-              <RailButton
-                key={space}
-                label={researchSpaceLabel(space)}
-                current={researchSpaceCurrent(space, place)}
-                onClick={() => openResearchSpace(project, space)}
-              >
-                <Icon aria-hidden />
-              </RailButton>
-            )
-          })}
-        </>
-      ) : null}
+      {visibleResearchItems(order).map((item) => railItem(item))}
       <span className="mt-auto" />
       <RailButton
         label={translate('research.navigation.showFull', 'Show full sidebar')}

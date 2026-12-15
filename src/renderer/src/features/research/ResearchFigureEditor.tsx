@@ -197,7 +197,7 @@ export default function ResearchFigureEditor(props: Props): React.JSX.Element {
     )
   }
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <ResearchFigureToolbar
         dirty={sync.dirty}
         busy={sync.busy}

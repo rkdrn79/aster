@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { translate } from '@/i18n/i18n'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import type { BaselineChoice, ExperimentBaseline } from './research-experiment-workspace-baseline'
 import { researchErrorText } from './research-error-text'
@@ -55,7 +56,9 @@ export function ResearchExperimentWorkspaceBaseline({
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-      <span className="text-muted-foreground">Baseline</span>
+      <span className="text-muted-foreground">
+        {translate('research.experimentWorkspace.baseline.label', 'Baseline')}
+      </span>
       <Select
         value={current ? baseline.run?.id : ''}
         disabled={!choices.length || saving}
@@ -72,8 +75,14 @@ export function ResearchExperimentWorkspaceBaseline({
           }
         }}
       >
-        <SelectTrigger size="sm" aria-label="Baseline" className="w-auto min-w-36">
-          <SelectValue placeholder="None" />
+        <SelectTrigger
+          size="sm"
+          aria-label={translate('research.experimentWorkspace.baseline.label', 'Baseline')}
+          className="w-auto min-w-36"
+        >
+          <SelectValue
+            placeholder={translate('research.experimentWorkspace.baseline.none', 'None')}
+          />
         </SelectTrigger>
         <SelectContent>
           {choices.map((choice) => (
@@ -85,7 +94,11 @@ export function ResearchExperimentWorkspaceBaseline({
       </Select>
       {baseline.reference && !baseline.run ? (
         <span className="text-xs text-muted-foreground">
-          The brief names {baseline.reference}, which is not attached here.
+          {translate(
+            'research.experimentWorkspace.baseline.notAttached',
+            'The brief names {{reference}}, which is not attached here.',
+            { reference: baseline.reference }
+          )}
         </span>
       ) : null}
       {error && !confirming ? (
@@ -104,10 +117,18 @@ export function ResearchExperimentWorkspaceBaseline({
         {confirming ? (
           <DialogContent size="compact">
             <DialogHeader>
-              <DialogTitle>Make {runLabel(confirming.run)} the baseline?</DialogTitle>
+              <DialogTitle>
+                {translate(
+                  'research.experimentWorkspace.baseline.confirmTitle',
+                  'Make {{run}} the baseline?',
+                  { run: runLabel(confirming.run) }
+                )}
+              </DialogTitle>
               <DialogDescription>
-                This updates the Experiment brief, so rule checks, Run summaries, and agent reviews
-                compare against it too.
+                {translate(
+                  'research.experimentWorkspace.baseline.confirmDescription',
+                  'This updates the Experiment brief, so rule checks, Run summaries, and agent reviews compare against it too.'
+                )}
               </DialogDescription>
             </DialogHeader>
             {error ? (
@@ -117,10 +138,12 @@ export function ResearchExperimentWorkspaceBaseline({
             ) : null}
             <DialogFooter>
               <Button variant="ghost" disabled={saving} onClick={() => setConfirming(null)}>
-                Cancel
+                {translate('common.cancel', 'Cancel')}
               </Button>
               <Button disabled={saving} onClick={() => void change(confirming)}>
-                {saving ? 'Saving…' : 'Change baseline'}
+                {saving
+                  ? translate('research.experimentWorkspace.baseline.saving', 'Saving…')
+                  : translate('research.experimentWorkspace.baseline.change', 'Change baseline')}
               </Button>
             </DialogFooter>
           </DialogContent>

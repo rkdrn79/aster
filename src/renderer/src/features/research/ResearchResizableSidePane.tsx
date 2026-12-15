@@ -37,6 +37,8 @@ type Props = {
   onResizingChange?: (resizing: boolean) => void
   /** Keeps the pane's content mounted while it is out of the layout. */
   hidden?: boolean
+  /** Takes all the room its row has (its sibling stepped aside); no resize handle meanwhile. */
+  fill?: boolean
   /** Extra classes, e.g. to float the pane over its neighbour as a drawer. */
   className?: string
   children: ReactNode
@@ -51,6 +53,7 @@ export function ResearchResizableSidePane({
   onWidthChange,
   onResizingChange,
   hidden = false,
+  fill = false,
   className,
   children
 }: Props): React.JSX.Element {
@@ -101,11 +104,17 @@ export function ResearchResizableSidePane({
   return (
     <div
       ref={containerRef}
-      className={cn('relative flex min-h-0 shrink-0 flex-col', className, hidden && 'hidden')}
-      style={{ width }}
+      className={cn(
+        'relative flex min-h-0 flex-col',
+        fill ? 'min-w-0 flex-1' : 'shrink-0',
+        className,
+        hidden && 'hidden'
+      )}
+      style={fill ? undefined : { width }}
     >
       {children}
       <div
+        hidden={fill}
         role="separator"
         aria-label={label}
         aria-orientation="vertical"

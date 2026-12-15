@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { relativePathInsideRoot } from '../../../../shared/cross-platform-path'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import {
@@ -34,19 +35,31 @@ import { hasNamedSplit, metricGroupLabel } from './research-metric-label'
 import type { ResearchFinding } from '../../../../shared/research/research-quality-findings'
 import { ResearchExperimentWorkspaceRunFindings } from './ResearchExperimentWorkspaceRunFindings'
 import { ResearchRunMediaSection } from './ResearchRunMediaSection'
+import { ResearchRunMetricTable } from './ResearchRunMetricTable'
 import type { ResearchRunSummary } from '../../../../shared/research/research-run-summary'
 import { ResearchRunNotes } from './ResearchRunNotes'
 import { ResearchRunInspectorActions } from './ResearchRunInspectorActions'
 import { openManuscriptInEditor } from './research-writing-open-editor'
 import { useResearchRunWandb } from './ResearchWandbLinks'
 
-export const ATTACHED_FILE_NOTE = 'Attached file — checks, ratings, and media unavailable'
+export function attachedFileNote(): string {
+  return translate(
+    'research.runs.attachedFileNote',
+    'Attached file — checks, ratings, and media unavailable'
+  )
+}
 
-const REPORTED_BY: Record<ResearchRunRecord['reportedBy'], string | null> = {
-  unavailable: null,
-  user: 'set by you',
-  manifest: 'from run.json',
-  runtime: 'from the job'
+function reportedByText(reportedBy: ResearchRunRecord['reportedBy']): string | null {
+  switch (reportedBy) {
+    case 'unavailable':
+      return null
+    case 'user':
+      return translate('research.runs.reportedBy.user', 'set by you')
+    case 'manifest':
+      return translate('research.runs.reportedBy.manifest', 'from run.json')
+    case 'runtime':
+      return translate('research.runs.reportedBy.runtime', 'from the job')
+  }
 }
 
 /** Opens a Run file in the Workbench editor of the Run's workspace. */
@@ -59,7 +72,7 @@ function openRunFile(run: ResearchRunRecord, path: string): void {
         absolutePath: path,
         relativePath: relativePathInsideRoot(run.workspacePath, path) || path
       })
-    : 'The Experiment of this Run is missing.'
+    : translate('research.runs.experimentMissing', 'The Experiment of this Run is missing.')
   if (error) {
     toast.error(error)
   }
@@ -178,7 +191,10 @@ export function RunInspector({
       setConfigError(nextConfig.error)
       const unchecked =
         !nextObservation.value && nextManifest.value
-          ? 'Metrics file unavailable, so run.json could not be checked.'
+          ? translate(
+              'research.runs.manifestUnchecked',
+              'Metrics file unavailable, so run.json could not be checked.'
+            )
           : null
       setManifest(unchecked ? null : nextManifest.value)
       setManifestError(unchecked ?? nextManifest.error)
@@ -235,7 +251,7 @@ export function RunInspector({
   const [activeMetric, activeSplit] = activeGroup?.split('\u0000') ?? []
   const showSplit = hasNamedSplit(metricGroups)
   const remoteHost = useRemoteHostLabel(run.hostId)
-  const reportedBy = REPORTED_BY[run.reportedBy]
+  const reportedBy = reportedByText(run.reportedBy)
   const logPath = run.logPath
   const wandb = useResearchRunWandb(run, manifest)
 
@@ -253,14 +269,17 @@ export function RunInspector({
               ))}
           </p>
           {attachedFile ? (
-            <p className="mt-0.5 text-xs text-muted-foreground">{ATTACHED_FILE_NOTE}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{attachedFileNote()}</p>
           ) : null}
           {recordedOn ? (
             <div className="mt-2 space-y-1">
               <ResearchRunHostBadge host={recordedOn} />
               <p className="text-xs text-muted-foreground">
-                Its log, outputs and checkpoints stay on {recordedOn}, so Aster does not poll it
-                here. Refresh the records from that machine to see how it ended.
+                {translate(
+                  'research.runs.recordedElsewhereNote',
+                  'Its log, outputs and checkpoints stay on {{host}}, so Aster does not poll it here. Refresh the records from that machine to see how it ended.',
+                  { host: recordedOn }
+                )}
               </p>
             </div>
           ) : null}
@@ -279,22 +298,36 @@ export function RunInspector({
       </div>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
-          {observation ? `Couldn't refresh; showing the last read. ${error}` : error}
+          {observation
+            ? translate(
+                'research.runs.refreshFailedShowingLast',
+                "Couldn't refresh; showing the last read. {{error}}",
+                { error }
+              )
+            : error}
         </p>
       ) : null}
       {manifestError ? (
         <p role="alert" className="text-xs text-destructive">
-          run.json unavailable: {manifestError}
+          {translate('research.runs.manifestUnavailable', 'run.json unavailable: {{error}}', {
+            error: manifestError
+          })}
         </p>
       ) : null}
       <ResearchExperimentWorkspaceRunFindings run={run} findings={findings} />
-      {busy && !observation ? <p className="text-sm text-muted-foreground">Reading…</p> : null}
+      {busy && !observation ? (
+        <p className="text-sm text-muted-foreground">
+          {translate('research.runs.reading', 'Reading…')}
+        </p>
+      ) : null}
       {observation ? (
         <div className="space-y-4">
           {observation.errorRows ? (
             <p className="text-xs text-destructive">
-              {observation.errorRows} {observation.errorRows === 1 ? 'row' : 'rows'} could not be
-              read.
+              {translate('research.runs.unreadableRows', '{{count}} rows could not be read.', {
+                count: observation.errorRows,
+                defaultValue_one: '{{count}} row could not be read.'
+              })}
             </p>
           ) : null}
           {activeGroup ? (
@@ -303,7 +336,7 @@ export function RunInspector({
                 type="single"
                 variant="outline"
                 size="xs"
-                aria-label="Metric"
+                aria-label={translate('research.runs.metric', 'Metric')}
                 value={activeGroup}
                 onValueChange={(value) => value && setSelectedMetric(value)}
               >
@@ -328,43 +361,7 @@ export function RunInspector({
               />
             </div>
           ) : null}
-          {observation.metrics.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="text-xs text-muted-foreground">
-                  <tr>
-                    <th className="pb-2">Metric</th>
-                    {showSplit ? <th className="pb-2">Split</th> : null}
-                    <th className="pb-2">Last value</th>
-                    <th className="pb-2">Points</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    ...new Set(
-                      observation.events.map((event) => `${event.metric}\u0000${event.split}`)
-                    )
-                  ].map((key) => {
-                    const [metric, split] = key.split('\u0000')
-                    const values = observation.events.filter(
-                      (event) => event.metric === metric && event.split === split
-                    )
-                    const last = values.at(-1)
-                    return (
-                      <tr key={key} className="border-t border-border">
-                        <td className="py-2 font-mono">{metric}</td>
-                        {showSplit ? <td>{split}</td> : null}
-                        <td className="font-mono tabular-nums">{last?.value ?? '—'}</td>
-                        <td className="tabular-nums">{values.length}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No numeric metrics found</p>
-          )}
+          <ResearchRunMetricTable observation={observation} showSplit={showSplit} />
         </div>
       ) : null}
       <ResearchRunNotes run={run} notes={notes} />
@@ -383,18 +380,20 @@ export function RunInspector({
       {run.configPath ? (
         <section>
           <h3 className="text-sm font-medium" title={run.configPath}>
-            Config
+            {translate('research.runs.config', 'Config')}
             {configError && config !== null
-              ? " · couldn't refresh"
+              ? ` · ${translate('research.runs.source.cached', "couldn't refresh")}`
               : config === null
-                ? ' · unavailable'
+                ? ` · ${translate('research.runs.configUnavailable', 'unavailable')}`
                 : ''}
           </h3>
           {configError ? <p className="text-xs text-destructive">{configError}</p> : null}
           {config !== null ? (
             <pre className="scrollbar-sleek mt-2 max-h-56 overflow-auto rounded-lg bg-muted/70 p-3 text-xs whitespace-pre-wrap dark:bg-muted/55">
               {config.slice(0, 100_000)}
-              {config.length > 100_000 ? '\n… First 100,000 characters shown.' : ''}
+              {config.length > 100_000
+                ? `\n… ${translate('research.runs.configTruncated', 'First 100,000 characters shown.')}`
+                : ''}
             </pre>
           ) : null}
         </section>

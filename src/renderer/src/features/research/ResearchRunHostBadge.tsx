@@ -1,10 +1,17 @@
 import { ServerOff } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 
 /** The plain sentence behind the badge, for titles and screen readers. */
 export function recordedElsewhereText(host: string): string {
-  return `Recorded on ${host}; this host can't observe it`
+  return translate(
+    'research.runHost.recordedElsewhere',
+    "Recorded on {{host}}; this host can't observe it",
+    {
+      host
+    }
+  )
 }
 
 /** Marks a Run another machine recorded whose folder is not on this host. */
@@ -37,7 +44,7 @@ export function ResearchRunHostNote({ host }: { host: string }): React.JSX.Eleme
       <span aria-hidden>·</span>
       <ServerOff aria-hidden className="size-3 shrink-0" />
       <span aria-hidden className="truncate">
-        on {host}
+        {translate('research.runRemote.on', 'on {{server}}', { server: host })}
       </span>
     </span>
   )

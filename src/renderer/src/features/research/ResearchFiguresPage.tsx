@@ -2,8 +2,7 @@ import './research-figures-shell.css'
 import './research-pane-motion.css'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { Maximize2, Minimize2, PanelRight, Shapes } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Shapes } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
@@ -66,6 +65,7 @@ import { useResearchRecords } from './research-records-store'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
 import { writingOwnerExperiment, type WritingProjectScope } from './research-writing-project'
 import { useResearchPanelHost, usePublishResearchPanelSubject } from './research-panel-host'
+import { ResearchFiguresHeaderActions, usePanelFigureList } from './ResearchFiguresHeaderActions'
 
 const ResearchFigureEditor = lazy(() => import('./ResearchFigureEditor'))
 
@@ -109,6 +109,7 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
   const mode = useFiguresLayoutMode()
   // Why: in a hub panel the hub chat is the Figure agent; the canvas and list stay.
   const inPanel = useResearchPanelHost() !== null
+  const [panelListOpen, togglePanelList] = usePanelFigureList()
   usePublishResearchPanelSubject(
     openFigure
       ? `figure "${openFigure.slug}"`
@@ -256,31 +257,14 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
         title={translate('research.navigation.figures', 'Figures')}
         context={folder ?? undefined}
         actions={
-          <>
-            <Button
-              size="xs"
-              variant={focus ? 'secondary' : 'ghost'}
-              aria-pressed={focus}
-              aria-label="Focus mode"
-              title="Focus mode (⌘.)"
-              onClick={toggleFiguresFocus}
-            >
-              {focus ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}{' '}
-              {translate('research.figures.focus', 'Focus')}
-            </Button>
-            {inPanel ? null : (
-              <Button
-                size="xs"
-                variant={sideVisible ? 'secondary' : 'ghost'}
-                aria-pressed={sideVisible}
-                aria-label="Agent panel"
-                title="Agent, parts and history (⌘\)"
-                onClick={toggleFiguresSidePanel}
-              >
-                <PanelRight aria-hidden /> Agent
-              </Button>
-            )}
-          </>
+          <ResearchFiguresHeaderActions
+            inPanel={inPanel}
+            listOpen={panelListOpen}
+            onToggleList={togglePanelList}
+            onNew={() => openNew(null)}
+            focus={focus}
+            sideVisible={sideVisible}
+          />
         }
       />
       {error ? (
@@ -290,6 +274,7 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
       ) : null}
       <ResearchFiguresLayout
         sideHidden={inPanel}
+        listHidden={inPanel && !panelListOpen}
         list={
           <ResearchFiguresList
             owner={owner}

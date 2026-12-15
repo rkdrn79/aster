@@ -1,5 +1,5 @@
 import React from 'react'
-import { Ellipsis, ListCollapse, Loader2, RefreshCw } from 'lucide-react'
+import { Ellipsis, FolderCog, ListCollapse, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -33,6 +33,8 @@ type FileExplorerToolbarProps = {
   onToggleGitIgnoredFiles: () => void
   showDotfiles: boolean
   onToggleDotfiles: () => void
+  /** Only the actions, for a host bar that already names the project. */
+  inline?: boolean
 }
 
 /** Shares repository actions across explorer views. */
@@ -51,16 +53,25 @@ export function FileExplorerToolbar({
   showGitIgnoredFiles,
   onToggleGitIgnoredFiles,
   showDotfiles,
-  onToggleDotfiles
+  onToggleDotfiles,
+  inline = false
 }: FileExplorerToolbarProps): React.JSX.Element {
   return (
-    <div className="flex h-8 min-h-8 items-center gap-2 border-b border-border px-2">
-      <span
-        className="min-w-0 flex-1 truncate text-xs font-medium text-foreground"
-        title={repoName}
-      >
-        {repoName}
-      </span>
+    <div
+      className={
+        inline
+          ? 'flex items-center gap-1'
+          : 'flex h-8 min-h-8 items-center gap-2 border-b border-border px-2'
+      }
+    >
+      {inline ? null : (
+        <span
+          className="min-w-0 flex-1 truncate text-xs font-medium text-foreground"
+          title={repoName}
+        >
+          {repoName}
+        </span>
+      )}
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -147,7 +158,8 @@ export function FileExplorerToolbar({
                   'More explorer actions'
                 )}
               >
-                <Ellipsis className="size-3" />
+                {/* Why a folder icon inline: the host bar's own "⋯" sits next to it. */}
+                {inline ? <FolderCog className="size-3.5" /> : <Ellipsis className="size-3" />}
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>

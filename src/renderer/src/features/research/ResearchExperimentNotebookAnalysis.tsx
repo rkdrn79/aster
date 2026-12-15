@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronRight, FilePenLine } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchAnalysisItem } from '../../../../shared/research/research-analysis'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
@@ -144,7 +145,7 @@ function AnalysisPreview({
           expanded && 'rotate-90'
         )}
       />
-      {expanded ? 'Show less' : label}
+      {expanded ? translate('research.notebook.analysis.showLess', 'Show less') : label}
     </Button>
   )
   let body: React.ReactNode
@@ -153,7 +154,15 @@ function AnalysisPreview({
       <button
         type="button"
         className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={expanded ? `Shrink ${item.title}` : `Enlarge ${item.title}`}
+        aria-label={
+          expanded
+            ? translate('research.notebook.analysis.shrink', 'Shrink {{title}}', {
+                title: item.title
+              })
+            : translate('research.notebook.analysis.enlarge', 'Enlarge {{title}}', {
+                title: item.title
+              })
+        }
         onClick={() => setExpanded((value) => !value)}
       >
         <img
@@ -166,14 +175,24 @@ function AnalysisPreview({
         />
       </button>
     ) : (
-      <p className="text-xs text-muted-foreground">{media.error ?? 'Loading figure…'}</p>
+      <p className="text-xs text-muted-foreground">
+        {media.error ?? translate('research.notebook.analysis.loadingFigure', 'Loading figure…')}
+      </p>
     )
   } else if (kind === 'file') {
     body = <p className="font-mono text-xs text-muted-foreground">{item.file}</p>
   } else if (!text) {
-    body = <p className="text-xs text-muted-foreground">Reading {item.file}…</p>
+    body = (
+      <p className="text-xs text-muted-foreground">
+        {translate('research.notebook.analysis.reading', 'Reading {{file}}…', { file: item.file })}
+      </p>
+    )
   } else if (text.error || text.content === null) {
-    body = <p className="text-xs text-destructive">{text.error ?? 'Unreadable.'}</p>
+    body = (
+      <p className="text-xs text-destructive">
+        {text.error ?? translate('research.notebook.analysis.unreadable', 'Unreadable.')}
+      </p>
+    )
   } else if (kind === 'table') {
     const table = parseAnalysisTable(
       text.content,
@@ -183,17 +202,33 @@ function AnalysisPreview({
     body = table ? (
       <div className="space-y-1">
         <TablePreview table={table} />
-        {table.total > TABLE_ROWS ? toggle(`All ${table.total} rows`) : null}
+        {table.total > TABLE_ROWS
+          ? toggle(
+              translate('research.notebook.analysis.allRows', 'All {{total}} rows', {
+                total: table.total
+              })
+            )
+          : null}
       </div>
     ) : (
-      <p className="text-xs text-muted-foreground">{item.file} is not a table Aster can read.</p>
+      <p className="text-xs text-muted-foreground">
+        {translate(
+          'research.notebook.analysis.notTable',
+          '{{file}} is not a table Aster can read.',
+          {
+            file: item.file
+          }
+        )}
+      </p>
     )
   } else {
     const excerpt = analysisNoteExcerpt(text.content, NOTE_LINES)
     body = (
       <div className="space-y-1">
         <p className="whitespace-pre-wrap text-sm">{expanded ? text.content : excerpt.text}</p>
-        {excerpt.more || text.truncated ? toggle('Read all') : null}
+        {excerpt.more || text.truncated
+          ? toggle(translate('research.notebook.analysis.readAll', 'Read all'))
+          : null}
       </div>
     )
   }
@@ -222,21 +257,35 @@ function AnalysisEntry({
         toast.error(outcome.message)
         return
       }
-      toast.success(`Sent “${item.title}” to the Writing agent.`, {
-        action: {
-          label: 'Open',
-          onClick: () => {
-            requestWritingAgentFocus(experiment.id)
-            openResearchView('research-writing')
+      toast.success(
+        translate(
+          'research.notebook.analysis.sentToWriting',
+          'Sent “{{title}}” to the Writing agent.',
+          {
+            title: item.title
+          }
+        ),
+        {
+          action: {
+            label: translate('research.notebook.analysis.open', 'Open'),
+            onClick: () => {
+              requestWritingAgentFocus(experiment.id)
+              openResearchView('research-writing')
+            }
           }
         }
-      })
+      )
     } finally {
       setSending(false)
     }
   }
   return (
-    <li aria-label={`Analysis ${item.title}`} className="space-y-2 py-4 first:pt-0">
+    <li
+      aria-label={translate('research.notebook.analysis.itemLabel', 'Analysis {{title}}', {
+        title: item.title
+      })}
+      className="space-y-2 py-4 first:pt-0"
+    >
       <div className="flex min-w-0 items-start gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <h3 className="text-sm font-medium">{item.title}</h3>
@@ -244,7 +293,9 @@ function AnalysisEntry({
           <p className="truncate text-xs text-muted-foreground">
             {[
               runNames.length ? runNames.join(', ') : null,
-              item.by === 'agent' ? 'Agent' : 'You',
+              item.by === 'agent'
+                ? translate('research.notebook.analysis.byAgent', 'Agent')
+                : translate('research.notebook.analysis.byYou', 'You'),
               researchRelativeTime(item.at)
             ]
               .filter(Boolean)
@@ -253,7 +304,7 @@ function AnalysisEntry({
         </div>
         <Button size="xs" variant="ghost" disabled={sending} onClick={() => void sendToPaper()}>
           <FilePenLine aria-hidden />
-          Use in paper
+          {translate('research.notebook.analysis.useInPaper', 'Use in paper')}
         </Button>
       </div>
       <AnalysisPreview experiment={experiment} item={item} />
@@ -272,7 +323,7 @@ export function ResearchExperimentNotebookAnalysis({
     return null
   }
   return (
-    <NotebookSection label="Analysis">
+    <NotebookSection label={translate('research.notebook.analysis.label', 'Analysis')}>
       {analyses.error ? (
         <p role="alert" className="text-xs text-destructive">
           {analyses.error}
@@ -293,10 +344,10 @@ export function ResearchExperimentNotebookAnalysis({
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm text-muted-foreground">
             {analyses.loading
-              ? 'Reading analyses…'
+              ? translate('research.notebook.analysis.loading', 'Reading analyses…')
               : analyses.available
-                ? 'No analyses yet.'
-                : 'Reload Aster to show analyses.'}
+                ? translate('research.notebook.analysis.empty', 'No analyses yet.')
+                : translate('research.notebook.analysis.reload', 'Reload Aster to show analyses.')}
           </p>
           <ResearchExperimentChatButton
             experiment={experiment}
@@ -304,7 +355,7 @@ export function ResearchExperimentNotebookAnalysis({
             build={(setup) => experimentChatPrompt('analyze', setup)}
             skill={experimentChatSkill('analyze')}
           >
-            Ask the agent to analyze
+            {translate('research.notebook.analysis.askAnalyze', 'Ask the agent to analyze')}
           </ResearchExperimentChatButton>
         </div>
       )}

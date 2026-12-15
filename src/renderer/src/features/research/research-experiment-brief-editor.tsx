@@ -10,6 +10,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import {
   RESEARCH_EXPERIMENT_STATUSES,
@@ -20,11 +21,11 @@ import {
 } from '../../../../shared/research/research-experiment-brief'
 import { briefFormChanges, restoreBriefForm } from './research-experiment-brief-draft'
 import {
-  BRIEF_PROPOSAL_LABELS,
-  BRIEF_STATUS_LABELS,
-  BRIEF_TRIAGE_LABELS,
   briefForm,
   briefFormPatch,
+  briefProposalLabel,
+  briefStatusLabel,
+  briefTriageLabel,
   type BriefBaselineChoice,
   type ResearchExperimentBriefForm
 } from './research-experiment-brief-form'
@@ -71,13 +72,13 @@ function ChoiceSelect<Value extends string>({
   label,
   value,
   choices,
-  labels,
+  labelOf,
   onChange
 }: {
   label: string
   value: Value
   choices: readonly Value[]
-  labels: Record<Value, string>
+  labelOf: (choice: Value) => string
   onChange: (value: Value) => void
 }): React.JSX.Element {
   return (
@@ -97,7 +98,7 @@ function ChoiceSelect<Value extends string>({
         <SelectContent>
           {choices.map((choice) => (
             <SelectItem key={choice} value={choice}>
-              {labels[choice]}
+              {labelOf(choice)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -145,6 +146,7 @@ export function ResearchExperimentBriefEditor({
     writeNotebookDraft('plan', experimentId, null)
     onCancel()
   }
+  const optional = translate('research.notebook.brief.optional', 'Optional')
   const textInput = (key: TextKey, placeholder: string) => ({
     id: `${ids}-${key}`,
     value: form[key],
@@ -194,29 +196,44 @@ export function ResearchExperimentBriefEditor({
         }
       }}
     >
-      <Field label="Question" htmlFor={`${ids}-question`}>
+      <Field
+        label={translate('research.notebook.brief.question', 'Question')}
+        htmlFor={`${ids}-question`}
+      >
         <Textarea
           id={`${ids}-question`}
           autoFocus
           value={form.question}
           onChange={(event) => set('question', event.target.value)}
-          placeholder="Does LoRA r16 match full fine-tuning on SST-2?"
+          placeholder={translate(
+            'research.notebook.brief.questionPlaceholder',
+            'Does LoRA r16 match full fine-tuning on SST-2?'
+          )}
           className="min-h-12"
           maxLength={4000}
         />
       </Field>
-      <Field label="Hypothesis" htmlFor={`${ids}-hypothesis`}>
+      <Field
+        label={translate('research.notebook.brief.hypothesis', 'Hypothesis')}
+        htmlFor={`${ids}-hypothesis`}
+      >
         <Textarea
           id={`${ids}-hypothesis`}
           value={form.hypothesis}
           onChange={(event) => set('hypothesis', event.target.value)}
-          placeholder="r16 stays within 0.5 pt of full fine-tuning"
+          placeholder={translate(
+            'research.notebook.brief.hypothesisPlaceholder',
+            'r16 stays within 0.5 pt of full fine-tuning'
+          )}
           className="min-h-12"
           maxLength={4000}
         />
       </Field>
       <div className="grid grid-cols-[minmax(0,1fr)_7rem_10rem] gap-3">
-        <Field label="Primary metric" htmlFor={`${ids}-metricName`}>
+        <Field
+          label={translate('research.notebook.brief.primaryMetric', 'Primary metric')}
+          htmlFor={`${ids}-metricName`}
+        >
           <Input {...textInput('metricName', 'acc')} list={`${ids}-metrics`} />
           <datalist id={`${ids}-metrics`}>
             {metricNames.map((name) => (
@@ -225,31 +242,43 @@ export function ResearchExperimentBriefEditor({
           </datalist>
         </Field>
         <Field
-          label="Metric split"
+          label={translate('research.notebook.brief.metricSplit', 'Metric split')}
           htmlFor={`${ids}-metricSplit`}
-          hint="The split the metric is logged under, such as val in val/acc"
+          hint={translate(
+            'research.notebook.brief.metricSplitHint',
+            'The split the metric is logged under, such as val in val/acc'
+          )}
         >
           <Input {...textInput('metricSplit', 'val')} />
         </Field>
         <ChoiceSelect
-          label="Goal"
+          label={translate('research.notebook.brief.goal', 'Goal')}
           value={form.metricDirection}
           choices={['maximize', 'minimize'] as const}
-          labels={{ maximize: 'Higher is better', minimize: 'Lower is better' }}
+          labelOf={(choice) =>
+            choice === 'maximize'
+              ? translate('research.notebook.brief.goalHigher', 'Higher is better')
+              : translate('research.notebook.brief.goalLower', 'Lower is better')
+          }
           onChange={(value) => set('metricDirection', value)}
         />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_10rem] gap-3">
-        <Field label="Baseline Run">
+        <Field label={translate('research.notebook.brief.baselineRun', 'Baseline Run')}>
           <Select
             value={form.baseline || NO_BASELINE}
             onValueChange={(value) => set('baseline', value === NO_BASELINE ? '' : value)}
           >
-            <SelectTrigger className="w-full" aria-label="Baseline Run">
+            <SelectTrigger
+              className="w-full"
+              aria-label={translate('research.notebook.brief.baselineRun', 'Baseline Run')}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NO_BASELINE}>None</SelectItem>
+              <SelectItem value={NO_BASELINE}>
+                {translate('research.notebook.brief.none', 'None')}
+              </SelectItem>
               {choices.map((item) => (
                 <SelectItem key={item.reference} value={item.reference}>
                   {item.name}
@@ -259,52 +288,75 @@ export function ResearchExperimentBriefEditor({
           </Select>
         </Field>
         <ChoiceSelect
-          label="Status"
+          label={translate('research.notebook.brief.statusLabel', 'Status')}
           value={form.status}
           choices={RESEARCH_EXPERIMENT_STATUSES}
-          labels={BRIEF_STATUS_LABELS}
+          labelOf={briefStatusLabel}
           onChange={(value) => set('status', value)}
         />
       </div>
       <div className="grid grid-cols-4 gap-3">
-        <Field label="Dataset" htmlFor={`${ids}-datasetId`}>
+        <Field
+          label={translate('research.notebook.brief.dataset', 'Dataset')}
+          htmlFor={`${ids}-datasetId`}
+        >
           <Input {...textInput('datasetId', 'sst2')} />
         </Field>
-        <Field label="Dataset version" htmlFor={`${ids}-datasetRevision`}>
-          <Input {...textInput('datasetRevision', 'Optional')} />
+        <Field
+          label={translate('research.notebook.brief.datasetVersion', 'Dataset version')}
+          htmlFor={`${ids}-datasetRevision`}
+        >
+          <Input {...textInput('datasetRevision', optional)} />
         </Field>
         <Field
-          label="Dataset split"
+          label={translate('research.notebook.brief.datasetSplit', 'Dataset split')}
           htmlFor={`${ids}-evaluationSplit`}
-          hint="The split of the evaluation dataset, recorded with each Run"
+          hint={translate(
+            'research.notebook.brief.datasetSplitHint',
+            'The split of the evaluation dataset, recorded with each Run'
+          )}
         >
-          <Input {...textInput('evaluationSplit', 'Optional')} />
+          <Input {...textInput('evaluationSplit', optional)} />
         </Field>
-        <Field label="Evaluator version" htmlFor={`${ids}-evaluatorRevision`}>
-          <Input {...textInput('evaluatorRevision', 'Optional')} />
+        <Field
+          label={translate('research.notebook.brief.evaluatorVersion', 'Evaluator version')}
+          htmlFor={`${ids}-evaluatorRevision`}
+        >
+          <Input {...textInput('evaluatorRevision', optional)} />
         </Field>
       </div>
       <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3">
-        <Field label="Min seeds" htmlFor={`${ids}-minSeeds`}>
-          <Input {...textInput('minSeeds', 'None')} type="number" min={1} max={20} />
+        <Field
+          label={translate('research.notebook.brief.minSeeds', 'Min seeds')}
+          htmlFor={`${ids}-minSeeds`}
+        >
+          <Input
+            {...textInput('minSeeds', translate('research.notebook.brief.none', 'None'))}
+            type="number"
+            min={1}
+            max={20}
+          />
         </Field>
-        <Field label="Rubric file" htmlFor={`${ids}-rubric`}>
+        <Field
+          label={translate('research.notebook.brief.rubricFile', 'Rubric file')}
+          htmlFor={`${ids}-rubric`}
+        >
           <Input {...textInput('rubric', '.aster/experiments/…/rubric.md')} maxLength={4096} />
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <ChoiceSelect
-          label="Agent triage"
+          label={translate('research.notebook.brief.agentTriage', 'Agent triage')}
           value={form.triage}
           choices={RESEARCH_TRIAGE_POLICIES}
-          labels={BRIEF_TRIAGE_LABELS}
+          labelOf={briefTriageLabel}
           onChange={(value) => set('triage', value)}
         />
         <ChoiceSelect
-          label="Agent rerun proposals"
+          label={translate('research.notebook.brief.agentRerun', 'Agent rerun proposals')}
           value={form.proposals}
           choices={RESEARCH_PROPOSAL_POLICIES}
-          labels={BRIEF_PROPOSAL_LABELS}
+          labelOf={briefProposalLabel}
           onChange={(value) => set('proposals', value)}
         />
       </div>
@@ -316,17 +368,19 @@ export function ResearchExperimentBriefEditor({
       <div className="flex items-center justify-end gap-2">
         {changed ? (
           <span className="mr-auto flex items-center gap-1 text-xs text-muted-foreground">
-            Draft kept until you save
+            {translate('research.notebook.common.draftKept', 'Draft kept until you save')}
             <Button type="button" size="xs" variant="ghost" onClick={discard} disabled={saving}>
-              Discard changes
+              {translate('research.notebook.common.discardChanges', 'Discard changes')}
             </Button>
           </span>
         ) : null}
         <Button type="button" size="sm" variant="ghost" onClick={close} disabled={saving}>
-          Cancel
+          {translate('common.cancel', 'Cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={saving}>
-          {saving ? 'Saving…' : 'Save plan'}
+          {saving
+            ? translate('research.notebook.common.saving', 'Saving…')
+            : translate('research.notebook.brief.savePlan', 'Save plan')}
         </Button>
       </div>
     </form>

@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { ResearchWritingPanelToggles } from './ResearchWritingPanelToggles'
+import {
+  ResearchWritingPaneSwitch,
+  ResearchWritingPanelToggles
+} from './ResearchWritingPanelToggles'
 
 afterEach(cleanup)
 
@@ -51,4 +54,24 @@ it('swaps pane order by keyboard or drag while preserving the visibility control
   fireEvent.drop(screen.getByRole('button', { name: 'TeX' }), { dataTransfer })
   expect(onReorder).toHaveBeenCalledWith(2, 1)
   expect(onToggle).not.toHaveBeenCalled()
+})
+
+it("switches TeX and PDF from the narrow panel's tab bar, by click or arrow key", () => {
+  const onSelect = vi.fn()
+  render(<ResearchWritingPaneSwitch order={[0, 1, 2]} activePane="source" onSelect={onSelect} />)
+  const group = screen.getByRole('radiogroup', { name: 'Writing pane' })
+  expect(group).toBeTruthy()
+  // In a panel the hub chat is the agent: only TeX and PDF are offered.
+  expect(screen.queryByRole('radio', { name: 'Writing agent' })).toBeNull()
+  const tex = screen.getByRole('radio', { name: 'TeX source' })
+  const pdf = screen.getByRole('radio', { name: 'PDF reader' })
+  expect(tex.getAttribute('aria-checked')).toBe('true')
+  expect(tex.tabIndex).toBe(0)
+  expect(pdf.tabIndex).toBe(-1)
+  fireEvent.click(pdf)
+  expect(onSelect).toHaveBeenLastCalledWith('reader')
+  fireEvent.keyDown(tex, { key: 'ArrowRight' })
+  expect(onSelect).toHaveBeenLastCalledWith('reader')
+  fireEvent.keyDown(tex, { key: 'ArrowLeft' })
+  expect(onSelect).toHaveBeenCalledTimes(2)
 })

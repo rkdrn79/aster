@@ -29,6 +29,12 @@ import { researchTreeKeyAction, researchTreeTabStop } from './research-sidebar-t
 import { researchTreeRowPlace } from './research-sidebar-tree-current'
 import { ResearchTreeGuideContext, TREE_GUIDE_LEFT_PX } from './ResearchSidebarTreeRow'
 import {
+  ResearchOrderDropLine,
+  ResearchOrderLiveRegion,
+  ResearchTreeOrderContext
+} from './ResearchSidebarTreeOrder'
+import { useResearchTreeOrder } from './use-research-tree-order'
+import {
   followResearchSidebarTreeFromOtherWindows,
   setResearchSidebarTreeOpen
 } from './research-sidebar-tree-state'
@@ -42,7 +48,7 @@ import { researchWindowSideId } from './research-window-surface'
 /**
  * Every project with what is in it, as one ARIA tree. A project opens to its chats, Experiments
  * and spaces; a space or chat opens in that project's hub. Up and Down walk the rows, Left and
- * Right fold, Enter opens.
+ * Right fold, Enter opens, Alt+Up and Alt+Down move a project or a row among its neighbours.
  */
 export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.Element {
   useTranslation()
@@ -61,6 +67,7 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
   const [pickerFor, setPickerFor] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const tabStopId = researchTreeTabStop(rows, focusedId, activeProject?.key ?? null)
+  const order = useResearchTreeOrder({ rootRef, rows, projects })
 
   const syncIssue = useResearchExperimentSync()
   useEffect(() => {
@@ -132,6 +139,22 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
     if (!root || !(target instanceof Element) || !root.contains(target)) {
       return
     }
+    // Why only on the row itself: in a field or on a button inside a row, Alt+arrow is theirs.
+    if (
+      event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+    ) {
+      const row = target.closest('[role=treeitem]')
+      if (row === target && row instanceof HTMLElement) {
+        if (order.onMoveKey(row.dataset.treeId ?? null, event.key)) {
+          event.preventDefault()
+        }
+      }
+      return
+    }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return
     }
@@ -200,58 +223,62 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
   const sections = researchTreeSections(rows)
   return (
     <ResearchTreeGuideContext.Provider value={!pinned}>
-      <div
-        ref={rootRef}
-        role="tree"
-        aria-label={translate('research.tree.label', 'Projects')}
-        className="flex flex-col gap-0.5"
-        onKeyDown={onKeyDown}
-      >
-        {sections.map((section, index) => {
-          if (section.kind === 'rows') {
+      <ResearchTreeOrderContext.Provider value={order.api}>
+        <div
+          ref={rootRef}
+          role="tree"
+          aria-label={translate('research.tree.label', 'Projects')}
+          className="relative flex flex-col gap-0.5"
+          onKeyDown={onKeyDown}
+        >
+          {sections.map((section, index) => {
+            if (section.kind === 'rows') {
+              return (
+                <div key={section.id} role="none" className="contents">
+                  {section.rows.map(renderRow)}
+                </div>
+              )
+            }
+            const { header, children } = section
+            const isActive = header.project.key === activeProject?.key
             return (
               <div key={section.id} role="none" className="contents">
-                {section.rows.map(renderRow)}
+                {sections[index - 1]?.kind === 'rows' ? (
+                  <div role="none" className="my-2 h-px bg-worktree-sidebar-border" />
+                ) : null}
+                <div
+                  role="none"
+                  data-tree-project-group={header.project.key}
+                  data-active={isActive ? 'true' : undefined}
+                  className={cn(
+                    // Why the negative margin: the inset surface reaches past the rows, which stay
+                    // on the same line as every other project's.
+                    '-mx-1 flex flex-col gap-0.5 rounded-xl px-1',
+                    children.length > 0 && 'py-1',
+                    isActive && 'bg-foreground/[0.035]',
+                    index > 0 && sections[index - 1]?.kind === 'project' && 'mt-1'
+                  )}
+                >
+                  {renderRow(header)}
+                  {children.length > 0 ? (
+                    <div role="none" className="relative flex flex-col gap-0.5">
+                      <span
+                        aria-hidden
+                        data-tree-guide=""
+                        className="pointer-events-none absolute inset-y-0.5 w-px bg-foreground/10"
+                        style={{ left: TREE_GUIDE_LEFT_PX }}
+                      />
+                      {children.map(renderRow)}
+                    </div>
+                  ) : null}
+                </div>
               </div>
             )
-          }
-          const { header, children } = section
-          const isActive = header.project.key === activeProject?.key
-          return (
-            <div key={section.id} role="none" className="contents">
-              {sections[index - 1]?.kind === 'rows' ? (
-                <div role="none" className="my-2 h-px bg-worktree-sidebar-border" />
-              ) : null}
-              <div
-                role="none"
-                data-tree-project-group={header.project.key}
-                data-active={isActive ? 'true' : undefined}
-                className={cn(
-                  // Why the negative margin: the inset surface reaches past the rows, which stay
-                  // on the same line as every other project's.
-                  '-mx-1 flex flex-col gap-0.5 rounded-xl px-1',
-                  children.length > 0 && 'py-1',
-                  isActive && 'bg-foreground/[0.035]',
-                  index > 0 && sections[index - 1]?.kind === 'project' && 'mt-1'
-                )}
-              >
-                {renderRow(header)}
-                {children.length > 0 ? (
-                  <div role="none" className="relative flex flex-col gap-0.5">
-                    <span
-                      aria-hidden
-                      data-tree-guide=""
-                      className="pointer-events-none absolute inset-y-0.5 w-px bg-foreground/10"
-                      style={{ left: TREE_GUIDE_LEFT_PX }}
-                    />
-                    {children.map(renderRow)}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          )
-        })}
-      </div>
+          })}
+          <ResearchOrderDropLine line={order.line} />
+        </div>
+        <ResearchOrderLiveRegion />
+      </ResearchTreeOrderContext.Provider>
       {syncIssue ? (
         <p role="alert" className="px-2 pt-2 text-xs text-destructive">
           {syncIssue}

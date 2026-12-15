@@ -1,4 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchFinding } from '../../../../shared/research/research-quality-findings'
 import { FINDING_SEVERITY_DOT, worstFindingSeverity } from './research-findings-format'
@@ -16,7 +17,11 @@ export function ResearchRunFindingBadge({
     return null
   }
   const checks = [...new Set(findings.map((finding) => finding.check))].join(', ')
-  const label = `${findings.length} open ${findings.length === 1 ? 'finding' : 'findings'}: ${checks}`
+  const label = translate('research.runs.openFindings', '{{count}} open findings: {{checks}}', {
+    count: findings.length,
+    checks,
+    defaultValue_one: '{{count}} open finding: {{checks}}'
+  })
   return (
     <Tooltip>
       <TooltipTrigger asChild>

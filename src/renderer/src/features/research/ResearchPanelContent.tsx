@@ -5,7 +5,12 @@ import { useAppStore } from '@/store'
 import { isWebClientLocation } from '@/lib/web-client-location'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
-import { ResearchPanelHostContext, type ResearchPanelHost } from './research-panel-host'
+import {
+  ResearchPanelHostContext,
+  useResearchPanelHost,
+  type ResearchPanelHost
+} from './research-panel-host'
+import { FileExplorerChromeContext } from '@/components/right-sidebar/file-explorer-chrome-context'
 import type { ResearchPanel } from './research-panel-dock-layout'
 import { researchPanelLabel } from './research-panel-kinds'
 import { selectResearchExperimentRecord } from './research-experiment-select'
@@ -71,6 +76,17 @@ function useApplyPanelTarget(panel: ResearchPanel): void {
   }, [kind, target, revision, scope.hostId, scope.workspaceId])
 }
 
+/** The project's files, with the explorer's actions in the panel's tab bar. */
+function FilesPanel(): React.JSX.Element {
+  const toolbarSlot = useResearchPanelHost()?.toolbar ?? null
+  const chrome = useMemo(() => ({ toolbarSlot }), [toolbarSlot])
+  return (
+    <FileExplorerChromeContext.Provider value={chrome}>
+      <FileExplorer />
+    </FileExplorerChromeContext.Provider>
+  )
+}
+
 function PanelBody({ panel }: { panel: ResearchPanel }): React.JSX.Element {
   useApplyPanelTarget(panel)
   switch (panel.kind) {
@@ -91,7 +107,7 @@ function PanelBody({ panel }: { panel: ResearchPanel }): React.JSX.Element {
     case 'memory':
       return <ResearchMemoryPanel />
     case 'files':
-      return <FileExplorer />
+      return <FilesPanel />
     case 'terminal':
       return <ResearchTerminalPanel />
   }
@@ -114,12 +130,15 @@ const DESKTOP_ONLY_KINDS = new Set<ResearchPanel['kind']>([
 export function ResearchPanelContent({
   panel,
   visible,
-  mounted
+  mounted,
+  toolbar = null
 }: {
   panel: ResearchPanel
   visible: boolean
   /** It has been shown at least once since the hub opened. */
   mounted: boolean
+  /** The tab bar's slot for the panel's controls, while it is the shown tab. */
+  toolbar?: HTMLElement | null
 }): React.JSX.Element | null {
   const host = useMemo<ResearchPanelHost>(
     () => ({
@@ -127,9 +146,10 @@ export function ResearchPanelContent({
       kind: panel.kind,
       target: panel.target,
       revision: panel.revision,
-      visible
+      visible,
+      toolbar
     }),
-    [panel.id, panel.kind, panel.target, panel.revision, visible]
+    [panel.id, panel.kind, panel.target, panel.revision, visible, toolbar]
   )
   if (!mounted) {
     return null

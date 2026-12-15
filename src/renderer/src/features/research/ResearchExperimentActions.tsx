@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { translate } from '@/i18n/i18n'
 
 type Props = {
   workspaceId: string | null
@@ -33,14 +34,20 @@ export function ResearchExperimentActions({
       {hasArchived ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-xs" variant="ghost" aria-label="Experiment options">
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={translate('research.tree.experimentOptions', 'Experiment options')}
+            >
               <MoreHorizontal aria-hidden />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => onShowArchivedChange(!showArchived)}>
               <Archive aria-hidden />
-              {showArchived ? 'Hide archived' : 'Show archived'}
+              {showArchived
+                ? translate('research.experimentPage.hideArchived', 'Hide archived')
+                : translate('research.tree.showArchived', 'Show archived')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -48,8 +55,8 @@ export function ResearchExperimentActions({
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label="Create experiment"
-        title="New experiment"
+        aria-label={translate('research.experimentPage.createExperiment', 'Create experiment')}
+        title={translate('research.tree.newExperiment', 'New experiment')}
         disabled={!workspaceId}
         onClick={onCreate}
       >

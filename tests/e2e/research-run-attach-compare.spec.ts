@@ -241,8 +241,11 @@ test('attaches real local results, compares observations, and persists research 
   await expect(runs.getByRole('button', { name: 'Candidate', exact: true })).toHaveCount(0)
   await expect(runs.getByText('Candidate is hidden by the filter.')).toBeVisible()
   await runSearch.fill('')
-  await runs.getByRole('combobox', { name: 'Filter Runs by recorded status' }).click()
+  // Status and order sit in the filter popover beside the search field.
+  await runs.getByRole('button', { name: /^Filter and sort Runs/ }).click()
+  await orcaPage.getByRole('combobox', { name: 'Filter Runs by recorded status' }).click()
   await orcaPage.getByRole('option', { name: 'Succeeded' }).click()
+  await orcaPage.keyboard.press('Escape')
   await expect(runs.getByRole('button', { name: 'Candidate', exact: true })).toHaveCount(0)
   await expect(runs.getByText('Candidate is hidden by the filter.')).toBeVisible()
   await runs.getByRole('button', { name: 'Clear filters' }).click()
@@ -266,7 +269,7 @@ test('attaches real local results, compares observations, and persists research 
   await expect(runs.getByRole('checkbox', { name: 'Compare Baseline' })).toBeChecked()
   await runs.getByRole('checkbox', { name: 'Compare Candidate' }).click()
   await expect(runs.getByRole('checkbox', { name: 'Compare Candidate' })).toBeChecked()
-  await runs.getByRole('button', { name: 'Compare selected (2)' }).click()
+  await runs.getByRole('button', { name: 'Compare (2)' }).click()
   const compare = runs.getByRole('tabpanel', { name: 'Compare', exact: true })
   await expect(
     compare.getByRole('table').getByText("Can't compare: different metric unit")

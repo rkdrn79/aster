@@ -1,43 +1,54 @@
+import { ChevronDown } from 'lucide-react'
 import { ShortcutKeyCombo } from '@/components/ShortcutKeyCombo'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { cn } from '@/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useShortcutKeyDetails } from '@/hooks/useShortcutLabel'
-import { EXPERIMENT_PAGE_LABELS, EXPERIMENT_PAGES } from './research-experiment-page'
+import { translate } from '@/i18n/i18n'
+import { EXPERIMENT_PAGES, experimentPage, type ExperimentPage } from './research-experiment-page'
+
+function experimentPageLabel(page: ExperimentPage): string {
+  switch (page) {
+    case 'notebook':
+      return translate('research.experimentPage.pages.notebook', 'Notebook')
+    case 'runs':
+      return translate('research.experimentPage.pages.runs', 'Runs')
+    case 'compare':
+      return translate('research.experimentPage.pages.compare', 'Compare')
+    case 'outputs':
+      return translate('research.experimentPage.pages.outputs', 'Outputs')
+  }
+}
 
 /** The Experiment's notebook and its Details as one segmented control in the header. */
-export function ResearchExperimentPageTabs({
-  compact = false
-}: {
-  /** In a hub panel: the four pages sit in two rows until the column is wide enough for one. */
-  compact?: boolean
-}): React.JSX.Element {
+export function ResearchExperimentPageTabs(): React.JSX.Element {
   const shortcut = useShortcutKeyDetails('research.toggleExperimentDetails')
   const list = (
     <TabsList
-      aria-label="Experiment pages"
+      aria-label={translate('research.experimentPage.pagesLabel', 'Experiment pages')}
       variant="box"
-      // Why two rows when narrow: in a hub panel the four pages stay readable instead of clipping.
-      className={cn(
-        'h-auto max-w-full group-data-[orientation=horizontal]/tabs:h-auto',
-        compact ? 'grid w-full grid-cols-2 @min-[16rem]:flex @min-[16rem]:w-fit' : 'flex-wrap'
-      )}
+      className="h-auto max-w-full flex-wrap group-data-[orientation=horizontal]/tabs:h-auto"
     >
       {EXPERIMENT_PAGES.map((page) => (
         <TabsTrigger key={page} value={page} className="h-7 flex-auto">
-          {EXPERIMENT_PAGE_LABELS[page]}
+          {experimentPageLabel(page)}
         </TabsTrigger>
       ))}
     </TabsList>
   )
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        {compact ? <div className="@container w-full">{list}</div> : list}
-      </TooltipTrigger>
+      <TooltipTrigger asChild>{list}</TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={4}>
         <span className="flex items-center gap-2">
-          Switch notebook and details
+          {translate('research.experimentPage.switchTooltip', 'Switch notebook and details')}
           {shortcut.keys.length > 0 ? (
             <ShortcutKeyCombo
               keys={shortcut.keys}
@@ -50,5 +61,55 @@ export function ResearchExperimentPageTabs({
         </span>
       </TooltipContent>
     </Tooltip>
+  )
+}
+
+/**
+ * In a hub panel the four pages sit behind one small button in the dock tab bar, instead of a
+ * block of tabs above the content.
+ */
+export function ResearchExperimentPageMenu({
+  page,
+  onPageChange
+}: {
+  page: ExperimentPage
+  onPageChange: (page: ExperimentPage) => void
+}): React.JSX.Element {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          size="bar"
+          variant="ghost"
+          aria-label={translate(
+            'research.experimentPage.pageMenuLabel',
+            'Experiment page: {{page}}',
+            {
+              page: experimentPageLabel(page)
+            }
+          )}
+        >
+          {experimentPageLabel(page)}
+          <ChevronDown aria-hidden className="size-3.5 text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40">
+        <DropdownMenuRadioGroup
+          value={page}
+          onValueChange={(value) => {
+            const next = experimentPage(value)
+            if (next) {
+              onPageChange(next)
+            }
+          }}
+        >
+          {EXPERIMENT_PAGES.map((entry) => (
+            <DropdownMenuRadioItem key={entry} value={entry}>
+              {experimentPageLabel(entry)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

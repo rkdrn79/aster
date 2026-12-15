@@ -253,7 +253,7 @@ test('Experiment notebook: plan, rule and agent findings, dismissal, proposal ap
   const candidate = runsTab.getByRole('checkbox', { name: 'Compare Cand' })
   await candidate.click()
   await expect(candidate).toBeChecked()
-  await workspace.getByRole('button', { name: 'Compare selected (2)' }).click()
+  await workspace.getByRole('button', { name: 'Compare (2)' }).click()
   const compareTab = workspace.getByRole('tabpanel', { name: 'Compare', exact: true })
   await expect(compareTab.getByRole('combobox', { name: 'Baseline' })).toContainText('Base')
   await expect(compareTab.getByRole('columnheader', { name: /Base · baseline/ })).toBeVisible({

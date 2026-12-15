@@ -1,8 +1,9 @@
 import type { Tab } from '../../../../shared/tab-types'
 import type { ResearchHomeProject } from './research-home-projects'
+import type { ResearchSidebarOrder } from './research-sidebar-order'
 import type { ResearchSidebarTreeOverrides } from './research-sidebar-tree-state'
 
-/** The research spaces under a project, in sidebar order. */
+/** The research spaces under a project, in the order a person starts with. */
 export const RESEARCH_SPACES = ['writing', 'figures', 'rebuttal', 'library', 'terminal'] as const
 export type ResearchSpace = (typeof RESEARCH_SPACES)[number]
 
@@ -157,6 +158,8 @@ export type ResearchTreeSource = {
   /** The open project can start an Experiment here; a browser or phone cannot. */
   canCreateExperiments: boolean
   overrides: ResearchSidebarTreeOverrides
+  /** The order and hidden spaces the person chose; absent means the default order. */
+  order?: ResearchSidebarOrder
   /** Read only for a project that is open in the tree, newest first. */
   conversations: (project: ResearchHomeProject) => readonly ResearchTreeConversation[]
   /** Live and archived alike; the filter below decides which rows show. */

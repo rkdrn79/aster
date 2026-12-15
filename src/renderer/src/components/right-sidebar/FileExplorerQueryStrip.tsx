@@ -8,6 +8,8 @@ type FileExplorerQueryStripProps = {
   onSelectView: (view: RightSidebarExplorerView) => void
   /** The phone layout: only the name filter, on the page gutter. */
   phone?: boolean
+  /** The view switch and the query share one row (a host with a bar of its own). */
+  inline?: boolean
   children: React.ReactNode
 }
 
@@ -15,6 +17,7 @@ export function FileExplorerQueryStrip({
   view,
   onSelectView,
   phone = false,
+  inline = false,
   children
 }: FileExplorerQueryStripProps): React.JSX.Element {
   const stripRef = useRef<HTMLDivElement>(null)
@@ -38,7 +41,11 @@ export function FileExplorerQueryStrip({
     <div
       ref={stripRef}
       className={
-        phone ? 'border-b border-border px-4 pt-1 pb-3' : 'border-b border-border px-2 py-2'
+        phone
+          ? 'border-b border-border px-4 pt-1 pb-3'
+          : inline
+            ? 'border-b border-border px-2 py-1.5'
+            : 'border-b border-border px-2 py-2'
       }
       onPointerDownCapture={(event) => {
         if (
@@ -51,10 +58,19 @@ export function FileExplorerQueryStrip({
         }
       }}
     >
-      <div className="flex flex-col gap-2">
-        {phone ? null : <FileExplorerViewSwitch view={view} onSelectView={handleSelectView} />}
-        {children}
-      </div>
+      {inline ? (
+        <div className="flex items-start gap-2">
+          <div className="shrink-0">
+            <FileExplorerViewSwitch view={view} onSelectView={handleSelectView} />
+          </div>
+          <div className="min-w-0 flex-1">{children}</div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {phone ? null : <FileExplorerViewSwitch view={view} onSelectView={handleSelectView} />}
+          {children}
+        </div>
+      )}
     </div>
   )
 }

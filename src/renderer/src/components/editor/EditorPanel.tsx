@@ -36,13 +36,18 @@ function EditorPanelInner({
   activeViewStateId: activeViewStateIdProp,
   isVisible = true,
   isCmdSaveOwner = isVisible,
-  markdownAnnotationsEnabled = true
+  markdownAnnotationsEnabled = true,
+  inlineHeader = false,
+  headerSlot = null
 }: {
   activeFileId?: string | null
   activeViewStateId?: string | null
   isVisible?: boolean
   isCmdSaveOwner?: boolean
   markdownAnnotationsEnabled?: boolean
+  /** The host names the file and puts the header's controls into `headerSlot`. */
+  inlineHeader?: boolean
+  headerSlot?: HTMLElement | null
 } = {}): React.JSX.Element | null {
   const openFiles = useAppStore((s) => s.openFiles)
   const globalActiveFileId = useAppStore((s) => s.activeFileId)
@@ -389,6 +394,8 @@ function EditorPanelInner({
           onCloseRenameDialog={closeRenameDialog}
           onRenameConfirm={handleRenameConfirm}
           markdownAnnotationsEnabled={markdownAnnotationsEnabled && markdownReviewNotesEnabled}
+          inlineHeader={inlineHeader}
+          headerSlot={headerSlot}
         />
       </DiffNavigationProvider>
     </EditorCommandOwnerContext>

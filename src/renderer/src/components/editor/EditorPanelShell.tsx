@@ -1,4 +1,5 @@
 import { Suspense, type JSX, type Ref } from 'react'
+import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
 import { findWorktreeById } from '@/store/slices/worktree-helpers'
 import type { OpenFile } from '@/store/slices/editor'
@@ -54,6 +55,12 @@ type EditorPanelShellProps = {
   onCloseRenameDialog: () => void
   onRenameConfirm: (newRelPath: string) => Promise<void>
   markdownAnnotationsEnabled: boolean
+  /**
+   * A host bar takes the header's controls and names the file itself: the controls go into
+   * `headerSlot` (nothing while it is null) instead of a header row above the editor.
+   */
+  inlineHeader?: boolean
+  headerSlot?: HTMLElement | null
 }
 
 export function EditorPanelShell({
@@ -93,45 +100,50 @@ export function EditorPanelShell({
   onCloseMarkdownTableOfContents,
   onCloseRenameDialog,
   onRenameConfirm,
-  markdownAnnotationsEnabled
+  markdownAnnotationsEnabled,
+  inlineHeader = false,
+  headerSlot = null
 }: EditorPanelShellProps): JSX.Element {
+  const showHeader = shouldShowEditorPanelHeader(activeFile, model.isCombinedDiff)
+  const header = showHeader ? (
+    <EditorPanelHeader
+      inline={inlineHeader}
+      activeFile={activeFile}
+      copiedPathVisible={copiedPathVisible}
+      isSingleDiff={model.isSingleDiff}
+      isDiffSurface={model.isDiffSurface}
+      isMarkdown={model.isMarkdown}
+      isCsv={model.isCsv}
+      isNotebook={model.isNotebook}
+      hasEditorToggle={model.hasEditorToggle}
+      availableEditorToggleModes={model.availableEditorToggleModes}
+      effectiveToggleValue={model.effectiveToggleValue}
+      canOpenPreviewToSide={model.canOpenPreviewToSide}
+      canShowMarkdownPreview={model.canShowMarkdownPreview}
+      canShowMarkdownTableOfContents={model.canShowMarkdownTableOfContents}
+      isMarkdownTableOfContentsDisabled={model.isMarkdownTableOfContentsDisabled}
+      shouldShowMarkdownExportAction={model.shouldShowMarkdownExportAction}
+      canExportMarkdownToPdf={model.canExportMarkdownToPdf}
+      showMarkdownTableOfContents={showMarkdownTableOfContents}
+      canShowMarkdownFrontmatterToggle={canShowMarkdownFrontmatterToggle}
+      markdownFrontmatterVisible={markdownFrontmatterVisible}
+      sideBySide={sideBySide}
+      openFileState={model.openFileState}
+      onCopyPath={onCopyPath}
+      onOpenDiffTargetFile={onOpenDiffTargetFile}
+      onOpenPreviewToSide={onOpenPreviewToSide}
+      onOpenMarkdownPreview={onOpenMarkdownPreview}
+      onToggleSideBySide={onToggleSideBySide}
+      onEditorToggleChange={onEditorToggleChange}
+      onToggleMarkdownTableOfContents={onToggleMarkdownTableOfContents}
+      onToggleMarkdownFrontmatter={onToggleMarkdownFrontmatter}
+      onExportMarkdownToPdf={onExportMarkdownToPdf}
+      createArtifactRequest={createArtifactRequest}
+    />
+  ) : null
   return (
     <div ref={panelRef} className="flex flex-col flex-1 min-w-0 min-h-0">
-      {shouldShowEditorPanelHeader(activeFile, model.isCombinedDiff) && (
-        <EditorPanelHeader
-          activeFile={activeFile}
-          copiedPathVisible={copiedPathVisible}
-          isSingleDiff={model.isSingleDiff}
-          isDiffSurface={model.isDiffSurface}
-          isMarkdown={model.isMarkdown}
-          isCsv={model.isCsv}
-          isNotebook={model.isNotebook}
-          hasEditorToggle={model.hasEditorToggle}
-          availableEditorToggleModes={model.availableEditorToggleModes}
-          effectiveToggleValue={model.effectiveToggleValue}
-          canOpenPreviewToSide={model.canOpenPreviewToSide}
-          canShowMarkdownPreview={model.canShowMarkdownPreview}
-          canShowMarkdownTableOfContents={model.canShowMarkdownTableOfContents}
-          isMarkdownTableOfContentsDisabled={model.isMarkdownTableOfContentsDisabled}
-          shouldShowMarkdownExportAction={model.shouldShowMarkdownExportAction}
-          canExportMarkdownToPdf={model.canExportMarkdownToPdf}
-          showMarkdownTableOfContents={showMarkdownTableOfContents}
-          canShowMarkdownFrontmatterToggle={canShowMarkdownFrontmatterToggle}
-          markdownFrontmatterVisible={markdownFrontmatterVisible}
-          sideBySide={sideBySide}
-          openFileState={model.openFileState}
-          onCopyPath={onCopyPath}
-          onOpenDiffTargetFile={onOpenDiffTargetFile}
-          onOpenPreviewToSide={onOpenPreviewToSide}
-          onOpenMarkdownPreview={onOpenMarkdownPreview}
-          onToggleSideBySide={onToggleSideBySide}
-          onEditorToggleChange={onEditorToggleChange}
-          onToggleMarkdownTableOfContents={onToggleMarkdownTableOfContents}
-          onToggleMarkdownFrontmatter={onToggleMarkdownFrontmatter}
-          onExportMarkdownToPdf={onExportMarkdownToPdf}
-          createArtifactRequest={createArtifactRequest}
-        />
-      )}
+      {!inlineHeader ? header : header && headerSlot ? createPortal(header, headerSlot) : null}
       <Suspense fallback={<EditorLoadingFallback />}>
         <EditorContent
           activeFile={activeFile}

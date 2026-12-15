@@ -238,7 +238,7 @@ export function ResearchFigureToolbar(props: Props): React.JSX.Element {
       ref={measure}
       role="toolbar"
       aria-label="Figure tools"
-      className="flex h-11 shrink-0 flex-nowrap items-center gap-1 overflow-hidden border-b border-border px-3"
+      className="flex h-9 shrink-0 flex-nowrap items-center gap-1 overflow-hidden border-b border-border px-2"
     >
       {show('save') ? save : null}
       {show('save') && (show('generate') || show('ask')) ? <ToolbarDivider /> : null}

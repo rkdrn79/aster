@@ -1,7 +1,7 @@
 import './research-pane-motion.css'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { BookOpen, Download, FileUp, Plus } from 'lucide-react'
+import { BookOpen, Download, FileUp } from 'lucide-react'
 import { toast } from 'sonner'
 import type { PdfNavigationRequest } from '@/components/editor/PdfViewer'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import {
   type LibraryScope,
   type PaperHighlight
 } from '../../../../shared/research/research-library'
+import { ResearchLibraryAddActions } from './ResearchLibraryAddActions'
 import { ResearchLibraryArxivDialog } from './research-library-arxiv-dialog'
 import { ResearchLibraryPaperForm, type PaperDraft } from './research-library-paper-form'
 import { ResearchLibraryPaperList, newestFirst } from './research-library-paper-list'
@@ -258,28 +259,16 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
         }
         actions={
           document ? (
-            <>
-              <Button size="sm" variant="ghost" onClick={() => setMode('new')}>
-                <Plus aria-hidden /> Manual
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={importingBibliography}
-                onClick={() => void importBibliography()}
-              >
-                <BookOpen aria-hidden />
-                {bibliographyProgress ?? (importingBibliography ? 'Importing…' : 'Import BibTeX')}
-              </Button>
-              {canImportFiles ? (
-                <Button size="sm" variant="outline" onClick={() => void importPdf()}>
-                  <FileUp aria-hidden /> Import PDF
-                </Button>
-              ) : null}
-              <Button size="sm" onClick={() => setArxivOpen(true)}>
-                <Download aria-hidden /> Add from arXiv
-              </Button>
-            </>
+            <ResearchLibraryAddActions
+              compact={panel !== null}
+              canImportFiles={canImportFiles}
+              importingBibliography={importingBibliography}
+              bibliographyProgress={bibliographyProgress}
+              onManual={() => setMode('new')}
+              onImportBibliography={() => void importBibliography()}
+              onImportPdf={() => void importPdf()}
+              onArxiv={() => setArxivOpen(true)}
+            />
           ) : null
         }
       />

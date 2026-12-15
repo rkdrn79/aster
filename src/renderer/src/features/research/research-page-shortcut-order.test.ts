@@ -4,6 +4,11 @@ import {
   researchPageShortcutKeys,
   researchPageShortcutTarget
 } from './research-page-shortcut-order'
+import {
+  DEFAULT_RESEARCH_SIDEBAR_ORDER,
+  hideResearchSpace,
+  moveResearchItem
+} from './research-sidebar-order'
 import { RESEARCH_SPACES } from './research-sidebar-tree'
 
 describe('research page shortcut order', () => {
@@ -21,7 +26,7 @@ describe('research page shortcut order', () => {
   })
 
   it('maps the number keys one to seven, and nothing past them', () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map(researchPageShortcutTarget)).toEqual([
+    expect([0, 1, 2, 3, 4, 5, 6].map((index) => researchPageShortcutTarget(index))).toEqual([
       'chat',
       'experiments',
       'writing',
@@ -46,5 +51,26 @@ describe('research page shortcut order', () => {
 
   it('writes no chord when the digit shortcut is switched off', () => {
     expect(researchPageShortcutKeys('writing', { 'workspace.selectByIndex': [] })).toBeNull()
+  })
+
+  it('numbers the rows in the order the person arranged them', () => {
+    const moved = moveResearchItem(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'library', 'top')!.order
+    expect([0, 1, 2].map((index) => researchPageShortcutTarget(index, moved))).toEqual([
+      'library',
+      'chat',
+      'experiments'
+    ])
+    expect(researchPageShortcutKeys('library', undefined, moved)).toMatch(/1$/)
+    expect(researchPageShortcutKeys('chat', undefined, moved)).toMatch(/2$/)
+    expect(researchPageShortcutKeys('terminal', undefined, moved)).toMatch(/7$/)
+  })
+
+  it('skips hidden spaces: later rows move up a number and the hidden one has none', () => {
+    const hidden = hideResearchSpace(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'figures')
+    expect(researchPageShortcutKeys('figures', undefined, hidden)).toBeNull()
+    expect(researchPageShortcutKeys('rebuttal', undefined, hidden)).toMatch(/4$/)
+    expect(researchPageShortcutKeys('terminal', undefined, hidden)).toMatch(/6$/)
+    expect(researchPageShortcutTarget(5, hidden)).toBe('terminal')
+    expect(researchPageShortcutTarget(6, hidden)).toBeNull()
   })
 })

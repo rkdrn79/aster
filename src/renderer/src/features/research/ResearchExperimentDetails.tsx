@@ -1,4 +1,5 @@
 import { List } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
 import { Button } from '@/components/ui/button'
 import { TabsContent } from '@/components/ui/tabs'
 import { ResearchEmptyState, ResearchPageBody } from './ResearchPageLayout'
@@ -26,17 +27,23 @@ function RunsPage({ workspace }: { workspace: ExperimentWorkspace }): React.JSX.
       ) : null}
       {workspace.runs.length ? (
         <div className="space-y-2">
-          <div className="flex justify-end">
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={workspace.compared.length < 2}
-              onClick={() => workspace.setPage('compare')}
-            >
-              Compare selected ({workspace.compared.length})
-            </Button>
-          </div>
           <ResearchRunList
+            compareAction={
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={workspace.compared.length < 2}
+                title={translate(
+                  'research.experimentWorkspace.details.compareChecked',
+                  'Compare the checked Runs'
+                )}
+                onClick={() => workspace.setPage('compare')}
+              >
+                {translate('research.runs.compareChecked', 'Compare ({{count}})', {
+                  count: workspace.compared.length
+                })}
+              </Button>
+            }
             key={experiment.id}
             runs={workspace.runs}
             liveStatuses={workspace.harness.statuses}
@@ -55,10 +62,19 @@ function RunsPage({ workspace }: { workspace: ExperimentWorkspace }): React.JSX.
           />
         </div>
       ) : (
-        <ResearchEmptyState icon={List} title="No runs yet">
+        <ResearchEmptyState
+          icon={List}
+          title={translate('research.experimentWorkspace.details.noRuns', 'No runs yet')}
+        >
           {workspace.scope
-            ? 'Runs appear here when an agent launches them with run exec, or when you attach a metrics file.'
-            : 'Attach a metrics file to see its curves.'}
+            ? translate(
+                'research.experimentWorkspace.details.noRunsScoped',
+                'Runs appear here when an agent launches them with run exec, or when you attach a metrics file.'
+              )
+            : translate(
+                'research.experimentWorkspace.details.noRunsUnscoped',
+                'Attach a metrics file to see its curves.'
+              )}
         </ResearchEmptyState>
       )}
     </div>

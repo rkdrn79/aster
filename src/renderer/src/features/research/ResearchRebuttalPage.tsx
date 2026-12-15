@@ -20,6 +20,7 @@ import { ResearchRebuttalReviewerView } from './ResearchRebuttalReviewerView'
 import { ResearchRebuttalSidePanel, type RebuttalSideTab } from './ResearchRebuttalSidePanel'
 import { RebuttalTranslationProvider } from './ResearchRebuttalTranslation'
 import { ResearchRebuttalWaitingChanges } from './ResearchRebuttalWaitingChanges'
+import { useResearchPanelHost } from './research-panel-host'
 import { useResearchRecords } from './research-records-store'
 import {
   consumeRebuttalAgentFocus,
@@ -64,6 +65,7 @@ function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Eleme
     [owner.hostId, owner.workspaceId]
   )
   const records = useResearchRecords((state) => state.document)
+  const inPanel = useResearchPanelHost() !== null
   const [sideOpen, setSideOpenState] = useState(
     () => consumeRebuttalAgentFocus(scope) || readSideOpen()
   )
@@ -175,6 +177,7 @@ function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Eleme
                 onImportAgain={() => setImportOpen(true)}
                 onAddReviewer={() => setReviewDialog('add')}
                 onError={setMenuError}
+                compact={inPanel}
               />
             ) : null
           }
@@ -236,6 +239,7 @@ function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Eleme
               snapshot={snapshot}
               view={view}
               onViewChange={(next) => slug && setViewChoice({ slug, view: next })}
+              compact={inPanel}
             />
             <ResearchRebuttalLayout
               sideOpen={panelOpen}

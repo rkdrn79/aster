@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { GitCompareArrows } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   compareRecordedConditions,
@@ -19,14 +20,23 @@ import { metricGroupLabel } from './research-metric-label'
 function SettingsDiff({ entries }: { entries: ComparedRun[] }): React.JSX.Element {
   const keys = changedConfigKeys(entries.map((entry) => entry.config))
   if (!keys.length) {
-    return <p className="text-sm text-muted-foreground">No setting differences found</p>
+    return (
+      <p className="text-sm text-muted-foreground">
+        {translate(
+          'research.experimentWorkspace.compare.noDifferences',
+          'No setting differences found'
+        )}
+      </p>
+    )
   }
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead className="text-muted-foreground">
           <tr>
-            <th className="pb-2 font-normal">Setting</th>
+            <th className="pb-2 font-normal">
+              {translate('research.experimentWorkspace.compare.setting', 'Setting')}
+            </th>
             {entries.map(({ run }) => (
               <th className="pb-2 font-normal" key={run.id}>
                 {run.name}
@@ -58,20 +68,24 @@ function MarkdownSummary({ packet, ready }: { packet: string; ready: boolean }):
       await navigator.clipboard.writeText(packet)
       setCopyError(null)
     } catch (cause) {
-      setCopyError(`Copy failed: ${researchErrorText(cause)}`)
+      setCopyError(
+        translate('research.experimentWorkspace.compare.copyFailed', 'Copy failed: {{reason}}', {
+          reason: researchErrorText(cause)
+        })
+      )
     }
   }
   return (
     <details className="text-xs">
       <summary className="w-fit cursor-pointer select-none rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        Markdown summary
+        {translate('research.experimentWorkspace.compare.markdownSummary', 'Markdown summary')}
       </summary>
       <div className="mt-2 space-y-2">
         <pre className="scrollbar-sleek max-h-72 overflow-auto rounded-lg bg-muted/70 p-3 whitespace-pre-wrap dark:bg-muted/55">
           {packet}
         </pre>
         <Button size="xs" variant="outline" disabled={!ready} onClick={() => void copy()}>
-          Copy Markdown
+          {translate('research.experimentWorkspace.compare.copyMarkdown', 'Copy Markdown')}
         </Button>
         {copyError ? (
           <p role="alert" className="text-destructive">
@@ -109,16 +123,22 @@ export function ResearchExperimentWorkspaceCompare({
     return (
       <ResearchEmptyState
         icon={GitCompareArrows}
-        title="Nothing to compare yet"
+        title={translate('research.experimentWorkspace.compare.empty', 'Nothing to compare yet')}
         action={
           <Button size="sm" variant="outline" onClick={onChooseRuns}>
-            Choose runs
+            {translate('research.experimentWorkspace.chooseRuns', 'Choose runs')}
           </Button>
         }
       >
         {baselineRunId
-          ? 'Check a Run on the Runs tab to compare it with the baseline.'
-          : 'Check two or more Runs on the Runs tab.'}
+          ? translate(
+              'research.experimentWorkspace.compare.emptyWithBaseline',
+              'Check a Run on the Runs tab to compare it with the baseline.'
+            )
+          : translate(
+              'research.experimentWorkspace.compare.emptyNoBaseline',
+              'Check two or more Runs on the Runs tab.'
+            )}
       </ResearchEmptyState>
     )
   }
@@ -159,13 +179,21 @@ export function ResearchExperimentWorkspaceCompare({
           size="sm"
           value={summaryMode}
           onValueChange={(value) => value && setSummaryMode(value === 'best' ? 'best' : 'last')}
-          aria-label="Summary"
+          aria-label={translate('research.experimentWorkspace.compare.summary', 'Summary')}
         >
-          <ToggleGroupItem value="last">Last observed</ToggleGroupItem>
-          <ToggleGroupItem value="best">Best observed</ToggleGroupItem>
+          <ToggleGroupItem value="last">
+            {translate('research.experimentWorkspace.compare.lastObserved', 'Last observed')}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="best">
+            {translate('research.experimentWorkspace.compare.bestObserved', 'Best observed')}
+          </ToggleGroupItem>
         </ToggleGroup>
       </div>
-      {loading ? <p className="text-sm text-muted-foreground">Reading runs…</p> : null}
+      {loading ? (
+        <p className="text-sm text-muted-foreground">
+          {translate('research.experimentWorkspace.compare.reading', 'Reading runs…')}
+        </p>
+      ) : null}
       {entries.length ? (
         <ResearchComparisonTable
           entries={entries}
@@ -175,16 +203,21 @@ export function ResearchExperimentWorkspaceCompare({
         />
       ) : null}
       {activeMetric ? (
-        <section className="space-y-3" aria-label="Curves">
+        <section
+          className="space-y-3"
+          aria-label={translate('research.experimentWorkspace.compare.curves', 'Curves')}
+        >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[15px] font-medium">Curves</h2>
+            <h2 className="text-[15px] font-medium">
+              {translate('research.experimentWorkspace.compare.curves', 'Curves')}
+            </h2>
             {curveNote ? <p className="text-xs text-muted-foreground">{curveNote}</p> : null}
           </div>
           <ToggleGroup
             type="single"
             variant="outline"
             size="xs"
-            aria-label="Metric"
+            aria-label={translate('research.experimentWorkspace.compare.metric', 'Metric')}
             value={activeMetric}
             onValueChange={(value) => value && setSelectedMetric(value)}
           >
@@ -212,15 +245,26 @@ export function ResearchExperimentWorkspaceCompare({
           ) : (
             <p className="text-sm text-muted-foreground">
               {axisLabels.length > 1
-                ? 'No shared curve: the runs use different x-axes.'
-                : 'No shared curve: the runs were measured differently.'}
+                ? translate(
+                    'research.experimentWorkspace.compare.differentAxes',
+                    'No shared curve: the runs use different x-axes.'
+                  )
+                : translate(
+                    'research.experimentWorkspace.compare.measuredDifferently',
+                    'No shared curve: the runs were measured differently.'
+                  )}
             </p>
           )}
         </section>
       ) : null}
       {entries.length ? (
-        <section className="space-y-3" aria-label="Settings">
-          <h2 className="text-[15px] font-medium">Settings</h2>
+        <section
+          className="space-y-3"
+          aria-label={translate('research.experimentWorkspace.compare.settings', 'Settings')}
+        >
+          <h2 className="text-[15px] font-medium">
+            {translate('research.experimentWorkspace.compare.settings', 'Settings')}
+          </h2>
           <SettingsDiff entries={entries} />
         </section>
       ) : null}
@@ -229,7 +273,17 @@ export function ResearchExperimentWorkspaceCompare({
         <ResearchDetails
           rows={entries.map(({ run, manifest, manifestError }) => [
             runLabel(run),
-            `Code at launch: ${launchCodeEvidence(manifest)}${manifestError ? ` · run.json unavailable: ${manifestError}` : ''}`
+            manifestError
+              ? translate(
+                  'research.experimentWorkspace.compare.codeAtLaunchUnavailable',
+                  'Code at launch: {{evidence}} · run.json unavailable: {{reason}}',
+                  { evidence: launchCodeEvidence(manifest), reason: manifestError }
+                )
+              : translate(
+                  'research.experimentWorkspace.compare.codeAtLaunch',
+                  'Code at launch: {{evidence}}',
+                  { evidence: launchCodeEvidence(manifest) }
+                )
           ])}
         />
       </div>

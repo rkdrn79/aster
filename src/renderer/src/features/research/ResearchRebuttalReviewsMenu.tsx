@@ -14,23 +14,33 @@ import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 export function ResearchRebuttalReviewsMenu({
   snapshot,
   onImportAgain,
-  onAddReviewer
+  onAddReviewer,
+  compact = false
 }: {
   snapshot: RebuttalSnapshot
   onImportAgain: () => void
   onAddReviewer: () => void
+  /** The icon and the count only (in a hub panel's tab bar). */
+  compact?: boolean
 }): React.JSX.Element {
   const { meta } = snapshot.bundle
   const fromOpenReview = meta.reviewers.some((reviewer) => reviewer.source === 'openreview')
+  const label = `${meta.reviewers.length} ${meta.reviewers.length === 1 ? 'review' : 'reviews'}${fromOpenReview ? ' · OpenReview' : ''}`
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="xs" variant="ghost">
-          <FileText aria-hidden />
-          {meta.reviewers.length} {meta.reviewers.length === 1 ? 'review' : 'reviews'}
-          {fromOpenReview ? ' · OpenReview' : ''}
-          <ChevronDown aria-hidden />
-        </Button>
+        {compact ? (
+          <Button size="bar" variant="quiet" aria-label={label} title={label}>
+            <FileText aria-hidden />
+            <span className="tabular-nums">{meta.reviewers.length}</span>
+          </Button>
+        ) : (
+          <Button size="xs" variant="ghost">
+            <FileText aria-hidden />
+            {label}
+            <ChevronDown aria-hidden />
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuLabel>{meta.forum ? `From ${meta.forum}` : 'Added by hand'}</DropdownMenuLabel>

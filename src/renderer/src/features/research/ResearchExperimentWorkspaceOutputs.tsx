@@ -1,5 +1,6 @@
 import { Images } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import type { ResearchRunSummary } from '../../../../shared/research/research-run-summary'
 import { ResearchQualitativeCompare } from './ResearchQualitativeCompare'
@@ -24,14 +25,17 @@ export function ResearchExperimentWorkspaceOutputs({
     return (
       <ResearchEmptyState
         icon={Images}
-        title="No Runs chosen"
+        title={translate('research.experimentWorkspace.outputs.noRuns', 'No Runs chosen')}
         action={
           <Button size="sm" variant="outline" onClick={onChooseRuns}>
-            Choose runs
+            {translate('research.experimentWorkspace.chooseRuns', 'Choose runs')}
           </Button>
         }
       >
-        Outputs compares the Runs checked on the Runs tab with the baseline
+        {translate(
+          'research.experimentWorkspace.outputs.noRunsHint',
+          'Outputs compares the Runs checked on the Runs tab with the baseline'
+        )}
       </ResearchEmptyState>
     )
   }
@@ -44,8 +48,10 @@ export function ResearchExperimentWorkspaceOutputs({
     <div className="min-w-0 space-y-8">
       {!hasOutputs && !hasMedia ? (
         <p className="text-sm text-muted-foreground">
-          No outputs.jsonl or media in these Runs yet; training code writes them to the Run folder,
-          and media through ASTER_MEDIA lines.
+          {translate(
+            'research.experimentWorkspace.outputs.none',
+            'No outputs.jsonl or media in these Runs yet; training code writes them to the Run folder, and media through ASTER_MEDIA lines.'
+          )}
         </p>
       ) : null}
       {hasOutputs ? (

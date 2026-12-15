@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchFindingSeverity } from '../../../../shared/research/research-quality-findings'
 import { FINDING_SEVERITY_DOT, FINDING_SEVERITY_LABELS } from './research-findings-format'
@@ -88,14 +89,14 @@ export function NotebookDraftNotice({
       className="space-y-1 rounded-lg bg-muted/60 px-3 py-2 text-xs dark:bg-muted/45"
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-medium">Draft</span>
+        <span className="font-medium">{translate('research.notebook.common.draft', 'Draft')}</span>
         <span className="text-muted-foreground">{label}</span>
         <span className="ml-auto flex items-center gap-1">
           <Button size="xs" variant="ghost" onClick={onResume}>
-            Continue editing
+            {translate('research.notebook.common.continueEditing', 'Continue editing')}
           </Button>
           <Button size="xs" variant="ghost" onClick={onDiscard}>
-            Discard
+            {translate('research.notebook.common.discard', 'Discard')}
           </Button>
         </span>
       </div>

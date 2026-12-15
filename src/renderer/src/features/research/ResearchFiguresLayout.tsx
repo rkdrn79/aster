@@ -45,7 +45,8 @@ export function ResearchFiguresLayout({
   center,
   side,
   pill,
-  sideHidden = false
+  sideHidden = false,
+  listHidden = false
 }: {
   list: ReactNode
   strip: ReactNode
@@ -54,6 +55,8 @@ export function ResearchFiguresLayout({
   pill: ReactNode
   /** In a hub panel there is no side panel: the hub chat is the agent. */
   sideHidden?: boolean
+  /** The person folded the figure list away (a hub panel's choice); the canvas takes its room. */
+  listHidden?: boolean
 }): React.JSX.Element {
   const prefs = useFiguresLayout()
   const [width, setWidth] = useState(0)
@@ -105,7 +108,7 @@ export function ResearchFiguresLayout({
         }
       }}
     >
-      {listFull ? (
+      {listHidden ? null : listFull ? (
         <ResearchResizableSidePane
           side="start"
           label="Resize figure list"

@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Eye } from 'lucide-react'
+import { Eye, SlidersHorizontal } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { getIntlLocale } from '@/i18n/i18n'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import { formatUiRelativeTimeFromDate } from '@/i18n/relative-time-format'
 import {
   Select,
@@ -16,7 +17,7 @@ import {
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import { useResearchRecords } from './research-records-store'
 import {
-  ATTACHED_FILE_NOTE,
+  attachedFileNote,
   RunInspector,
   type ResearchMetricSourceHealth
 } from './ResearchRunInspector'
@@ -36,33 +37,19 @@ import type { ResearchFinding } from '../../../../shared/research/research-quali
 import { ResearchRunFindingBadge } from './ResearchRunFindingBadge'
 import type { ResearchRunSummary } from '../../../../shared/research/research-run-summary'
 import { sortResearchRuns, type ResearchRunSort } from './research-run-list-sort'
+import {
+  RUN_STATUS_FILTERS,
+  sortLabel,
+  sortWord,
+  sourceSummary,
+  statusFilterLabel
+} from './research-run-list-text'
 
 const NO_NOTES: ResearchRunSummary['notes'] = []
 const RUN_SORTS: readonly ResearchRunSort[] = ['newest', 'name', 'status', 'metric']
 
 function runSortOf(value: string): ResearchRunSort {
   return RUN_SORTS.find((sort) => sort === value) ?? 'newest'
-}
-
-const SOURCE_PROBLEMS: Partial<Record<ResearchMetricSourceHealth['state'], string>> = {
-  checking: 'reading…',
-  cached: "couldn't refresh",
-  unavailable: 'metrics unavailable',
-  'identity-mismatch': 'metrics file changed'
-}
-
-/** How the last metrics read went; when a Run has no known status, when it was last read. */
-function sourceSummary(
-  health: ResearchMetricSourceHealth | undefined,
-  statusKnown: boolean
-): string | null {
-  const problem = health ? SOURCE_PROBLEMS[health.state] : undefined
-  if (problem) {
-    return problem
-  }
-  return !statusKnown && health?.observedAt
-    ? `updated ${new Date(health.observedAt).toLocaleTimeString(getIntlLocale())}`
-    : null
 }
 
 export type ResearchRunComparison = {
@@ -85,7 +72,8 @@ export function ResearchRunList({
   liveStatuses,
   watches,
   findingsByRun,
-  summaries
+  summaries,
+  compareAction
 }: {
   runs: ResearchRunRecord[]
   selectedRunId: string | null
@@ -101,6 +89,8 @@ export function ResearchRunList({
   findingsByRun: ReadonlyMap<string, ResearchFinding[]>
   /** summary.json by `<experiment>/<run>`, for the agents' notes on the selected Run. */
   summaries: ReadonlyMap<string, ResearchRunSummary | null>
+  /** Compare the checked Runs; sits at the end of the search row instead of a row of its own. */
+  compareAction?: React.ReactNode
 }): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -131,6 +121,19 @@ export function ResearchRunList({
     summaries.get(catalogRunReference(run) ?? '')?.primary ?? null
   const hasPrimary = runs.some((run) => primaryOf(run)?.last)
   const search = query.trim().toLowerCase()
+  const filtered = statusFilter !== 'all' || sort !== 'newest'
+  const attachedLabel = translate('research.runs.attachedFile', 'attached file')
+  const filterTitle = translate('research.runs.filter', 'Filter and sort Runs')
+  const filterLabel = [
+    statusFilter !== 'all' ? statusFilterLabel(statusFilter) : null,
+    sort !== 'newest'
+      ? translate('research.runs.sortedBy', 'sorted by {{order}}', {
+          order: sortWord(sort)
+        })
+      : null
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const matchingRuns = sortResearchRuns(
     runs.filter(
       (run) =>
@@ -147,43 +150,85 @@ export function ResearchRunList({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 @2xl:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
         {/* Why sticky: the inspector is long; the list stays in reach while it scrolls. */}
         <div className="scrollbar-sleek min-w-0 space-y-2 @2xl:sticky @2xl:top-0 @2xl:max-h-[calc(100vh-9rem)] @2xl:self-start @2xl:overflow-y-auto @2xl:pr-1">
-          <div className="flex flex-wrap gap-2">
+          {/* Why one row: status and order live in a popover so the Runs start right below. */}
+          <div className="flex items-center gap-1.5">
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search runs"
-              aria-label="Find a Run or source"
-              className="min-w-40 flex-1"
+              placeholder={translate('research.runs.search', 'Search runs')}
+              aria-label={translate('research.runs.searchLabel', 'Find a Run or source')}
+              className="h-8 min-w-24 flex-1"
             />
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger aria-label="Filter Runs by recorded status" size="sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="unknown">Status unknown</SelectItem>
-                <SelectItem value="running">Running</SelectItem>
-                <SelectItem value="succeeded">Succeeded</SelectItem>
-                <SelectItem value="failed">Failed</SelectItem>
-                <SelectItem value="cancelled">Cancelled</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={sort} onValueChange={(value) => setSort(runSortOf(value))}>
-              <SelectTrigger aria-label="Sort Runs" size="sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="newest">Newest first</SelectItem>
-                <SelectItem value="name">Name</SelectItem>
-                <SelectItem value="status">Status</SelectItem>
-                {hasPrimary ? (
-                  <SelectItem value="metric">Primary metric, best first</SelectItem>
-                ) : null}
-              </SelectContent>
-            </Select>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  size="icon-sm"
+                  variant={filtered ? 'secondary' : 'ghost'}
+                  aria-label={filtered ? `${filterTitle} (${filterLabel})` : filterTitle}
+                  title={filtered ? `${filterTitle} · ${filterLabel}` : filterTitle}
+                  className="relative shrink-0"
+                >
+                  <SlidersHorizontal aria-hidden className="size-4" />
+                  {filtered ? (
+                    <span
+                      aria-hidden
+                      className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-foreground"
+                    />
+                  ) : null}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-60">
+                <div className="space-y-3">
+                  <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                    {translate('research.runs.filterStatus', 'Status')}
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                      <SelectTrigger
+                        aria-label={translate(
+                          'research.runs.filterByStatus',
+                          'Filter Runs by recorded status'
+                        )}
+                        size="sm"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {RUN_STATUS_FILTERS.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {statusFilterLabel(value)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                    {translate('research.runs.filterOrder', 'Order')}
+                    <Select value={sort} onValueChange={(value) => setSort(runSortOf(value))}>
+                      <SelectTrigger
+                        aria-label={translate('research.runs.sortLabel', 'Sort Runs')}
+                        size="sm"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {RUN_SORTS.filter((value) => value !== 'metric' || hasPrimary).map(
+                          (value) => (
+                            <SelectItem key={value} value={value}>
+                              {sortLabel(value)}
+                            </SelectItem>
+                          )
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                </div>
+              </PopoverContent>
+            </Popover>
+            {compareAction}
           </div>
           {matchingRuns.length === 0 ? (
-            <p className="px-2 py-3 text-sm text-muted-foreground">No runs match</p>
+            <p className="px-2 py-3 text-sm text-muted-foreground">
+              {translate('research.runs.noMatch', 'No runs match')}
+            </p>
           ) : null}
           <ul className="space-y-0.5">
             {matchingRuns.map((run) => {
@@ -198,8 +243,14 @@ export function ResearchRunList({
               return (
                 <li key={run.id} className="flex items-start gap-2 px-1">
                   <Checkbox
-                    aria-label={`Compare ${run.name}`}
-                    title={locked ? 'Baseline, always compared' : undefined}
+                    aria-label={translate('research.runs.compareRun', 'Compare {{name}}', {
+                      name: run.name
+                    })}
+                    title={
+                      locked
+                        ? translate('research.runs.baselineLocked', 'Baseline, always compared')
+                        : undefined
+                    }
                     className="mt-2"
                     checked={checked}
                     disabled={locked || (!checked && comparison.full)}
@@ -222,12 +273,23 @@ export function ResearchRunList({
                       {attempt ? (
                         <span
                           className="shrink-0 text-xs text-muted-foreground tabular-nums"
-                          title={`Attempt ${attempt.attempt} of ${attempt.of} with this name`}
+                          title={translate(
+                            'research.runs.attempt',
+                            'Attempt {{attempt}} of {{of}} with this name',
+                            {
+                              attempt: attempt.attempt,
+                              of: attempt.of
+                            }
+                          )}
                         >
                           #{attempt.attempt}
                         </span>
                       ) : null}
-                      {locked ? <Badge variant="outline">Baseline</Badge> : null}
+                      {locked ? (
+                        <Badge variant="outline">
+                          {translate('research.runs.baseline', 'Baseline')}
+                        </Badge>
+                      ) : null}
                       <ResearchRunFindingBadge findings={findingsOf(run)} />
                       {watched ? (
                         <span
@@ -253,13 +315,13 @@ export function ResearchRunList({
                         {status.recordedOn && status.state !== 'running' ? (
                           <ResearchRunHostNote host={status.recordedOn} />
                         ) : null}
-                        {[attached ? 'attached file' : null, summary]
+                        {[attached ? attachedLabel : null, summary]
                           .filter((part): part is string => Boolean(part))
                           .map((part, index) => (
                             <span
                               key={part}
                               className="truncate"
-                              title={part === 'attached file' ? ATTACHED_FILE_NOTE : undefined}
+                              title={part === attachedLabel ? attachedFileNote() : undefined}
                             >
                               {status.state !== 'unknown' || status.remote || index > 0 ? '· ' : ''}
                               {part}
@@ -268,7 +330,9 @@ export function ResearchRunList({
                         {started ? (
                           <time
                             dateTime={started}
-                            title={`Started ${new Date(started).toLocaleString(getIntlLocale())}`}
+                            title={translate('research.runs.started', 'Started {{time}}', {
+                              time: new Date(started).toLocaleString(getIntlLocale())
+                            })}
                             className="ml-auto shrink-0 pl-1 tabular-nums"
                           >
                             {formatUiRelativeTimeFromDate(started)}
@@ -286,7 +350,11 @@ export function ResearchRunList({
           <div className="min-w-0 space-y-3">
             {matchingRuns.every((run) => run.id !== selected.id) ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                <span>{selected.name} is hidden by the filter.</span>
+                <span>
+                  {translate('research.runs.hiddenByFilter', '{{name}} is hidden by the filter.', {
+                    name: selected.name
+                  })}
+                </span>
                 <Button
                   size="xs"
                   variant="outline"
@@ -295,7 +363,7 @@ export function ResearchRunList({
                     setStatusFilter('all')
                   }}
                 >
-                  Clear filters
+                  {translate('research.runs.clearFilters', 'Clear filters')}
                 </Button>
               </div>
             ) : null}
@@ -313,7 +381,9 @@ export function ResearchRunList({
             />
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Select a run</p>
+          <p className="text-sm text-muted-foreground">
+            {translate('research.runs.select', 'Select a run')}
+          </p>
         )}
       </div>
     </div>

@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
+import { createPortal } from 'react-dom'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import type { ResearchPanel } from './research-panel-dock-layout'
 
 vi.mock('@/store', () => ({
@@ -19,18 +21,25 @@ vi.mock('./ResearchPanelContent', () => ({
   ResearchPanelContent: ({
     panel,
     visible,
-    mounted
+    mounted,
+    toolbar
   }: {
     panel: ResearchPanel
     visible: boolean
     mounted: boolean
+    toolbar: HTMLElement | null
   }) =>
     mounted ? (
-      <div data-testid={`panel-${panel.kind}`} data-visible={visible ? 'true' : 'false'} />
+      <div data-testid={`panel-${panel.kind}`} data-visible={visible ? 'true' : 'false'}>
+        {toolbar
+          ? createPortal(<button type="button">{`${panel.kind} action`}</button>, toolbar)
+          : null}
+      </div>
     ) : null
 }))
 
 import { MIN_COLUMN_PX, ResearchPanelDock, researchPanelDockMinWidth } from './ResearchPanelDock'
+import { useResearchPanelFocus, useFocusedResearchPanel } from './research-panel-focus'
 import {
   openResearchPanel,
   useResearchPanelDock,
@@ -41,12 +50,18 @@ const PROJECT = 'project-a'
 
 function Dock(): React.JSX.Element | null {
   const layout = useResearchPanelDockLayout(PROJECT)
-  return <ResearchPanelDock projectKey={PROJECT} layout={layout} />
+  const focusedPanelId = useFocusedResearchPanel(PROJECT, (id) => id in layout.panels)
+  return (
+    <TooltipProvider>
+      <ResearchPanelDock projectKey={PROJECT} layout={layout} focusedPanelId={focusedPanelId} />
+    </TooltipProvider>
+  )
 }
 
 beforeEach(() => {
   localStorage.clear()
   useResearchPanelDock.setState({ layouts: {} })
+  useResearchPanelFocus.setState({ focused: null })
 })
 afterEach(cleanup)
 
@@ -109,8 +124,8 @@ it('gives every column a real minimum width and scrolls the dock when they do no
   const dock = view.container.querySelector<HTMLElement>('[data-research-panel-dock]')
   // Why a class check: happy-dom does no layout, so the fallback is asserted as its styling.
   expect(dock?.className).toContain('overflow-x-auto')
-  expect(researchPanelDockMinWidth(1)).toBe(MIN_COLUMN_PX + 16)
-  expect(researchPanelDockMinWidth(3)).toBe(3 * MIN_COLUMN_PX + 2 * 8 + 16)
+  expect(researchPanelDockMinWidth(1)).toBe(MIN_COLUMN_PX + 8)
+  expect(researchPanelDockMinWidth(3)).toBe(3 * MIN_COLUMN_PX + 2 * 8 + 8)
 })
 
 function dockWidth(view: ReturnType<typeof render>, width: number): void {
@@ -130,8 +145,8 @@ it('never resizes a column below its minimum share of the dock', () => {
     fireEvent.keyDown(separator, { key: 'ArrowLeft' })
   }
   const [first, second] = useResearchPanelDock.getState().layouts[PROJECT].columns
-  // The first column keeps at least 240 px of the 1168 px the columns share (weights sum to 3).
-  expect(first.weight).toBeGreaterThanOrEqual((MIN_COLUMN_PX / 1168) * 3 - 1e-6)
+  // The first column keeps at least 240 px of the 1176 px the columns share (weights sum to 3).
+  expect(first.weight).toBeGreaterThanOrEqual((MIN_COLUMN_PX / 1176) * 3 - 1e-6)
   expect(second.weight).toBeGreaterThan(first.weight)
 })
 
@@ -154,4 +169,40 @@ it("opens a panel's full page from its options menu", () => {
   fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
   fireEvent.click(screen.getByRole('menuitem', { name: 'Open full page' }))
   expect(navigation.openResearchView).toHaveBeenCalledWith('research-writing')
+})
+
+it("puts the shown panel's controls in its tab bar, not in a row above the panel", () => {
+  act(() => {
+    openResearchPanel({ kind: 'manuscript' }, { projectKey: PROJECT })
+    openResearchPanel({ kind: 'figures' }, { projectKey: PROJECT })
+  })
+  const view = render(<Dock />)
+  const toolbar = view.container.querySelector<HTMLElement>('[data-research-panel-toolbar]')
+  expect(toolbar).not.toBeNull()
+  // Only the shown tab's controls: the hidden panel keeps its state but leaves the bar alone.
+  expect(within(toolbar!).getByRole('button', { name: 'figures action' })).toBeTruthy()
+  expect(within(toolbar!).queryByRole('button', { name: 'manuscript action' })).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'Writing' }))
+  expect(within(toolbar!).getByRole('button', { name: 'manuscript action' })).toBeTruthy()
+  expect(within(toolbar!).queryByRole('button', { name: 'figures action' })).toBeNull()
+})
+
+it('fills the hub with one panel on focus and brings the other columns back', () => {
+  openThreeColumns()
+  const view = render(<Dock />)
+  const columns = (): HTMLElement[] => [
+    ...view.container.querySelectorAll<HTMLElement>('[data-research-panel-column]')
+  ]
+  const focus = within(columns()[1]).getByRole('button', { name: 'Focus this panel' })
+  expect(focus.getAttribute('aria-keyshortcuts')).toMatch(/Period/)
+  fireEvent.click(focus)
+  expect(columns().map((column) => column.classList.contains('hidden'))).toEqual([
+    true,
+    false,
+    true
+  ])
+  expect(screen.queryAllByRole('separator', { name: 'Resize panel columns' })).toHaveLength(0)
+  fireEvent.click(within(columns()[1]).getByRole('button', { name: 'Back to the chat' }))
+  expect(columns().some((column) => column.classList.contains('hidden'))).toBe(false)
+  expect(screen.getAllByRole('separator', { name: 'Resize panel columns' })).toHaveLength(2)
 })

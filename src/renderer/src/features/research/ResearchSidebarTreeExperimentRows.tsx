@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
+import { ResearchOrderMenuItems } from './ResearchSidebarTreeOrder'
 import { ResearchTreeRowMenu } from './ResearchTreeRowMenu'
 import { TreeAddButton } from './ResearchSidebarTreeParts'
 import type { ResearchTreeRowPlace } from './research-sidebar-tree-current'
@@ -235,8 +236,8 @@ export function ExperimentTreeRow({
 
 /**
  * The Experiments row: it opens the Runs panel, and its "+" starts a new Experiment. Its menu
- * (right-click, the menu key, or "⋯" once one is archived) holds New experiment, "Show archived"
- * and the project window the row can be dragged to.
+ * (right-click, the menu key, or "⋯" once one is archived) holds New experiment, "Show archived",
+ * the project window the row can be dragged to, and the order actions.
  */
 export function ExperimentsTreeRow({
   row,
@@ -259,7 +260,6 @@ export function ExperimentsTreeRow({
   const { place, tabStop, onFocusRow, onActivate, onToggle } = handlers
   const hasArchived = row.archived > 0 || row.showingArchived
   const canWindow = windowPage !== null && canOpenResearchPageWindows()
-  const hasMenu = row.canCreate || hasArchived || canWindow
   const shell = (
     <ResearchTreeItemShell
       row={row}
@@ -270,7 +270,7 @@ export function ExperimentsTreeRow({
       onFocusRow={onFocusRow}
       onActivate={onActivate}
       className="min-w-0 flex-1"
-      aria-keyshortcuts={hasMenu ? 'Shift+F10' : undefined}
+      aria-keyshortcuts="Shift+F10"
       {...(windowPage ? researchPageDragProps(windowPage) : {})}
     >
       <TreeRowFace place={place}>
@@ -288,9 +288,6 @@ export function ExperimentsTreeRow({
       </TreeRowFace>
     </ResearchTreeItemShell>
   )
-  if (!hasMenu) {
-    return shell
-  }
   return (
     <ResearchTreeRowMenu
       triggerLabel={translate('research.tree.experimentOptions', 'Experiment options')}
@@ -329,6 +326,10 @@ export function ExperimentsTreeRow({
               </DropdownMenuItem>
             </>
           ) : null}
+          <ResearchOrderMenuItems
+            row={row}
+            separator={row.canCreate || hasArchived || canWindow ? 'before' : null}
+          />
         </>
       )}
     >

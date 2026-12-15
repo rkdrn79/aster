@@ -6,17 +6,43 @@ export function clampPdfScale(scale: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, scale))
 }
 
-/** Apply a stored zoom preference after pdf.js loads a (re)document. */
+/** Zoom used while a fit-to-width preference has no pane width to fit (hidden or collapsed pane). */
+export const PDF_FALLBACK_SCALE = 1
+
+/** Below this width (px) the pane is hidden or collapsed: a fit would give a zero or tiny zoom. */
+export const PDF_MIN_FIT_WIDTH = 40
+
+/** Whether a pane of this width can be fitted; a hidden (`display: none`) pane measures 0. */
+export function isPdfFitMeasurable(width: number | undefined): boolean {
+  return width === undefined || (Number.isFinite(width) && width >= PDF_MIN_FIT_WIDTH)
+}
+
+/**
+ * Apply a stored zoom preference after pdf.js loads a (re)document. Returns false when a
+ * fit-to-width preference could not be fitted because the pane has no width right now: the
+ * viewer then shows a fallback zoom and the caller must fit again once the pane is measurable.
+ */
 export function applyPdfScalePreference(
-  viewer: { currentScale: number; currentScaleValue: string },
+  viewer: {
+    currentScale: number
+    currentScaleValue: string
+    /** pdf.js scroll container; its width is what fit-to-width divides by. */
+    container?: { clientWidth: number }
+  },
   preference: PdfScalePreference,
   bounds: { min: number; max: number }
-): void {
+): boolean {
   if (typeof preference === 'number') {
     viewer.currentScale = clampPdfScale(preference, bounds.min, bounds.max)
-    return
+    return true
+  }
+  if (!isPdfFitMeasurable(viewer.container?.clientWidth)) {
+    // Why: pdf.js would fit a 0-wide pane to a 0 scale and keep it until the next resize.
+    viewer.currentScale = clampPdfScale(PDF_FALLBACK_SCALE, bounds.min, bounds.max)
+    return false
   }
   viewer.currentScaleValue = 'page-width'
+  return true
 }
 
 /** Zoom in/out while recording the resulting absolute scale preference. */

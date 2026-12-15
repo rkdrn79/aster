@@ -1,20 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowLeftToLine,
-  ArrowRightToLine,
-  Columns2,
-  Maximize2,
-  MoreHorizontal,
-  X
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+import { X } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import {
@@ -25,22 +10,20 @@ import {
 import {
   activateResearchPanel,
   closeResearchPanel,
-  moveResearchPanelToNeighbour,
-  moveResearchPanelToNewColumn,
   resizeResearchPanelColumns
 } from './research-panel-dock-store'
-import { openResearchView } from './research-navigation'
-import { researchPanelFullPage } from './research-panel-full-page'
 import { RESEARCH_PANEL_ICONS, researchPanelLabel } from './research-panel-kinds'
+import { useResearchPanelChrome } from './research-panel-host'
 import { useResearchRecords } from './research-records-store'
 import { ResearchPanelContent } from './ResearchPanelContent'
+import { ResearchPanelTabBarTools } from './ResearchPanelTabBarTools'
 
 /** The narrowest a panel column gets; below it a panel's own layout stops working. */
 export const MIN_COLUMN_PX = 240
 /** The gap between two columns, which is also the drag handle. */
 const COLUMN_HANDLE_PX = 8
-/** The dock's own inset (`p-2` on both sides). */
-const DOCK_PADDING_PX = 16
+/** The dock's own inset (`p-1` on both sides). */
+const DOCK_PADDING_PX = 8
 const KEY_STEP = 0.1
 
 /** The dock width at which every column gets its minimum; narrower, the dock scrolls sideways. */
@@ -62,6 +45,8 @@ type ColumnProps = {
   weight: number
   active: boolean
   mounted: ReadonlySet<string>
+  /** The panel that fills the hub, when one does. */
+  focusedPanelId: string | null
 }
 
 function ResearchPanelColumnView({
@@ -71,17 +56,27 @@ function ResearchPanelColumnView({
   position,
   weight,
   active,
-  mounted
+  mounted,
+  focusedPanelId
 }: ColumnProps): React.JSX.Element {
   const options = { projectKey }
   const shown = layout.panels[column.activeId]
   const experiments = useResearchRecords((state) => state.document?.experiments)
+  // Why state, not a ref: the shown panel portals its controls into this node once it exists.
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
+  const contexts = useResearchPanelChrome((state) => state.contexts)
   const canSplit = column.panelIds.length > 1 && layout.columns.length < MAX_RESEARCH_PANEL_COLUMNS
+  const focused = focusedPanelId !== null && column.panelIds.includes(focusedPanelId)
   return (
     <section
       data-research-panel-column={column.id}
       data-focused={layout.focusedColumnId === column.id ? 'true' : undefined}
-      className="flex flex-col overflow-hidden rounded-sm bg-background"
+      data-panel-focus={focused ? 'true' : undefined}
+      className={cn(
+        'flex flex-col overflow-hidden rounded-sm bg-background',
+        // Why hidden, not removed: another column's panel fills the hub, and this one keeps its state.
+        focusedPanelId !== null && !focused && 'hidden'
+      )}
       // Why a real minimum: weights only share the room; a column never gets narrower than its panel can lay out in.
       style={{ flexGrow: weight, flexShrink: 1, flexBasis: 0, minWidth: MIN_COLUMN_PX }}
       onPointerDownCapture={() => {
@@ -90,11 +85,11 @@ function ResearchPanelColumnView({
         }
       }}
     >
-      <div className="flex h-10 shrink-0 items-center gap-1 px-2">
+      <div className="flex h-9 shrink-0 items-center gap-1 pr-1 pl-1.5">
         <div
           role="tablist"
           aria-label={translate('research.panels.tabsLabel', 'Panels')}
-          className="scrollbar-none flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+          className="scrollbar-none flex min-w-16 flex-[1_1_auto] items-center gap-1 overflow-x-auto"
         >
           {column.panelIds.map((id) => {
             const panel = layout.panels[id]
@@ -123,7 +118,9 @@ function ResearchPanelColumnView({
                   role="tab"
                   aria-selected={selected}
                   aria-controls={`research-panel-${id}`}
-                  className="flex h-7 items-center gap-2 rounded-md pr-1 pl-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  // Why a tooltip: the file or count a header used to show beside the title.
+                  title={contexts[id] ? `${label} · ${contexts[id]}` : undefined}
+                  className="flex h-7 min-w-0 items-center gap-2 rounded-md pr-1 pl-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => activateResearchPanel(id, options)}
                 >
                   <Icon aria-hidden className="size-4" />
@@ -147,55 +144,20 @@ function ResearchPanelColumnView({
             )
           })}
         </div>
+        <div
+          ref={setToolbar}
+          data-research-panel-toolbar=""
+          className="scrollbar-none flex min-w-0 flex-[0_1_auto] items-center justify-end gap-1 overflow-x-auto"
+        />
         {shown ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label={translate('research.panels.options', 'Panel options')}
-              >
-                <MoreHorizontal aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem
-                onSelect={() => openResearchView(researchPanelFullPage(shown.kind))}
-              >
-                <Maximize2 aria-hidden />
-                {translate('research.panels.openFullPage', 'Open full page')}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                disabled={!canSplit}
-                onSelect={() => moveResearchPanelToNewColumn(shown.id, options)}
-              >
-                <Columns2 aria-hidden />
-                {translate('research.panels.openBeside', 'Open beside')}
-              </DropdownMenuItem>
-              {position > 0 ? (
-                <DropdownMenuItem
-                  onSelect={() => moveResearchPanelToNeighbour(shown.id, -1, options)}
-                >
-                  <ArrowLeftToLine aria-hidden />
-                  {translate('research.panels.moveLeft', 'Move to the left column')}
-                </DropdownMenuItem>
-              ) : null}
-              {position < layout.columns.length - 1 ? (
-                <DropdownMenuItem
-                  onSelect={() => moveResearchPanelToNeighbour(shown.id, 1, options)}
-                >
-                  <ArrowRightToLine aria-hidden />
-                  {translate('research.panels.moveRight', 'Move to the right column')}
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => closeResearchPanel(shown.id, options)}>
-                <X aria-hidden />
-                {translate('research.panels.closePanel', 'Close panel')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ResearchPanelTabBarTools
+            panel={shown}
+            projectKey={projectKey}
+            focused={focused}
+            canSplit={canSplit}
+            canMoveLeft={position > 0}
+            canMoveRight={position < layout.columns.length - 1}
+          />
         ) : null}
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -208,6 +170,7 @@ function ResearchPanelColumnView({
               panel={panel}
               visible={active && visible}
               mounted={visible || mounted.has(id)}
+              toolbar={active && visible ? toolbar : null}
             />
           ) : null
         })}
@@ -308,12 +271,15 @@ function ColumnResizeHandle({
 export function ResearchPanelDock({
   projectKey,
   layout,
-  active = true
+  active = true,
+  focusedPanelId = null
 }: {
   projectKey: string
   layout: ResearchPanelDockLayout
   /** The hub is on screen, so its shown panels run. */
   active?: boolean
+  /** The panel that fills the hub; the other columns step aside. */
+  focusedPanelId?: string | null
 }): React.JSX.Element | null {
   const containerRef = useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = useState<ReadonlySet<string>>(() => new Set())
@@ -339,11 +305,11 @@ export function ResearchPanelDock({
       ref={containerRef}
       data-research-panel-dock=""
       // Why scrolls: when the columns cannot all keep their minimum they sit side by side and the dock scrolls, instead of crushing each panel.
-      className="scrollbar-sleek flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden bg-muted/50 p-2"
+      className="scrollbar-sleek flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden bg-muted/50 p-1"
     >
       {layout.columns.map((column, index) => (
         <div key={column.id} className="contents">
-          {index > 0 ? (
+          {index > 0 && focusedPanelId === null ? (
             <ColumnResizeHandle
               index={index}
               weights={weights}
@@ -360,6 +326,7 @@ export function ResearchPanelDock({
             weight={weights[index]}
             active={active}
             mounted={mounted}
+            focusedPanelId={focusedPanelId}
           />
         </div>
       ))}

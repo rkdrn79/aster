@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type { ResearchProposal } from '../../../../shared/research/research-proposals'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 
@@ -40,28 +41,35 @@ export function planItemStatus(
   }
 }
 
-const RUN_STATE_LABELS: Record<RunState, string> = {
-  unknown: 'Launched',
-  running: 'Running',
-  succeeded: 'Succeeded',
-  failed: 'Failed',
-  cancelled: 'Cancelled'
+function runStateLabel(state: RunState): string {
+  switch (state) {
+    case 'unknown':
+      return translate('research.notebook.plan.status.launched', 'Launched')
+    case 'running':
+      return translate('research.notebook.plan.status.running', 'Running')
+    case 'succeeded':
+      return translate('research.notebook.plan.status.succeeded', 'Succeeded')
+    case 'failed':
+      return translate('research.notebook.plan.status.failed', 'Failed')
+    case 'cancelled':
+      return translate('research.notebook.plan.status.cancelled', 'Cancelled')
+  }
 }
 
 export function planItemStatusLabel(status: PlanItemStatus): string {
   switch (status.kind) {
     case 'proposed':
-      return 'Proposed'
+      return translate('research.notebook.plan.status.proposed', 'Proposed')
     case 'approved':
-      return 'Approved'
+      return translate('research.notebook.plan.status.approved', 'Approved')
     case 'needs-code':
-      return 'Needs code'
+      return translate('research.notebook.plan.status.needsCode', 'Needs code')
     case 'handed-off':
-      return 'Handed to Workbench'
+      return translate('research.notebook.plan.status.handedOff', 'Handed to Workbench')
     case 'launched':
-      return RUN_STATE_LABELS[status.state ?? 'unknown']
+      return runStateLabel(status.state ?? 'unknown')
     case 'rejected':
-      return 'Rejected'
+      return translate('research.notebook.plan.status.rejected', 'Rejected')
   }
 }
 

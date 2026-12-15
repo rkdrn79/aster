@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { translate } from '@/i18n/i18n'
 import { GripVertical } from 'lucide-react'
 import { ResearchSegmentedTrack, researchSegmentClass } from './research-segmented-track'
 import {
@@ -12,6 +13,64 @@ import {
 const PANE_LABELS = ['Agent', 'TeX', 'PDF'] as const
 const PANES = ['agent', 'source', 'reader'] as const
 const PANE_TAB_LABELS = ['Writing agent', 'TeX source', 'PDF reader'] as const
+
+/**
+ * A narrow hub panel shows TeX or PDF, picked here in the dock tab bar instead of a full-width
+ * row above the text. Arrow keys move between the two.
+ */
+export function ResearchWritingPaneSwitch({
+  order,
+  activePane,
+  onSelect
+}: {
+  order: WritingPaneOrder
+  activePane: (typeof PANES)[number]
+  onSelect: (pane: (typeof PANES)[number]) => void
+}): React.JSX.Element {
+  const indexes = order.filter((index) => index !== 0)
+  return (
+    <ResearchSegmentedTrack
+      role="radiogroup"
+      aria-label={translate('research.writing.paneSwitch', 'Writing pane')}
+      className="h-7"
+    >
+      {indexes.map((index, position) => {
+        const active = activePane === PANES[index]
+        return (
+          <button
+            key={PANES[index]}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            aria-label={PANE_TAB_LABELS[index]}
+            title={PANE_TAB_LABELS[index]}
+            tabIndex={active ? 0 : -1}
+            data-state={active ? 'active' : 'inactive'}
+            className={researchSegmentClass(active, 'px-2.5')}
+            onClick={() => onSelect(PANES[index])}
+            onKeyDown={(event) => {
+              const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+              const next = indexes[position + step]
+              if (step !== 0 && next !== undefined) {
+                event.preventDefault()
+                onSelect(PANES[next])
+                const sibling =
+                  step > 0
+                    ? event.currentTarget.nextElementSibling
+                    : event.currentTarget.previousElementSibling
+                if (sibling instanceof HTMLElement) {
+                  sibling.focus()
+                }
+              }
+            }}
+          >
+            {PANE_LABELS[index]}
+          </button>
+        )
+      })}
+    </ResearchSegmentedTrack>
+  )
+}
 
 /** Narrow windows show one Writing pane at a time, picked from this segmented control. */
 export function ResearchWritingPaneTabs({

@@ -81,7 +81,8 @@ export function createPdfViewerSession({
   linkService.setViewer(viewer)
 
   const handleScaleChanging = (evt: { scale: number }): void => {
-    if (!cancelled) {
+    // Why: a zero or NaN scale is never a zoom the reader chose; it would read "0%".
+    if (!cancelled && evt.scale > 0) {
       onScaleChanging(evt.scale)
     }
   }
@@ -158,12 +159,14 @@ export function createPdfViewerSession({
           if (cancelled || container.clientWidth === 0 || container.clientHeight === 0) {
             return
           }
+          // Why: a viewer that loaded while hidden fitted to a 0-wide pane; fit again now that
+          // the pane has a width, before the scroll position is restored against page heights.
+          if (getScalePreference() === 'page-width') {
+            applyPdfScalePreference(viewer, 'page-width', scaleBounds)
+          }
           if (pendingVisiblePagesLoaded) {
             handlePagesLoaded()
           } else {
-            if (getScalePreference() === 'page-width') {
-              applyPdfScalePreference(viewer, 'page-width', scaleBounds)
-            }
             viewer.update()
           }
         },

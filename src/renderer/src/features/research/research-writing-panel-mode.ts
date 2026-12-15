@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { useMeasuredWidth } from '@/components/right-sidebar/right-sidebar-measured-width'
 import { useResearchPanelHost, type ResearchPanelHost } from './research-panel-host'
 import {
@@ -7,6 +7,21 @@ import {
   type WritingPaneVisibility
 } from './research-writing-pane-ratios'
 import type { WritingPane } from './ResearchWritingSplitLayout'
+
+function subscribeWideLayout(onChange: () => void): () => void {
+  const query = window.matchMedia('(min-width: 1280px)')
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+function wideLayoutSnapshot(): boolean {
+  return window.matchMedia('(min-width: 1280px)').matches
+}
+
+/** The Writing page shows its panes side by side from a 1280 px window. */
+export function useWritingWindowWide(): boolean {
+  return useSyncExternalStore(subscribeWideLayout, wideLayoutSnapshot, () => false)
+}
 
 /** A hub panel shows TeX and PDF side by side from this width; the hub chat is the agent. */
 const PANEL_WIDE_PX = 880

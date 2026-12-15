@@ -19,16 +19,23 @@ import { cn } from '@/lib/utils'
 import { ResearchDeadlineNavBadge } from './research-deadline-nav-badge'
 import { researchHomeNeedsYou, type ResearchHomeActivity } from './research-home-activity'
 import { useRemoteHostLabel } from './research-host-label'
-import type { ResearchSpace, ResearchTreeRow } from './research-sidebar-tree'
+import type {
+  ResearchSpace,
+  ResearchTreeConversation,
+  ResearchTreeRow
+} from './research-sidebar-tree'
 import type { ResearchTreeRowPlace } from './research-sidebar-tree-current'
 import {
   researchExperimentRowLabel,
+  researchSpaceLabel,
   researchTerminalPhaseLabel,
   researchTreeCountLabel
 } from './research-sidebar-tree-labels'
 import { ResearchTreeExtraContent } from './ResearchSidebarTreeExtraContent'
+import { ResearchOrderGrip, ResearchTreeOrderContext } from './ResearchSidebarTreeOrder'
 import { Count, FoldButton, OpenMark } from './ResearchSidebarTreeParts'
 import { ResearchProjectMonogram } from './ResearchProjectMonogram'
+import { researchChatAgentLabel } from './research-chat-agent'
 import { researchChatDisplayTitle } from './research-chat-label'
 
 /**
@@ -59,27 +66,14 @@ export function researchTreeIndentPx(row: ResearchTreeRow, guided = true): numbe
 /** Where a project's guide line runs: under the centre of its row's chevron. */
 export const TREE_GUIDE_LEFT_PX = 15
 
+export { researchSpaceLabel }
+
 export const RESEARCH_SPACE_ICONS: Record<ResearchSpace, LucideIcon> = {
   writing: FilePenLine,
   figures: Shapes,
   rebuttal: MessageSquareReply,
   library: BookOpen,
   terminal: SquareTerminal
-}
-
-export function researchSpaceLabel(space: ResearchSpace): string {
-  switch (space) {
-    case 'writing':
-      return translate('research.navigation.writing', 'Writing')
-    case 'figures':
-      return translate('research.navigation.figures', 'Figures')
-    case 'rebuttal':
-      return translate('research.navigation.rebuttal', 'Rebuttal')
-    case 'library':
-      return translate('research.navigation.library', 'Library')
-    case 'terminal':
-      return translate('research.navigation.terminal', 'Terminal')
-  }
 }
 
 /** The state a project's row shows, as the one dot it carries and the words for it. */
@@ -104,6 +98,13 @@ export function researchProjectStateDot(
     : null
 }
 
+/** A chat's title and, where known, its agent: the mark a sighted person reads it by. */
+function researchChatRowLabel(tab: ResearchTreeConversation['tab']): string {
+  const title = researchChatDisplayTitle(tab)
+  const agent = researchChatAgentLabel(tab)
+  return agent ? `${title}, ${agent}` : title
+}
+
 /** The words a screen reader says for a row, which a sighted person reads from its parts. */
 export function researchTreeRowLabel(
   row: ResearchTreeRow,
@@ -123,7 +124,7 @@ export function researchTreeRowLabel(
     case 'chats':
       return translate('research.tree.chats', 'Chats')
     case 'conversation':
-      return researchChatDisplayTitle(row.conversation.tab)
+      return researchChatRowLabel(row.conversation.tab)
     case 'experiments':
       return translate('research.navigation.experiments', 'Experiments')
     case 'experiment':
@@ -131,7 +132,7 @@ export function researchTreeRowLabel(
     case 'experiment-filter':
       return translate('research.tree.findExperiments', 'Find experiments')
     case 'experiment-chat':
-      return researchChatDisplayTitle(row.conversation.tab)
+      return researchChatRowLabel(row.conversation.tab)
     case 'terminal-worktree':
       return `${row.group.name}, ${translate('research.tree.agentCount', '{{count}} agents', {
         count: row.count,
@@ -168,6 +169,7 @@ export const ResearchTreeItemShell = forwardRef<HTMLDivElement, ShellProps>(
     ref
   ) {
     const guided = useContext(ResearchTreeGuideContext)
+    const dragged = useContext(ResearchTreeOrderContext)?.draggingIds.has(row.id) === true
     return (
       <div
         {...rest}
@@ -186,8 +188,10 @@ export const ResearchTreeItemShell = forwardRef<HTMLDivElement, ShellProps>(
         }
         aria-label={label}
         tabIndex={tabStop ? 0 : -1}
+        data-tree-dragging={dragged ? '' : undefined}
         className={cn(
           'group/tree-row relative rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40',
+          dragged && 'opacity-50',
           className
         )}
         style={{ ...style, marginLeft: researchTreeIndentPx(row, guided) }}
@@ -203,6 +207,7 @@ export const ResearchTreeItemShell = forwardRef<HTMLDivElement, ShellProps>(
           onActivate(row)
         }}
       >
+        <ResearchOrderGrip row={row} />
         {children}
       </div>
     )

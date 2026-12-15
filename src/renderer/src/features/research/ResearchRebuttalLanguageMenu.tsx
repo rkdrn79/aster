@@ -29,7 +29,8 @@ export function ResearchRebuttalLanguageMenu({
   todo,
   agentBusy,
   readOnly,
-  onTranslate
+  onTranslate,
+  compact = false
 }: {
   language: ReadingLanguageId
   onLanguageChange: (language: ReadingLanguageId) => void
@@ -40,25 +41,35 @@ export function ResearchRebuttalLanguageMenu({
   agentBusy: boolean
   readOnly: boolean
   onTranslate: () => void
+  /** Only the icon (in a hub panel's tab bar); the language shows in its tooltip. */
+  compact?: boolean
 }): React.JSX.Element {
   const translating = language !== 'en'
+  const label = `Reading language: ${readingLanguageInfo(language).label}`
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          size="xs"
-          variant="ghost"
-          aria-label={`Reading language: ${readingLanguageInfo(language).label}`}
-        >
-          <Languages aria-hidden />
-          {readingLanguageInfo(language).label}
-          {translating && view === 'original' ? (
-            <span className="text-muted-foreground">· original only</span>
-          ) : translating && todo ? (
-            <span className="text-muted-foreground">· {todo} to translate</span>
-          ) : null}
-          <ChevronDown aria-hidden />
-        </Button>
+        {compact ? (
+          <Button
+            size="icon-bar"
+            variant={translating ? 'secondary' : 'quiet'}
+            aria-label={label}
+            title={translating && todo ? `${label} · ${todo} to translate` : label}
+          >
+            <Languages aria-hidden />
+          </Button>
+        ) : (
+          <Button size="xs" variant="ghost" aria-label={label}>
+            <Languages aria-hidden />
+            {readingLanguageInfo(language).label}
+            {translating && view === 'original' ? (
+              <span className="text-muted-foreground">· original only</span>
+            ) : translating && todo ? (
+              <span className="text-muted-foreground">· {todo} to translate</span>
+            ) : null}
+            <ChevronDown aria-hidden />
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel>Reading language</DropdownMenuLabel>

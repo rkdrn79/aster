@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import {
   researchVerificationSummarySchema,
   type ResearchVerificationSummary
@@ -10,11 +11,31 @@ import { researchErrorText } from './research-error-text'
 import { researchRelativeTime } from './research-relative-time'
 import { researchHarnessBridge } from './use-research-harness-experiment'
 
-const VERDICT_LABELS: Record<ResearchVerificationSummary['verdict'], string> = {
-  blocked: 'Blocked by recorded issues',
-  insufficient_evidence: 'No Run evidence yet',
-  needs_review: 'Needs review',
-  checks_clear: 'Recorded checks clear'
+function verdictLabel(verdict: ResearchVerificationSummary['verdict']): string {
+  switch (verdict) {
+    case 'blocked':
+      return translate('research.notebook.evidence.verdict.blocked', 'Blocked by recorded issues')
+    case 'insufficient_evidence':
+      return translate('research.notebook.evidence.verdict.insufficient', 'No Run evidence yet')
+    case 'needs_review':
+      return translate('research.notebook.evidence.verdict.needsReview', 'Needs review')
+    case 'checks_clear':
+      return translate('research.notebook.evidence.verdict.clear', 'Recorded checks clear')
+  }
+}
+
+/** The recorded severity word; an unknown severity shows as written. */
+function severityWord(severity: string): string {
+  switch (severity) {
+    case 'fail':
+      return translate('research.notebook.evidence.severity.fail', 'fail')
+    case 'warn':
+      return translate('research.notebook.evidence.severity.warn', 'warn')
+    case 'info':
+      return translate('research.notebook.evidence.severity.info', 'info')
+    default:
+      return severity
+  }
 }
 
 const LAST_CHECK_PREFIX = 'aster.research.evidence-check.v1:'
@@ -94,26 +115,45 @@ export function ResearchEvidenceCheck({ scope }: { scope: AgentReviewScope }): R
 
   const messages = result
     ? [
-        ...result.validation.issues.map((item) => `Project: ${item}`),
-        ...result.briefGaps.map(
-          (item) =>
-            `Brief (${item.experiment}): ${item.missing.includes('readable brief') ? 'no readable brief' : `missing ${item.missing.join(', ')}`}`
+        ...result.validation.issues.map((item) =>
+          translate('research.notebook.evidence.projectIssue', 'Project: {{item}}', { item })
         ),
-        ...result.unfinished.runs.map((item) => `Run ${item.run}: ${item.state}`),
-        ...result.findings.open.map((item) => `${item.severity}: ${item.text}`),
-        ...result.validation.warnings.map((item) => `Project warning: ${item}`)
+        ...result.briefGaps.map((item) =>
+          translate('research.notebook.evidence.briefGap', 'Brief ({{experiment}}): {{gap}}', {
+            experiment: item.experiment,
+            gap: item.missing.includes('readable brief')
+              ? translate('research.notebook.evidence.noReadableBrief', 'no readable brief')
+              : translate('research.notebook.evidence.missing', 'missing {{fields}}', {
+                  fields: item.missing.join(', ')
+                })
+          })
+        ),
+        ...result.unfinished.runs.map((item) =>
+          translate('research.notebook.evidence.unfinishedRun', 'Run {{run}}: {{state}}', {
+            run: item.run,
+            state: item.state
+          })
+        ),
+        ...result.findings.open.map((item) => `${severityWord(item.severity)}: ${item.text}`),
+        ...result.validation.warnings.map((item) =>
+          translate('research.notebook.evidence.projectWarning', 'Project warning: {{item}}', {
+            item
+          })
+        )
       ].slice(0, 6)
     : []
 
   return (
     <section
-      aria-label="Evidence check"
+      aria-label={translate('research.notebook.evidence.label', 'Evidence check')}
       className="space-y-2 rounded-xl bg-muted/60 px-4 py-4 dark:bg-muted/45"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <h2 className="text-sm font-medium">Evidence check</h2>
-          {result ? <Badge variant="outline">{VERDICT_LABELS[result.verdict]}</Badge> : null}
+          <h2 className="text-sm font-medium">
+            {translate('research.notebook.evidence.label', 'Evidence check')}
+          </h2>
+          {result ? <Badge variant="outline">{verdictLabel(result.verdict)}</Badge> : null}
           {result ? (
             <time dateTime={result.checkedAt} className="text-xs text-muted-foreground">
               {researchRelativeTime(result.checkedAt)}
@@ -126,20 +166,34 @@ export function ResearchEvidenceCheck({ scope }: { scope: AgentReviewScope }): R
           disabled={!verify || checking}
           onClick={() => void check()}
         >
-          {checking ? 'Checking…' : result ? 'Check again' : 'Verify evidence'}
+          {checking
+            ? translate('research.notebook.evidence.checking', 'Checking…')
+            : result
+              ? translate('research.notebook.evidence.checkAgain', 'Check again')
+              : translate('research.notebook.evidence.verify', 'Verify evidence')}
         </Button>
       </div>
       {!result && verify ? (
         <p className="text-xs text-muted-foreground">
-          Reads the plan, Runs, and findings for gaps before you conclude; it changes nothing.
+          {translate(
+            'research.notebook.evidence.intro',
+            'Reads the plan, Runs, and findings for gaps before you conclude; it changes nothing.'
+          )}{' '}
           {last
-            ? ` Last checked ${researchRelativeTime(last.checkedAt)}: ${VERDICT_LABELS[last.verdict]}.`
-            : ' Not checked yet.'}
+            ? translate(
+                'research.notebook.evidence.lastChecked',
+                'Last checked {{when}}: {{verdict}}.',
+                { when: researchRelativeTime(last.checkedAt), verdict: verdictLabel(last.verdict) }
+              )
+            : translate('research.notebook.evidence.notChecked', 'Not checked yet.')}
         </p>
       ) : null}
       {!verify ? (
         <p className="text-xs text-muted-foreground">
-          This Aster build cannot run the evidence check
+          {translate(
+            'research.notebook.evidence.unavailable',
+            'This Aster build cannot run the evidence check'
+          )}
         </p>
       ) : null}
       {error ? (
@@ -150,10 +204,19 @@ export function ResearchEvidenceCheck({ scope }: { scope: AgentReviewScope }): R
       {result ? (
         <div aria-live="polite" className="space-y-2 text-xs">
           <p className="text-muted-foreground">
-            {result.runCount} recorded Runs · {result.validation.issueCount} project issues ·{' '}
-            {result.findings.fail} failing, {result.findings.warn} warning, {result.findings.info}{' '}
-            info findings · {result.unfinished.count} unfinished · {result.userReportedCount}{' '}
-            user-reported statuses
+            {translate(
+              'research.notebook.evidence.summary',
+              '{{runs}} recorded Runs · {{issues}} project issues · {{fail}} failing, {{warn}} warning, {{info}} info findings · {{unfinished}} unfinished · {{reported}} user-reported statuses',
+              {
+                runs: result.runCount,
+                issues: result.validation.issueCount,
+                fail: result.findings.fail,
+                warn: result.findings.warn,
+                info: result.findings.info,
+                unfinished: result.unfinished.count,
+                reported: result.userReportedCount
+              }
+            )}
           </p>
           {messages.length ? (
             <ul className="list-inside list-disc space-y-1 text-muted-foreground">
@@ -168,12 +231,17 @@ export function ResearchEvidenceCheck({ scope }: { scope: AgentReviewScope }): R
           result.findings.fail + result.findings.warn + result.findings.info >
             result.findings.open.length ? (
             <p className="text-muted-foreground">
-              Showing a few reasons here. Open the project files and Findings for the full record.
+              {translate(
+                'research.notebook.evidence.truncated',
+                'Showing a few reasons here. Open the project files and Findings for the full record.'
+              )}
             </p>
           ) : null}
           <p className="text-muted-foreground">
-            Project structure is checked across the whole project. Clear checks do not establish
-            scientific validity; inspect the Run and its sources before drawing a conclusion.
+            {translate(
+              'research.notebook.evidence.limits',
+              'Project structure is checked across the whole project. Clear checks do not establish scientific validity; inspect the Run and its sources before drawing a conclusion.'
+            )}
           </p>
         </div>
       ) : null}

@@ -13,6 +13,7 @@ import type { ExperimentRecord } from '../../../../shared/research/research-reco
 import { conversationExperiment } from '../../../../shared/research/research-conversation-context'
 import { RESEARCH_CONVERSATION_DRAG_TYPE } from './research-conversation-drag'
 import { Button } from '@/components/ui/button'
+import { AgentIcon } from '@/lib/agent-catalog'
 import { useAppStore } from '@/store'
 import {
   DropdownMenu,
@@ -37,6 +38,7 @@ import { useResearchLibrary } from './research-library-store'
 import { researchConversationHome } from './research-conversation-home'
 import { ResearchChatBranchMenuItem } from './ResearchChatBranchMenuItem'
 import { ResearchChatForkStatus } from './ResearchChatStatusBadge'
+import { researchChatAgent, researchChatAgentLabel } from './research-chat-agent'
 import { researchChatDisplayTitle } from './research-chat-label'
 
 type Props = {
@@ -68,6 +70,10 @@ export function ResearchConversationRow({
   const deleteConversation = useDeleteResearchConversation()
   const label = researchChatDisplayTitle(tab)
   const detail = [contextLabel, linkedExperiment?.name].filter(Boolean).join(' · ')
+  // Why the agent's mark and name: chats and Experiments sit side by side in the tree, and the mark
+  // is what tells a chat from an Experiment at a glance. The name backs it for a screen reader.
+  const agent = researchChatAgent(tab)
+  const agentLabel = researchChatAgentLabel(tab)
   const terminalAgent = tab.contentType === 'terminal' && tab.viewMode !== 'chat'
   const experimentLabelId = `conversation-experiment-${tab.id}`
   function askInChat(): void {
@@ -156,9 +162,9 @@ export function ResearchConversationRow({
         className="h-auto min-w-0 flex-1 justify-start py-1 text-left"
         aria-current={active ? 'true' : undefined}
         tabIndex={rowTabIndex}
-        aria-label={label}
+        aria-label={agentLabel ? `${label}, ${agentLabel}` : label}
         aria-describedby={detail ? experimentLabelId : undefined}
-        title={detail ? `${label} · ${detail}` : label}
+        title={[label, agentLabel, detail].filter(Boolean).join(' · ')}
         draggable={Boolean(onLink)}
         onDragStart={(event) => {
           if (!hostId || !onLink) {
@@ -175,6 +181,16 @@ export function ResearchConversationRow({
       >
         {terminalAgent ? (
           <SquareTerminal className="size-4 shrink-0" aria-hidden />
+        ) : agent ? (
+          <span
+            data-research-chat-agent={agent}
+            aria-hidden
+            // Why -ml-0.5: a button whose first child is a bare icon takes 2px less side padding; the
+            // mark sits in a box and keeps the text where the plain bubble puts it.
+            className="-ml-0.5 flex size-4 shrink-0 items-center justify-center"
+          >
+            <AgentIcon agent={agent} size={16} />
+          </span>
         ) : (
           <MessageSquareText className="size-4 shrink-0" aria-hidden />
         )}

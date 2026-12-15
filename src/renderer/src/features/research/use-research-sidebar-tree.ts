@@ -31,6 +31,7 @@ import {
   type ResearchTreeConversation,
   type ResearchTreeRow
 } from './research-sidebar-tree'
+import { applyResearchProjectOrder } from './research-sidebar-order'
 import { researchSidebarTreeOpen, useResearchSidebarTreeState } from './research-sidebar-tree-state'
 import { phoneTreeExperiments } from './research-tree-experiments'
 import { useResearchTreeExperiments } from './use-research-tree-experiments'
@@ -41,6 +42,7 @@ const NO_TABS: readonly Tab[] = []
 
 export type ResearchTreeData = {
   rows: ResearchTreeRow[]
+  /** The projects the tree lists, in the person's order. */
   projects: ResearchHomeProject[]
   /** The open project when a project is on screen, not Home. */
   activeProject: ResearchHomeProject | null
@@ -58,7 +60,13 @@ export function useResearchSidebarTreeRows(options: {
   pinned: boolean
 }): ResearchTreeData {
   const recentProjects = useResearchHomeProjects()
-  const allProjects = useMemo(() => sortResearchTreeProjects(recentProjects), [recentProjects])
+  const order = useResearchSidebarTreeState((state) => state.order)
+  // Why by name first: a project the person never placed (a new one) lands after the placed ones
+  // in a steady order, rather than wherever it was last opened.
+  const allProjects = useMemo(
+    () => applyResearchProjectOrder(sortResearchTreeProjects(recentProjects), order.projects),
+    [order.projects, recentProjects]
+  )
   const insideProject = useAppStore(selectResearchInsideProject)
   const activeWorkspaceId = useAppStore((state) => state.activeWorktreeId)
   const activeHostId = useAppStore((state) => state.activeWorkspaceExecutionHostId)
@@ -153,6 +161,7 @@ export function useResearchSidebarTreeRows(options: {
         withHome: options.withHome,
         canCreateExperiments: !web,
         overrides,
+        order,
         conversations: (project): ResearchTreeConversation[] => {
           const sets = conversations.get(project.key)
           return sets
@@ -183,6 +192,7 @@ export function useResearchSidebarTreeRows(options: {
       experimentFilter,
       options.pinned,
       options.withHome,
+      order,
       overrides,
       overviews,
       projects,

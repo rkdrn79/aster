@@ -54,6 +54,8 @@ type EditorPanelHeaderProps = {
   onToggleMarkdownFrontmatter: () => void
   onExportMarkdownToPdf: () => void
   createArtifactRequest?: () => Promise<ArtifactWriteRequest>
+  /** Only the controls, for a host that names the file itself and gives them a place in its bar. */
+  inline?: boolean
 }
 
 export function EditorPanelHeader({
@@ -87,7 +89,8 @@ export function EditorPanelHeader({
   onToggleMarkdownTableOfContents,
   onToggleMarkdownFrontmatter,
   onExportMarkdownToPdf,
-  createArtifactRequest
+  createArtifactRequest,
+  inline = false
 }: EditorPanelHeaderProps): React.JSX.Element {
   const { comments: diffComments } = useVisibleWorktreeDiffComments(activeFile.worktreeId)
   const activeGroupId = useAppStore((s) => s.activeGroupIdByWorktree[activeFile.worktreeId])
@@ -105,14 +108,16 @@ export function EditorPanelHeader({
   const nextChangeShortcut = useShortcutKeyDetails('editor.nextChange')
 
   return (
-    <div className="editor-header">
-      <EditorPanelHeaderPath
-        activeFile={activeFile}
-        copiedPathVisible={copiedPathVisible}
-        canShowMarkdownPreview={canShowMarkdownPreview}
-        onCopyPath={onCopyPath}
-        onOpenMarkdownPreview={onOpenMarkdownPreview}
-      />
+    <div className={inline ? 'editor-header-inline' : 'editor-header'}>
+      {inline ? null : (
+        <EditorPanelHeaderPath
+          activeFile={activeFile}
+          copiedPathVisible={copiedPathVisible}
+          canShowMarkdownPreview={canShowMarkdownPreview}
+          onCopyPath={onCopyPath}
+          onOpenMarkdownPreview={onOpenMarkdownPreview}
+        />
+      )}
       {canOpenPreviewToSide && (
         <TooltipProvider delayDuration={300}>
           <Tooltip>
@@ -343,6 +348,7 @@ export function EditorPanelHeader({
         onToggleEditorWordWrap={() => void updateSettings({ editorWordWrap: !editorWordWrap })}
         onToggleMarkdownFrontmatter={onToggleMarkdownFrontmatter}
         onExportMarkdownToPdf={onExportMarkdownToPdf}
+        inline={inline}
       />
     </div>
   )

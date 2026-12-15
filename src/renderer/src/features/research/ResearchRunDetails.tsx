@@ -3,10 +3,7 @@ import { Button } from '@/components/ui/button'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { relativePathInsideRoot } from '../../../../shared/cross-platform-path'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
-import {
-  launchCodeEvidence,
-  type ResearchRunManifest
-} from '../../../../shared/research/research-run-manifest'
+import type { ResearchRunManifest } from '../../../../shared/research/research-run-manifest'
 import type { RunObservation } from './research-source-reader'
 import {
   researchRunRemotePhaseLabel,
@@ -29,17 +26,45 @@ function launchedBy(manifest: ResearchRunManifest | null): string | null {
   return provider ? (AGENT_PROVIDER_LABELS[provider] ?? provider) : null
 }
 
+function jobStateLabel(state: NonNullable<ResearchRunManifest['job']>['state']): string {
+  switch (state) {
+    case 'pending':
+      return translate('research.runInspector.details.jobState.pending', 'pending')
+    case 'running':
+      return translate('research.runInspector.details.jobState.running', 'running')
+    case 'completed':
+      return translate('research.runInspector.details.jobState.completed', 'completed')
+    case 'failed':
+      return translate('research.runInspector.details.jobState.failed', 'failed')
+    case 'cancelled':
+      return translate('research.runInspector.details.jobState.cancelled', 'cancelled')
+    case 'timeout':
+      return translate('research.runInspector.details.jobState.timeout', 'timeout')
+    case 'out_of_memory':
+      return translate('research.runInspector.details.jobState.outOfMemory', 'out of memory')
+    case 'node_fail':
+      return translate('research.runInspector.details.jobState.nodeFail', 'node fail')
+    case 'preempted':
+      return translate('research.runInspector.details.jobState.preempted', 'preempted')
+    case 'unknown':
+      return translate('research.runInspector.details.jobState.unknown', 'unknown')
+  }
+}
+
 function slurmJob(manifest: ResearchRunManifest | null): string | null {
   const job = manifest?.job
   if (!job) {
     return null
   }
-  const scheduler = job.scheduler === 'slurm' ? 'SLURM job' : 'Job'
+  const scheduler =
+    job.scheduler === 'slurm'
+      ? translate('research.runRemote.slurmJob', 'SLURM job {{id}}', { id: job.jobId })
+      : translate('research.runInspector.details.job', 'Job {{id}}', { id: job.jobId })
   const where = [job.cluster, job.node].filter(Boolean).join(' · ')
   // Why no state: `run exec` saw the job running when it started; only tracking sees it end.
   return job.recordedBy === 'aster-harness'
-    ? `${scheduler} ${job.jobId}${where ? ` · ${where}` : ''}`
-    : `${scheduler} ${job.jobId} · ${job.state.replaceAll('_', ' ')}`
+    ? `${scheduler}${where ? ` · ${where}` : ''}`
+    : `${scheduler} · ${jobStateLabel(job.state)}`
 }
 
 /** `Beta · Queued · SLURM job 4821`: where a Run sent to another server is, and how far. */
@@ -73,12 +98,67 @@ function nestedCode(manifest: ResearchRunManifest | null): string | null {
   const nested = manifest?.code?.nested ?? []
   return nested.length
     ? nested
-        .map(
-          (repository) =>
-            `${repository.path} at ${repository.commit?.slice(0, 7) ?? 'no commit'}${repository.dirty ? ' + uncommitted changes' : ''}`
-        )
+        .map((repository) => {
+          const at = translate('research.runInspector.details.nestedAt', '{{path}} at {{commit}}', {
+            path: repository.path,
+            commit:
+              repository.commit?.slice(0, 7) ??
+              translate('research.runInspector.details.nestedNoCommit', 'no commit')
+          })
+          return repository.dirty
+            ? translate(
+                'research.runInspector.details.nestedDirty',
+                '{{base}} + uncommitted changes',
+                {
+                  base: at
+                }
+              )
+            : at
+        })
         .join(', ')
     : null
+}
+
+/** What `launchCodeEvidence` says for the Run's records, in the person's language. */
+function launchCodeText(manifest: ResearchRunManifest | null): string {
+  const code = manifest?.code
+  if (code?.capturePhase !== 'at_launch' || !code.commit) {
+    return translate('research.runInspector.details.unknown', 'unknown')
+  }
+  const commit = /^[0-9a-f]{12,}$/i.test(code.commit) ? code.commit.slice(0, 7) : code.commit
+  if (!code.dirty) {
+    return commit
+  }
+  return code.patch
+    ? translate('research.runInspector.details.codeDirty', '{{commit}} + uncommitted changes', {
+        commit
+      })
+    : translate(
+        'research.runInspector.details.codeDirtyUnsaved',
+        '{{commit}} + uncommitted changes (not saved)',
+        { commit }
+      )
+}
+
+/** `2026-12-14 09:30 · x-axis step · last line incomplete`: when the metrics file was last read. */
+function lastReadText(observation: RunObservation): string {
+  const read = translate(
+    'research.runInspector.details.lastReadAxis',
+    '{{time}} · x-axis {{axis}}',
+    {
+      time: new Date(observation.observedAt).toLocaleString(getIntlLocale()),
+      axis: observation.xLabel
+    }
+  )
+  return observation.incompleteLastLine
+    ? translate(
+        'research.runInspector.details.lastReadIncomplete',
+        '{{read}} · last line incomplete',
+        {
+          read
+        }
+      )
+    : read
 }
 
 /** Names a Run file by its place in the project; the full path stays on hover. */
@@ -118,16 +198,16 @@ export function ResearchRunDetails({
   const remote = manifest?.remote
   const artifacts = remote?.artifacts ?? []
   const rows: [string, React.ReactNode][] = [
-    ['Launched by', launchedBy(manifest)],
+    [translate('research.runInspector.details.launchedBy', 'Launched by'), launchedBy(manifest)],
     [
-      'Command',
+      translate('research.runInspector.details.command', 'Command'),
       manifest?.command ? (
         <span key="command" className="font-mono">
           {manifest.command}
         </span>
       ) : null
     ],
-    ['Host', launch?.host],
+    [translate('research.runInspector.details.host', 'Host'), launch?.host],
     [
       translate('research.runRemote.sentTo', 'Sent to'),
       remote ? (
@@ -158,46 +238,76 @@ export function ResearchRunDetails({
       artifacts.length && remote ? remoteArtifacts(artifacts) : null
     ],
     [
-      'Started',
+      translate('research.runInspector.details.started', 'Started'),
       launch?.startedAt ? new Date(launch.startedAt).toLocaleString(getIntlLocale()) : null
     ],
-    ['Duration', durationMs !== null ? formatRunDuration(durationMs) : null],
     [
-      'Code at launch',
+      translate('research.runInspector.details.duration', 'Duration'),
+      durationMs !== null ? formatRunDuration(durationMs) : null
+    ],
+    [
+      translate('research.runInspector.details.codeAtLaunch', 'Code at launch'),
       <span key="code" className="inline-flex flex-wrap items-baseline gap-x-2">
-        {launchCodeEvidence(manifest)}
+        {launchCodeText(manifest)}
         {patchFile ? (
           <Button variant="link" size="xs" onClick={() => setPatchOpen(true)}>
-            View patch
+            {translate('research.runInspector.details.viewPatch', 'View patch')}
           </Button>
         ) : null}
       </span>
     ],
-    ['Nested repository', nestedCode(manifest)],
-    ['Scheduler', slurmJob(manifest)],
-    ['Metrics file', projectFile(run, run.sourcePath)],
-    ['Log', projectFile(run, run.logPath)],
-    ['Config', projectFile(run, run.configPath)],
-    ['Outputs', projectFile(run, run.outputsPath)],
-    ['run.json', projectFile(run, run.manifestPath) ?? 'Not attached'],
-    ['Dataset', dataset ? `${dataset}${datasetVersion ? ` @ ${datasetVersion}` : ''}` : 'unknown'],
     [
-      'run.json status',
+      translate('research.runInspector.details.nestedRepository', 'Nested repository'),
+      nestedCode(manifest)
+    ],
+    [translate('research.runInspector.details.scheduler', 'Scheduler'), slurmJob(manifest)],
+    [
+      translate('research.runInspector.details.metricsFile', 'Metrics file'),
+      projectFile(run, run.sourcePath)
+    ],
+    [translate('research.runInspector.details.log', 'Log'), projectFile(run, run.logPath)],
+    [translate('research.runInspector.details.config', 'Config'), projectFile(run, run.configPath)],
+    [
+      translate('research.runInspector.details.outputs', 'Outputs'),
+      projectFile(run, run.outputsPath)
+    ],
+    [
+      'run.json',
+      projectFile(run, run.manifestPath) ??
+        translate('research.runInspector.details.notAttached', 'Not attached')
+    ],
+    [
+      translate('research.runInspector.details.dataset', 'Dataset'),
+      dataset
+        ? `${dataset}${datasetVersion ? ` @ ${datasetVersion}` : ''}`
+        : translate('research.runInspector.details.unknown', 'unknown')
+    ],
+    [
+      translate('research.runInspector.details.runJsonStatus', 'run.json status'),
       manifest?.execution
         ? `${researchRunStatusLabel(manifest.execution.state)} · ${new Date(manifest.execution.observedAt).toLocaleString(getIntlLocale())}`
         : null
     ],
     [
-      'Last read',
-      observation
-        ? `${new Date(observation.observedAt).toLocaleString(getIntlLocale())} · x-axis ${observation.xLabel}${observation.incompleteLastLine ? ' · last line incomplete' : ''}`
-        : null
+      translate('research.runInspector.details.lastRead', 'Last read'),
+      observation ? lastReadText(observation) : null
     ],
-    ['Replacement check', run.sourceAnchor ? null : 'Not available for this run']
+    [
+      translate('research.runInspector.details.replacementCheck', 'Replacement check'),
+      run.sourceAnchor
+        ? null
+        : translate(
+            'research.runInspector.details.replacementUnavailable',
+            'Not available for this run'
+          )
+    ]
   ]
   return (
     <>
-      <ResearchDetails rows={rows.filter((row) => Boolean(row[1]))} />
+      <ResearchDetails
+        summary={translate('research.runInspector.details.summary', 'Details')}
+        rows={rows.filter((row) => Boolean(row[1]))}
+      />
       {patchFile ? (
         <ResearchRunPatchDialog
           run={run}

@@ -110,9 +110,6 @@ vi.mock('./research-conversation-link', () => ({ linkResearchConversation: vi.fn
 vi.mock('./research-host-label', () => ({ useRemoteHostLabel: () => null }))
 vi.mock('./research-deadline-nav-badge', () => ({ ResearchDeadlineNavBadge: () => null }))
 vi.mock('./ResearchOptionsMenu', () => ({ ResearchOptionsMenu: () => null }))
-vi.mock('./ResearchPageWindowMenu', () => ({
-  ResearchPageWindowMenu: ({ children }: { children: React.ReactNode }) => children
-}))
 vi.mock('./ResearchProjectRowMenu', () => ({
   ResearchProjectRowMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
 }))

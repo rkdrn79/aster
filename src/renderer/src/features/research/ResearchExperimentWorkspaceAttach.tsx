@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { FolderOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import type {
   ExperimentRecord,
   ResearchRunRecord
@@ -36,11 +37,22 @@ function CatalogPicker({
 }): React.JSX.Element {
   const choices = unlinkedCatalogRuns(catalog, experiment, runs)
   return (
-    <section className="space-y-2 pt-1" aria-label="Unattached project runs">
+    <section
+      className="space-y-2 pt-1"
+      aria-label={translate(
+        'research.experimentWorkspace.attach.unattached',
+        'Unattached project runs'
+      )}
+    >
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium">Runs in this project not yet attached</h3>
+        <h3 className="text-sm font-medium">
+          {translate(
+            'research.experimentWorkspace.attach.notYetAttached',
+            'Runs in this project not yet attached'
+          )}
+        </h3>
         <Button size="xs" variant="ghost" onClick={onClose}>
-          Close
+          {translate('research.experimentWorkspace.attach.close', 'Close')}
         </Button>
       </div>
       {choices.length ? (
@@ -63,7 +75,12 @@ function CatalogPicker({
           ))}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">Every run here is already attached</p>
+        <p className="text-xs text-muted-foreground">
+          {translate(
+            'research.experimentWorkspace.attach.allAttached',
+            'Every run here is already attached'
+          )}
+        </p>
       )}
     </section>
   )
@@ -103,7 +120,11 @@ export function ResearchExperimentWorkspaceAttach({
       if (useResearchRecords.getState().document?.selectedExperimentId === owner) {
         setCatalogError({
           owner,
-          message: `Could not read this project's runs. ${researchErrorText(cause)}`
+          message: translate(
+            'research.experimentWorkspace.attach.catalogFailed',
+            "Could not read this project's runs. {{reason}}",
+            { reason: researchErrorText(cause) }
+          )
         })
       }
     } finally {
@@ -119,7 +140,9 @@ export function ResearchExperimentWorkspaceAttach({
   return (
     <div className={cn(RAISED_CARD, 'space-y-3 p-4')}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium">Attach a run</h2>
+        <h2 className="text-sm font-medium">
+          {translate('research.experimentWorkspace.attach.title', 'Attach a run')}
+        </h2>
         <div className="flex items-center gap-1">
           {experiment.hostId === 'local' ? (
             <Button
@@ -129,11 +152,16 @@ export function ResearchExperimentWorkspaceAttach({
               onClick={() => void loadCatalog()}
             >
               <FolderOpen aria-hidden />
-              {catalogLoading ? 'Reading…' : 'Pick from project'}
+              {catalogLoading
+                ? translate('research.experimentWorkspace.attach.reading', 'Reading…')
+                : translate(
+                    'research.experimentWorkspace.attach.pickFromProject',
+                    'Pick from project'
+                  )}
             </Button>
           ) : null}
           <Button variant="ghost" size="xs" onClick={attach.toggleAttachForm}>
-            Cancel
+            {translate('common.cancel', 'Cancel')}
           </Button>
         </div>
       </div>
@@ -157,8 +185,8 @@ export function ResearchExperimentWorkspaceAttach({
           attach.setName(event.target.value)
           resetPreview()
         }}
-        placeholder="Run name"
-        aria-label="Run name"
+        placeholder={translate('research.experimentWorkspace.attach.runName', 'Run name')}
+        aria-label={translate('research.experimentWorkspace.attach.runName', 'Run name')}
       />
       <div className="flex flex-wrap gap-2">
         <Input
@@ -171,8 +199,14 @@ export function ResearchExperimentWorkspaceAttach({
             attach.setCsvMetricColumns(undefined)
           }}
           className="min-w-52 flex-1"
-          placeholder="Metrics file (.jsonl or .csv)"
-          aria-label="Metrics file path"
+          placeholder={translate(
+            'research.experimentWorkspace.attach.metricsFile',
+            'Metrics file (.jsonl or .csv)'
+          )}
+          aria-label={translate(
+            'research.experimentWorkspace.attach.metricsFilePath',
+            'Metrics file path'
+          )}
         />
         {experiment.hostId === 'local' ? (
           <Button
@@ -181,7 +215,12 @@ export function ResearchExperimentWorkspaceAttach({
             disabled={attach.choosingSource}
             onClick={() => void attach.chooseLocalMetricsFile()}
           >
-            {attach.choosingSource ? 'Choosing…' : 'Choose local file'}
+            {attach.choosingSource
+              ? translate('research.experimentWorkspace.attach.choosing', 'Choosing…')
+              : translate(
+                  'research.experimentWorkspace.attach.chooseLocalFile',
+                  'Choose local file'
+                )}
           </Button>
         ) : null}
       </div>
@@ -193,8 +232,14 @@ export function ResearchExperimentWorkspaceAttach({
               attach.setLogPath(event.target.value)
               attach.setPreview(null)
             }}
-            placeholder="Log file (optional)"
-            aria-label="Log file path"
+            placeholder={translate(
+              'research.experimentWorkspace.attach.logFile',
+              'Log file (optional)'
+            )}
+            aria-label={translate(
+              'research.experimentWorkspace.attach.logFilePath',
+              'Log file path'
+            )}
           />
           <Input
             value={attach.configPath}
@@ -202,8 +247,14 @@ export function ResearchExperimentWorkspaceAttach({
               attach.setConfigPath(event.target.value)
               attach.setPreview(null)
             }}
-            placeholder="Config file (optional)"
-            aria-label="Config file path"
+            placeholder={translate(
+              'research.experimentWorkspace.attach.configFile',
+              'Config file (optional)'
+            )}
+            aria-label={translate(
+              'research.experimentWorkspace.attach.configFilePath',
+              'Config file path'
+            )}
           />
         </div>
       </div>
@@ -213,8 +264,14 @@ export function ResearchExperimentWorkspaceAttach({
           attach.setManifestPath(event.target.value)
           resetPreview()
         }}
-        placeholder="run.json (optional)"
-        aria-label="Run manifest path"
+        placeholder={translate(
+          'research.experimentWorkspace.attach.manifestFile',
+          'run.json (optional)'
+        )}
+        aria-label={translate(
+          'research.experimentWorkspace.attach.manifestPath',
+          'Run manifest path'
+        )}
       />
       <Input
         value={attach.outputsPath}
@@ -222,8 +279,14 @@ export function ResearchExperimentWorkspaceAttach({
           attach.setOutputsPath(event.target.value)
           attach.setPreview(null)
         }}
-        placeholder="Sample outputs .jsonl (optional)"
-        aria-label="Model outputs JSONL path"
+        placeholder={translate(
+          'research.experimentWorkspace.attach.outputsFile',
+          'Sample outputs .jsonl (optional)'
+        )}
+        aria-label={translate(
+          'research.experimentWorkspace.attach.outputsPath',
+          'Model outputs JSONL path'
+        )}
       />
       <div className="flex gap-2">
         <Button
@@ -232,7 +295,9 @@ export function ResearchExperimentWorkspaceAttach({
           disabled={!attach.name.trim() || !attach.sourcePath.trim() || attach.previewing}
           onClick={() => void attach.inspectCandidate()}
         >
-          {attach.previewing ? 'Reading…' : 'Preview source'}
+          {attach.previewing
+            ? translate('research.experimentWorkspace.attach.reading', 'Reading…')
+            : translate('research.experimentWorkspace.attach.previewSource', 'Preview source')}
         </Button>
         <Button
           size="sm"
@@ -244,18 +309,38 @@ export function ResearchExperimentWorkspaceAttach({
           }
           onClick={() => void attach.attach()}
         >
-          Attach
+          {translate('research.experimentWorkspace.attach.submit', 'Attach')}
         </Button>
       </div>
       {preview ? (
         <p className="text-xs text-muted-foreground">
           {[
-            `${preview.events.length} numeric values`,
-            preview.metrics.join(', ') || 'no metrics',
-            `x-axis: ${preview.xLabel}`,
-            preview.errorRows ? `${preview.errorRows} unreadable rows` : null,
-            preview.incompleteLastLine ? 'last line incomplete' : null,
-            attach.manifestPreview ? 'run.json matches' : null
+            translate(
+              'research.experimentWorkspace.attach.numericValues',
+              '{{total}} numeric values',
+              { total: preview.events.length }
+            ),
+            preview.metrics.join(', ') ||
+              translate('research.experimentWorkspace.attach.noMetrics', 'no metrics'),
+            translate('research.experimentWorkspace.attach.xAxis', 'x-axis: {{label}}', {
+              label: preview.xLabel
+            }),
+            preview.errorRows
+              ? translate(
+                  'research.experimentWorkspace.attach.unreadableRows',
+                  '{{total}} unreadable rows',
+                  { total: preview.errorRows }
+                )
+              : null,
+            preview.incompleteLastLine
+              ? translate(
+                  'research.experimentWorkspace.attach.lastLineIncomplete',
+                  'last line incomplete'
+                )
+              : null,
+            attach.manifestPreview
+              ? translate('research.experimentWorkspace.attach.manifestMatches', 'run.json matches')
+              : null
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -285,12 +370,25 @@ export function ResearchExperimentWorkspaceAttach({
         />
       ) : null}
       {preview && attach.previewIdentity !== attach.inputIdentity ? (
-        <p className="text-xs text-muted-foreground">Preview again to apply these columns</p>
+        <p className="text-xs text-muted-foreground">
+          {translate(
+            'research.experimentWorkspace.attach.previewAgain',
+            'Preview again to apply these columns'
+          )}
+        </p>
       ) : null}
       {attach.manifestPreview ? (
         <p className="text-xs text-muted-foreground">
-          run.json: {researchRunStatusLabel(attach.manifestPreview.execution?.state ?? 'unknown')} ·
-          dataset {attach.manifestPreview.evaluation?.datasetId ?? 'unknown'}
+          {translate(
+            'research.experimentWorkspace.attach.manifestSummary',
+            'run.json: {{status}} · dataset {{dataset}}',
+            {
+              status: researchRunStatusLabel(attach.manifestPreview.execution?.state ?? 'unknown'),
+              dataset:
+                attach.manifestPreview.evaluation?.datasetId ??
+                translate('research.experimentWorkspace.attach.unknownDataset', 'unknown')
+            }
+          )}
         </p>
       ) : null}
       {attach.previewError ? (

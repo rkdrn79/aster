@@ -1230,6 +1230,13 @@ html.native-shell .app-layout {
   flex-shrink: 0;
 }
 
+.editor-header-inline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .editor-header-text {
   min-width: 0;
   flex: 1;

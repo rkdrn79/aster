@@ -1,5 +1,7 @@
 import { PanelRight } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
 import { Button } from '@/components/ui/button'
+import { ResearchToolbarIconButton } from './ResearchPanelToolbar'
 import { ResearchRebuttalLanguageMenu } from './ResearchRebuttalLanguageMenu'
 import { ResearchRebuttalPageMenu } from './ResearchRebuttalPageMenu'
 import { ResearchRebuttalReviewsMenu } from './ResearchRebuttalReviewsMenu'
@@ -17,7 +19,8 @@ export function ResearchRebuttalHeaderActions({
   onPanelOpenChange,
   onImportAgain,
   onAddReviewer,
-  onError
+  onError,
+  compact = false
 }: {
   snapshot: RebuttalSnapshot
   readOnly: boolean
@@ -28,6 +31,8 @@ export function ResearchRebuttalHeaderActions({
   onImportAgain: () => void
   onAddReviewer: () => void
   onError: (message: string | null) => void
+  /** In a hub panel's tab bar: icons with tooltips instead of labelled buttons. */
+  compact?: boolean
 }): React.JSX.Element {
   return (
     <>
@@ -40,21 +45,37 @@ export function ResearchRebuttalHeaderActions({
         agentBusy={translations.agentBusy}
         readOnly={readOnly}
         onTranslate={() => void translations.ask(translations.todo.length).then(onError)}
+        compact={compact}
       />
       <ResearchRebuttalReviewsMenu
         snapshot={snapshot}
         onImportAgain={onImportAgain}
         onAddReviewer={onAddReviewer}
+        compact={compact}
       />
-      <Button
-        size="xs"
-        variant={panelOpen ? 'secondary' : 'ghost'}
-        aria-pressed={panelOpen}
-        onClick={() => onPanelOpenChange(!panelOpen)}
-      >
-        <PanelRight aria-hidden /> Panel
-      </Button>
+      {compact ? (
+        <ResearchToolbarIconButton
+          icon={PanelRight}
+          label={
+            panelOpen
+              ? translate('research.rebuttal.sidePanelHide', 'Hide side panel')
+              : translate('research.rebuttal.sidePanelShow', 'Show side panel')
+          }
+          pressed={panelOpen}
+          onClick={() => onPanelOpenChange(!panelOpen)}
+        />
+      ) : (
+        <Button
+          size="xs"
+          variant={panelOpen ? 'secondary' : 'ghost'}
+          aria-pressed={panelOpen}
+          onClick={() => onPanelOpenChange(!panelOpen)}
+        >
+          <PanelRight aria-hidden /> Panel
+        </Button>
+      )}
       <ResearchRebuttalPageMenu
+        compact={compact}
         agentEdits={snapshot.bundle.meta.agentEdits}
         readOnly={readOnly}
         onAgentEditsChange={(mode) => void actions.setAgentEdits(mode).then(onError)}

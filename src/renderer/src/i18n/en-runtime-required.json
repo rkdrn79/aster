@@ -3553,6 +3553,10 @@
       "mismatchCount_one": "{{count}} mismatch",
       "mismatchCount_other": "{{count}} mismatches"
     },
+    "experimentPage": {
+      "runCount_one": "{{count}} run",
+      "runCount_other": "{{count}} runs"
+    },
     "home": {
       "label": "{{product}} home"
     },
@@ -3584,12 +3588,40 @@
       "skills": "Skills",
       "tasks": "Tasks"
     },
+    "notebook": {
+      "loop": {
+        "runs_one": "{{count}} loop run",
+        "runs_other": "{{count}} loop runs"
+      }
+    },
     "proposalRow": {
       "detailAnswers_one": "answers {{count}} finding",
       "detailAnswers_other": "answers {{count}} findings"
     },
     "run": {
       "empty": "No run connected"
+    },
+    "runInspector": {
+      "log": {
+        "errorLinesHighlighted_one": "{{count}} error line highlighted",
+        "errorLinesHighlighted_other": "{{count}} error lines highlighted",
+        "hiddenMetricLines_one": "{{count}} ASTER_METRIC/ASTER_MEDIA line hidden",
+        "hiddenMetricLines_other": "{{count}} ASTER_METRIC/ASTER_MEDIA lines hidden",
+        "showingMatching_one": "Showing {{shown}} of {{count}} matching line",
+        "showingMatching_other": "Showing {{shown}} of {{count}} matching lines",
+        "showing_one": "Showing {{shown}} of {{count}} line",
+        "showing_other": "Showing {{shown}} of {{count}} lines"
+      },
+      "media": {
+        "fileCount_one": "{{count}} file",
+        "fileCount_other": "{{count}} files"
+      }
+    },
+    "runs": {
+      "openFindings_one": "{{count}} open finding: {{checks}}",
+      "openFindings_other": "{{count}} open findings: {{checks}}",
+      "unreadableRows_one": "{{count}} row could not be read.",
+      "unreadableRows_other": "{{count}} rows could not be read."
     },
     "settings": {
       "description": "Use the Research Workbench with your existing workspaces, terminals, and editors. Link experiments and observe results from files in the selected workspace.",

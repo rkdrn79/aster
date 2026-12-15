@@ -1,21 +1,18 @@
 /* oxlint-disable react-doctor/no-adjust-state-on-prop-change -- Why: editor tab ownership and manuscript bytes resolve through the existing workspace/runtime services after the selected source changes. */
 import './research-pane-motion.css'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { MoreHorizontal } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { FileCode2, FileSearch, ListChecks, SpellCheck } from 'lucide-react'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import { useResearchRecords } from './research-records-store'
 import { ResearchWritingFileForm } from './research-writing-file-form'
 import { openManuscriptForWriting } from './research-writing-open-editor'
 import { ResearchWritingAgentPane } from './ResearchWritingAgentPane'
 import { ResearchWritingPdfPane } from './ResearchWritingPdfPane'
-import { ResearchWritingPaneTabs, ResearchWritingPanelToggles } from './ResearchWritingPanelToggles'
+import {
+  ResearchWritingPaneSwitch,
+  ResearchWritingPaneTabs,
+  ResearchWritingPanelToggles
+} from './ResearchWritingPanelToggles'
 import { ResearchPageHeader } from './ResearchPageLayout'
 import { ResearchWritingSetup } from './ResearchWritingSetup'
 import { ResearchWritingSourcePane } from './ResearchWritingSourcePane'
@@ -29,8 +26,13 @@ import {
   toggleWritingPaneVisibility,
   type WritingPaneIndex
 } from './research-writing-pane-ratios'
-import { usePublishResearchPanelSubject } from './research-panel-host'
-import { useWritingPanelMode } from './research-writing-panel-mode'
+import {
+  usePublishResearchPanelSubject,
+  useResearchPanelMenuItems,
+  type ResearchPanelMenuItem
+} from './research-panel-host'
+import { ResearchMenuItemsDropdown } from './ResearchPanelToolbar'
+import { useWritingPanelMode, useWritingWindowWide } from './research-writing-panel-mode'
 import {
   createProjectManuscript,
   readCatalogManuscript,
@@ -44,16 +46,6 @@ import { useWritingSourceExternalRefresh } from './useWritingSourceExternalRefre
 import { useWritingAgentFocus } from './useWritingAgentFocus'
 import { ResearchWritingClaimsSplit } from './ResearchWritingClaimsSplit'
 import { useWritingDrawers } from './research-writing-drawers'
-
-function subscribeWideLayout(onChange: () => void): () => void {
-  const query = window.matchMedia('(min-width: 1280px)')
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-
-function wideLayoutSnapshot(): boolean {
-  return window.matchMedia('(min-width: 1280px)').matches
-}
 
 /** The project's manuscript: TeX source, compiled PDF, and Writing chat, side by side. */
 export function ResearchWritingWorkspace({
@@ -81,7 +73,7 @@ export function ResearchWritingWorkspace({
   const [savedPanes, setVisiblePanes] = useState(() => readWritingPaneVisibility(record.id))
   const [paneOrder, setPaneOrder] = useState(() => readWritingPaneOrder(record.id))
   useWritingAgentFocus(record, setActivePane, setVisiblePanes)
-  const windowWide = useSyncExternalStore(subscribeWideLayout, wideLayoutSnapshot, () => false)
+  const windowWide = useWritingWindowWide()
   const { panel, visiblePanes, wideLayout, shownPane, measurePanel, togglePanelPane } =
     useWritingPanelMode(windowWide, savedPanes, activePane, setSelectedTexPath)
   const openKey = useRef<string | null>(null)
@@ -246,6 +238,38 @@ export function ResearchWritingWorkspace({
   }
 
   const needsSetup = !manuscript || presence === 'missing' || (presence === 'present' && !rootFile)
+  // Why in the tab's menu: inside a panel the options leave the tab bar to the everyday controls.
+  const manuscriptOptions: ResearchPanelMenuItem[] = [
+    {
+      id: 'main-file',
+      label: 'Main TeX file…',
+      icon: FileCode2,
+      onSelect: () => setFormOpen(true)
+    },
+    ...(sourceFile
+      ? [
+          { id: 'check', label: 'Check writing', icon: SpellCheck, onSelect: drawers.openCheck },
+          {
+            id: 'claims',
+            label: 'Claims and numbers',
+            icon: ListChecks,
+            onSelect: drawers.openClaims
+          }
+        ]
+      : []),
+    ...(record.hostId === 'local'
+      ? [
+          {
+            id: 'catalog',
+            label: busy === 'catalog' ? 'Reading…' : "Use project's main file",
+            icon: FileSearch,
+            disabled: busy === 'catalog',
+            onSelect: () => void loadProjectCatalog()
+          }
+        ]
+      : [])
+  ]
+  useResearchPanelMenuItems(manuscriptOptions)
   return (
     <section
       ref={panel ? measurePanel : undefined}
@@ -258,6 +282,13 @@ export function ResearchWritingWorkspace({
         actions={
           <>
             {sourceFile ? drawers.chips : null}
+            {sourceFile && panel && !wideLayout ? (
+              <ResearchWritingPaneSwitch
+                order={paneOrder}
+                activePane={shownPane}
+                onSelect={setActivePane}
+              />
+            ) : null}
             {sourceFile && (
               <ResearchWritingPanelToggles
                 wide={wideLayout}
@@ -268,34 +299,9 @@ export function ResearchWritingWorkspace({
                 onReorder={reorderPanes}
               />
             )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon-xs" variant="ghost" aria-label="Manuscript options">
-                  <MoreHorizontal aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setFormOpen(true)}>
-                  Main TeX file…
-                </DropdownMenuItem>
-                {sourceFile ? (
-                  <>
-                    <DropdownMenuItem onSelect={drawers.openCheck}>Check writing</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={drawers.openClaims}>
-                      Claims and numbers
-                    </DropdownMenuItem>
-                  </>
-                ) : null}
-                {record.hostId === 'local' && (
-                  <DropdownMenuItem
-                    disabled={busy === 'catalog'}
-                    onSelect={() => void loadProjectCatalog()}
-                  >
-                    {busy === 'catalog' ? 'Reading…' : "Use project's main file"}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {panel ? null : (
+              <ResearchMenuItemsDropdown label="Manuscript options" items={manuscriptOptions} />
+            )}
           </>
         }
       />
@@ -334,13 +340,15 @@ export function ResearchWritingWorkspace({
           visiblePanes={visiblePanes}
           panes={
             <>
-              <ResearchWritingPaneTabs
-                wide={wideLayout}
-                withoutAgent={panel !== null}
-                order={paneOrder}
-                activePane={shownPane}
-                onSelect={setActivePane}
-              />
+              {panel ? null : (
+                <ResearchWritingPaneTabs
+                  wide={wideLayout}
+                  withoutAgent={false}
+                  order={paneOrder}
+                  activePane={shownPane}
+                  onSelect={setActivePane}
+                />
+              )}
               <ResearchWritingSplitLayout
                 experimentId={record.id}
                 wide={wideLayout}

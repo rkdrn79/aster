@@ -1,5 +1,5 @@
 import type React from 'react'
-import { FileDown, MoreHorizontal } from 'lucide-react'
+import { FileCog, FileDown, MoreHorizontal } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -30,6 +30,8 @@ type EditorPanelActionsMenuProps = {
   onToggleEditorWordWrap: () => void
   onToggleMarkdownFrontmatter: () => void
   onExportMarkdownToPdf: () => void
+  /** In a host bar beside the host's own "⋯": a file icon tells the two apart. */
+  inline?: boolean
 }
 
 export function EditorPanelActionsMenu({
@@ -46,7 +48,8 @@ export function EditorPanelActionsMenu({
   onToggleDiffWhitespace,
   onToggleEditorWordWrap,
   onToggleMarkdownFrontmatter,
-  onExportMarkdownToPdf
+  onExportMarkdownToPdf,
+  inline = false
 }: EditorPanelActionsMenuProps): React.JSX.Element {
   // Why: normal files always get Word Wrap so long/structured lines can unwrap without Settings (#9974).
   const wordWrapChecked = isDiffSurface ? diffWordWrap : editorWordWrap
@@ -61,7 +64,8 @@ export function EditorPanelActionsMenu({
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-xs" aria-label={menuLabel}>
-              <MoreHorizontal />
+              {/* Why a file icon inline: the host bar's own "⋯" sits next to it. */}
+              {inline ? <FileCog /> : <MoreHorizontal />}
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>

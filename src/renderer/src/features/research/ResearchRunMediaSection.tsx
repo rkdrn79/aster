@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import {
   RESEARCH_MEDIA_KINDS,
@@ -10,7 +11,6 @@ import {
   groupMediaByLabel,
   latestMediaStep,
   mediaKindCounts,
-  mediaStepText,
   type MediaLabelGroup,
   type MediaStep
 } from './research-media-groups'
@@ -20,14 +20,29 @@ import { ResearchMediaStepPicker } from './research-media-step-picker'
 
 const LABELS_PER_PAGE = 6
 const FILES_PER_PAGE = 24
-const KIND_FILTER_NAMES: Record<ResearchMediaKind, string> = {
-  image: 'Images',
-  video: 'Videos',
-  audio: 'Audio'
+
+function kindFilterName(kind: ResearchMediaKind): string {
+  switch (kind) {
+    case 'image':
+      return translate('research.runInspector.media.kindImages', 'Images')
+    case 'video':
+      return translate('research.runInspector.media.kindVideos', 'Videos')
+    case 'audio':
+      return translate('research.runInspector.media.kindAudio', 'Audio')
+  }
 }
 
 function fileCount(count: number): string {
-  return `${count} ${count === 1 ? 'file' : 'files'}`
+  return translate('research.runInspector.media.fileCount', '{{count}} files', {
+    count,
+    defaultValue_one: '{{count}} file'
+  })
+}
+
+function stepText(step: MediaStep): string {
+  return step === null
+    ? translate('research.runInspector.media.noStep', 'No step')
+    : translate('research.runInspector.media.step', 'Step {{step}}', { step })
 }
 
 function LabelGroup({
@@ -45,15 +60,22 @@ function LabelGroup({
       ? chosenStep
       : (latestMediaStep(group.steps) ?? group.steps[0] ?? null)
   const items = group.itemsByStep.get(step) ?? []
-  const name = group.label ?? 'Unlabeled'
+  const name = group.label ?? translate('research.runInspector.media.unlabeled', 'Unlabeled')
   return (
     <div className="space-y-2">
       <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
         <span className="font-medium">{name}</span>
         <span className="text-muted-foreground">
           {group.steps.length > 1
-            ? `${group.steps.length} steps · ${fileCount(group.count)}`
-            : [step === null ? null : mediaStepText(step), fileCount(items.length)]
+            ? translate(
+                'research.runInspector.media.stepsAndFiles',
+                '{{steps}} steps · {{files}}',
+                {
+                  steps: group.steps.length,
+                  files: fileCount(group.count)
+                }
+              )
+            : [step === null ? null : stepText(step), fileCount(items.length)]
                 .filter(Boolean)
                 .join(' · ')}
         </span>
@@ -61,7 +83,7 @@ function LabelGroup({
       <ResearchMediaStepPicker
         steps={group.steps}
         value={step}
-        label={`${name} step`}
+        label={translate('research.runInspector.media.stepPickerLabel', '{{name}} step', { name })}
         onChange={(next) => {
           setChosenStep(next)
           setLimit(FILES_PER_PAGE)
@@ -77,7 +99,9 @@ function LabelGroup({
           variant="ghost"
           onClick={() => setLimit((current) => current + FILES_PER_PAGE)}
         >
-          {items.length - limit} more
+          {translate('research.runInspector.media.more', '{{remaining}} more', {
+            remaining: items.length - limit
+          })}
         </Button>
       ) : null}
     </div>
@@ -103,9 +127,18 @@ export function ResearchRunMediaSection({
   )
   if (read?.status === 'error') {
     return (
-      <section aria-label="Run media" className="space-y-1">
-        <h3 className="text-sm font-medium">Media</h3>
-        <p className="text-xs text-destructive">Media unavailable: {read.error}</p>
+      <section
+        aria-label={translate('research.runInspector.media.aria', 'Run media')}
+        className="space-y-1"
+      >
+        <h3 className="text-sm font-medium">
+          {translate('research.runInspector.media.heading', 'Media')}
+        </h3>
+        <p className="text-xs text-destructive">
+          {translate('research.runInspector.media.unavailable', 'Media unavailable: {{error}}', {
+            error: read.error
+          })}
+        </p>
       </section>
     )
   }
@@ -114,18 +147,28 @@ export function ResearchRunMediaSection({
   }
   const kinds = RESEARCH_MEDIA_KINDS.filter((kind) => counts[kind] > 0)
   const filters: { kind: ResearchMediaKind | null; text: string }[] = [
-    { kind: null, text: `All ${items.length}` },
-    ...kinds.map((kind) => ({ kind, text: `${KIND_FILTER_NAMES[kind]} ${counts[kind]}` }))
+    {
+      kind: null,
+      text: translate('research.runInspector.media.all', 'All {{total}}', { total: items.length })
+    },
+    ...kinds.map((kind) => ({ kind, text: `${kindFilterName(kind)} ${counts[kind]}` }))
   ]
   return (
-    <section aria-label="Run media" className="space-y-3">
+    <section
+      aria-label={translate('research.runInspector.media.aria', 'Run media')}
+      className="space-y-3"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-medium">
-          Media{' '}
+          {translate('research.runInspector.media.heading', 'Media')}{' '}
           <span className="font-normal text-muted-foreground">· {fileCount(items.length)}</span>
         </h3>
         {kinds.length > 1 ? (
-          <div role="group" aria-label="Media kind" className="flex flex-wrap gap-1">
+          <div
+            role="group"
+            aria-label={translate('research.runInspector.media.kindGroup', 'Media kind')}
+            className="flex flex-wrap gap-1"
+          >
             {filters.map((filter) => (
               <Button
                 key={filter.kind ?? 'all'}
@@ -152,12 +195,18 @@ export function ResearchRunMediaSection({
           variant="ghost"
           onClick={() => setLabelLimit((current) => current + LABELS_PER_PAGE)}
         >
-          {groups.length - labelLimit} more labels
+          {translate('research.runInspector.media.moreLabels', '{{remaining}} more labels', {
+            remaining: groups.length - labelLimit
+          })}
         </Button>
       ) : null}
       {read.truncated ? (
         <p className="text-xs text-muted-foreground">
-          The media index lists only the first {items.length} files of this Run.
+          {translate(
+            'research.runInspector.media.truncated',
+            'The media index lists only the first {{shown}} files of this Run.',
+            { shown: items.length }
+          )}
         </p>
       ) : null}
     </section>

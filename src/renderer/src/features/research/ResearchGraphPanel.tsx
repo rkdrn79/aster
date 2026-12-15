@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
+import { ResearchPanelToolbar } from './ResearchPanelToolbar'
 import { useAppStore } from '@/store'
 import type { GraphView } from '../../../../research-harness/research-graph-state.mjs'
 import { useChatCardPoll } from './chat-cards/use-chat-card-poll'
@@ -134,29 +135,48 @@ export function ResearchGraphPanel(): React.JSX.Element {
     null
   usePublishResearchPanelSubject(graph ? `graph "${graph.id}"` : null)
 
+  const picker =
+    graphs && graphs.length > 1 ? (
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className={host ? 'sr-only' : undefined}>
+          {translate('research.graph.pick', 'Graph')}
+        </span>
+        <select
+          className="h-7 max-w-48 rounded-md bg-muted/70 px-2 text-xs text-foreground"
+          value={graph?.id ?? ''}
+          onChange={(event) => setPickedId(event.target.value)}
+        >
+          {graphs.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </label>
+    ) : null
+  const heading = graph ? graph.name : translate('research.panels.kind.graph', 'Graph')
+
   return (
     <div className="flex h-full min-h-0 flex-col" data-research-graph-panel="">
-      <header className="flex items-center gap-3 px-4 pt-3">
-        <h2 className="min-w-0 truncate text-[13px] font-medium">
-          {graph ? graph.name : translate('research.panels.kind.graph', 'Graph')}
-        </h2>
-        {graphs && graphs.length > 1 ? (
-          <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-            <span>{translate('research.graph.pick', 'Graph')}</span>
-            <select
-              className="h-6 rounded-md bg-muted/70 px-2 text-xs text-foreground"
-              value={graph?.id ?? ''}
-              onChange={(event) => setPickedId(event.target.value)}
-            >
-              {graphs.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-      </header>
+      {host ? (
+        // Why no header: the tab says Graph; the picker (or the graph's name) sits in its tab bar.
+        <>
+          <h2 className="sr-only">{heading}</h2>
+          <ResearchPanelToolbar order={10}>
+            {picker ??
+              (graph ? (
+                <span className="max-w-48 truncate px-1 text-xs text-muted-foreground">
+                  {graph.name}
+                </span>
+              ) : null)}
+          </ResearchPanelToolbar>
+        </>
+      ) : (
+        <header className="flex items-center gap-3 px-4 pt-3">
+          <h2 className="min-w-0 truncate text-[13px] font-medium">{heading}</h2>
+          {picker ? <div className="ml-auto">{picker}</div> : null}
+        </header>
+      )}
       {error && !graphs ? (
         <p role="alert" className="p-4 text-xs text-destructive">
           {translate('research.graph.loadFailed', 'The graphs could not be read. {{reason}}', {

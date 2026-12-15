@@ -12,6 +12,7 @@ import {
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { useResearchPanelHost, usePublishResearchPanelSubject } from './research-panel-host'
+import { ResearchPanelToolbar, ResearchToolbarIconButton } from './ResearchPanelToolbar'
 import { openResearchView } from './research-navigation'
 
 const AgentTerminalPreview = lazy(() =>
@@ -65,36 +66,40 @@ export function ResearchTerminalPanel(): React.JSX.Element {
       </p>
     )
   }
+  const picker =
+    terminals.length > 0 ? (
+      <Select value={shown?.id ?? ''} onValueChange={setPicked}>
+        <SelectTrigger
+          size="sm"
+          className="h-7 max-w-48 min-w-0"
+          aria-label={translate('research.panels.terminal.pick', 'Terminal')}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {terminals.map((tab) => (
+            <SelectItem key={tab.id} value={tab.id}>
+              {terminalLabel(tab)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : (
+      <span className="px-1 text-xs text-muted-foreground">
+        {translate('research.panels.terminal.none', 'No terminal yet')}
+      </span>
+    )
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-2 px-3">
-        {terminals.length > 0 ? (
-          <Select value={shown?.id ?? ''} onValueChange={setPicked}>
-            <SelectTrigger
-              size="sm"
-              className="min-w-0 flex-1"
-              aria-label={translate('research.panels.terminal.pick', 'Terminal')}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {terminals.map((tab) => (
-                <SelectItem key={tab.id} value={tab.id}>
-                  {terminalLabel(tab)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : (
-          <span className="min-w-0 flex-1 text-xs text-muted-foreground">
-            {translate('research.panels.terminal.none', 'No terminal yet')}
-          </span>
-        )}
-        <Button size="sm" variant="ghost" onClick={createTerminal}>
-          <Plus aria-hidden />
-          {translate('research.panels.terminal.new', 'New terminal')}
-        </Button>
-      </div>
+      {/* Why in the tab bar: the terminal's first line sits right under the tabs. */}
+      <ResearchPanelToolbar order={10}>
+        {picker}
+        <ResearchToolbarIconButton
+          icon={Plus}
+          label={translate('research.panels.terminal.new', 'New terminal')}
+          onClick={createTerminal}
+        />
+      </ResearchPanelToolbar>
       {shown?.ptyId ? (
         <Suspense fallback={null}>
           <AgentTerminalPreview key={shown.ptyId} ptyId={shown.ptyId} className="min-h-0 flex-1" />

@@ -10,6 +10,7 @@ import {
   selectResearchInsideProject
 } from './research-navigation'
 import { openResearchExperiments, openResearchSpace } from './research-sidebar-open'
+import { useResearchSidebarTreeState } from './research-sidebar-tree-state'
 import {
   researchPageShortcutTarget,
   type ResearchPageShortcut
@@ -56,14 +57,17 @@ export function openResearchProjectPage(
   }
 }
 
-/** ⌘1… in Research: the sidebar's rows in order, opening panels rather than full pages. */
+/**
+ * ⌘1… in Research: the sidebar's rows in the order it shows them (the person's own, hidden
+ * spaces left out), opening panels rather than full pages.
+ */
 export function openResearchPageByIndex(index: number): void {
   const state = useAppStore.getState()
   if (state.activeView === 'settings') {
     return
   }
   if (selectResearchInsideProject(state)) {
-    const target = researchPageShortcutTarget(index)
+    const target = researchPageShortcutTarget(index, useResearchSidebarTreeState.getState().order)
     if (!target) {
       return
     }

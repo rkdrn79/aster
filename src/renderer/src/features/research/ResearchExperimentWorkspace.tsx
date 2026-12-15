@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { useResearchPanelHost, usePublishResearchPanelSubject } from './research-panel-host'
+import {
+  useResearchPanelHost,
+  useResearchPanelMenuItems,
+  usePublishResearchPanelSubject
+} from './research-panel-host'
 import { ResearchPanelExperimentPicker } from './ResearchPanelExperimentPicker'
 import { translate } from '@/i18n/i18n'
 import { FlaskConical, FolderSync, MessageSquareText, MoreHorizontal, Plus } from 'lucide-react'
@@ -14,7 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { ResearchEmptyState, ResearchPageBody, ResearchPageHeader } from './ResearchPageLayout'
-import { BRIEF_STATUS_LABELS, briefIsEmpty } from './research-experiment-brief-form'
+import { briefIsEmpty, briefStatusLabel } from './research-experiment-brief-form'
 import {
   useExperimentWorkspace,
   type ExperimentWorkspace
@@ -24,7 +28,10 @@ import { useExperimentChatPanel } from './research-experiment-agent-chat'
 import { ResearchExperimentDetails } from './ResearchExperimentDetails'
 import { ResearchExperimentNotebook } from './ResearchExperimentNotebook'
 import { ResearchExperimentAgentSplit } from './ResearchExperimentAgentSplit'
-import { ResearchExperimentPageTabs } from './ResearchExperimentPageTabs'
+import {
+  ResearchExperimentPageMenu,
+  ResearchExperimentPageTabs
+} from './ResearchExperimentPageTabs'
 import { experimentPage, type ExperimentPage } from './research-experiment-page'
 import { useResearchExperimentPageShortcut } from './use-research-experiment-page-shortcut'
 import { ResearchWandbExperimentLink } from './ResearchWandbLinks'
@@ -45,20 +52,26 @@ function StatusChip({ workspace }: { workspace: ExperimentWorkspace }): React.JS
       className="align-middle"
       title={
         view.derived
-          ? "Follows this Experiment's Runs and conclusion. Set a status in the brief to override it."
+          ? translate(
+              'research.experimentWorkspace.statusDerived',
+              "Follows this Experiment's Runs and conclusion. Set a status in the brief to override it."
+            )
           : undefined
       }
     >
       {view.status === 'running' ? (
         <span aria-hidden className="size-1.5 rounded-full bg-status-success" />
       ) : null}
-      {BRIEF_STATUS_LABELS[view.status]}
+      {briefStatusLabel(view.status)}
     </Badge>
   )
 }
 
 /** Attach run and Organize results now: rarely needed, so behind the header's overflow. */
-function MoreActions({ workspace }: { workspace: ExperimentWorkspace }): React.JSX.Element {
+function useMoreActions(workspace: ExperimentWorkspace): {
+  organizing: boolean
+  runOrganize: () => Promise<void>
+} {
   const [organizing, setOrganizing] = useState(false)
   const { organize } = workspace
   async function runOrganize(): Promise<void> {
@@ -72,14 +85,49 @@ function MoreActions({ workspace }: { workspace: ExperimentWorkspace }): React.J
       setOrganizing(false)
     }
   }
+  // Why in the tab's menu: inside a panel the dock tab's "⋯" already holds the panel's options.
+  useResearchPanelMenuItems(
+    workspace.experiment
+      ? [
+          {
+            id: 'attach',
+            label: translate('research.experimentWorkspace.attachRun', 'Attach run'),
+            icon: Plus,
+            onSelect: workspace.openAttach
+          },
+          {
+            id: 'organize',
+            label: translate('research.experimentWorkspace.organizeNow', 'Organize results now'),
+            icon: FolderSync,
+            disabled: !organize || organizing,
+            onSelect: () => void runOrganize()
+          }
+        ]
+      : []
+  )
+  return { organizing, runOrganize }
+}
+
+function MoreActions({
+  workspace,
+  more
+}: {
+  workspace: ExperimentWorkspace
+  more: ReturnType<typeof useMoreActions>
+}): React.JSX.Element {
+  const { organize } = workspace
+  const { organizing, runOrganize } = more
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="More experiment actions"
-          title="More experiment actions"
+          aria-label={translate(
+            'research.experimentWorkspace.moreActions',
+            'More experiment actions'
+          )}
+          title={translate('research.experimentWorkspace.moreActions', 'More experiment actions')}
           aria-busy={organizing || undefined}
         >
           {organizing ? <LoadingSpinner className="size-4" /> : <MoreHorizontal aria-hidden />}
@@ -88,11 +136,11 @@ function MoreActions({ workspace }: { workspace: ExperimentWorkspace }): React.J
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuItem onSelect={workspace.openAttach}>
           <Plus aria-hidden />
-          Attach run
+          {translate('research.experimentWorkspace.attachRun', 'Attach run')}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!organize || organizing} onSelect={() => void runOrganize()}>
           <FolderSync aria-hidden />
-          Organize results now
+          {translate('research.experimentWorkspace.organizeNow', 'Organize results now')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -147,10 +195,11 @@ export function ResearchExperimentWorkspace({
   const chatOpen = !panel && savedChatOpen
   const setChatOpen = useExperimentChatPanel((state) => state.setOpen)
   useResearchExperimentPageShortcut(experiment && !panel ? workspace.togglePage : null)
+  const more = useMoreActions(workspace)
   return (
     <section
       className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
-      aria-label="Experiment"
+      aria-label={translate('research.experimentWorkspace.label', 'Experiment')}
     >
       <Tabs
         value={page}
@@ -163,7 +212,7 @@ export function ResearchExperimentWorkspace({
         className="contents"
       >
         <ResearchPageHeader
-          title={experiment?.name ?? 'Experiment'}
+          title={experiment?.name ?? translate('research.experimentWorkspace.label', 'Experiment')}
           context={
             experiment ? (
               <span className="inline-flex items-center gap-2">
@@ -175,7 +224,11 @@ export function ResearchExperimentWorkspace({
           actions={
             experiment ? (
               <>
-                <ResearchExperimentPageTabs compact={Boolean(panel)} />
+                {panel ? (
+                  <ResearchExperimentPageMenu page={page} onPageChange={setPage} />
+                ) : (
+                  <ResearchExperimentPageTabs />
+                )}
                 <ResearchWandbExperimentLink experiment={experiment} />
                 {panel ? (
                   <ResearchPanelExperimentPicker selectedId={experiment.id} />
@@ -187,10 +240,10 @@ export function ResearchExperimentWorkspace({
                     onClick={() => setChatOpen(experiment.id, !chatOpen)}
                   >
                     <MessageSquareText aria-hidden />
-                    Chat
+                    {translate('research.experimentWorkspace.chat', 'Chat')}
                   </Button>
                 )}
-                <MoreActions workspace={workspace} />
+                {panel ? null : <MoreActions workspace={workspace} more={more} />}
               </>
             ) : undefined
           }
@@ -226,12 +279,18 @@ export function ResearchExperimentWorkspace({
           <ResearchPageBody>
             <ResearchEmptyState
               icon={FlaskConical}
-              title="No experiment selected"
+              title={translate(
+                'research.experimentWorkspace.noneSelected',
+                'No experiment selected'
+              )}
               action={panel ? <ResearchPanelExperimentPicker selectedId={null} /> : undefined}
             >
               {panel
                 ? translate('research.panels.experiment.empty', 'Pick an experiment to show here')
-                : 'Choose an experiment in the sidebar'}
+                : translate(
+                    'research.experimentWorkspace.chooseInSidebar',
+                    'Choose an experiment in the sidebar'
+                  )}
             </ResearchEmptyState>
           </ResearchPageBody>
         )}

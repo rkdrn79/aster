@@ -1,19 +1,23 @@
+import { translate } from '@/i18n/i18n'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import type { ResearchRunManifest } from '../../../../shared/research/research-run-manifest'
 import type { ResearchHarnessRunStatus } from '../../../../shared/research/research-harness-results'
 import type { ResearchRunRemote } from '../../../../shared/research/research-remote-run'
 
-const STATUS_LABELS: Record<ResearchRunRecord['execution'], string> = {
-  unknown: 'Status unknown',
-  running: 'Running',
-  succeeded: 'Succeeded',
-  failed: 'Failed',
-  cancelled: 'Cancelled'
-}
-
 /** How a Run's recorded status reads to a researcher. */
 export function researchRunStatusLabel(execution: ResearchRunRecord['execution']): string {
-  return STATUS_LABELS[execution]
+  switch (execution) {
+    case 'unknown':
+      return translate('research.runStatus.unknown', 'Status unknown')
+    case 'running':
+      return translate('research.runStatus.running', 'Running')
+    case 'succeeded':
+      return translate('research.runStatus.succeeded', 'Succeeded')
+    case 'failed':
+      return translate('research.runStatus.failed', 'Failed')
+    case 'cancelled':
+      return translate('research.runStatus.cancelled', 'Cancelled')
+  }
 }
 
 /** Where a Run sent to another server is: its name, how far the launch got, and the way it went. */
@@ -73,16 +77,30 @@ export function researchRunStatusSummary(
   const { state } = facts
   if (state === 'running') {
     if (facts.liveness === 'exited') {
-      return { label: 'Running · launcher exited', tone: 'stalled' }
+      return {
+        label: translate('research.runStatus.launcherExited', 'Running · launcher exited'),
+        tone: 'stalled'
+      }
     }
     if (facts.recordedOn) {
-      return { label: `Last recorded running on ${facts.recordedOn}`, tone: 'stalled' }
+      return {
+        label: translate(
+          'research.runStatus.lastRecordedRunning',
+          'Last recorded running on {{host}}',
+          {
+            host: facts.recordedOn
+          }
+        ),
+        tone: 'stalled'
+      }
     }
     const started = facts.startedAt ? Date.parse(facts.startedAt) : Number.NaN
     return {
       label: Number.isFinite(started)
-        ? `Running · ${formatRunDuration(now - started, true)}`
-        : 'Running',
+        ? translate('research.runStatus.runningFor', 'Running · {{duration}}', {
+            duration: formatRunDuration(now - started, true)
+          })
+        : researchRunStatusLabel('running'),
       tone: 'running'
     }
   }
@@ -90,21 +108,28 @@ export function researchRunStatusSummary(
     return {
       label:
         typeof facts.durationMs === 'number'
-          ? `Succeeded · ${formatRunDuration(facts.durationMs)}`
-          : 'Succeeded',
+          ? translate('research.runStatus.succeededIn', 'Succeeded · {{duration}}', {
+              duration: formatRunDuration(facts.durationMs)
+            })
+          : researchRunStatusLabel('succeeded'),
       tone: 'succeeded'
     }
   }
   if (state === 'failed') {
     const detail =
       typeof facts.exitCode === 'number'
-        ? `exit ${facts.exitCode}`
+        ? translate('research.runStatus.exitCode', 'exit {{code}}', { code: facts.exitCode })
         : facts.signal
           ? facts.signal
           : null
-    return { label: detail ? `Failed · ${detail}` : 'Failed', tone: 'failed' }
+    return {
+      label: detail
+        ? translate('research.runStatus.failedWith', 'Failed · {{detail}}', { detail })
+        : researchRunStatusLabel('failed'),
+      tone: 'failed'
+    }
   }
-  return { label: STATUS_LABELS[state], tone: state }
+  return { label: researchRunStatusLabel(state), tone: state }
 }
 
 export function runStatusFactsFromManifest(manifest: ResearchRunManifest): ResearchRunStatusFacts {

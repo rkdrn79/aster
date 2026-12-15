@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Ellipsis } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,20 +13,28 @@ import {
   useResearchFolderProjectRemoval,
   useResearchProjectRename
 } from './research-home-project-actions'
+import { ResearchOrderMenuItems } from './ResearchSidebarTreeOrder'
+import type { ResearchTreeRow } from './research-sidebar-tree'
 import { ResearchSlackProjectDialog } from './ResearchSlackProjectDialog'
 import { ResearchWandbProjectDialog } from './ResearchWandbProjectDialog'
 import { translate } from '@/i18n/i18n'
 
-/** The Home card's project actions on a sidebar row: right-click it, or use its hover "⋯". */
+/**
+ * The Home card's project actions on a sidebar row: right-click it, or use its hover "⋯".
+ * `orderRow` (the row's Move up, Move down…) leads the menu on a row that can be moved.
+ */
 export function ResearchProjectRowMenu({
   project,
   showTrigger,
+  orderRow,
   className,
   children
 }: {
   project: ResearchHomeProject
   /** Rows that already carry a "⋯" keep right-click only. */
   showTrigger: boolean
+  /** The tree row these actions belong to: its Move up, Move down… lead the menu. */
+  orderRow?: ResearchTreeRow
   className?: string
   children: React.ReactNode
 }): React.JSX.Element {
@@ -35,8 +43,42 @@ export function ResearchProjectRowMenu({
   const [slackOpen, setSlackOpen] = useState(false)
   const [wandbOpen, setWandbOpen] = useState(false)
   const [contextPoint, setContextPoint] = useState<{ x: number; y: number } | null>(null)
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  // Why: a move re-inserts the row, which drops the keyboard's place; once the menu closes the
+  // row gets it back. Every other choice leaves the menu's own focus handling alone.
+  const restoreRow = useRef(false)
+  const onCloseAutoFocus = (event: Event): void => {
+    if (restoreRow.current) {
+      event.preventDefault()
+      wrapperRef.current
+        ?.querySelector<HTMLElement>('[role=treeitem]')
+        ?.focus({ preventScroll: true })
+    }
+    restoreRow.current = false
+  }
+  const items = (
+    <>
+      {orderRow ? (
+        <ResearchOrderMenuItems
+          row={orderRow}
+          separator="after"
+          onPick={() => {
+            restoreRow.current = true
+          }}
+        />
+      ) : null}
+      <ResearchProjectMenuItems
+        project={project}
+        onRename={rename.open}
+        onSlack={() => setSlackOpen(true)}
+        onWandb={() => setWandbOpen(true)}
+        onRemoveFolderProject={removeFolderProject.open}
+      />
+    </>
+  )
   return (
     <div
+      ref={wrapperRef}
       className={cn('group relative flex min-w-0 items-center', className)}
       onContextMenu={(event) => {
         // Why: React bubbles events out of portals; the open menu or rename dialog keeps its own.
@@ -63,14 +105,8 @@ export function ResearchProjectRowMenu({
                 <Ellipsis aria-hidden />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <ResearchProjectMenuItems
-                project={project}
-                onRename={rename.open}
-                onSlack={() => setSlackOpen(true)}
-                onWandb={() => setWandbOpen(true)}
-                onRemoveFolderProject={removeFolderProject.open}
-              />
+            <DropdownMenuContent align="start" onCloseAutoFocus={onCloseAutoFocus}>
+              {items}
             </DropdownMenuContent>
           </DropdownMenu>
         </span>
@@ -91,14 +127,8 @@ export function ResearchProjectRowMenu({
             style={contextPoint ? { left: contextPoint.x, top: contextPoint.y } : undefined}
           />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <ResearchProjectMenuItems
-            project={project}
-            onRename={rename.open}
-            onSlack={() => setSlackOpen(true)}
-            onWandb={() => setWandbOpen(true)}
-            onRemoveFolderProject={removeFolderProject.open}
-          />
+        <DropdownMenuContent align="start" onCloseAutoFocus={onCloseAutoFocus}>
+          {items}
         </DropdownMenuContent>
       </DropdownMenu>
       {rename.dialog}

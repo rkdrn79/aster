@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { Check, GripVertical, MoreHorizontal, Plus } from 'lucide-react'
 import type { Tab } from '../../../../shared/tab-types'
 import type { TuiAgent } from '../../../../shared/tui-agent'
-import { formatAgentTypeLabel } from '../../../../shared/agent-type-label'
 import { Button } from '@/components/ui/button'
 import { ShimmerText } from '@/components/ai/shimmer-text'
 import {
@@ -323,9 +322,8 @@ export function ResearchAgentChatPane({
       style={{ display: visible ? 'flex' : 'none' }}
     >
       {headerSlot === undefined ? (
-        // Why no min height: at its natural 37px the hairline lines up with the TeX and PDF pane
-        // headers beside it in Writing.
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
+        // Why 36px: the hairline lines up with the TeX and PDF pane headers beside it in Writing.
+        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
           <div className="flex shrink-0 items-center gap-1">
             {grip}
             <h2 className="text-[13px] font-medium whitespace-nowrap">{title}</h2>
@@ -351,7 +349,7 @@ export function ResearchAgentChatPane({
             projectName={projectName ?? title}
             title={boundSession ? boundLabel : copy.noChatYet()}
             untitled={!boundSession}
-            agentLabel={boundSession ? formatAgentTypeLabel(boundSession.agentSessionAgent) : null}
+            agent={boundSession?.agentSessionAgent ?? null}
             modelLabel={modelLabel}
             renaming={boundSession !== undefined && renamingId === boundSession.entityId}
             onRenamingChange={(next) =>

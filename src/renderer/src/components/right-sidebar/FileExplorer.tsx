@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/worktree-runtime-owner'
 import { getWorkspaceFileRevealOwner } from '@/lib/reveal-in-file-manager'
@@ -23,6 +24,7 @@ import { FileExplorerFilesTreePane } from './FileExplorerFilesTreePane'
 import { FileExplorerNameFilter } from './FileExplorerNameFilter'
 import { FileExplorerQueryStrip } from './FileExplorerQueryStrip'
 import { FileExplorerToolbar } from './FileExplorerToolbar'
+import { useFileExplorerChrome } from './file-explorer-chrome-context'
 import { SearchFilters } from './SearchFilters'
 import { SearchQueryRow } from './SearchQueryRow'
 import { SearchResultsPane } from './SearchResultsPane'
@@ -47,6 +49,7 @@ import { usePhoneShell } from '@/phone-shell/use-phone-shell'
 function FileExplorerFiles(): React.JSX.Element {
   // Why: a phone browses names only, under its own header; Contents search stays on desktop.
   const phoneShell = usePhoneShell()
+  const chrome = useFileExplorerChrome()
   const storedExplorerView = useAppStore((s) => s.rightSidebarExplorerView)
   const explorerView = phoneShell ? 'files' : storedExplorerView
   const setRightSidebarExplorerView = useAppStore((s) => s.setRightSidebarExplorerView)
@@ -252,7 +255,29 @@ function FileExplorerFiles(): React.JSX.Element {
         }
         className="flex min-h-0 flex-1 flex-col"
       >
-        {phoneShell ? null : (
+        {phoneShell ? null : chrome ? (
+          chrome.toolbarSlot ? (
+            createPortal(
+              <FileExplorerToolbar
+                inline
+                repoName={repoName}
+                worktreePath={worktreePath}
+                {...getRouteForLocalPathOpenOwner(openInOwner)}
+                workspaceId={activeWorktreeId}
+                refresh={manualRefresh}
+                canRefresh={isFilesViewActive}
+                canCollapseAll={canCollapseAll}
+                onCollapseAll={handleCollapseAll}
+                showGitIgnoredFilesToggle={activeRepoSupportsGit}
+                showGitIgnoredFiles={showGitIgnoredFiles}
+                onToggleGitIgnoredFiles={toggleGitIgnoredFiles}
+                showDotfiles={showDotfiles}
+                onToggleDotfiles={handleToggleDotfiles}
+              />,
+              chrome.toolbarSlot
+            )
+          ) : null
+        ) : (
           <FileExplorerToolbar
             repoName={repoName}
             worktreePath={worktreePath}
@@ -296,6 +321,7 @@ function FileExplorerFiles(): React.JSX.Element {
           view={explorerView}
           onSelectView={setRightSidebarExplorerView}
           phone={phoneShell}
+          inline={chrome !== null}
         >
           {/* Keep query rows mounted to preserve input selection when switching modes. */}
           <div className="relative min-h-8">

@@ -47,6 +47,12 @@ vi.mock('./research-home-projects', () => ({
 
 import { researchPanelDockLayout, useResearchPanelDock } from './research-panel-dock-store'
 import { openResearchPageByIndex } from './research-page-shortcuts'
+import {
+  DEFAULT_RESEARCH_SIDEBAR_ORDER,
+  hideResearchSpace,
+  moveResearchItem
+} from './research-sidebar-order'
+import { useResearchSidebarTreeState } from './research-sidebar-tree-state'
 
 const PROJECT: ResearchHomeProject = {
   key: 'project-a',
@@ -78,6 +84,7 @@ function panelKinds(): string[] {
 
 beforeEach(() => {
   localStorage.clear()
+  useResearchSidebarTreeState.setState({ order: DEFAULT_RESEARCH_SIDEBAR_ORDER })
   useResearchPanelDock.setState({ layouts: {} })
   calls.order.length = 0
   calls.state = { activeWorktreeId: 'wt-a', activeView: 'research-hub', inside: true }
@@ -140,6 +147,51 @@ describe('⌘1 to ⌘7 inside a project', () => {
     openResearchPageByIndex(2)
     openResearchPageByIndex(6)
     expect(calls.order).toEqual(['view:research-writing', 'view:terminal'])
+  })
+})
+
+describe('⌘1 to ⌘7 follow the order the person arranged', () => {
+  function arrange(
+    change: (order: typeof DEFAULT_RESEARCH_SIDEBAR_ORDER) => typeof DEFAULT_RESEARCH_SIDEBAR_ORDER
+  ): void {
+    useResearchSidebarTreeState.setState((state) => ({ order: change(state.order) }))
+  }
+
+  it('opens what the row in that place is: a moved Terminal answers to ⌘1 ... ⌘2', () => {
+    arrange((order) => moveResearchItem(order, 'terminal', 'top')!.order)
+    openResearchPageByIndex(0)
+    expect(panelKinds()).toEqual(['terminal'])
+    openResearchPageByIndex(1)
+    expect(calls.order).toEqual(['view:research-hub', 'view:research-hub'])
+    expect(panelKinds()).toEqual(['terminal'])
+  })
+
+  it('moves the number of Chat when Chat is moved down', () => {
+    arrange((order) => moveResearchItem(order, 'chat', 'down')!.order)
+    openResearchPageByIndex(0)
+    expect(panelKinds()).toEqual(['runs'])
+    openResearchPageByIndex(1)
+    expect(calls.order.every((entry) => entry === 'view:research-hub')).toBe(true)
+  })
+
+  it('counts only the spaces that show, and gives a hidden space no number', () => {
+    arrange((order) => hideResearchSpace(hideResearchSpace(order, 'figures'), 'rebuttal'))
+    // Chats, Experiments, Writing, Library, Terminal.
+    openResearchPageByIndex(3)
+    expect(panelKinds()).toEqual(['library'])
+    openResearchPageByIndex(4)
+    expect(panelKinds()).toEqual(['library', 'terminal'])
+    calls.order.length = 0
+    openResearchPageByIndex(5)
+    openResearchPageByIndex(6)
+    expect(calls.order).toEqual([])
+  })
+
+  it('leaves Home alone: its three rows keep their numbers', () => {
+    arrange((order) => moveResearchItem(order, 'terminal', 'top')!.order)
+    calls.state.inside = false
+    openResearchPageByIndex(0)
+    expect(calls.order).toEqual(['home:terminal'])
   })
 })
 

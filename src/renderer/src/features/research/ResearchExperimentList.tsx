@@ -4,6 +4,7 @@ import type { ExperimentRecord } from '../../../../shared/research/research-reco
 import type { Tab } from '../../../../shared/tab-types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import {
   readResearchConversationDrag,
@@ -46,10 +47,15 @@ const STATUS_DOT: Record<NonNullable<ExperimentSidebarStatus['state']>, string> 
   running: 'bg-status-success'
 }
 
-const STATUS_TEXT: Record<NonNullable<ExperimentSidebarStatus['state']>, string> = {
-  failed: 'Failed run',
-  'needs-you': 'Needs you',
-  running: 'Running'
+function stateText(state: NonNullable<ExperimentSidebarStatus['state']>): string {
+  switch (state) {
+    case 'failed':
+      return translate('research.tree.state.failed', 'Failed run')
+    case 'needs-you':
+      return translate('research.chatBranches.status.needsYou', 'Needs you')
+    case 'running':
+      return translate('research.tree.state.running', 'Running')
+  }
 }
 
 function statusText(status: ExperimentSidebarStatus | undefined): string | null {
@@ -57,8 +63,10 @@ function statusText(status: ExperimentSidebarStatus | undefined): string | null 
     return null
   }
   return status.needsYou > 0 && status.state !== 'running'
-    ? `${STATUS_TEXT[status.state]} · ${status.needsYou} need you`
-    : STATUS_TEXT[status.state]
+    ? `${stateText(status.state)} · ${translate('research.tree.needsYou', '{{count}} need you', {
+        count: status.needsYou
+      })}`
+    : stateText(status.state)
 }
 
 export function ResearchExperimentList({
@@ -94,8 +102,8 @@ export function ResearchExperimentList({
           className="mx-2 w-[calc(100%-1rem)]"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Find experiments"
-          aria-label="Find experiments"
+          placeholder={translate('research.tree.findExperiments', 'Find experiments')}
+          aria-label={translate('research.tree.findExperiments', 'Find experiments')}
         />
       )}
       {experiments
@@ -131,7 +139,9 @@ export function ResearchExperimentList({
                         onRenameCancel()
                       }
                     }}
-                    aria-label={`Rename ${experiment.name}`}
+                    aria-label={translate('research.tree.renameField', 'Rename {{name}}', {
+                      name: experiment.name
+                    })}
                     maxLength={120}
                     autoFocus
                   />
@@ -210,8 +220,10 @@ export function ResearchExperimentList({
                     <Button
                       size="icon-xs"
                       variant="ghost"
-                      aria-label={`Rename ${experiment.name}`}
-                      title="Rename"
+                      aria-label={translate('research.tree.renameField', 'Rename {{name}}', {
+                        name: experiment.name
+                      })}
+                      title={translate('research.tree.rename', 'Rename')}
                       onClick={() => onRenameStart(experiment)}
                     >
                       <Pencil aria-hidden />
@@ -219,8 +231,20 @@ export function ResearchExperimentList({
                     <Button
                       size="icon-xs"
                       variant="ghost"
-                      aria-label={`${experiment.archived ? 'Restore' : 'Archive'} ${experiment.name}`}
-                      title={experiment.archived ? 'Restore' : 'Archive'}
+                      aria-label={
+                        experiment.archived
+                          ? translate('research.experimentPage.restoreNamed', 'Restore {{name}}', {
+                              name: experiment.name
+                            })
+                          : translate('research.experimentPage.archiveNamed', 'Archive {{name}}', {
+                              name: experiment.name
+                            })
+                      }
+                      title={
+                        experiment.archived
+                          ? translate('research.experimentPage.restore', 'Restore')
+                          : translate('research.tree.archive', 'Archive')
+                      }
                       onClick={() => onArchive(experiment)}
                     >
                       <Archive aria-hidden />
@@ -229,8 +253,14 @@ export function ResearchExperimentList({
                       size="icon-xs"
                       variant="ghost"
                       className="text-destructive hover:text-destructive"
-                      aria-label={`Delete ${experiment.name}`}
-                      title="Delete Experiment"
+                      aria-label={translate(
+                        'research.experimentPage.deleteNamed',
+                        'Delete {{name}}',
+                        {
+                          name: experiment.name
+                        }
+                      )}
+                      title={translate('research.tree.deleteConfirm.confirm', 'Delete Experiment')}
                       onClick={() => onDelete(experiment)}
                     >
                       <Trash2 aria-hidden />
@@ -240,7 +270,9 @@ export function ResearchExperimentList({
               )}
               {selected && conversations > 0 ? (
                 <div
-                  aria-label={`${experiment.name} chats`}
+                  aria-label={translate('research.experimentPage.chatsOf', '{{name}} chats', {
+                    name: experiment.name
+                  })}
                   className="ml-3 space-y-0.5 border-l border-worktree-sidebar-border pl-2"
                 >
                   {(conversationsByExperiment.get(experiment.id) ?? []).map((tab) => (
@@ -266,10 +298,16 @@ export function ResearchExperimentList({
       {(!hasDocument || experiments.length === 0) && (
         <p className="px-2 text-xs text-muted-foreground">
           {!hasDocument && loading
-            ? 'Loading experiments…'
+            ? translate('research.experimentPage.loading', 'Loading experiments…')
             : workspaceId
-              ? 'Create an experiment for this workspace.'
-              : 'Select a workspace to start an experiment.'}
+              ? translate(
+                  'research.experimentPage.createForWorkspace',
+                  'Create an experiment for this workspace.'
+                )
+              : translate(
+                  'research.experimentPage.selectWorkspace',
+                  'Select a workspace to start an experiment.'
+                )}
         </p>
       )}
     </>

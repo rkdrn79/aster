@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import { readResearchTextFile } from './research-file-reader'
@@ -89,7 +90,7 @@ export function ResearchExperimentNotebookResults({
   const decimals = workspace.metricDecimals
   return (
     <NotebookSection
-      label="Results"
+      label={translate('research.notebook.results.label', 'Results')}
       action={
         metric ? (
           <ToggleGroup
@@ -98,10 +99,14 @@ export function ResearchExperimentNotebookResults({
             size="xs"
             value={mode}
             onValueChange={(value) => value && setMode(value === 'best' ? 'best' : 'last')}
-            aria-label="Primary metric value"
+            aria-label={translate('research.notebook.results.metricValue', 'Primary metric value')}
           >
-            <ToggleGroupItem value="last">Last</ToggleGroupItem>
-            <ToggleGroupItem value="best">Best</ToggleGroupItem>
+            <ToggleGroupItem value="last">
+              {translate('research.notebook.results.last', 'Last')}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="best">
+              {translate('research.notebook.results.best', 'Best')}
+            </ToggleGroupItem>
           </ToggleGroup>
         ) : null
       }
@@ -111,20 +116,36 @@ export function ResearchExperimentNotebookResults({
           <table className="w-full text-left text-sm">
             <thead className="text-xs text-muted-foreground">
               <tr className="border-b border-border">
-                <th className="py-2 pr-3 font-normal">Run</th>
-                <th className="py-2 pr-3 font-normal">State</th>
+                <th className="py-2 pr-3 font-normal">
+                  {translate('research.notebook.results.run', 'Run')}
+                </th>
+                <th className="py-2 pr-3 font-normal">
+                  {translate('research.notebook.results.state', 'State')}
+                </th>
                 {metric ? (
                   <th
                     className="py-2 pr-3 text-right font-normal"
-                    title={metric.direction === 'maximize' ? 'Higher is better' : 'Lower is better'}
+                    title={
+                      metric.direction === 'maximize'
+                        ? translate('research.notebook.results.higherIsBetter', 'Higher is better')
+                        : translate('research.notebook.results.lowerIsBetter', 'Lower is better')
+                    }
                   >
                     {metric.label} {metric.direction === 'maximize' ? '↑' : '↓'}
                   </th>
                 ) : null}
                 {showDelta ? (
-                  <th className="py-2 pr-3 text-right font-normal">vs {baselineName}</th>
+                  <th className="py-2 pr-3 text-right font-normal">
+                    {translate('research.notebook.results.versus', 'vs {{name}}', {
+                      name: baselineName ?? ''
+                    })}
+                  </th>
                 ) : null}
-                {table.grouped ? <th className="py-2 text-right font-normal">Seeds</th> : null}
+                {table.grouped ? (
+                  <th className="py-2 text-right font-normal">
+                    {translate('research.notebook.results.seeds', 'Seeds')}
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -152,7 +173,13 @@ export function ResearchExperimentNotebookResults({
                   {metric ? (
                     <td
                       className="py-2 pr-3 text-right font-mono tabular-nums"
-                      title={row.step !== null ? `step ${row.step}` : undefined}
+                      title={
+                        row.step !== null
+                          ? translate('research.notebook.results.step', 'step {{step}}', {
+                              step: row.step
+                            })
+                          : undefined
+                      }
                     >
                       {row.value === null ? (
                         '—'
@@ -173,7 +200,7 @@ export function ResearchExperimentNotebookResults({
                   {showDelta ? (
                     <td className="py-2 pr-3 text-right font-mono tabular-nums text-muted-foreground">
                       {row.isBaseline
-                        ? 'baseline'
+                        ? translate('research.notebook.results.baseline', 'baseline')
                         : row.delta === null
                           ? '—'
                           : formatDeltaInColumn(row.delta, decimals)}
@@ -193,17 +220,22 @@ export function ResearchExperimentNotebookResults({
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm text-muted-foreground">
             {workspace.scope
-              ? 'No Runs yet. They appear here when an agent launches them with run exec.'
-              : 'No Runs yet.'}
+              ? translate(
+                  'research.notebook.results.emptyScoped',
+                  'No Runs yet. They appear here when an agent launches them with run exec.'
+                )
+              : translate('research.notebook.results.empty', 'No Runs yet.')}
           </p>
           <Button size="xs" variant="ghost" onClick={workspace.openAttach}>
-            Attach run
+            {translate('research.notebook.results.attachRun', 'Attach run')}
           </Button>
         </div>
       )}
       {runs.length > rows.length ? (
         <Button size="xs" variant="ghost" onClick={() => workspace.setPage('runs')}>
-          All {runs.length} Runs
+          {translate('research.notebook.results.allRuns', 'All {{total}} Runs', {
+            total: runs.length
+          })}
         </Button>
       ) : null}
     </NotebookSection>

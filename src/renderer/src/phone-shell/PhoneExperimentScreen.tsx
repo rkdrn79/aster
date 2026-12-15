@@ -1,5 +1,5 @@
 import { FlaskConical } from 'lucide-react'
-import { BRIEF_STATUS_LABELS } from '@/features/research/research-experiment-brief-form'
+import { briefStatusLabel } from '@/features/research/research-experiment-brief-form'
 import { formatMetricValue } from '@/features/research/research-experiment-workspace-summary-format'
 import { useDeadlineClock } from '@/features/research/use-deadline-clock'
 import type { ResearchExperimentBrief } from '../../../shared/research/research-experiment-brief'
@@ -48,7 +48,7 @@ function BriefSection({
       label="Brief"
       trailing={
         <PhoneStatusPill tone={brief.status === 'running' ? 'working' : 'neutral'}>
-          {BRIEF_STATUS_LABELS[brief.status]}
+          {briefStatusLabel(brief.status)}
         </PhoneStatusPill>
       }
     >

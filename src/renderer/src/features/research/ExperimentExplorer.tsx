@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
 import { useResearchRecords } from './research-records-store'
@@ -105,7 +106,11 @@ export function ExperimentExplorer({
         setAdding(false)
       }
     } catch (cause) {
-      setActionError(`Could not create the experiment. ${researchErrorText(cause)}`)
+      setActionError(
+        translate('research.tree.createFailed', 'Could not create the experiment. {{reason}}', {
+          reason: researchErrorText(cause)
+        })
+      )
     } finally {
       setCreating(false)
     }
@@ -187,12 +192,21 @@ export function ExperimentExplorer({
       setActionError(null)
     } catch (cause) {
       setActionOwner(workspaceIdentity)
-      setActionError(`Could not link the conversation. ${researchErrorText(cause)}`)
+      setActionError(
+        translate(
+          'research.experimentPage.linkFailed',
+          'Could not link the conversation. {{reason}}',
+          { reason: researchErrorText(cause) }
+        )
+      )
     }
   }
 
   return (
-    <section className="space-y-2 py-1" aria-label="Experiment list">
+    <section
+      className="space-y-2 py-1"
+      aria-label={translate('research.experimentPage.listLabel', 'Experiment list')}
+    >
       <ResearchExperimentActions
         actionsHost={actionsHost}
         workspaceId={context.workspaceId}
@@ -219,8 +233,8 @@ export function ExperimentExplorer({
             autoFocus
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Experiment name"
-            aria-label="Experiment name"
+            placeholder={translate('research.tree.experimentName', 'Experiment name')}
+            aria-label={translate('research.tree.experimentName', 'Experiment name')}
             maxLength={120}
           />
           <Button
@@ -228,7 +242,7 @@ export function ExperimentExplorer({
             type="submit"
             disabled={saving || creating || !name.trim() || !context.workspaceId}
           >
-            Create
+            {translate('research.tree.createExperiment', 'Create')}
           </Button>
         </form>
       ) : null}

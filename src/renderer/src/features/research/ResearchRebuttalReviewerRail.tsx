@@ -18,16 +18,52 @@ function ReviewerChip({
   snapshot,
   reviewer,
   selected,
-  onSelect
+  onSelect,
+  compact
 }: {
   snapshot: RebuttalSnapshot
   reviewer: RebuttalReviewer
   selected: boolean
   onSelect: () => void
+  compact: boolean
 }): React.JSX.Element {
   const progress = reviewerProgress(snapshot, reviewer.id)
   const working = useRebuttalTurns((state) => state.working[`reviewer:${reviewer.id}`] ?? false)
   const label = reviewer.label?.replace(/^Reviewer\s+/i, '').trim()
+  const done = progress.total > 0 && progress.ready === progress.total
+  if (compact) {
+    // Why one line: in a hub panel the replies start right under the reviewers.
+    return (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={selected}
+        aria-label={`${reviewer.id}${label ? ` ${label}` : ''}: ${progress.ready} of ${progress.total} replies ready`}
+        title={progress.waiting ? `${progress.waiting} to review` : undefined}
+        data-state={selected ? 'active' : 'inactive'}
+        className={cn(CHIP, 'h-7 flex-row items-center gap-1.5 rounded-lg py-0 pr-2.5 pl-2.5')}
+        onClick={onSelect}
+      >
+        <span className="text-xs font-medium">{reviewer.id}</span>
+        {label ? (
+          <span className="max-w-20 truncate text-xs text-muted-foreground">{label}</span>
+        ) : null}
+        <span
+          className={cn(
+            'text-2xs tabular-nums',
+            progress.over ? 'text-destructive' : 'text-muted-foreground'
+          )}
+        >
+          {progress.ready}/{progress.total}
+        </span>
+        {working ? (
+          <Loader2 className="size-3.5 animate-spin" aria-hidden />
+        ) : done ? (
+          <CheckCircle2 className="size-3.5 text-status-success" aria-hidden />
+        ) : null}
+      </button>
+    )
+  }
   return (
     <button
       type="button"
@@ -80,7 +116,7 @@ function ReviewerChip({
               aria-label={`Simulated ${reviewer.id} is working`}
             />
           </span>
-        ) : progress.total > 0 && progress.ready === progress.total ? (
+        ) : done ? (
           <CheckCircle2 className="ml-auto size-4 text-status-success" aria-label="All ready" />
         ) : null}
       </span>
@@ -93,14 +129,32 @@ function ViewChip({
   detail,
   Icon,
   selected,
-  onSelect
+  onSelect,
+  compact
 }: {
   label: string
   detail: string
   Icon: typeof Sigma
   selected: boolean
   onSelect: () => void
+  compact: boolean
 }): React.JSX.Element {
+  if (compact) {
+    return (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={selected}
+        title={detail}
+        data-state={selected ? 'active' : 'inactive'}
+        className={cn(CHIP, 'h-7 flex-row items-center gap-1.5 rounded-lg px-2.5 py-0')}
+        onClick={onSelect}
+      >
+        <Icon className="size-3.5 text-muted-foreground" aria-hidden />
+        <span className="text-xs font-medium">{label}</span>
+      </button>
+    )
+  }
   return (
     <button
       type="button"
@@ -123,11 +177,14 @@ function ViewChip({
 export function ResearchRebuttalReviewerRail({
   snapshot,
   view,
-  onViewChange
+  onViewChange,
+  compact = false
 }: {
   snapshot: RebuttalSnapshot
   view: RebuttalView
   onViewChange: (view: RebuttalView) => void
+  /** One line per chip (a hub panel), with the counts as text instead of bars. */
+  compact?: boolean
 }): React.JSX.Element {
   const { meta } = snapshot.bundle
   const totals = meta.reviewers.map((reviewer) => reviewerProgress(snapshot, reviewer.id))
@@ -136,17 +193,20 @@ export function ResearchRebuttalReviewerRail({
   // One raised card slides between reviewers, the general response and Finish.
   const setRail = useSegmentIndicator<HTMLDivElement>('[data-state="active"]', true)
   return (
-    <div className="shrink-0 px-4 pt-3 pb-2">
+    <div className={cn('shrink-0', compact ? 'px-3 pt-2 pb-1' : 'px-4 pt-3 pb-2')}>
       <div
         ref={setRail}
         role="tablist"
         aria-label="Reviewers"
-        className="group/rail scrollbar-none relative flex max-w-full w-fit items-stretch gap-0.5 overflow-x-auto rounded-2xl bg-muted p-1"
+        className={cn(
+          'group/rail scrollbar-none relative flex max-w-full w-fit items-stretch gap-0.5 overflow-x-auto bg-muted p-0.5',
+          compact ? 'rounded-[10px]' : 'rounded-2xl p-1'
+        )}
       >
         <span
           aria-hidden
           data-slot="segment-indicator"
-          className="rounded-xl bg-raised shadow-raised"
+          className={cn('bg-raised shadow-raised', compact ? 'rounded-lg' : 'rounded-xl')}
         />
         {meta.reviewers.map((reviewer) => (
           <ReviewerChip
@@ -155,15 +215,20 @@ export function ResearchRebuttalReviewerRail({
             reviewer={reviewer}
             selected={view === reviewer.id}
             onSelect={() => onViewChange(reviewer.id)}
+            compact={compact}
           />
         ))}
-        <span className="mx-1 my-3 w-px shrink-0 bg-foreground/10" aria-hidden />
+        <span
+          className={cn('mx-1 w-px shrink-0 bg-foreground/10', compact ? 'my-1.5' : 'my-3')}
+          aria-hidden
+        />
         <ViewChip
           label="General"
           detail="Shared response"
           Icon={Sigma}
           selected={view === 'general'}
           onSelect={() => onViewChange('general')}
+          compact={compact}
         />
         <ViewChip
           label="Finish"
@@ -171,6 +236,7 @@ export function ResearchRebuttalReviewerRail({
           Icon={Send}
           selected={view === 'finish'}
           onSelect={() => onViewChange('finish')}
+          compact={compact}
         />
       </div>
     </div>

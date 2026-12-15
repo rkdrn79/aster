@@ -3,7 +3,8 @@ import { cn } from '@/lib/utils'
 import { useCompactViewport, useLeftSidebarDocked } from '@/app-shell/use-compact-viewport'
 import { ResearchSplitButton } from './ResearchSplitButton'
 import { isResearchWindowSurface } from './research-window-surface'
-import { useResearchPanelHost } from './research-panel-host'
+import { usePublishResearchPanelContext, useResearchPanelHost } from './research-panel-host'
+import { ResearchPanelToolbar } from './ResearchPanelToolbar'
 
 type ResearchPageHeaderProps = {
   title: string
@@ -24,26 +25,29 @@ export function ResearchPageHeader({
   const sidebarOpen = useLeftSidebarDocked()
   const compactViewport = useCompactViewport()
   const inPanel = useResearchPanelHost() !== null
+  // Why: a panel's tab already names the page; its file or count shows on the tab instead.
+  usePublishResearchPanelContext(inPanel && typeof context === 'string' ? context : null)
 
   if (inPanel) {
-    // Why: inside a hub panel the tab names the page and no window controls float over it.
+    // Why no header row: the actions sit in the dock tab bar, so the content starts under the tabs.
     return (
-      <header
-        data-research-page-header=""
-        data-research-panel-header=""
-        className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1"
-      >
-        <div className="flex min-w-0 flex-[1_1_8rem] items-baseline gap-2">
-          {/* Why only for a screen reader: the panel's tab above already says the page's name. */}
-          <h2 className="sr-only">{title}</h2>
-          {context ? (
-            <span className="min-w-0 truncate text-xs text-muted-foreground">{context}</span>
+      <>
+        <h2 className="sr-only" data-research-panel-header="">
+          {title}
+        </h2>
+        <ResearchPanelToolbar order={10}>
+          {context && typeof context !== 'string' ? (
+            <span className="flex max-w-48 min-w-0 items-center gap-2 text-xs text-muted-foreground">
+              {context}
+            </span>
           ) : null}
-        </div>
-        <div data-research-page-actions="" className="flex min-w-0 flex-wrap items-center gap-2">
-          {actions}
-        </div>
-      </header>
+          {actions ? (
+            <div data-research-page-actions="" className="flex items-center gap-1">
+              {actions}
+            </div>
+          ) : null}
+        </ResearchPanelToolbar>
+      </>
     )
   }
 
@@ -123,7 +127,7 @@ export function ResearchPageBody({
     <div
       className={cn(
         'scrollbar-sleek min-h-0 flex-1 overflow-auto',
-        inPanel ? 'px-4 py-4' : 'px-6 py-5',
+        inPanel ? 'px-4 py-3' : 'px-6 py-5',
         className
       )}
     >

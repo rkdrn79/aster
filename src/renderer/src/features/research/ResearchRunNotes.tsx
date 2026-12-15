@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import { formatUiRelativeTimeFromDate } from '@/i18n/relative-time-format'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import type { ResearchRunSummary } from '../../../../shared/research/research-run-summary'
@@ -58,7 +59,9 @@ export function ResearchRunNotes({
     try {
       const result = await task({ workspacePath: run.workspacePath, run: reference })
       if (!result) {
-        throw new Error('Restart Aster to save notes.')
+        throw new Error(
+          translate('research.runInspector.notes.restart', 'Restart Aster to save notes.')
+        )
       }
       setSaved({ base: notes, notes: result.notes })
       return true
@@ -89,8 +92,15 @@ export function ResearchRunNotes({
   }
 
   return (
-    <section aria-label={`Notes on ${run.name}`} className="space-y-2">
-      <h3 className="text-sm font-medium">Notes</h3>
+    <section
+      aria-label={translate('research.runInspector.notes.aria', 'Notes on {{name}}', {
+        name: run.name
+      })}
+      className="space-y-2"
+    >
+      <h3 className="text-sm font-medium">
+        {translate('research.runInspector.notes.heading', 'Notes')}
+      </h3>
       {shown.length ? (
         <ul className="space-y-2 text-xs">
           {shown.toReversed().map((note) => (
@@ -98,7 +108,7 @@ export function ResearchRunNotes({
               {editing?.at === note.at && note.by === 'user' ? (
                 <Textarea
                   autoFocus
-                  aria-label="Edit note"
+                  aria-label={translate('research.runInspector.notes.edit', 'Edit note')}
                   value={editing.text}
                   disabled={busy}
                   onChange={(event) => setEditing({ at: note.at, text: event.target.value })}
@@ -115,14 +125,16 @@ export function ResearchRunNotes({
                 <p className="whitespace-pre-wrap">{note.text}</p>
               )}
               <p className="flex items-center gap-1 text-muted-foreground">
-                {note.by === 'agent' ? 'Agent note' : 'Your note'} ·{' '}
-                {formatUiRelativeTimeFromDate(note.at)}
+                {note.by === 'agent'
+                  ? translate('research.runInspector.notes.agentNote', 'Agent note')
+                  : translate('research.runInspector.notes.yourNote', 'Your note')}{' '}
+                · {formatUiRelativeTimeFromDate(note.at)}
                 {writable && note.by === 'user' && editing?.at !== note.at ? (
                   <span className="ml-1 inline-flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                     <Button
                       size="icon-xs"
                       variant="ghost"
-                      aria-label="Edit note"
+                      aria-label={translate('research.runInspector.notes.edit', 'Edit note')}
                       disabled={busy}
                       onClick={() => setEditing({ at: note.at, text: note.text })}
                     >
@@ -131,7 +143,7 @@ export function ResearchRunNotes({
                     <Button
                       size="icon-xs"
                       variant="ghost"
-                      aria-label="Delete note"
+                      aria-label={translate('research.runInspector.notes.delete', 'Delete note')}
                       disabled={busy}
                       onClick={() =>
                         void write((params) => bridge.deleteNote?.({ ...params, at: note.at }))
@@ -141,7 +153,15 @@ export function ResearchRunNotes({
                     </Button>
                   </span>
                 ) : null}
-                {editing?.at === note.at ? <span>· Enter to save, Esc to cancel</span> : null}
+                {editing?.at === note.at ? (
+                  <span>
+                    ·{' '}
+                    {translate(
+                      'research.runInspector.notes.editHint',
+                      'Enter to save, Esc to cancel'
+                    )}
+                  </span>
+                ) : null}
               </p>
             </li>
           ))}
@@ -149,8 +169,11 @@ export function ResearchRunNotes({
       ) : null}
       {writable ? (
         <Textarea
-          aria-label="Add a note"
-          placeholder="Add a note — Enter to save, Shift+Enter for a new line"
+          aria-label={translate('research.runInspector.notes.add', 'Add a note')}
+          placeholder={translate(
+            'research.runInspector.notes.addPlaceholder',
+            'Add a note — Enter to save, Shift+Enter for a new line'
+          )}
           value={draft}
           disabled={busy}
           maxLength={2000}

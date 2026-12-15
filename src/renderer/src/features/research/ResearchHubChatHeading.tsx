@@ -2,6 +2,10 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
+import { AgentIcon } from '@/lib/agent-catalog'
+import { formatAgentTypeLabel } from '../../../../shared/agent-type-label'
+import type { AgentType } from '../../../../shared/agent-status-types'
+import { knownResearchAgent } from './research-chat-agent'
 
 /**
  * The hub's one header line: whose project, which chat (its title, renamed in place), and which
@@ -11,7 +15,7 @@ export function ResearchHubChatHeading({
   projectName,
   title,
   untitled,
-  agentLabel,
+  agent,
   modelLabel,
   renaming,
   onRenamingChange,
@@ -23,7 +27,8 @@ export function ResearchHubChatHeading({
   title: string
   /** No chat bound yet: the title is a note, not something to rename. */
   untitled: boolean
-  agentLabel: string | null
+  /** The chat's agent: its name and, where known, the mark its row in the sidebar wears. */
+  agent: AgentType | null
   modelLabel: string | null
   renaming: boolean
   onRenamingChange: (renaming: boolean) => void
@@ -33,6 +38,8 @@ export function ResearchHubChatHeading({
 }): React.JSX.Element {
   useTranslation()
   const renameLabel = translate('research.hub.renameChat', 'Rename chat')
+  const agentLabel = agent ? formatAgentTypeLabel(agent) : null
+  const mark = knownResearchAgent(agent)
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2" data-research-hub-heading="">
       {grip}
@@ -84,6 +91,11 @@ export function ResearchHubChatHeading({
           }
           className="flex min-w-0 shrink items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
         >
+          {mark ? (
+            <span aria-hidden className="flex size-3.5 shrink-0 items-center justify-center">
+              <AgentIcon agent={mark} size={14} />
+            </span>
+          ) : null}
           <span className="shrink-0 text-foreground/80">{agentLabel}</span>
           {modelLabel ? (
             <>

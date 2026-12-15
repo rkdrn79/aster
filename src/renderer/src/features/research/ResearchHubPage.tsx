@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MessageSquareText } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import type { TuiAgent } from '../../../../shared/tui-agent'
@@ -28,6 +28,15 @@ import { useResearchPanelSubjects } from './research-panel-host'
 import { ResearchPanelDock, researchPanelDockMinWidth } from './ResearchPanelDock'
 import { ResearchPanelMenu } from './ResearchPanelMenu'
 import { useHubToastClearance } from './use-hub-toast-clearance'
+import { addAppKeyListener, removeAppKeyListener } from '@/lib/app-keyboard-router'
+import { cn } from '@/lib/utils'
+import {
+  exitResearchPanelFocus,
+  isPanelFocusChord,
+  keyBelongsToTarget,
+  toggleResearchPanelFocus,
+  useFocusedResearchPanel
+} from './research-panel-focus'
 import {
   clampToSidePaneBounds,
   sidePaneWidthBounds,
@@ -35,7 +44,11 @@ import {
 } from './research-side-pane-width'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
 
-const HUB_CHAT_OPTIONS: NativeChatSurfaceOptions = { outline: true, contextPercent: true }
+const HUB_CHAT_OPTIONS: NativeChatSurfaceOptions = {
+  outline: true,
+  contextPercent: true,
+  oneLineComposer: true
+}
 const DOCK_LIMITS: SidePaneWidthLimits = {
   defaultWidth: 640,
   minWidth: 360,
@@ -43,6 +56,47 @@ const DOCK_LIMITS: SidePaneWidthLimits = {
   minSiblingWidth: 380
 }
 const DOCK_DEFAULT_SHARE = 0.55
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform)
+
+/**
+ * ⌘. fills the hub with the focused column's panel and brings the chat back; Esc brings it back
+ * too, unless the key belongs to a field, editor, canvas, terminal or an open menu.
+ */
+function usePanelFocusKeys(
+  projectKey: string | null,
+  activePanelId: string | null,
+  focusedPanelId: string | null
+): void {
+  useEffect(() => {
+    if (!projectKey || (!activePanelId && !focusedPanelId)) {
+      return
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      // Why the view check: the hub may stay mounted behind another page.
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        useAppStore.getState().activeView !== 'research-hub'
+      ) {
+        return
+      }
+      if (isPanelFocusChord(event, IS_MAC)) {
+        const panelId = focusedPanelId ?? activePanelId
+        if (panelId) {
+          event.preventDefault()
+          toggleResearchPanelFocus(projectKey, panelId)
+        }
+        return
+      }
+      if (event.key === 'Escape' && focusedPanelId && !keyBelongsToTarget(event)) {
+        event.preventDefault()
+        exitResearchPanelFocus()
+      }
+    }
+    addAppKeyListener('keydown', onKeyDown)
+    return () => removeAppKeyListener('keydown', onKeyDown)
+  }, [projectKey, activePanelId, focusedPanelId])
+}
 
 /**
  * The project's default view: one agent chat, and beside it the panels the person opened. Pages
@@ -59,6 +113,10 @@ export function ResearchHubPage(): React.JSX.Element {
   const projectKey = project?.key ?? workspaceId
   const { sessionId } = useResearchHubConversations(scope)
   const layout = useResearchPanelDockLayout(projectKey)
+  const focusedPanelId = useFocusedResearchPanel(projectKey, (id) => id in layout.panels)
+  const activeColumn =
+    layout.columns.find((column) => column.id === layout.focusedColumnId) ?? layout.columns[0]
+  usePanelFocusKeys(projectKey, activeColumn?.activeId ?? null, focusedPanelId)
   const [containerWidth, setContainerWidth] = useState(0)
   // Why state, not a ref: the chat's header portals into this node once it exists.
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
@@ -157,7 +215,11 @@ export function ResearchHubPage(): React.JSX.Element {
       <div ref={measure} className="flex min-h-0 min-w-0 flex-1">
         <NativeChatSurfaceOptionsContext.Provider value={HUB_CHAT_OPTIONS}>
           <NativeChatEmptyStateContext.Provider value={emptyState}>
-            <div ref={chatRef} className="flex min-h-0 min-w-0 flex-1">
+            {/* Why hidden, not removed: a focused panel fills the hub and the chat keeps its state. */}
+            <div
+              ref={chatRef}
+              className={cn('flex min-h-0 min-w-0 flex-1', focusedPanelId && 'hidden')}
+            >
               <ResearchAgentChatPane
                 className="min-w-0 flex-1"
                 workspaceId={scope.workspaceId}
@@ -185,6 +247,7 @@ export function ResearchHubPage(): React.JSX.Element {
             side="end"
             label={translate('research.hub.resizeDock', 'Resize chat and panels')}
             width={dockWidth}
+            fill={focusedPanelId !== null}
             bounds={bounds}
             defaultWidth={defaultDockWidth}
             // Why null at the default: a reset keeps following the window instead of pinning it.
@@ -192,7 +255,11 @@ export function ResearchHubPage(): React.JSX.Element {
               setResearchPanelDockWidth(width === defaultDockWidth ? null : width, { projectKey })
             }
           >
-            <ResearchPanelDock projectKey={projectKey} layout={layout} />
+            <ResearchPanelDock
+              projectKey={projectKey}
+              layout={layout}
+              focusedPanelId={focusedPanelId}
+            />
           </ResearchResizableSidePane>
         ) : null}
       </div>

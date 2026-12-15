@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { ResearchFinding } from '../../../../shared/research/research-quality-findings'
+import { translate } from '@/i18n/i18n'
+import type {
+  ResearchFinding,
+  ResearchFindingSource
+} from '../../../../shared/research/research-quality-findings'
 import { experimentChatSkill, failedRunPrompt } from './research-experiment-agent-chat'
 import {
   ResearchAskExperimentAgent,
@@ -9,7 +13,6 @@ import {
 import { NEEDS_YOU_SHOWN, type NeedsYouItem } from './research-experiment-needs-you'
 import type { ExperimentWorkspace } from './research-experiment-workspace-state'
 import { findingIdentifiers, findingPresentation } from './research-finding-titles'
-import { FINDING_SOURCE_LABELS } from './research-findings-format'
 import { ResearchFindingStatusAction } from './research-findings-status-action'
 import { ResearchFindingsPanel } from './ResearchFindingsPanel'
 import { cn } from '@/lib/utils'
@@ -71,6 +74,18 @@ function RunNameButton({ name, onOpen }: { name: string; onOpen: () => void }): 
   )
 }
 
+/** Who recorded a finding, localized when rendered (the shared label table is module-level English). */
+function findingSourceLabel(source: ResearchFindingSource): string {
+  switch (source) {
+    case 'rule':
+      return translate('research.notebook.needsYou.source.rule', 'Rule')
+    case 'agent':
+      return translate('research.notebook.needsYou.source.agent', 'Agent')
+    case 'user':
+      return translate('research.notebook.needsYou.source.user', 'You')
+  }
+}
+
 function runNameOf(workspace: ExperimentWorkspace): (reference: string) => string {
   return (reference) =>
     workspace.runs.find((run) => catalogRunReference(run) === reference)?.name ?? reference
@@ -80,7 +95,9 @@ function runNameOf(workspace: ExperimentWorkspace): (reference: string) => strin
 function SentNote({ at }: { at: string | undefined }): React.JSX.Element | null {
   return at ? (
     <p role="status" className="text-xs text-muted-foreground">
-      Sent to the experiment agent · {researchRelativeTime(at)}
+      {translate('research.notebook.needsYou.sent', 'Sent to the experiment agent · {{when}}', {
+        when: researchRelativeTime(at)
+      })}
     </p>
   ) : null
 }
@@ -110,7 +127,8 @@ function NeedsYouEntry({
           marker={<NotebookSeverityMarker severity="fail" />}
           title={
             <>
-              <RunNameButton name={run.name} onOpen={() => workspace.openRun(run.id)} /> failed
+              <RunNameButton name={run.name} onOpen={() => workspace.openRun(run.id)} />{' '}
+              {translate('research.notebook.needsYou.failed', 'failed')}
             </>
           }
           meta={
@@ -134,11 +152,11 @@ function NeedsYouEntry({
                     skill={experimentChatSkill('explain-failure')}
                     onSent={onSent}
                   >
-                    Ask agent
+                    {translate('research.notebook.needsYou.askAgent', 'Ask agent')}
                   </ResearchExperimentChatButton>
                 ) : null}
                 <Button size="xs" variant="ghost" onClick={() => workspace.dismissRun(item.key)}>
-                  Dismiss
+                  {translate('research.notebook.needsYou.dismiss', 'Dismiss')}
                 </Button>
               </>
             )
@@ -154,7 +172,7 @@ function NeedsYouEntry({
       const meta = [
         summary,
         // Why: rule checks rerun on every read, so their time and source say nothing.
-        finding.source === 'rule' ? null : FINDING_SOURCE_LABELS[finding.source],
+        finding.source === 'rule' ? null : findingSourceLabel(finding.source),
         finding.source === 'rule' ? null : finding.runs.map(runName).join(', '),
         finding.source === 'rule' ? null : researchRelativeTime(finding.createdAt)
       ]
@@ -212,7 +230,7 @@ export function ResearchExperimentNotebookNeedsYou({
     setSent((current) => new Map(current).set(key, new Date().toISOString()))
   return (
     <NotebookSection
-      label="Needs you"
+      label={translate('research.notebook.needsYou.label', 'Needs you')}
       action={
         allFindings ? (
           <Button
@@ -221,7 +239,7 @@ export function ResearchExperimentNotebookNeedsYou({
             aria-pressed={findingsOpen}
             onClick={() => setFindingsOpen((value) => !value)}
           >
-            All findings
+            {translate('research.notebook.needsYou.allFindings', 'All findings')}
           </Button>
         ) : null
       }
@@ -249,13 +267,19 @@ export function ResearchExperimentNotebookNeedsYou({
           </ul>
           {needsYou.length > NEEDS_YOU_SHOWN ? (
             <Button size="xs" variant="ghost" onClick={() => setExpanded((value) => !value)}>
-              {expanded ? 'Show fewer' : `Show all (${needsYou.length})`}
+              {expanded
+                ? translate('research.notebook.needsYou.showFewer', 'Show fewer')
+                : translate('research.notebook.needsYou.showAll', 'Show all ({{total}})', {
+                    total: needsYou.length
+                  })}
             </Button>
           ) : null}
         </>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {findings.loading ? 'Reading checks…' : 'Nothing waits on you.'}
+          {findings.loading
+            ? translate('research.notebook.needsYou.readingChecks', 'Reading checks…')
+            : translate('research.notebook.needsYou.nothing', 'Nothing waits on you.')}
         </p>
       )}
     </NotebookSection>

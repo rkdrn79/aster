@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -31,7 +32,7 @@ function isSmoothing(value: string): value is Smoothing {
 export function ResearchMetricCurve({
   series,
   xLabel,
-  valueLabel = 'value',
+  valueLabel = translate('research.runInspector.curve.value', 'value'),
   leadId
 }: {
   series: CurveSeries[]
@@ -79,7 +80,11 @@ export function ResearchMetricCurve({
     }))
 
   if (!pointCount) {
-    return <p className="text-sm text-muted-foreground">No points for this metric</p>
+    return (
+      <p className="text-sm text-muted-foreground">
+        {translate('research.runInspector.curve.noPoints', 'No points for this metric')}
+      </p>
+    )
   }
 
   function toggle(id: string): void {
@@ -97,18 +102,27 @@ export function ResearchMetricCurve({
       <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-xs text-muted-foreground">
         <label
           className={cn('flex items-center gap-2', !canLog && 'opacity-50')}
-          title={canLog ? undefined : 'Log scale needs every value above zero'}
+          title={
+            canLog
+              ? undefined
+              : translate(
+                  'research.runInspector.curve.logScaleNeedsPositive',
+                  'Log scale needs every value above zero'
+                )
+          }
         >
           <Switch
             checked={logY && canLog}
             disabled={!canLog}
             onCheckedChange={setLogY}
-            aria-label="Log scale"
+            aria-label={translate('research.runInspector.curve.logScale', 'Log scale')}
           />
-          Log scale
+          {translate('research.runInspector.curve.logScale', 'Log scale')}
         </label>
         <div className="flex items-center gap-2">
-          <span id="metric-curve-smoothing">Smoothing</span>
+          <span id="metric-curve-smoothing">
+            {translate('research.runInspector.curve.smoothing', 'Smoothing')}
+          </span>
           <ToggleGroup
             type="single"
             variant="outline"
@@ -117,12 +131,14 @@ export function ResearchMetricCurve({
             onValueChange={(value) => isSmoothing(value) && setSmoothing(value)}
             aria-labelledby="metric-curve-smoothing"
           >
-            <ToggleGroupItem value="off">Off</ToggleGroupItem>
+            <ToggleGroupItem value="off">
+              {translate('research.runInspector.curve.smoothingOff', 'Off')}
+            </ToggleGroupItem>
             <ToggleGroupItem value="low" title="EMA 0.6">
-              Low
+              {translate('research.runInspector.curve.smoothingLow', 'Low')}
             </ToggleGroupItem>
             <ToggleGroupItem value="high" title="EMA 0.9">
-              High
+              {translate('research.runInspector.curve.smoothingHigh', 'High')}
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
@@ -137,18 +153,28 @@ export function ResearchMetricCurve({
         />
       ) : (
         <p className="rounded-lg bg-muted/60 p-6 text-center text-xs text-muted-foreground dark:bg-muted/45">
-          Every run is hidden; pick one in the legend
+          {translate(
+            'research.runInspector.curve.allHidden',
+            'Every run is hidden; pick one in the legend'
+          )}
         </p>
       )}
       {prepared.length > 1 ? (
-        <ul aria-label="Legend" className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        <ul
+          aria-label={translate('research.runInspector.curve.legend', 'Legend')}
+          className="flex flex-wrap gap-x-3 gap-y-1 text-xs"
+        >
           {prepared.map((entry) => (
             <li key={entry.id}>
               <button
                 type="button"
                 aria-pressed={!hidden.has(entry.id)}
                 onClick={() => toggle(entry.id)}
-                title={hidden.has(entry.id) ? 'Show on the chart' : 'Hide from the chart'}
+                title={
+                  hidden.has(entry.id)
+                    ? translate('research.runInspector.curve.showSeries', 'Show on the chart')
+                    : translate('research.runInspector.curve.hideSeries', 'Hide from the chart')
+                }
                 className={cn(
                   'flex items-center gap-2 rounded-md px-2 py-0.5 transition-colors duration-(--duration-fast) hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   hidden.has(entry.id) && 'text-muted-foreground line-through'
@@ -156,9 +182,15 @@ export function ResearchMetricCurve({
               >
                 <SeriesSwatch color={entry.color} dash={entry.dash} />
                 {entry.name}
-                {entry.folded ? <span className="text-muted-foreground">(other)</span> : null}
+                {entry.folded ? (
+                  <span className="text-muted-foreground">
+                    {translate('research.runInspector.curve.other', '(other)')}
+                  </span>
+                ) : null}
                 {!entry.raw.length ? (
-                  <span className="text-muted-foreground">· no points</span>
+                  <span className="text-muted-foreground">
+                    · {translate('research.runInspector.curve.seriesNoPoints', 'no points')}
+                  </span>
                 ) : null}
               </button>
             </li>
@@ -167,18 +199,26 @@ export function ResearchMetricCurve({
       ) : null}
       {pointCount === 1 ? (
         <p className="text-2xs text-muted-foreground">
-          One point so far; the curve fills in as the run logs more
+          {translate(
+            'research.runInspector.curve.onePoint',
+            'One point so far; the curve fills in as the run logs more'
+          )}
         </p>
       ) : null}
       {pointCount > 1000 ? (
         <p className="text-2xs text-muted-foreground">
-          Display downsampled; table summaries use every parsed value
+          {translate(
+            'research.runInspector.curve.downsampled',
+            'Display downsampled; table summaries use every parsed value'
+          )}
         </p>
       ) : null}
       {repeatedStepEvents > 0 ? (
         <p className="text-2xs text-muted-foreground">
-          Repeated x-axis values show the last recorded value within each segment; source events are
-          unchanged.
+          {translate(
+            'research.runInspector.curve.repeatedX',
+            'Repeated x-axis values show the last recorded value within each segment; source events are unchanged.'
+          )}
         </p>
       ) : null}
     </div>

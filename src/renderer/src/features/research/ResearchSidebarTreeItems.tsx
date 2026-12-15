@@ -1,17 +1,13 @@
 import { useState } from 'react'
+import { AppWindow } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { ResearchAgentPickerMenuItems } from './ResearchAgentPicker'
+import { ChatsTreeRow } from './ResearchSidebarTreeChatsRow'
 import { ConversationTreeRow } from './ResearchSidebarTreeConversationRow'
 import {
   ExperimentFilterTreeRow,
@@ -20,8 +16,8 @@ import {
 } from './ResearchSidebarTreeExperimentRows'
 import { CloseColumnButton, ResearchColumnFocusMark } from './ResearchNavigationProjectRow'
 import { ResearchOptionsMenu } from './ResearchOptionsMenu'
-import { ResearchPageWindowMenu } from './ResearchPageWindowMenu'
 import { ResearchProjectRowMenu } from './ResearchProjectRowMenu'
+import { ResearchOrderMenuItems } from './ResearchSidebarTreeOrder'
 import { ResearchProjectSwitcher } from './ResearchProjectSwitcher'
 import {
   ResearchTreeItemShell,
@@ -33,18 +29,20 @@ import { researchErrorText } from './research-error-text'
 import { createResearchExperiment } from './research-experiment-create'
 import type { ResearchHomeActivity } from './research-home-activity'
 import type { ResearchHomeProject } from './research-home-projects'
-import { researchPageDragProps, researchProjectDragProps } from './research-page-window-open'
 import {
-  researchProjectWorkspace,
-  researchSpaceWindowPage,
-  startResearchHubChat
-} from './research-sidebar-open'
+  canOpenResearchPageWindows,
+  openResearchPageInNewWindow,
+  researchPageDragProps,
+  researchProjectDragProps
+} from './research-page-window-open'
+import { researchSpaceWindowPage } from './research-sidebar-open'
 import { researchPageShortcutKeys } from './research-page-shortcut-order'
+import type { ResearchSidebarOrder } from './research-sidebar-order'
+import { useResearchSidebarTreeState } from './research-sidebar-tree-state'
 import type { ResearchTreeRow } from './research-sidebar-tree'
 import { focusTreeRow } from './research-sidebar-tree-focus'
 import type { ResearchTreeRowPlace } from './research-sidebar-tree-current'
-import { TreeAddButton } from './ResearchSidebarTreeParts'
-import { isContextMenuKey } from './ResearchTreeRowMenu'
+import { ResearchTreeRowMenu } from './ResearchTreeRowMenu'
 import { MAIN_COLUMN } from './research-split-layout'
 import { closeResearchSplitMainColumn } from './research-split-open'
 import { useResearchSplit } from './research-split-store'
@@ -54,18 +52,19 @@ import { selectResearchWorkspaceContext } from './research-workspace-context'
 function shortcutOf(
   row: ResearchTreeRow,
   activeProjectKey: string | null,
-  keybindings: Parameters<typeof researchPageShortcutKeys>[1]
+  keybindings: Parameters<typeof researchPageShortcutKeys>[1],
+  order: ResearchSidebarOrder
 ): string | null {
   if (!('project' in row) || row.project.key !== activeProjectKey) {
     return null
   }
   if (row.kind === 'chats') {
-    return researchPageShortcutKeys('chat', keybindings)
+    return researchPageShortcutKeys('chat', keybindings, order)
   }
   if (row.kind === 'experiments') {
-    return researchPageShortcutKeys('experiments', keybindings)
+    return researchPageShortcutKeys('experiments', keybindings, order)
   }
-  return row.kind === 'space' ? researchPageShortcutKeys(row.space, keybindings) : null
+  return row.kind === 'space' ? researchPageShortcutKeys(row.space, keybindings, order) : null
 }
 
 export type RowHandlers = {
@@ -73,88 +72,6 @@ export type RowHandlers = {
   onFocusRow: (id: string) => void
   onActivate: (row: ResearchTreeRow) => void
   onToggle: (row: ResearchTreeRow) => void
-}
-
-/**
- * The Chats row: unfolds its chats, and its "+" (or the row's menu key, or a right-click) opens
- * the agent list; the pick starts the chat in that project's hub.
- */
-function ChatsTreeRow({
-  row,
-  label,
-  title,
-  place,
-  tabStop,
-  open,
-  onOpenChange,
-  onFocusRow,
-  onActivate,
-  onToggle
-}: {
-  row: Extract<ResearchTreeRow, { kind: 'chats' }>
-  label: string
-  title: string | undefined
-  place: ResearchTreeRowPlace
-  tabStop: boolean
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onFocusRow: (id: string) => void
-  onActivate: (row: ResearchTreeRow) => void
-  onToggle: (row: ResearchTreeRow) => void
-}): React.JSX.Element {
-  const activeWorkspaceId = useAppStore((state) => state.activeWorktreeId)
-  const workspaceId = researchProjectWorkspace(row.project, activeWorkspaceId).id
-  const addLabel = translate('research.tree.newChatIn', 'New chat in {{name}}', {
-    name: row.project.name
-  })
-  return (
-    <ResearchTreeItemShell
-      row={row}
-      label={label}
-      title={title}
-      place={place}
-      tabStop={tabStop}
-      onFocusRow={onFocusRow}
-      onActivate={onActivate}
-      aria-haspopup="menu"
-      aria-keyshortcuts="Shift+F10"
-      onKeyDown={(event) => {
-        if (isContextMenuKey(event) && event.target === event.currentTarget) {
-          event.preventDefault()
-          onOpenChange(true)
-        }
-      }}
-      onContextMenu={(event) => {
-        event.preventDefault()
-        onOpenChange(true)
-      }}
-    >
-      <TreeRowFace place={place}>
-        <ResearchTreeRowContent row={row} activity={undefined} onToggle={onToggle} />
-        <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
-          <DropdownMenuTrigger asChild>
-            <TreeAddButton label={addLabel} shown={row.count === 0} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className="min-w-56"
-            onCloseAutoFocus={(event) => {
-              event.preventDefault()
-              focusTreeRow(document.body, row.id)
-            }}
-          >
-            <DropdownMenuLabel>
-              {translate('research.hub.startWith', 'Start a chat with')}
-            </DropdownMenuLabel>
-            <ResearchAgentPickerMenuItems
-              workspaceId={workspaceId}
-              onPick={(agent) => void startResearchHubChat(row.project, agent)}
-            />
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </TreeRowFace>
-    </ResearchTreeItemShell>
-  )
 }
 
 /** "New experiment": a small form beside the Experiments row, which starts one in the open workspace. */
@@ -274,8 +191,9 @@ export function TreeRowView({
   const shell = { row, place, tabStop, onFocusRow, onActivate }
   const label = researchTreeRowLabel(row, activity)
   const keybindings = useAppStore((state) => state.keybindings)
-  const shortcutKeys = shortcutOf(row, activeProjectKey, keybindings)
-  // Why a tooltip: ⌘1 to ⌘7 open the open project's rows in order, and the row says its own.
+  const order = useResearchSidebarTreeState((state) => state.order)
+  const shortcutKeys = shortcutOf(row, activeProjectKey, keybindings, order)
+  // Why a tooltip: ⌘1 to ⌘7 open the open project's rows in the order shown, and the row says its own.
   const hint = shortcutKeys
     ? translate('research.tree.shortcutHint', '{{name}} ({{keys}})', {
         name: label,
@@ -309,7 +227,7 @@ export function TreeRowView({
     case 'project': {
       const primary = row.project.workspaces[0]
       return (
-        <ResearchProjectRowMenu project={row.project} showTrigger className="gap-1">
+        <ResearchProjectRowMenu project={row.project} showTrigger className="gap-1" orderRow={row}>
           <ResearchTreeItemShell
             {...shell}
             label={label}
@@ -363,22 +281,39 @@ export function TreeRowView({
       // Why only the open project: a window or drag opens the page of the workspace on screen.
       const windowPage =
         row.project.key === activeProjectKey ? researchSpaceWindowPage(row.space) : null
-      const item = (
-        <ResearchTreeItemShell
-          {...shell}
-          label={label}
-          title={hint}
-          {...(windowPage ? researchPageDragProps(windowPage) : {})}
+      const canWindow = windowPage !== null && canOpenResearchPageWindows()
+      return (
+        <ResearchTreeRowMenu
+          triggerLabel={translate('research.tree.actionsFor', 'Actions for {{name}}', {
+            name: label
+          })}
+          showTrigger={false}
+          renderItems={() => (
+            <>
+              {canWindow && windowPage ? (
+                <DropdownMenuItem onSelect={() => openResearchPageInNewWindow(windowPage)}>
+                  <AppWindow aria-hidden />
+                  {translate('research.tree.openInWindow', 'Open in new window')}
+                </DropdownMenuItem>
+              ) : null}
+              <ResearchOrderMenuItems row={row} separator={canWindow ? 'before' : null} />
+            </>
+          )}
         >
-          <TreeRowFace place={place}>
-            <ResearchTreeRowContent row={row} activity={activity} onToggle={onToggle} />
-          </TreeRowFace>
-        </ResearchTreeItemShell>
-      )
-      return windowPage ? (
-        <ResearchPageWindowMenu page={windowPage}>{item}</ResearchPageWindowMenu>
-      ) : (
-        item
+          <ResearchTreeItemShell
+            {...shell}
+            label={label}
+            title={hint}
+            className="min-w-0 flex-1"
+            aria-haspopup="menu"
+            aria-keyshortcuts="Shift+F10"
+            {...(windowPage ? researchPageDragProps(windowPage) : {})}
+          >
+            <TreeRowFace place={place}>
+              <ResearchTreeRowContent row={row} activity={activity} onToggle={onToggle} />
+            </TreeRowFace>
+          </ResearchTreeItemShell>
+        </ResearchTreeRowMenu>
       )
     }
     case 'chats':

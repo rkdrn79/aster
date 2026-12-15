@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type { ResearchFinding } from '../../../../shared/research/research-quality-findings'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import { NotebookSeverityMarker } from './ResearchExperimentNotebookLayout'
@@ -19,7 +20,12 @@ export function ResearchExperimentWorkspaceRunFindings({
   }
   const hidden = findings.length - SHOWN
   return (
-    <ul aria-label={`Open problems for ${run.name}`} className="space-y-1 text-xs">
+    <ul
+      aria-label={translate('research.runInspector.findings.aria', 'Open problems for {{name}}', {
+        name: run.name
+      })}
+      className="space-y-1 text-xs"
+    >
       {findings.slice(0, SHOWN).map((finding) => (
         <li key={finding.id} className="flex min-w-0 items-baseline gap-2">
           <span className="flex w-2 shrink-0 -translate-y-px items-center">
@@ -34,7 +40,15 @@ export function ResearchExperimentWorkspaceRunFindings({
         </li>
       ))}
       {hidden > 0 ? (
-        <li className="pl-4 text-muted-foreground">{hidden} more in the notebook</li>
+        <li className="pl-4 text-muted-foreground">
+          {translate(
+            'research.runInspector.findings.moreInNotebook',
+            '{{remaining}} more in the notebook',
+            {
+              remaining: hidden
+            }
+          )}
+        </li>
       ) : null}
     </ul>
   )

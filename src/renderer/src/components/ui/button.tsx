@@ -18,6 +18,8 @@ const buttonVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground hover:bg-accent',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
         link: 'text-primary underline-offset-4 hover:underline',
+        // A tool in a dense bar (a hub panel's tab bar): muted until hovered, so the content leads.
+        quiet: 'text-muted-foreground hover:bg-accent hover:text-foreground',
         // The worktree card's "rename failed" chip, for a failure the user can open.
         'destructive-chip':
           'border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive'
@@ -31,13 +33,16 @@ const buttonVariants = cva(
         'icon-xs': "size-6 [&_svg:not([class*='size-'])]:size-3",
         'icon-sm': 'size-8',
         'icon-lg': 'size-10',
+        // A 28 px tool in a 36 px bar, with the 16 px icons the rest of the chrome uses.
+        'icon-bar': "size-7 [&_svg:not([class*='size-'])]:size-4",
+        bar: "h-7 gap-1 px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         chip: "h-4 gap-0.5 px-0.5 text-[10px] leading-none has-[>svg]:px-0.5 [&_svg:not([class*='size-'])]:size-2.5"
       }
     },
     compoundVariants: [
       // One control radius for every variant: 10 at the regular sizes, 8 at xs, 4 on the tiny chip.
       { size: ['default', 'sm', 'lg', 'icon', 'icon-sm', 'icon-lg'], className: 'rounded-lg' },
-      { size: ['xs', 'icon-xs'], className: 'rounded-md' },
+      { size: ['xs', 'icon-xs', 'bar', 'icon-bar'], className: 'rounded-md' },
       { size: 'chip', className: 'rounded' }
     ],
     defaultVariants: {

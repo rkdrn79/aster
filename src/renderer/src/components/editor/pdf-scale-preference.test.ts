@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  PDF_FALLBACK_SCALE,
+  PDF_MIN_FIT_WIDTH,
   applyPdfScalePreference,
   clampPdfScale,
+  isPdfFitMeasurable,
   stepPdfScalePreference,
   zoomPdfViewerWithWheel
 } from './pdf-scale-preference'
@@ -34,6 +37,36 @@ describe('applyPdfScalePreference', () => {
     const viewer = { currentScale: 1, currentScaleValue: 'auto' }
     applyPdfScalePreference(viewer, 99, BOUNDS)
     expect(viewer.currentScale).toBe(5)
+  })
+
+  it('fits a pane that has a width', () => {
+    const viewer = { currentScale: 1, currentScaleValue: 'auto', container: { clientWidth: 617 } }
+    expect(applyPdfScalePreference(viewer, 'page-width', BOUNDS)).toBe(true)
+    expect(viewer.currentScaleValue).toBe('page-width')
+  })
+
+  it('ignores a 0-width measure: a hidden pane gets the fallback zoom, not a fit to nothing', () => {
+    const viewer = { currentScale: 3, currentScaleValue: 'auto', container: { clientWidth: 0 } }
+    expect(applyPdfScalePreference(viewer, 'page-width', BOUNDS)).toBe(false)
+    expect(viewer.currentScaleValue).toBe('auto')
+    expect(viewer.currentScale).toBe(PDF_FALLBACK_SCALE)
+  })
+
+  it('still restores an absolute zoom in a hidden pane', () => {
+    const viewer = { currentScale: 1, currentScaleValue: 'auto', container: { clientWidth: 0 } }
+    expect(applyPdfScalePreference(viewer, 2, BOUNDS)).toBe(true)
+    expect(viewer.currentScale).toBe(2)
+  })
+})
+
+describe('isPdfFitMeasurable', () => {
+  it('rejects a hidden, collapsed or non-finite pane and accepts a real one', () => {
+    expect(isPdfFitMeasurable(0)).toBe(false)
+    expect(isPdfFitMeasurable(PDF_MIN_FIT_WIDTH - 1)).toBe(false)
+    expect(isPdfFitMeasurable(Number.NaN)).toBe(false)
+    expect(isPdfFitMeasurable(617)).toBe(true)
+    // A viewer that exposes no container (a test double) is taken as measurable.
+    expect(isPdfFitMeasurable(undefined)).toBe(true)
   })
 })
 

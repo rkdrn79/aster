@@ -1,5 +1,7 @@
 import { translate } from '@/i18n/i18n'
+import type { ResearchProjectItem } from './research-sidebar-order'
 import type {
+  ResearchSpace,
   ResearchTreeExperiment,
   ResearchTreeExperimentStatus,
   ResearchTreeTerminalTask
@@ -74,4 +76,30 @@ export function researchTreeCountLabel(
         defaultValue_one: '{{count}} Run'
       })
   }
+}
+
+export function researchSpaceLabel(space: ResearchSpace): string {
+  switch (space) {
+    case 'writing':
+      return translate('research.navigation.writing', 'Writing')
+    case 'figures':
+      return translate('research.navigation.figures', 'Figures')
+    case 'rebuttal':
+      return translate('research.navigation.rebuttal', 'Rebuttal')
+    case 'library':
+      return translate('research.navigation.library', 'Library')
+    case 'terminal':
+      return translate('research.navigation.terminal', 'Terminal')
+  }
+}
+
+/** The name of a row under a project, for menus and for what a screen reader is told. */
+export function researchProjectItemLabel(item: ResearchProjectItem): string {
+  if (item === 'chat') {
+    return translate('research.tree.chats', 'Chats')
+  }
+  if (item === 'experiments') {
+    return translate('research.navigation.experiments', 'Experiments')
+  }
+  return researchSpaceLabel(item)
 }

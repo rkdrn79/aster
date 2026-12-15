@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { translate } from '@/i18n/i18n'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
 import { RESEARCH_RUN_EXECUTION_STATES } from '../../../../shared/research/research-run-manifest'
 import { useResearchRecords } from './research-records-store'
@@ -38,31 +39,37 @@ function detachWithUndo(run: ResearchRunRecord, onDetach: (id: string) => void):
   const wasCompared = before?.comparisonRunIds.includes(run.id) ?? false
   const wasBaseline = before?.baselineRunId === run.id
   onDetach(run.id)
-  toast(`Detached ${run.name}`, {
-    description: 'Its files are untouched.',
-    action: {
-      label: 'Undo',
-      onClick: () =>
-        void useResearchRecords
-          .getState()
-          .update((current) => {
-            if (current.runs.some((entry) => entry.id === run.id)) {
-              return current
-            }
-            const restored = attachResearchRunRecord(current, run)
-            const comparisonRunIds =
-              wasCompared && !restored.comparisonRunIds.includes(run.id)
-                ? [...restored.comparisonRunIds, run.id]
-                : restored.comparisonRunIds
-            return {
-              ...restored,
-              comparisonRunIds,
-              baselineRunId: wasBaseline ? run.id : restored.baselineRunId
-            }
-          })
-          .catch(() => undefined)
+  toast(
+    translate('research.runInspector.actions.detached', 'Detached {{name}}', { name: run.name }),
+    {
+      description: translate(
+        'research.runInspector.actions.detachedDescription',
+        'Its files are untouched.'
+      ),
+      action: {
+        label: translate('research.tree.undo', 'Undo'),
+        onClick: () =>
+          void useResearchRecords
+            .getState()
+            .update((current) => {
+              if (current.runs.some((entry) => entry.id === run.id)) {
+                return current
+              }
+              const restored = attachResearchRunRecord(current, run)
+              const comparisonRunIds =
+                wasCompared && !restored.comparisonRunIds.includes(run.id)
+                  ? [...restored.comparisonRunIds, run.id]
+                  : restored.comparisonRunIds
+              return {
+                ...restored,
+                comparisonRunIds,
+                baselineRunId: wasBaseline ? run.id : restored.baselineRunId
+              }
+            })
+            .catch(() => undefined)
+      }
     }
-  })
+  )
 }
 
 /** Set status, Refresh, and the rarer actions behind ⋯ so Detach is never a stray click. */
@@ -88,7 +95,7 @@ export function ResearchRunInspectorActions({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline">
-            Set status
+            {translate('research.runInspector.actions.setStatus', 'Set status')}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -101,24 +108,33 @@ export function ResearchRunInspectorActions({
       </DropdownMenu>
       <Button size="sm" variant="outline" disabled={busy} onClick={onRefresh}>
         <RefreshCw aria-hidden />
-        Refresh
+        {translate('research.runInspector.actions.refresh', 'Refresh')}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="icon-sm" variant="ghost" aria-label="More run actions">
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={translate('research.runInspector.actions.moreActions', 'More run actions')}
+          >
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {onOpenLog ? (
-            <DropdownMenuItem onSelect={onOpenLog}>Open full log</DropdownMenuItem>
+            <DropdownMenuItem onSelect={onOpenLog}>
+              {translate('research.runInspector.actions.openFullLog', 'Open full log')}
+            </DropdownMenuItem>
           ) : null}
           {onOpenLog ? <DropdownMenuSeparator /> : null}
           <DropdownMenuItem onSelect={() => detachWithUndo(run, onDetach)}>
-            Detach from experiment
+            {translate('research.runInspector.actions.detach', 'Detach from experiment')}
           </DropdownMenuItem>
           <p className="max-w-56 px-2 pb-2 text-2xs text-muted-foreground">
-            Removes the run from this list; its files are untouched
+            {translate(
+              'research.runInspector.actions.detachHint',
+              'Removes the run from this list; its files are untouched'
+            )}
           </p>
         </DropdownMenuContent>
       </DropdownMenu>

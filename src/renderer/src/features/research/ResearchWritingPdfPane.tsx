@@ -4,13 +4,15 @@ import { Download, FilePenLine, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { Button } from '@/components/ui/button'
-import { getIntlLocale } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import { basename } from '@/lib/path'
 import { extractIpcErrorMessage } from '@/lib/ipc-error'
 import type { PdfNavigationRequest } from '@/components/editor/pdf-navigation'
 import type { PdfPagePoint } from '@/components/editor/pdf-page-point'
 import type { PdfTextSelection } from '@/components/editor/pdf-text-selection'
 import { useAppStore } from '@/store'
+import { useResearchPanelHost } from './research-panel-host'
+import { ResearchPanelToolbar, ResearchToolbarIconButton } from './ResearchPanelToolbar'
 import { resolveManuscriptFile, type ManuscriptFile } from './research-writing-source'
 import { openManuscriptPdf, type ManuscriptPdfSource } from './research-pdf-file'
 import { encodeBase64Bytes } from '@/lib/fast-base64'
@@ -50,6 +52,7 @@ export function ResearchWritingPdfPane({
   sourceLookup?: WritingPdfSourceLookup | null
 }): React.JSX.Element {
   const manuscript = experiment.manuscript
+  const panelHost = useResearchPanelHost()
   const { hostId, workspaceId, workspacePath } = experiment
   const manuscriptSourcePath = manuscript?.sourcePath
   const manuscriptPdfPath = manuscript?.pdfPath
@@ -225,49 +228,77 @@ export function ResearchWritingPdfPane({
     }
   }
 
+  const inPanel = panelHost !== null
+  const pdfTitle = `${pdfFile?.relativePath ?? 'No PDF selected'}${lastBuiltAt ? ` · built ${new Date(lastBuiltAt).toLocaleTimeString(getIntlLocale())}` : ''}`
   return (
     <div
       className="research-pane-in min-h-0 min-w-0 flex-col"
       style={{ display: visible ? 'flex' : 'none' }}
     >
-      <div className="@container flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h2 className="shrink-0 text-[13px] font-medium" title="Select PDF text to Revise">
-            PDF
-          </h2>
-          <span
-            className="truncate font-mono text-2xs text-muted-foreground"
-            title={`${pdfFile?.relativePath ?? 'No PDF selected'}${lastBuiltAt ? ` · built ${new Date(lastBuiltAt).toLocaleTimeString(getIntlLocale())}` : ''}`}
-          >
-            {pdfFile?.relativePath.split('/').at(-1) ?? 'No PDF selected'}
-          </span>
+      {inPanel ? (
+        // Why in the tab bar: in a panel the page starts right under the tabs.
+        visible ? (
+          <ResearchPanelToolbar order={0}>
+            <ResearchToolbarIconButton
+              icon={Download}
+              label={downloading ? 'Saving…' : 'Download PDF'}
+              disabled={!pdf || !pdfFile || pdfLoading || compiling || downloading}
+              onClick={() => void downloadPdf()}
+            />
+            <ResearchToolbarIconButton
+              icon={RefreshCw}
+              label="Refresh PDF"
+              disabled={pdfLoading}
+              onClick={() => setPdfRefreshKey((value) => value + 1)}
+            />
+            <Button
+              size="bar"
+              variant="outline"
+              disabled={compiling}
+              title={pdfTitle}
+              onClick={() => void build.compile()}
+            >
+              {compiling ? 'Compiling…' : translate('research.writing.compile', 'Compile')}
+            </Button>
+          </ResearchPanelToolbar>
+        ) : null
+      ) : (
+        <div className="@container flex shrink-0 items-center justify-between gap-2 h-9 border-b border-border px-3">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h2 className="shrink-0 text-[13px] font-medium" title="Select PDF text to Revise">
+              PDF
+            </h2>
+            <span className="truncate font-mono text-2xs text-muted-foreground" title={pdfTitle}>
+              {pdfFile?.relativePath.split('/').at(-1) ?? 'No PDF selected'}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={!pdf || !pdfFile || pdfLoading || compiling || downloading}
+              aria-label={downloading ? 'Saving…' : 'Download PDF'}
+              title="Download PDF"
+              onClick={() => void downloadPdf()}
+            >
+              <Download aria-hidden />
+              <span className="hidden @md:inline">{downloading ? 'Saving…' : 'Download PDF'}</span>
+            </Button>
+            <Button size="xs" disabled={compiling} onClick={() => void build.compile()}>
+              {compiling ? 'Compiling…' : 'Compile PDF'}
+            </Button>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label="Refresh PDF"
+              disabled={pdfLoading}
+              onClick={() => setPdfRefreshKey((value) => value + 1)}
+            >
+              <RefreshCw aria-hidden />
+            </Button>
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={!pdf || !pdfFile || pdfLoading || compiling || downloading}
-            aria-label={downloading ? 'Saving…' : 'Download PDF'}
-            title="Download PDF"
-            onClick={() => void downloadPdf()}
-          >
-            <Download aria-hidden />
-            <span className="hidden @md:inline">{downloading ? 'Saving…' : 'Download PDF'}</span>
-          </Button>
-          <Button size="xs" disabled={compiling} onClick={() => void build.compile()}>
-            {compiling ? 'Compiling…' : 'Compile PDF'}
-          </Button>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label="Refresh PDF"
-            disabled={pdfLoading}
-            onClick={() => setPdfRefreshKey((value) => value + 1)}
-          >
-            <RefreshCw aria-hidden />
-          </Button>
-        </div>
-      </div>
+      )}
       {compiling ? (
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
           <ResearchWritingCompileStatus log={build.log} startedAt={build.startedAt} />

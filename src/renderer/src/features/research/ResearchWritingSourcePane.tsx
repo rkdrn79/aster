@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { LocateFixed } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
+import { FolderTree, LocateFixed } from 'lucide-react'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import EditorPanel from '@/components/editor/EditorPanel'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store'
+import { useResearchPanelHost } from './research-panel-host'
+import { ResearchPanelToolbar, ResearchToolbarIconButton } from './ResearchPanelToolbar'
 import { ResearchWritingFileExplorer } from './ResearchWritingFileExplorer'
 import { ResearchWritingFileTreeSplit } from './ResearchWritingFileTreeSplit'
 import { writingFileRoot } from './research-writing-file-tree'
@@ -47,52 +50,88 @@ export function ResearchWritingSourcePane({
       : undefined
   )
 
+  const inPanel = useResearchPanelHost() !== null
+  // Why state: the editor portals its view toggle and menu into this node once it exists.
+  const [editorTools, setEditorTools] = useState<HTMLSpanElement | null>(null)
+  const toggleFiles = (): void => {
+    saveWritingFilesOpen(experiment.id, !filesOpen)
+    setChosenFilesOpen(!filesOpen)
+  }
+  const showInPdf =
+    onShowInPdf && editorBinding
+      ? () =>
+          onShowInPdf(
+            sourceFile.relativePath,
+            useAppStore.getState().editorCursorLine[editorBinding.fileId] ?? 1
+          )
+      : null
+
   return (
     // Why the class: its fade replays each time the pane is shown again.
     <div
       className="research-pane-in min-h-0 min-w-0 flex-col"
       style={{ display: visible ? 'flex' : 'none' }}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h2 className="shrink-0 text-[13px] font-medium">TeX</h2>
-          <span
-            className="truncate font-mono text-2xs text-muted-foreground"
-            title={sourceFile.absolutePath}
-          >
-            {sourceFile.relativePath}
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {onShowInPdf && editorBinding ? (
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label="Show cursor line in PDF"
-              title="Show cursor line in PDF"
-              onClick={() =>
-                onShowInPdf(
-                  sourceFile.relativePath,
-                  useAppStore.getState().editorCursorLine[editorBinding.fileId] ?? 1
-                )
+      {inPanel ? (
+        // Why in the tab bar: in a panel the TeX text starts right under the tabs.
+        visible ? (
+          <ResearchPanelToolbar order={0}>
+            <span ref={setEditorTools} className="flex items-center" />
+            {showInPdf ? (
+              <ResearchToolbarIconButton
+                icon={LocateFixed}
+                label="Show cursor line in PDF"
+                onClick={showInPdf}
+              />
+            ) : null}
+            <ResearchToolbarIconButton
+              icon={FolderTree}
+              label={
+                filesOpen
+                  ? translate('research.writing.texFilesHide', 'Hide TeX files')
+                  : translate('research.writing.texFilesShow', 'Show TeX files')
               }
+              pressed={filesOpen}
+              onClick={toggleFiles}
+            />
+          </ResearchPanelToolbar>
+        ) : null
+      ) : (
+        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h2 className="shrink-0 text-[13px] font-medium">TeX</h2>
+            <span
+              className="truncate font-mono text-2xs text-muted-foreground"
+              title={sourceFile.absolutePath}
             >
-              <LocateFixed aria-hidden />
+              {sourceFile.relativePath}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {/* Why here: the editor's own path row would repeat the path above. */}
+            <span ref={setEditorTools} className="flex items-center" />
+            {showInPdf ? (
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label="Show cursor line in PDF"
+                title="Show cursor line in PDF"
+                onClick={showInPdf}
+              >
+                <LocateFixed aria-hidden />
+              </Button>
+            ) : null}
+            <Button
+              size="xs"
+              variant={filesOpen ? 'secondary' : 'ghost'}
+              aria-pressed={filesOpen}
+              onClick={toggleFiles}
+            >
+              Files
             </Button>
-          ) : null}
-          <Button
-            size="xs"
-            variant={filesOpen ? 'secondary' : 'ghost'}
-            aria-pressed={filesOpen}
-            onClick={() => {
-              saveWritingFilesOpen(experiment.id, !filesOpen)
-              setChosenFilesOpen(!filesOpen)
-            }}
-          >
-            Files
-          </Button>
+          </div>
         </div>
-      </div>
+      )}
       <ResearchWritingFileTreeSplit
         experimentId={experiment.id}
         filesOpen={filesOpen}
@@ -112,6 +151,8 @@ export function ResearchWritingSourcePane({
               isVisible
               isCmdSaveOwner
               markdownAnnotationsEnabled={false}
+              inlineHeader
+              headerSlot={editorTools}
             />
           ) : (
             <p role="alert" className="p-4 text-sm text-muted-foreground">

@@ -13,6 +13,8 @@ import {
   type ResearchRecordsOwner
 } from './research-host-records'
 import { listResearchMemory } from './research-memory-actions'
+import { useResearchPanelHost } from './research-panel-host'
+import { ResearchPanelToolbar } from './ResearchPanelToolbar'
 import { RAISED_CARD, SECTION_TITLE } from './research-surface-classes'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
 
@@ -154,20 +156,31 @@ export function ResearchMemoryPanel(): React.JSX.Element {
         : null,
     [counts]
   )
+  const inPanel = useResearchPanelHost() !== null
+  const intro = translate(
+    'research.memory.intro',
+    'Reviewed facts agents carry between sessions. You decide what stays.'
+  )
   return (
     <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-      <header className="space-y-0.5">
-        <h2 className="text-sm font-medium">
-          {translate('research.memory.title', 'Project memory')}
-        </h2>
-        <p className="text-xs tabular-nums text-muted-foreground">
-          {summary ??
-            translate(
-              'research.memory.intro',
-              'Reviewed facts agents carry between sessions. You decide what stays.'
-            )}
-        </p>
-      </header>
+      {inPanel ? (
+        // Why no header: the tab names the panel; the counts sit in its tab bar.
+        <>
+          <h2 className="sr-only">{translate('research.memory.title', 'Project memory')}</h2>
+          <ResearchPanelToolbar order={10}>
+            <span className="px-1 text-xs tabular-nums text-muted-foreground" title={intro}>
+              {summary ?? intro}
+            </span>
+          </ResearchPanelToolbar>
+        </>
+      ) : (
+        <header className="space-y-0.5">
+          <h2 className="text-sm font-medium">
+            {translate('research.memory.title', 'Project memory')}
+          </h2>
+          <p className="text-xs tabular-nums text-muted-foreground">{summary ?? intro}</p>
+        </header>
+      )}
       {!owner ? (
         <p role="status" className="text-sm text-muted-foreground">
           {translate(

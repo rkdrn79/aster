@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const viewport = vi.hoisted(() => ({ compact: false, docked: true }))
@@ -10,6 +10,22 @@ vi.mock('@/app-shell/use-compact-viewport', () => ({
 }))
 
 import { ResearchPageHeader } from './ResearchPageLayout'
+import {
+  ResearchPanelHostContext,
+  useResearchPanelChrome,
+  type ResearchPanelHost
+} from './research-panel-host'
+
+function panelHost(toolbar: HTMLElement): ResearchPanelHost {
+  return {
+    panelId: 'panel-1',
+    kind: 'manuscript',
+    target: null,
+    revision: 0,
+    visible: true,
+    toolbar
+  }
+}
 
 function clearance(side: 'left' | 'right'): HTMLElement | null {
   return document.querySelector(`[data-research-page-header-clearance="${side}"]`)
@@ -44,4 +60,26 @@ it('drops the right clearance on a phone, where nothing floats over that edge', 
   render(<ResearchPageHeader title="Figures" />)
   expect(clearance('right')).toBeNull()
   expect(clearance('left')).not.toBeNull()
+})
+
+it("puts a panel page's actions in the dock tab bar and its file path on the tab, with no row", () => {
+  const toolbar = document.createElement('div')
+  document.body.append(toolbar)
+  const host = panelHost(toolbar)
+  const view = render(
+    <ResearchPanelHostContext.Provider value={host}>
+      <ResearchPageHeader
+        title="Writing"
+        context="paper/main.tex"
+        actions={<button type="button">Check</button>}
+      />
+    </ResearchPanelHostContext.Provider>
+  )
+  expect(view.container.querySelector('header')).toBeNull()
+  expect(screen.getByRole('heading', { name: 'Writing' }).className).toContain('sr-only')
+  expect(within(toolbar).getByRole('button', { name: 'Check' })).toBeTruthy()
+  expect(useResearchPanelChrome.getState().contexts['panel-1']).toBe('paper/main.tex')
+  view.unmount()
+  expect(useResearchPanelChrome.getState().contexts['panel-1']).toBeUndefined()
+  toolbar.remove()
 })

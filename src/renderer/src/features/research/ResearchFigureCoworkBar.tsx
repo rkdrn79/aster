@@ -58,6 +58,21 @@ export function ResearchFigureCoworkBar({
   if (!Number.isFinite(previewAt) && !agent && !edits) {
     return null
   }
+  if (!agent && !edits?.count) {
+    // Why not a row: a routine preview time is a glance, not something to act on, so it floats
+    // quietly over the canvas corner instead of pushing the figure down.
+    return (
+      <p
+        role="status"
+        aria-label="Figure shared with the agent"
+        title="The PNG the agent looks at (figures preview)"
+        className="pointer-events-none absolute bottom-16 left-3 z-10 rounded-md bg-background/80 px-2 py-1 text-2xs text-muted-foreground tabular-nums"
+      >
+        Preview updated {ago(previewAt, now)}
+        {cowork.preview?.renderer === 'background' ? ', rendered in background' : ''}
+      </p>
+    )
+  }
   return (
     <div
       role="status"

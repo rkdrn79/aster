@@ -28,6 +28,7 @@ import type { NativeChatComposerGoalMode } from './use-native-chat-composer-subm
 import { translate } from '@/i18n/i18n'
 import { useNativeChatComposerDraftUnsaved } from './use-native-chat-draft-unsaved'
 import { NativeChatPlaceholderContext } from './native-chat-placeholder-context'
+import { NativeChatSurfaceOptionsContext } from './native-chat-surface-options-context'
 import { isMacPlatform } from './native-chat-shortcut'
 
 export type NativeChatComposerFieldProps = {
@@ -184,6 +185,7 @@ export function NativeChatComposerField({
 }: NativeChatComposerFieldProps): React.JSX.Element {
   const draftNotSaved = useNativeChatComposerDraftUnsaved(draftScopeKey)
   const placeholderOverride = useContext(NativeChatPlaceholderContext)
+  const { oneLineComposer = false } = useContext(NativeChatSurfaceOptionsContext)
   // Read only while the agent works and no Stop is being made; Stopping has its own words.
   const working = isWorking && !afterStop ? whileWorking : undefined
   const optionCount =
@@ -370,7 +372,8 @@ export function NativeChatComposerField({
               // keeps that gutter off the heavy native scrollbar. Both are layout-driven,
               // so re-wrap on window/pane resize is handled without a measure pass.
               className={cn(
-                'min-h-12 w-full bg-transparent px-2 py-1 text-sm text-chat-foreground-strong outline-none pointer-coarse:min-h-14 pointer-coarse:text-base',
+                'w-full bg-transparent px-2 py-1 text-sm text-chat-foreground-strong outline-none pointer-coarse:min-h-14 pointer-coarse:text-base',
+                oneLineComposer ? 'min-h-7' : 'min-h-12',
                 'max-h-[calc(8lh+0.5rem)] overflow-y-auto scrollbar-sleek',
                 // Why: the editor is a contenteditable, which `:disabled` never matches.
                 'placeholder:text-chat-foreground-faint [&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50'

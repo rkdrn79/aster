@@ -1,27 +1,93 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchLoopLedger } from '../../../../shared/research/research-harness-results'
-import {
-  LOOP_ENTRY_LABELS,
-  researchLoopBudgetText,
-  researchLoopMetricText,
-  researchLoopProgress,
-  type ResearchLoopProgress
-} from './research-loop-format'
+import { researchLoopProgress, type ResearchLoopProgress } from './research-loop-format'
 import { researchRelativeTime } from './research-relative-time'
 
 const COLLAPSED_ENTRIES = 8
 
+/** A step's kind, localized when rendered; an unknown kind shows as written. */
+function loopEntryLabel(kind: string): string {
+  switch (kind) {
+    case 'objective':
+      return translate('research.notebook.loop.entry.objective', 'Objective')
+    case 'hypothesis':
+      return translate('research.notebook.loop.entry.hypothesis', 'Hypothesis')
+    case 'run':
+      return translate('research.notebook.loop.entry.run', 'Run')
+    case 'result':
+      return translate('research.notebook.loop.entry.result', 'Result')
+    case 'decision':
+      return translate('research.notebook.loop.entry.decision', 'Decision')
+    case 'checkpoint':
+      return translate('research.notebook.loop.entry.checkpoint', 'Checkpoint')
+    default:
+      return kind
+  }
+}
+
+function hoursText(value: number): string {
+  return value < 10 ? String(Math.round(value * 10) / 10) : String(Math.round(value))
+}
+
+/** `4 of 12 loop runs · 1.2 of 8 h`; either half is dropped when the loop sets no such limit. */
+function loopBudgetText(
+  budget: NonNullable<ResearchLoopLedger['budget']>,
+  hoursElapsed: number
+): string {
+  const runs =
+    budget.maxRuns !== null
+      ? translate('research.notebook.loop.runsOf', '{{used}} of {{max}} loop runs', {
+          used: budget.runsUsed,
+          max: budget.maxRuns
+        })
+      : translate('research.notebook.loop.runs', '{{count}} loop runs', {
+          count: budget.runsUsed,
+          defaultValue_one: '{{count}} loop run'
+        })
+  const time =
+    budget.maxHours !== null
+      ? translate('research.notebook.loop.hoursOf', '{{elapsed}} of {{max}} h', {
+          elapsed: hoursText(hoursElapsed),
+          max: hoursText(budget.maxHours)
+        })
+      : translate('research.notebook.loop.hours', '{{elapsed}} h', {
+          elapsed: hoursText(hoursElapsed)
+        })
+  return `${runs} · ${time}`
+}
+
+/** `loss (val) · lower is better`, or null when the objective names no metric. */
+function loopMetricText(ledger: ResearchLoopLedger): string | null {
+  const data = ledger.objective?.data
+  if (!data?.metric) {
+    return null
+  }
+  const metric = data.split ? `${data.metric} (${data.split})` : data.metric
+  const direction =
+    data.direction === 'minimize'
+      ? translate('research.notebook.loop.lowerIsBetter', 'lower is better')
+      : data.direction === 'maximize'
+        ? translate('research.notebook.loop.higherIsBetter', 'higher is better')
+        : null
+  const parallel =
+    data.maxParallel && data.maxParallel > 1
+      ? translate('research.notebook.loop.upTo', 'up to {{max}} at once', { max: data.maxParallel })
+      : null
+  return [metric, direction, parallel].filter(Boolean).join(' · ')
+}
+
 function LoopState({ progress }: { progress: ResearchLoopProgress }): React.JSX.Element | null {
   const label = progress.overBudget
-    ? 'Over budget'
+    ? translate('research.notebook.loop.overBudget', 'Over budget')
     : progress.phase === 'waiting'
-      ? 'Waiting on you'
+      ? translate('research.notebook.loop.waiting', 'Waiting on you')
       : progress.phase === 'ended'
-        ? 'Ended'
+        ? translate('research.notebook.loop.ended', 'Ended')
         : progress.budgetUsed
-          ? 'Budget used'
+          ? translate('research.notebook.loop.budgetUsed', 'Budget used')
           : null
   if (!label) {
     return null
@@ -61,20 +127,20 @@ export function ResearchLoopSummary({
   // Why: the current objective already heads the card.
   const timeline = ledger.entries.filter((entry) => entry.id !== ledger.objective?.id).toReversed()
   const shown = expanded ? timeline : timeline.slice(0, COLLAPSED_ENTRIES)
-  const metric = researchLoopMetricText(ledger)
+  const metric = loopMetricText(ledger)
   const budget = ledger.budget
 
   return (
     <section
-      aria-label="Research loop"
+      aria-label={translate('research.notebook.loop.label', 'Research loop')}
       className="space-y-3 rounded-lg border border-border bg-card p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h2 className="text-xs font-medium text-muted-foreground">Research loop</h2>
+        <h2 className="text-xs font-medium text-muted-foreground">
+          {translate('research.notebook.loop.label', 'Research loop')}
+        </h2>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          {budget
-            ? researchLoopBudgetText(budget, progress.hoursElapsed ?? budget.hoursElapsed)
-            : null}
+          {budget ? loopBudgetText(budget, progress.hoursElapsed ?? budget.hoursElapsed) : null}
           <LoopState progress={progress} />
         </span>
       </div>
@@ -86,7 +152,9 @@ export function ResearchLoopSummary({
       ) : null}
       {ledger.openHypotheses.length ? (
         <div className="space-y-1">
-          <h3 className="text-xs font-medium">Open hypotheses</h3>
+          <h3 className="text-xs font-medium">
+            {translate('research.notebook.loop.openHypotheses', 'Open hypotheses')}
+          </h3>
           <ul className="space-y-0.5 text-xs text-muted-foreground">
             {ledger.openHypotheses.map((item) => (
               <li key={item.id} className="truncate" title={item.text}>
@@ -97,7 +165,10 @@ export function ResearchLoopSummary({
         </div>
       ) : null}
       {shown.length ? (
-        <ol className="space-y-1 border-t border-border pt-3 text-xs" aria-label="Loop steps">
+        <ol
+          className="space-y-1 border-t border-border pt-3 text-xs"
+          aria-label={translate('research.notebook.loop.steps', 'Loop steps')}
+        >
           {shown.map((entry) => (
             <li
               key={entry.id}
@@ -112,7 +183,7 @@ export function ResearchLoopSummary({
                 {entry.kind === 'checkpoint' ? (
                   <span aria-hidden className="size-1.5 rounded-full bg-status-warning" />
                 ) : null}
-                {LOOP_ENTRY_LABELS[entry.kind] ?? entry.kind}
+                {loopEntryLabel(entry.kind)}
               </span>
               <span className="truncate" title={entry.text}>
                 {entry.text}
@@ -126,7 +197,11 @@ export function ResearchLoopSummary({
       ) : null}
       {timeline.length > COLLAPSED_ENTRIES ? (
         <Button size="xs" variant="ghost" onClick={() => setExpanded((value) => !value)}>
-          {expanded ? 'Show fewer' : `Show all ${timeline.length}`}
+          {expanded
+            ? translate('research.notebook.loop.showFewer', 'Show fewer')
+            : translate('research.notebook.loop.showAll', 'Show all {{total}}', {
+                total: timeline.length
+              })}
         </Button>
       ) : null}
     </section>

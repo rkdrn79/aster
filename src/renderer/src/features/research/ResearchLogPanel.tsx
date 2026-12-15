@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchTextTail } from './research-source-reader'
 import { classifyLogLines, filterLogLines } from './research-log-lines'
@@ -66,30 +67,35 @@ export function ResearchLogPanel({
 
   const status =
     error && log
-      ? " · couldn't refresh"
+      ? ` · ${translate('research.runInspector.log.couldntRefresh', "couldn't refresh")}`
       : log
         ? log.truncated
-          ? ' · last 256 KiB'
+          ? ` · ${translate('research.runInspector.log.lastTail', 'last 256 KiB')}`
           : ''
         : absentNote
           ? ''
-          : ' · unavailable'
+          : ` · ${translate('research.runInspector.log.unavailable', 'unavailable')}`
 
   return (
-    <section aria-label="Run log">
+    <section aria-label={translate('research.runInspector.log.aria', 'Run log')}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-medium" title={path}>
-          Log{status}
+          {translate('research.runInspector.log.heading', 'Log')}
+          {status}
           {failed && errorLines ? (
             <span className="ml-2 text-xs font-normal text-destructive">
-              {errorLines} error {errorLines === 1 ? 'line' : 'lines'} highlighted
+              {translate(
+                'research.runInspector.log.errorLinesHighlighted',
+                '{{count}} error lines highlighted',
+                { count: errorLines, defaultValue_one: '{{count}} error line highlighted' }
+              )}
             </span>
           ) : null}
         </h3>
         {onOpenFull ? (
           <Button size="xs" variant="ghost" onClick={onOpenFull}>
             <ExternalLink aria-hidden />
-            Open full log
+            {translate('research.runInspector.actions.openFullLog', 'Open full log')}
           </Button>
         ) : null}
       </div>
@@ -103,8 +109,11 @@ export function ResearchLogPanel({
         <>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Input
-              aria-label="Search loaded log tail"
-              placeholder="Search log"
+              aria-label={translate(
+                'research.runInspector.log.searchAria',
+                'Search loaded log tail'
+              )}
+              placeholder={translate('research.runInspector.log.searchPlaceholder', 'Search log')}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               className="h-8 min-w-48 flex-1"
@@ -113,32 +122,63 @@ export function ResearchLogPanel({
               <Switch
                 checked={showMetricLines}
                 onCheckedChange={setShowMetricLines}
-                aria-label="Show metric lines"
+                aria-label={translate(
+                  'research.runInspector.log.showMetricLines',
+                  'Show metric lines'
+                )}
               />
-              Show metric lines
+              {translate('research.runInspector.log.showMetricLines', 'Show metric lines')}
             </label>
             <Button size="xs" variant="outline" onClick={() => void copyLoadedTail()}>
-              Copy log
+              {translate('research.runInspector.log.copy', 'Copy log')}
             </Button>
           </div>
           {search || visibleLines.length < matchingLines.length || hiddenMetricLines ? (
             <p className="mt-1 text-2xs text-muted-foreground">
               {search || visibleLines.length < matchingLines.length
-                ? `Showing ${visibleLines.length} of ${matchingLines.length} ${search ? 'matching ' : ''}${matchingLines.length === 1 ? 'line' : 'lines'}`
+                ? search
+                  ? translate(
+                      'research.runInspector.log.showingMatching',
+                      'Showing {{shown}} of {{count}} matching lines',
+                      {
+                        shown: visibleLines.length,
+                        count: matchingLines.length,
+                        defaultValue_one: 'Showing {{shown}} of {{count}} matching line'
+                      }
+                    )
+                  : translate(
+                      'research.runInspector.log.showing',
+                      'Showing {{shown}} of {{count}} lines',
+                      {
+                        shown: visibleLines.length,
+                        count: matchingLines.length,
+                        defaultValue_one: 'Showing {{shown}} of {{count}} line'
+                      }
+                    )
                 : null}
               {hiddenMetricLines
-                ? `${search || visibleLines.length < matchingLines.length ? ' · ' : ''}${hiddenMetricLines} ASTER_METRIC/ASTER_MEDIA ${hiddenMetricLines === 1 ? 'line' : 'lines'} hidden`
+                ? `${search || visibleLines.length < matchingLines.length ? ' · ' : ''}${translate(
+                    'research.runInspector.log.hiddenMetricLines',
+                    '{{count}} ASTER_METRIC/ASTER_MEDIA lines hidden',
+                    {
+                      count: hiddenMetricLines,
+                      defaultValue_one: '{{count}} ASTER_METRIC/ASTER_MEDIA line hidden'
+                    }
+                  )}`
                 : null}
             </p>
           ) : null}
           {copiedText === log.text ? (
             <p role="status" className="text-xs text-muted-foreground">
-              Copied.
+              {translate('research.runInspector.log.copied', 'Copied.')}
             </p>
           ) : null}
           {copyFailedFor === log.text ? (
             <p role="alert" className="text-xs text-destructive">
-              Could not copy the log. Try again.
+              {translate(
+                'research.runInspector.log.copyFailed',
+                'Could not copy the log. Try again.'
+              )}
             </p>
           ) : null}
           <div
@@ -166,7 +206,10 @@ export function ResearchLogPanel({
                 ))
               ) : (
                 <span className="block px-3">
-                  {search ? 'No matching lines.' : (absentNote ?? 'The log is empty.')}
+                  {search
+                    ? translate('research.runInspector.log.noMatching', 'No matching lines.')
+                    : (absentNote ??
+                      translate('research.runInspector.log.empty', 'The log is empty.'))}
                 </span>
               )}
             </pre>

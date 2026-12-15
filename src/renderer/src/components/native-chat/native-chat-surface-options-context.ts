@@ -6,6 +6,8 @@ export type NativeChatSurfaceOptions = {
   outline: boolean
   /** The context ring also prints its percentage. */
   contextPercent: boolean
+  /** The empty composer rests at one line (it still grows as the person types). */
+  oneLineComposer?: boolean
 }
 
 /** Fewer user messages than this keep the tick rail even where the outline is on. */

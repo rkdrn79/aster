@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   DEFAULT_RESEARCH_AGENT_POLICY,
   type ResearchExperimentBrief,
@@ -43,22 +44,39 @@ export function briefBaselineChoices(
     .map(({ reference, name }) => ({ reference, name }))
 }
 
-export const BRIEF_STATUS_LABELS: Record<ResearchExperimentStatus, string> = {
-  planned: 'Planned',
-  running: 'Running',
-  analyzing: 'Analyzing',
-  concluded: 'Concluded',
-  abandoned: 'Abandoned'
+export function briefStatusLabel(status: ResearchExperimentStatus): string {
+  switch (status) {
+    case 'planned':
+      return translate('research.notebook.brief.status.planned', 'Planned')
+    case 'running':
+      return translate('research.notebook.brief.status.running', 'Running')
+    case 'analyzing':
+      return translate('research.notebook.brief.status.analyzing', 'Analyzing')
+    case 'concluded':
+      return translate('research.notebook.brief.status.concluded', 'Concluded')
+    case 'abandoned':
+      return translate('research.notebook.brief.status.abandoned', 'Abandoned')
+  }
 }
-export const BRIEF_TRIAGE_LABELS: Record<ResearchTriagePolicy, string> = {
-  off: 'Off',
-  suggest: 'Offer on failures',
-  auto: 'Watch running Runs'
+export function briefTriageLabel(policy: ResearchTriagePolicy): string {
+  switch (policy) {
+    case 'off':
+      return translate('research.notebook.brief.triage.off', 'Off')
+    case 'suggest':
+      return translate('research.notebook.brief.triage.suggest', 'Offer on failures')
+    case 'auto':
+      return translate('research.notebook.brief.triage.auto', 'Watch running Runs')
+  }
 }
-export const BRIEF_PROPOSAL_LABELS: Record<ResearchProposalPolicy, string> = {
-  off: 'Off',
-  approval: 'Need my approval',
-  budgeted: 'Within the loop budget'
+export function briefProposalLabel(policy: ResearchProposalPolicy): string {
+  switch (policy) {
+    case 'off':
+      return translate('research.notebook.brief.proposals.off', 'Off')
+    case 'approval':
+      return translate('research.notebook.brief.proposals.approval', 'Need my approval')
+    case 'budgeted':
+      return translate('research.notebook.brief.proposals.budgeted', 'Within the loop budget')
+  }
 }
 
 export type ResearchExperimentBriefForm = {
@@ -154,11 +172,21 @@ function text(value: string): string | null {
 function formContent(form: ResearchExperimentBriefForm): BriefContent | { error: string } {
   const evaluationDetails = [form.datasetRevision, form.evaluationSplit, form.evaluatorRevision]
   if (!text(form.datasetId) && evaluationDetails.some(text)) {
-    return { error: 'Add a dataset ID for the evaluation details.' }
+    return {
+      error: translate(
+        'research.notebook.brief.errorDatasetId',
+        'Add a dataset ID for the evaluation details.'
+      )
+    }
   }
   const seeds = form.minSeeds.trim() ? Number(form.minSeeds) : null
   if (seeds !== null && !(Number.isInteger(seeds) && seeds >= 1 && seeds <= 20)) {
-    return { error: 'Min seeds must be a whole number from 1 to 20.' }
+    return {
+      error: translate(
+        'research.notebook.brief.errorMinSeeds',
+        'Min seeds must be a whole number from 1 to 20.'
+      )
+    }
   }
   const metricName = text(form.metricName)
   const datasetId = text(form.datasetId)

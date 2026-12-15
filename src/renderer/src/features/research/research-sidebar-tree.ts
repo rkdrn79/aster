@@ -1,4 +1,5 @@
 import type { ResearchHomeProject } from './research-home-projects'
+import { DEFAULT_RESEARCH_SIDEBAR_ORDER, visibleResearchItems } from './research-sidebar-order'
 import { researchSidebarTreeOpen } from './research-sidebar-tree-state'
 import {
   chatsTreeId,
@@ -14,9 +15,9 @@ import { pushExperimentRows } from './research-sidebar-tree-experiments'
 import { pushTerminalRows } from './research-sidebar-tree-terminal'
 import {
   LEAF,
-  RESEARCH_SPACES,
   RESEARCH_TREE_ROWS_SHOWN,
   type PendingRow,
+  type ResearchSpace,
   type ResearchTreeRow,
   type ResearchTreeSource,
   type TreeBuilder
@@ -96,7 +97,7 @@ export function buildResearchTreeRows(source: ResearchTreeSource): ResearchTreeR
 
   const builder: TreeBuilder = { source, rows, open, pushLimited }
 
-  function pushProjectChildren(
+  function pushChatRows(
     project: ResearchHomeProject,
     level: number,
     parentId: string | null
@@ -128,23 +129,45 @@ export function buildResearchTreeRows(source: ResearchTreeSource): ResearchTreeR
         ...leaf
       }))
     }
-    pushExperimentRows(builder, project, level, parentId)
-    for (const space of RESEARCH_SPACES) {
-      const spaceId = spaceTreeId(project.key, space)
-      const lists = space === 'terminal' && source.terminal !== undefined
-      const spaceOpen = lists && open(spaceId, false)
-      rows.push({
-        id: spaceId,
-        kind: 'space',
-        project,
-        space,
-        level,
-        parentId,
-        expandable: lists,
-        expanded: spaceOpen
-      })
-      if (spaceOpen && source.terminal) {
-        pushTerminalRows(builder, project, source.terminal(project), spaceId, level + 1)
+  }
+
+  function pushSpaceRows(
+    project: ResearchHomeProject,
+    space: ResearchSpace,
+    level: number,
+    parentId: string | null
+  ): void {
+    const spaceId = spaceTreeId(project.key, space)
+    const lists = space === 'terminal' && source.terminal !== undefined
+    const spaceOpen = lists && open(spaceId, false)
+    rows.push({
+      id: spaceId,
+      kind: 'space',
+      project,
+      space,
+      level,
+      parentId,
+      expandable: lists,
+      expanded: spaceOpen
+    })
+    if (spaceOpen && source.terminal) {
+      pushTerminalRows(builder, project, source.terminal(project), spaceId, level + 1)
+    }
+  }
+
+  /** A project's rows in the person's order: Chats, Experiments and the spaces they kept. */
+  function pushProjectChildren(
+    project: ResearchHomeProject,
+    level: number,
+    parentId: string | null
+  ): void {
+    for (const item of visibleResearchItems(source.order ?? DEFAULT_RESEARCH_SIDEBAR_ORDER)) {
+      if (item === 'chat') {
+        pushChatRows(project, level, parentId)
+      } else if (item === 'experiments') {
+        pushExperimentRows(builder, project, level, parentId)
+      } else {
+        pushSpaceRows(project, item, level, parentId)
       }
     }
   }

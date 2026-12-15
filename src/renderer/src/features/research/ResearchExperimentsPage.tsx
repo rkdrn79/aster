@@ -3,6 +3,7 @@ import { FlaskConical, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { LOCAL_EXECUTION_HOST_ID, parseExecutionHostId } from '../../../../shared/execution-host'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
@@ -88,10 +89,10 @@ export function ResearchExperimentsPage(): React.JSX.Element {
   return (
     <section
       className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
-      aria-label="Experiments"
+      aria-label={translate('research.navigation.experiments', 'Experiments')}
     >
       <ResearchPageHeader
-        title="Experiments"
+        title={translate('research.navigation.experiments', 'Experiments')}
         context={project?.name}
         actions={
           <>
@@ -100,22 +101,29 @@ export function ResearchExperimentsPage(): React.JSX.Element {
                 density="compact"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Find experiments"
-                aria-label="Find experiments"
+                placeholder={translate('research.tree.findExperiments', 'Find experiments')}
+                aria-label={translate('research.tree.findExperiments', 'Find experiments')}
               />
             ) : null}
             <Tabs
               value={tab}
               onValueChange={(value) => setTab(value === 'plan' ? 'plan' : 'experiments')}
             >
-              <TabsList aria-label="Experiments or plan">
-                <TabsTrigger value="experiments">Experiments</TabsTrigger>
+              <TabsList
+                aria-label={translate('research.experimentPage.tabsLabel', 'Experiments or plan')}
+              >
+                <TabsTrigger value="experiments">
+                  {translate('research.navigation.experiments', 'Experiments')}
+                </TabsTrigger>
                 <TabsTrigger value="plan">
-                  Plan
+                  {translate('research.experimentPage.planTab', 'Plan')}
                   {plan.overview && plan.overview.plan.status === 'submitted' ? (
                     <span
                       className="size-1.5 rounded-full bg-status-warning"
-                      aria-label="waiting for you"
+                      aria-label={translate(
+                        'research.experimentPage.waitingForYou',
+                        'waiting for you'
+                      )}
                     />
                   ) : null}
                 </TabsTrigger>
@@ -137,7 +145,7 @@ export function ResearchExperimentsPage(): React.JSX.Element {
           ) : null}
           {loading && !document ? (
             <p role="status" className="text-sm text-muted-foreground">
-              Loading experiments…
+              {translate('research.experimentPage.loading', 'Loading experiments…')}
             </p>
           ) : null}
           {!loading && document && visibleExperiments.length === 0 ? (
@@ -145,17 +153,23 @@ export function ResearchExperimentsPage(): React.JSX.Element {
               icon={FlaskConical}
               title={
                 query
-                  ? 'No matching experiments'
+                  ? translate('research.experimentPage.noMatches', 'No matching experiments')
                   : project
-                    ? 'No experiments yet'
-                    : 'Project unavailable'
+                    ? translate('research.experimentPage.noneYet', 'No experiments yet')
+                    : translate('research.experimentPage.projectUnavailable', 'Project unavailable')
               }
             >
               {query
-                ? 'Try a different name.'
+                ? translate('research.experimentPage.tryDifferentName', 'Try a different name.')
                 : project
-                  ? 'Experiments collect runs and comparisons from your research conversations. Expand Experiments in the sidebar to create one.'
-                  : 'Return to Projects and reopen a workspace.'}
+                  ? translate(
+                      'research.experimentPage.emptyHint',
+                      'Experiments collect runs and comparisons from your research conversations. Expand Experiments in the sidebar to create one.'
+                    )
+                  : translate(
+                      'research.experimentPage.reopenWorkspace',
+                      'Return to Projects and reopen a workspace.'
+                    )}
             </ResearchEmptyState>
           ) : null}
           {visibleExperiments.map((experiment) => {
@@ -166,9 +180,11 @@ export function ResearchExperimentsPage(): React.JSX.Element {
                   <div className="min-w-0 flex-1">
                     <h2 className="truncate text-sm font-medium">{experiment.name}</h2>
                     <p className="mt-1 truncate text-xs text-muted-foreground">
-                      {experiment.archived ? 'Archived · ' : ''}
-                      {runs.length} {runs.length === 1 ? 'run' : 'runs'} ·{' '}
-                      {experiment.workspacePath}
+                      {`${experiment.archived ? `${translate('research.tree.archived', 'Archived')} · ` : ''}${translate(
+                        'research.experimentPage.runCount',
+                        '{{count}} runs',
+                        { count: runs.length, defaultValue_one: '{{count}} run' }
+                      )} · ${experiment.workspacePath}`}
                     </p>
                   </div>
                   <Button
@@ -176,17 +192,23 @@ export function ResearchExperimentsPage(): React.JSX.Element {
                     variant="outline"
                     onClick={() => void openExperiment(experiment)}
                   >
-                    Open
+                    {translate('research.experimentPage.open', 'Open')}
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
                     className="text-destructive hover:text-destructive"
-                    aria-label={`Delete ${experiment.name}`}
+                    aria-label={translate(
+                      'research.experimentPage.deleteNamed',
+                      'Delete {{name}}',
+                      {
+                        name: experiment.name
+                      }
+                    )}
                     onClick={() => void deleteExperiment(experiment)}
                   >
                     <Trash2 aria-hidden />
-                    Delete
+                    {translate('research.experimentPage.delete', 'Delete')}
                   </Button>
                 </div>
               </article>

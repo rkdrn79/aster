@@ -38,6 +38,42 @@ export const DEFAULT_WEB_RUNTIME_ENVIRONMENT_NAME = `${PRODUCT_NAME} Server`
 // Why memory: a session-only pairing's code must not outlive the page (#17399).
 let sessionEnvironment: StoredWebRuntimeEnvironment | null = null
 
+/** Checks one stored record's shape and drops the fields this build cannot trust. */
+export function normalizeStoredWebRuntimeEnvironment(
+  parsed: StoredWebRuntimeEnvironment
+): StoredWebRuntimeEnvironment | null {
+  if (
+    !parsed?.id ||
+    !parsed.name ||
+    !Array.isArray(parsed.endpoints) ||
+    parsed.endpoints.length === 0
+  ) {
+    return null
+  }
+  const compatibleEnvironmentIds = Array.isArray(parsed.compatibleEnvironmentIds)
+    ? parsed.compatibleEnvironmentIds.filter(
+        (environmentId): environmentId is string => typeof environmentId === 'string'
+      )
+    : []
+  const pairedDeviceId =
+    typeof parsed.pairedDeviceId === 'string' && parsed.pairedDeviceId.trim().length > 0
+      ? parsed.pairedDeviceId.trim()
+      : null
+  const hostDescriptor = RuntimeHostDescriptorSchema.safeParse(parsed.hostDescriptor).data
+  const {
+    compatibleEnvironmentIds: _unvalidatedIds,
+    pairedDeviceId: _unvalidatedDeviceId,
+    hostDescriptor: _unvalidatedDescriptor,
+    ...environment
+  } = parsed
+  return {
+    ...environment,
+    ...(pairedDeviceId ? { pairedDeviceId } : {}),
+    ...(compatibleEnvironmentIds.length > 0 ? { compatibleEnvironmentIds } : {}),
+    ...(hostDescriptor ? { hostDescriptor } : {})
+  }
+}
+
 export function readStoredWebRuntimeEnvironment(): StoredWebRuntimeEnvironment | null {
   if (sessionEnvironment) {
     return sessionEnvironment
@@ -47,37 +83,8 @@ export function readStoredWebRuntimeEnvironment(): StoredWebRuntimeEnvironment |
     return null
   }
   try {
-    const parsed = JSON.parse(raw) as StoredWebRuntimeEnvironment
-    if (
-      !parsed.id ||
-      !parsed.name ||
-      !Array.isArray(parsed.endpoints) ||
-      parsed.endpoints.length === 0
-    ) {
-      return null
-    }
-    const compatibleEnvironmentIds = Array.isArray(parsed.compatibleEnvironmentIds)
-      ? parsed.compatibleEnvironmentIds.filter(
-          (environmentId): environmentId is string => typeof environmentId === 'string'
-        )
-      : []
-    const pairedDeviceId =
-      typeof parsed.pairedDeviceId === 'string' && parsed.pairedDeviceId.trim().length > 0
-        ? parsed.pairedDeviceId.trim()
-        : null
-    const hostDescriptor = RuntimeHostDescriptorSchema.safeParse(parsed.hostDescriptor).data
-    const {
-      compatibleEnvironmentIds: _unvalidatedIds,
-      pairedDeviceId: _unvalidatedDeviceId,
-      hostDescriptor: _unvalidatedDescriptor,
-      ...environment
-    } = parsed
-    return {
-      ...environment,
-      ...(pairedDeviceId ? { pairedDeviceId } : {}),
-      ...(compatibleEnvironmentIds.length > 0 ? { compatibleEnvironmentIds } : {}),
-      ...(hostDescriptor ? { hostDescriptor } : {})
-    }
+    const parsed: StoredWebRuntimeEnvironment = JSON.parse(raw)
+    return normalizeStoredWebRuntimeEnvironment(parsed)
   } catch {
     return null
   }
@@ -104,7 +111,7 @@ export function saveStoredWebRuntimeEnvironment(environment: StoredWebRuntimeEnv
 
 // Why: a tab holding a stale copy of this pairing must not put its code back after another tab
 // replaced it with a device key. A re-pair (new revision) stores its fresh code as usual.
-function keepMigratedPlaceholders(
+export function keepMigratedPlaceholders(
   next: StoredWebRuntimeEnvironment,
   stored: StoredWebRuntimeEnvironment | null
 ): StoredWebRuntimeEnvironment {
@@ -122,7 +129,7 @@ function keepMigratedPlaceholders(
   }
 }
 
-function pairingRevision(environment: StoredWebRuntimeEnvironment): number {
+export function pairingRevision(environment: StoredWebRuntimeEnvironment): number {
   return environment.pairingRevision ?? environment.createdAt
 }
 
@@ -239,18 +246,26 @@ export function isMixedContentWebSocket(endpoint: string): boolean {
   return window.location.protocol === 'https:' && endpoint.startsWith('ws://')
 }
 
-/** Forget the pairing code once a device key replaced it; the pairing itself is unchanged. */
-export function replaceStoredTokenWithDeviceKey(
+/** The record with its pairing code swapped for a placeholder, once a device key replaced it. */
+export function withDeviceKeyPlaceholder(
   environment: StoredWebRuntimeEnvironment,
   deviceId: string
 ): StoredWebRuntimeEnvironment {
-  const next = {
+  return {
     ...environment,
     endpoints: environment.endpoints.map((endpoint) => ({
       ...endpoint,
       deviceToken: `${MIGRATED_DEVICE_TOKEN_PREFIX}${deviceId}`
     }))
   }
+}
+
+/** Forget the pairing code once a device key replaced it; the pairing itself is unchanged. */
+export function replaceStoredTokenWithDeviceKey(
+  environment: StoredWebRuntimeEnvironment,
+  deviceId: string
+): StoredWebRuntimeEnvironment {
+  const next = withDeviceKeyPlaceholder(environment, deviceId)
   saveStoredWebRuntimeEnvironment(next)
   return next
 }

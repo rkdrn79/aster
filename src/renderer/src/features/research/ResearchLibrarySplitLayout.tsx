@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { useMeasuredWidth } from '@/components/right-sidebar/right-sidebar-measured-width'
+import { translate } from '@/i18n/i18n'
 import { ResearchResizableSidePane, useStoredSidePaneWidth } from './ResearchResizableSidePane'
 import {
   LIBRARY_LIST_WIDTH_LIMITS,
@@ -64,7 +65,7 @@ export function ResearchLibrarySplitLayout({
       {widths.list ? (
         <ResearchResizableSidePane
           side="start"
-          label="Resize paper list and reader"
+          label={translate('research.library.layout.resizeList', 'Resize paper list and reader')}
           width={widths.list.width}
           bounds={widths.list}
           defaultWidth={LIBRARY_LIST_WIDTH_LIMITS.defaultWidth}
@@ -90,7 +91,10 @@ export function ResearchLibrarySplitLayout({
       </div>
       <ResearchResizableSidePane
         side="end"
-        label="Resize paper reader and reading panel"
+        label={translate(
+          'research.library.layout.resizePanel',
+          'Resize paper reader and reading panel'
+        )}
         width={widths.panel.width}
         bounds={widths.panel}
         defaultWidth={panelDefault}

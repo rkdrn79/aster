@@ -25,6 +25,12 @@ import {
 import * as experiment from '../../../research/research-host-records-experiment'
 import * as memory from '../../../research/research-host-records-memory'
 import * as paper from '../../../research/research-host-records-paper'
+import {
+  claimAsListed,
+  memoryAsListed,
+  requireUnchangedRecord,
+  skeletonAsListed
+} from '../../../research/attention/research-decision-binding'
 import { onResearchProject } from './research-project-call'
 
 // Why workspace: a paired client already runs commands in this workspace; these are its own
@@ -46,9 +52,13 @@ export const RESEARCH_HOST_RECORD_METHODS = [
     name: 'researchClaims.refresh',
     permission: 'workspace',
     params: ResearchClaimsRefreshParams,
-    handler: onResearchProject('person', (root, params) =>
-      paper.refreshResearchHostClaim(root, params.claim)
-    )
+    handler: onResearchProject('person', async (root, params) => {
+      if (params.expectedHash !== undefined) {
+        const claim = await claimAsListed(root, params.claim)
+        requireUnchangedRecord(params.expectedHash, claim, `Claim ${params.claim}`)
+      }
+      return paper.refreshResearchHostClaim(root, params.claim)
+    })
   }),
   defineMethod({
     name: 'researchMemory.list',
@@ -62,7 +72,13 @@ export const RESEARCH_HOST_RECORD_METHODS = [
     name: 'researchMemory.decide',
     permission: 'workspace',
     params: ResearchMemoryDecideParams,
-    handler: onResearchProject('person', memory.decideResearchHostMemory)
+    handler: onResearchProject('person', async (root, params) => {
+      if (params.expectedHash !== undefined) {
+        const record = await memoryAsListed(root, params.id)
+        requireUnchangedRecord(params.expectedHash, record, `Memory ${params.id}`)
+      }
+      return memory.decideResearchHostMemory(root, params)
+    })
   }),
   defineMethod({
     name: 'researchMemory.edit',
@@ -102,9 +118,13 @@ export const RESEARCH_HOST_RECORD_METHODS = [
     name: 'researchWriting.skeletonConfirm',
     permission: 'workspace',
     params: ResearchWritingSkeletonConfirmParams,
-    handler: onResearchProject('person', (root, params) =>
-      paper.confirmResearchHostSkeleton(root, params.section)
-    )
+    handler: onResearchProject('person', async (root, params) => {
+      if (params.expectedHash !== undefined) {
+        const skeleton = await skeletonAsListed(root, params.section)
+        requireUnchangedRecord(params.expectedHash, skeleton, `The ${params.section} skeleton`)
+      }
+      return paper.confirmResearchHostSkeleton(root, params.section)
+    })
   }),
   defineMethod({
     name: 'researchWriting.codeFolders',

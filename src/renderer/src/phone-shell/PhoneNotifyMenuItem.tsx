@@ -1,7 +1,10 @@
 import { Bell, BellOff } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { SwitchIndicator } from '@/components/ui/switch'
+import { translate } from '@/i18n/i18n'
+import { listPairedHosts } from '@/web/web-paired-hosts'
 import { togglePhoneNotify, usePhoneNotifySetting } from './use-phone-notify-setting'
+import { usePhoneHostStatus } from './use-phone-host-status'
 
 function PhoneNotifyNote({ children }: { children: React.ReactNode }): React.JSX.Element {
   return <p className="px-2 pb-2 text-xs leading-snug text-muted-foreground">{children}</p>
@@ -13,6 +16,7 @@ function PhoneNotifyNote({ children }: { children: React.ReactNode }): React.JSX
  */
 export function PhoneNotifyMenuItem(): React.JSX.Element | null {
   const setting = usePhoneNotifySetting((state) => state.setting)
+  const host = usePhoneHostStatus()
   if (setting.status === 'checking' || setting.status === 'hidden') {
     return null
   }
@@ -54,6 +58,10 @@ export function PhoneNotifyMenuItem(): React.JSX.Element | null {
       <PhoneNotifyNote>
         {setting.error ??
           'When an agent needs you or a Run ends, even with Aster closed. Sends names only.'}
+        {/* Why said: with several servers paired, each has its own switch, and this one is the active one's. */}
+        {setting.error === null && listPairedHosts().length > 1
+          ? ` ${translate('web.phoneNotify.thisServerOnly', 'For {{server}} only. Each server has its own switch.', { server: host.name })}`
+          : ''}
       </PhoneNotifyNote>
     </>
   )

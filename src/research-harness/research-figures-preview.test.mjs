@@ -252,3 +252,103 @@ test('deleted elements and the page frame do not count as drawn', async () => {
     assert.match(shown.result.note, /nothing drawn yet/)
   })
 })
+
+const stampHostNow = (cache) =>
+  writeFile(
+    path.join(cache, '.aster-host-renderer.json'),
+    JSON.stringify({ renderer: 'aster-host', at: new Date().toISOString() })
+  )
+
+test('with only the server rendering, figures preview waits for it and says the PNG is a draft', async () => {
+  await withProject(async (project) => {
+    const text = JSON.stringify(newFigureScene({ widthIn: 3.25, heightIn: 2 }))
+    await writeFile(path.join(project, 'paper/figures/method.excalidraw'), text)
+    const cache = path.join(project, '.aster/cache/figures')
+    await stampHostNow(cache)
+    const sha = createHash('sha256').update(text).digest('hex')
+    // The host answers the request it finds, as orcad's figure renderer does.
+    const answer = (async () => {
+      for (let attempt = 0; attempt < 200; attempt += 1) {
+        if ((await readdir(cache)).includes('method.request.json')) {
+          const pixels = Buffer.alloc(702 * 432 * 3, 255)
+          pixels.fill(0, 3000, 3600)
+          await writeFile(path.join(cache, 'method.png'), encodePng(702, 432, pixels))
+          await writeFile(
+            path.join(cache, 'method.json'),
+            JSON.stringify({
+              sceneSha256: sha,
+              widthPx: 702,
+              heightPx: 432,
+              renderedAt: 't',
+              renderer: 'host',
+              pdf: 'raster-draft'
+            })
+          )
+          return
+        }
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+    })()
+    const shown = await harness(project, ['figures', 'preview', '--wait', '20'])
+    await answer
+    assert.equal(shown.code, 0)
+    assert.equal(shown.result.renderer, 'host')
+    assert.match(shown.result.draft, /drawn on this server/)
+    assert.match(shown.result.draft, /leave figures publish until then/)
+  })
+})
+
+test('a server that has not finished is a timeout to wait out, not "Aster is not connected"', async () => {
+  await withProject(async (project) => {
+    const text = JSON.stringify(newFigureScene({ widthIn: 3.25, heightIn: 2 }))
+    await writeFile(path.join(project, 'paper/figures/method.excalidraw'), text)
+    await stampHostNow(path.join(project, '.aster/cache/figures'))
+    const waited = await harness(project, ['figures', 'preview', '--wait', '1'])
+    assert.equal(waited.result.error.code, 'preview_timeout')
+    assert.match(waited.result.error.message, /Aster's renderer on this server has not finished/)
+    assert.doesNotMatch(waited.result.error.message, /not connected/)
+  })
+})
+
+test("figures publish leaves the server's raster draft out of the paper", async () => {
+  await withProject(async (project) => {
+    const text = JSON.stringify(newFigureScene({ widthIn: 3.25, heightIn: 2 }))
+    await mkdir(path.join(project, '.aster/figures'), { recursive: true })
+    await writeFile(path.join(project, '.aster/figures/method.excalidraw'), text)
+    await writeFile(path.join(project, '.aster/figures/method.pdf'), '%PDF-1.4 draft')
+    const cache = path.join(project, '.aster/cache/figures')
+    await stampHostNow(cache)
+    const sha = createHash('sha256').update(text).digest('hex')
+    await writeFile(
+      path.join(cache, 'method.png'),
+      encodePng(702, 432, Buffer.alloc(702 * 432 * 3, 255))
+    )
+    await writeFile(
+      path.join(cache, 'method.json'),
+      JSON.stringify({
+        sceneSha256: sha,
+        widthPx: 702,
+        heightPx: 432,
+        renderedAt: 't',
+        renderer: 'host',
+        pdf: 'raster-draft'
+      })
+    )
+    const refused = await harness(project, [
+      'figures',
+      'publish',
+      '--figure',
+      'method',
+      '--wait',
+      '1'
+    ])
+    assert.equal(refused.code, 1)
+    assert.equal(refused.result.error.code, 'pdf_draft')
+    assert.match(refused.result.error.message, /a picture of the page, not vector/)
+    assert.equal(
+      await readFile(path.join(project, 'paper/figures/method.pdf')).catch(() => null),
+      null,
+      'nothing copied into the paper'
+    )
+  })
+})

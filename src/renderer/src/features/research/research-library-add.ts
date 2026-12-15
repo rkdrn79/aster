@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { createBrowserUuid } from '@/lib/browser-uuid'
 import { extractIpcErrorMessage } from '@/lib/ipc-error'
 import type {
@@ -123,7 +124,10 @@ export async function addLibraryDrafts(
       try {
         pdfPath = (await downloadLibraryArxivPdf(scope, draft.arxivId)).relativePath
       } catch (cause) {
-        pdfFailure ??= extractIpcErrorMessage(cause, 'The PDF download failed.')
+        pdfFailure ??= extractIpcErrorMessage(
+          cause,
+          translate('research.library.arxiv.downloadFailed', 'The PDF download failed.')
+        )
       }
     }
     papers.push({
@@ -172,7 +176,12 @@ export async function addLibraryPaperByReference(
 ): Promise<LibraryPaper> {
   const mention = paperMentionFromUrl(reference) ?? findPaperMentionsInText(reference)[0]
   if (!mention) {
-    throw new Error('Name a paper by arXiv ID, DOI, or a paper link.')
+    throw new Error(
+      translate(
+        'research.library.addPaper.unnamed',
+        'Name a paper by arXiv ID, DOI, or a paper link.'
+      )
+    )
   }
   await useResearchLibrary.getState().load()
   const papers = () => useResearchLibrary.getState().document?.papers ?? []
@@ -182,12 +191,14 @@ export async function addLibraryPaperByReference(
   }
   const resolution = await resolvePaperMention(mention)
   if (resolution.kind === 'none') {
-    throw new Error('No paper was found for that reference.')
+    throw new Error(
+      translate('research.library.addPaper.notFound', 'No paper was found for that reference.')
+    )
   }
   const { papers: added } = await addLibraryDrafts(scope, [{ draft: resolution.draft, origin }])
   const paper = added[0] ?? findLibraryPaperMatch(papers(), scope, resolution.draft)
   if (!paper) {
-    throw new Error('The paper was not added.')
+    throw new Error(translate('research.library.addPaper.notAdded', 'The paper was not added.'))
   }
   return paper
 }

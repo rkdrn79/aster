@@ -66,6 +66,49 @@ export const ORCAD_CLI_ENTRY_FILENAME = 'out/cli/index.js'
 export const ORCAD_CLI_PACKAGE_FILENAME = 'out/package.json'
 /** The research harness CLI as one ESM file; `research harness-path` prints it on an SSH host. */
 export const ORCAD_RESEARCH_HARNESS_CLI_FILENAME = 'research-harness/cli.mjs'
+/**
+ * The figure kit `figures run` imports, as one ESM file beside the CLI bundle (the figure script's
+ * shim looks for it in the CLI's folder), and the icons, photos and illustrations it reads relative
+ * to itself, laid out as in src/research-harness.
+ */
+export const ORCAD_RESEARCH_FIGURE_KIT_FILENAME = 'research-harness/research-figures-kit.mjs'
+// BEGIN generated: orcad research vendor assets (config/scripts/generate-orcad-research-vendor-assets.mjs)
+const ORCAD_RESEARCH_VENDOR_FOLDERS: readonly (readonly [string, string])[] = [
+  [
+    'vendor/icons/lucide',
+    'LICENSE archive.svg bot.svg brain.svg camera.svg chart-column.svg chart-line.svg check.svg circle-check.svg circle-x.svg code-xml.svg copy-minus.svg database.svg dices.svg earth.svg file-archive.svg file-text.svg flame.svg flask-conical.svg folder-open.svg funnel.svg globe.svg hand-metal.svg image.svg languages.svg laptop.svg layers.svg library-big.svg lightbulb.svg lock-open.svg lock.svg merge.svg message-square.svg monitor.svg package.svg puzzle.svg repeat.svg scan-search.svg scissors.svg search.svg settings.svg snowflake.svg tag.svg target.svg thumbs-down.svg thumbs-up.svg timer.svg trophy.svg user-pen.svg user.svg video.svg volume-2.svg wrench.svg x.svg zap.svg'
+  ],
+  [
+    'vendor/icons/noto',
+    'LICENSE emoji_u1f30d.svg emoji_u1f310.svg emoji_u1f3a5.svg emoji_u1f3af.svg emoji_u1f3b2.svg emoji_u1f3c6.svg emoji_u1f44d.svg emoji_u1f44e.svg emoji_u1f464.svg emoji_u1f4a1.svg emoji_u1f4ac.svg emoji_u1f4c4.svg emoji_u1f4c8.svg emoji_u1f4ca.svg emoji_u1f4da.svg emoji_u1f4e6.svg emoji_u1f4f7.svg emoji_u1f501.svg emoji_u1f50a.svg emoji_u1f50d.svg emoji_u1f512.svg emoji_u1f513.svg emoji_u1f525.svg emoji_u1f5a5.svg emoji_u1f5bc.svg emoji_u1f5c2.svg emoji_u1f5c4.svg emoji_u1f6e0.svg emoji_u1f916.svg emoji_u1f9be.svg emoji_u1f9d1_200d_1f4bb.svg emoji_u1f9e0.svg emoji_u1f9e9.svg emoji_u1f9ea.svg emoji_u23f1.svg emoji_u2699.svg emoji_u26a1.svg emoji_u2702.svg emoji_u2705.svg emoji_u2744.svg emoji_u274c.svg'
+  ],
+  ['vendor/illustrations', 'SOURCES.json'],
+  [
+    'vendor/illustrations/carbon',
+    'LICENSE data-scientist-line.svg dna-line.svg drone-line.svg electric-car-line.svg flask-line.svg globe-line.svg microscope-line.svg robot-arm-line.svg'
+  ],
+  [
+    'vendor/illustrations/fluent',
+    'LICENSE airplane.svg bicycle.svg bird.svg cat.svg dog.svg factory.svg hospital.svg house.svg microbe.svg pill.svg satellite.svg tree.svg'
+  ],
+  [
+    'vendor/photos',
+    'SOURCES.json beach.jpg bird.jpg building.jpg car.jpg cat.jpg dog.jpg flower.jpg food.jpg kitchen.jpg landscape.jpg robot.jpg street.jpg'
+  ],
+  [
+    'vendor/photos/hd',
+    'beach.jpg bird.jpg building.jpg car.jpg cat.jpg dog.jpg flower.jpg food.jpg kitchen.jpg landscape.jpg robot.jpg street.jpg'
+  ]
+]
+// END generated: orcad research vendor assets
+/** Source path (under src/research-harness) to slot path, for every vendored asset the kit reads. */
+export const ORCAD_RESEARCH_VENDOR_ASSET_SOURCES: readonly { filename: string; source: string }[] =
+  ORCAD_RESEARCH_VENDOR_FOLDERS.flatMap(([folder, names]) =>
+    names.split(' ').map((name) => ({
+      filename: `research-harness/${folder}/${name}`,
+      source: `src/research-harness/${folder}/${name}`
+    }))
+  )
 // Test files and sources stay out; these are every module the runtime path requires.
 export const ORCAD_NODE_PTY_JS_ARTIFACTS = [
   'package.json',
@@ -179,6 +222,40 @@ export const ORCAD_RIPGREP_LICENSE_ARTIFACTS = [
   'ripgrep/licenses/UNLICENSE'
 ] as const
 
+/**
+ * orcad's figure renderer (src/main/research/figure-host): previews with the desktop closed. The
+ * worker bundles Excalidraw's export and happy-dom; resvg's WASM and the faces figure text is set
+ * in sit beside it, each copied from the repo path named here.
+ */
+export const ORCAD_FIGURE_HOST_WORKER_ENTRY = 'figure-host-worker.js'
+export const ORCAD_FIGURE_HOST_DIR = 'figure-host'
+export const ORCAD_FIGURE_HOST_WASM = `${ORCAD_FIGURE_HOST_DIR}/resvg.wasm`
+export const ORCAD_FIGURE_HOST_FONTS_DIR = `${ORCAD_FIGURE_HOST_DIR}/fonts`
+const EXCALIDRAW_FONTS = 'node_modules/@excalidraw/excalidraw/dist/prod/fonts'
+const HOST_FONTS = 'src/main/research/figure-host/fonts'
+const PAPER_FONTS = 'src/renderer/src/assets/fonts/paper'
+// Why Nunito and Excalifont from this repo: Excalidraw ships each as subsets by script, and resvg
+// takes the first file of a family and falls back to any other family for what it lacks, so each is
+// one TrueType here, its subsets merged by fontTools (glyphs and metrics unchanged). resvg also
+// cannot read Excalidraw's Nunito WOFF2 files at all.
+const hostFont = (name: string, source: string): { filename: string; source: string } => ({
+  filename: `${ORCAD_FIGURE_HOST_FONTS_DIR}/${name}`,
+  source: `${source}/${name}`
+})
+export const ORCAD_FIGURE_HOST_ASSET_SOURCES: readonly { filename: string; source: string }[] = [
+  { filename: ORCAD_FIGURE_HOST_WASM, source: 'node_modules/@resvg/resvg-wasm/index_bg.wasm' },
+  { filename: `${ORCAD_FIGURE_HOST_DIR}/NOTICES.txt`, source: `${HOST_FONTS}/NOTICES.txt` },
+  hostFont('LiberationSans-Regular.woff2', `${EXCALIDRAW_FONTS}/Liberation`),
+  hostFont('Nunito-Regular.ttf', HOST_FONTS),
+  hostFont('Excalifont-Regular.ttf', HOST_FONTS),
+  hostFont('Virgil-Regular.woff2', `${EXCALIDRAW_FONTS}/Virgil`),
+  hostFont('CascadiaCode-Regular.woff2', `${EXCALIDRAW_FONTS}/Cascadia`),
+  hostFont('lmroman10-regular.otf', PAPER_FONTS),
+  hostFont('texgyretermes-regular.otf', PAPER_FONTS),
+  hostFont('GUST-FONT-LICENSE.txt', PAPER_FONTS),
+  hostFont('OFL.txt', HOST_FONTS)
+]
+
 /** The skill plugin native-chat agents load by path; mirrors resources/native-chat-visuals. */
 export const ORCAD_NATIVE_CHAT_VISUALS_ARTIFACTS = [
   'native-chat-visuals/.claude-plugin/plugin.json',
@@ -200,6 +277,9 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: ORCAD_CLI_PACKAGE_FILENAME },
   // Agents on the host record Experiments and Runs with it; the desktop's copy is not reachable there.
   { filename: ORCAD_RESEARCH_HARNESS_CLI_FILENAME },
+  // `figures run` on a server: the kit the figure script imports, and the assets it reads.
+  { filename: ORCAD_RESEARCH_FIGURE_KIT_FILENAME },
+  ...ORCAD_RESEARCH_VENDOR_ASSET_SOURCES.map(({ filename }) => ({ filename })),
   { filename: ORCAD_LAUNCHER_FILENAME },
   { filename: ORCAD_SERVER_ENTRY_FILENAME },
   // Forked so a native @parcel/watcher fault kills the child, not the server.
@@ -231,7 +311,10 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: ORCAD_LINEAR_SDK_ENTRY },
   ...ORCAD_NODE_PTY_JS_ARTIFACTS.map((filename) => ({ filename })),
   ...ORCAD_RIPGREP_LICENSE_ARTIFACTS.map((filename) => ({ filename })),
-  ...ORCAD_NATIVE_CHAT_VISUALS_ARTIFACTS.map((filename) => ({ filename }))
+  ...ORCAD_NATIVE_CHAT_VISUALS_ARTIFACTS.map((filename) => ({ filename })),
+  // Worker thread that draws figure previews with the desktop closed, and what it reads.
+  { filename: ORCAD_FIGURE_HOST_WORKER_ENTRY },
+  ...ORCAD_FIGURE_HOST_ASSET_SOURCES.map(({ filename }) => ({ filename }))
 ]
 
 /** Written after the artifacts, so it is never an input to its own hash. */

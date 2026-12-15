@@ -8,8 +8,9 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { AnimatedCheck } from '@/components/ui/animated-check'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { ToggleGroup } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
+import { translate } from '@/i18n/i18n'
 import type {
   RebuttalClusterStatus,
   RebuttalReplyAuthor
@@ -23,15 +24,21 @@ import { ResearchRebuttalDraftField } from './ResearchRebuttalDraftField'
 import { ResearchRebuttalPaperChangeCard } from './ResearchRebuttalPaperChangeCard'
 import { ResearchRebuttalProposalSlot } from './ResearchRebuttalProposalSlot'
 import { ResearchRebuttalReviseButton } from './ResearchRebuttalReviseButton'
+import { ResearchRebuttalStatusChoice } from './ResearchRebuttalStatusChoice'
 import { RebuttalTranslationBlock } from './ResearchRebuttalTranslation'
 import { ResearchRebuttalVersionsDialog } from './ResearchRebuttalVersionsDialog'
 import type { RebuttalActions } from './use-research-rebuttal-actions'
 import { TAG_CHIP, RAISED_CARD } from './research-surface-classes'
 
-const STATUS_LABELS: Record<RebuttalClusterStatus, string> = {
-  todo: 'To do',
-  drafting: 'Drafting',
-  done: 'Ready'
+function statusLabel(status: RebuttalClusterStatus): string {
+  switch (status) {
+    case 'todo':
+      return translate('research.rebuttal.status.todo', 'To do')
+    case 'drafting':
+      return translate('research.rebuttal.status.drafting', 'Drafting')
+    case 'done':
+      return translate('research.rebuttal.status.done', 'Ready')
+  }
 }
 
 export function ReplyAuthorBadge({
@@ -46,7 +53,11 @@ export function ReplyAuthorBadge({
   }
   const icon = author === 'human' ? <PenLine aria-hidden /> : <Bot aria-hidden />
   const label =
-    author === 'human' ? 'Written by you' : author === 'agent' ? 'Agent draft' : 'You and the agent'
+    author === 'human'
+      ? translate('research.rebuttal.author.human', 'Written by you')
+      : author === 'agent'
+        ? translate('research.rebuttal.author.agent', 'Agent draft')
+        : translate('research.rebuttal.author.both', 'You and the agent')
   return (
     <span className="inline-flex items-center gap-1 text-2xs font-medium text-muted-foreground [&>svg]:size-3">
       {icon}
@@ -134,17 +145,29 @@ export function ResearchRebuttalAnswerRow({
                   'px-2 text-2xs transition-colors hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring',
                   predicted.stale && 'text-status-warning'
                 )}
-                title="Next concerns the simulated reviewer predicted from this reply"
+                title={translate(
+                  'research.rebuttal.answer.predictedTitle',
+                  'Next concerns the simulated reviewer predicted from this reply'
+                )}
                 onClick={onShowPredictions}
               >
-                {predicted.count} predicted next
-                {predicted.stale ? ' · reply changed' : ''}
+                {predicted.stale
+                  ? translate(
+                      'research.rebuttal.answer.predictedStale',
+                      '{{count}} predicted next · reply changed',
+                      { count: predicted.count }
+                    )
+                  : translate('research.rebuttal.answer.predicted', '{{count}} predicted next', {
+                      count: predicted.count
+                    })}
               </button>
             ) : null}
             {busy ? (
               <span className="inline-flex items-center gap-1 text-2xs text-muted-foreground">
                 <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-                <span className="text-shimmer">Agent is working on this</span>
+                <span className="text-shimmer">
+                  {translate('research.rebuttal.answer.working', 'Agent is working on this')}
+                </span>
               </span>
             ) : null}
             <div className="ml-auto flex items-center gap-1">
@@ -155,15 +178,28 @@ export function ResearchRebuttalAnswerRow({
                   size="xs"
                   value={cluster.status}
                   disabled={readOnly}
-                  aria-label={`Status of ${answerLabel}`}
+                  aria-label={translate(
+                    'research.rebuttal.answer.statusOf',
+                    'Status of {{label}}',
+                    {
+                      label: answerLabel
+                    }
+                  )}
                   onValueChange={(value) => {
+                    if (value === 'done' && !reply.trim()) {
+                      return
+                    }
                     if (value === 'todo' || value === 'drafting' || value === 'done') {
                       void run(() => actions.changeCluster(cluster.id, { status: value }))
                     }
                   }}
                 >
                   {(['todo', 'drafting', 'done'] as const).map((status) => (
-                    <ToggleGroupItem key={status} value={status}>
+                    <ResearchRebuttalStatusChoice
+                      key={status}
+                      status={status}
+                      needsReply={status === 'done' && !readOnly && !reply.trim()}
+                    >
                       {status === 'done' ? (
                         // Why the hidden twin: Ready keeps the check's width, so marking it
                         // never shifts the control under the pointer.
@@ -173,7 +209,7 @@ export function ResearchRebuttalAnswerRow({
                             className="invisible col-start-1 row-start-1 inline-flex items-center gap-1"
                           >
                             <span className="size-3" />
-                            {STATUS_LABELS[status]}
+                            {statusLabel(status)}
                           </span>
                           <span className="col-start-1 row-start-1 inline-flex items-center gap-1">
                             {/* Mounted only when Ready: the check draws itself as the reply is marked. */}
@@ -182,19 +218,29 @@ export function ResearchRebuttalAnswerRow({
                                 <AnimatedCheck className="size-4" />
                               </span>
                             ) : null}
-                            {STATUS_LABELS[status]}
+                            {statusLabel(status)}
                           </span>
                         </span>
                       ) : (
-                        STATUS_LABELS[status]
+                        statusLabel(status)
                       )}
-                    </ToggleGroupItem>
+                    </ResearchRebuttalStatusChoice>
                   ))}
                 </ToggleGroup>
               ) : null}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="icon-xs" variant="ghost" aria-label={`More for ${answerLabel}`}>
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={translate(
+                      'research.rebuttal.answer.moreFor',
+                      'More for {{label}}',
+                      {
+                        label: answerLabel
+                      }
+                    )}
+                  >
                     <MoreHorizontal aria-hidden />
                   </Button>
                 </DropdownMenuTrigger>
@@ -210,12 +256,14 @@ export function ResearchRebuttalAnswerRow({
                         )
                       }
                     >
-                      <Bot aria-hidden /> Draft with agent
+                      <Bot aria-hidden />{' '}
+                      {translate('research.rebuttal.answer.draftWithAgent', 'Draft with agent')}
                     </DropdownMenuItem>
                   ) : null}
                   {slot ? (
                     <DropdownMenuItem onSelect={() => setVersionsOpen(true)}>
-                      <History aria-hidden /> Versions…
+                      <History aria-hidden />{' '}
+                      {translate('research.rebuttal.answer.versions', 'Versions…')}
                     </DropdownMenuItem>
                   ) : null}
                   {slot && cluster?.action !== 'text' && !readOnly ? (
@@ -224,7 +272,11 @@ export function ResearchRebuttalAnswerRow({
                         void run(() => actions.askAgent({ kind: 'paper-change', clusterId: slot }))
                       }
                     >
-                      <FilePenLine aria-hidden /> Propose a paper change
+                      <FilePenLine aria-hidden />{' '}
+                      {translate(
+                        'research.rebuttal.answer.proposePaperChange',
+                        'Propose a paper change'
+                      )}
                     </DropdownMenuItem>
                   ) : null}
                 </DropdownMenuContent>
@@ -233,15 +285,23 @@ export function ResearchRebuttalAnswerRow({
           </div>
           <ResearchRebuttalDraftField
             hideLabel
-            label={`Reply to ${answerLabel}`}
+            label={translate('research.rebuttal.answer.replyTo', 'Reply to {{label}}', {
+              label: answerLabel
+            })}
             value={reply}
             readOnly={readOnly}
             rows={3}
             autoGrow
             placeholder={
               slot
-                ? 'Write the reply here, or draft it with the agent. Answer first, then evidence.'
-                : 'Start typing to answer this concern.'
+                ? translate(
+                    'research.rebuttal.answer.placeholder',
+                    'Write the reply here, or draft it with the agent. Answer first, then evidence.'
+                  )
+                : translate(
+                    'research.rebuttal.answer.placeholderNoSlot',
+                    'Start typing to answer this concern.'
+                  )
             }
             onSelectionChange={setSelection}
             slot={slot}
@@ -273,7 +333,8 @@ export function ResearchRebuttalAnswerRow({
                         )
                       }
                     >
-                      <Bot aria-hidden /> Draft with agent
+                      <Bot aria-hidden />{' '}
+                      {translate('research.rebuttal.answer.draftWithAgent', 'Draft with agent')}
                     </Button>
                   ) : null}
                 </span>
@@ -283,8 +344,11 @@ export function ResearchRebuttalAnswerRow({
           <RebuttalTranslationBlock tkey={slot ? `reply:${slot}` : null} source={reply} />
           {homeReviewer ? (
             <p className="text-2xs leading-4 text-muted-foreground">
-              The full answer goes to {homeReviewer.name} ({homeReviewer.answer}); this reply says
-              “Please see our response to {homeReviewer.name}.” Change this in Finish.
+              {translate(
+                'research.rebuttal.answer.sharedHome',
+                'The full answer goes to {{name}} ({{answer}}); this reply says “Please see our response to {{name}}.” Change this in Finish.',
+                { name: homeReviewer.name, answer: homeReviewer.answer }
+              )}
             </p>
           ) : null}
           {proposal && slot ? (

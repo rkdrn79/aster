@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Bot, Check, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import type { RebuttalReplyProposal } from '../../../../research-harness/research-rebuttal-records.mjs'
 import { historyTimeText } from './research-rebuttal-view'
 import type { RebuttalActions } from './use-research-rebuttal-actions'
@@ -35,12 +36,14 @@ function groupByTurn(proposals: readonly RebuttalReplyProposal[]): Group[] {
 
 function slotName(slot: string): string {
   if (slot.startsWith('opening:')) {
-    return `Opening of ${slot.slice(8)}`
+    return translate('research.rebuttal.waiting.openingOf', 'Opening of {{reviewer}}', {
+      reviewer: slot.slice(8)
+    })
   }
   return slot === 'general:intro'
-    ? 'General intro'
+    ? translate('research.rebuttal.waiting.generalIntro', 'General intro')
     : slot === 'general:closing'
-      ? 'General closing'
+      ? translate('research.rebuttal.waiting.generalClosing', 'General closing')
       : slot
 }
 
@@ -70,8 +73,15 @@ export function ResearchRebuttalWaitingChanges({
   }
 
   return (
-    <section aria-label="Agent edits" className="space-y-2">
-      {compact ? null : <h3 className={SECTION_TITLE}>Agent edits</h3>}
+    <section
+      aria-label={translate('research.rebuttal.menu.agentEdits', 'Agent edits')}
+      className="space-y-2"
+    >
+      {compact ? null : (
+        <h3 className={SECTION_TITLE}>
+          {translate('research.rebuttal.menu.agentEdits', 'Agent edits')}
+        </h3>
+      )}
       <ul className="space-y-1">
         {groups.map((group) => {
           const ids = group.proposals.map((proposal) => proposal.id)
@@ -87,7 +97,10 @@ export function ResearchRebuttalWaitingChanges({
             >
               <Bot className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span className="min-w-0 flex-1 truncate">
-                <span className="font-medium">{group.request || 'Agent changes'}</span>
+                <span className="font-medium">
+                  {group.request ||
+                    translate('research.rebuttal.waiting.agentChanges', 'Agent changes')}
+                </span>
                 <span className="text-muted-foreground">
                   {' '}
                   · {slots} · {historyTimeText(group.at)}
@@ -101,7 +114,8 @@ export function ResearchRebuttalWaitingChanges({
                     disabled={busy}
                     onClick={() => void run(() => actions.discardProposals(ids))}
                   >
-                    <Undo2 aria-hidden /> Undo all
+                    <Undo2 aria-hidden />{' '}
+                    {translate('research.rebuttal.waiting.undoAll', 'Undo all')}
                   </Button>
                   <Button
                     size="xs"
@@ -109,7 +123,10 @@ export function ResearchRebuttalWaitingChanges({
                     disabled={busy}
                     onClick={() => void run(() => actions.acceptProposals(ids))}
                   >
-                    <Check aria-hidden /> {waiting ? 'Accept all' : 'Keep all'}
+                    <Check aria-hidden />{' '}
+                    {waiting
+                      ? translate('research.rebuttal.waiting.acceptAll', 'Accept all')
+                      : translate('research.rebuttal.waiting.keepAll', 'Keep all')}
                   </Button>
                 </span>
               )}

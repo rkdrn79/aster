@@ -133,7 +133,8 @@ function ResearchPanelColumnView({
                   })}
                   title={translate('research.panels.close', 'Close {{panel}}', { panel: label })}
                   className={cn(
-                    'mr-1 flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
+                    // Why size-6: 24px is the desktop minimum for a pointer target.
+                    'mr-0.5 flex size-6 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
                     selected ? 'opacity-100' : 'opacity-0 group-hover/panel-tab:opacity-100'
                   )}
                   onClick={() => closeResearchPanel(id, options)}

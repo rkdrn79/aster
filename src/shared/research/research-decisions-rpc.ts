@@ -5,6 +5,7 @@ import type {
   ResearchPlanBudgetResult,
   ResearchPlanList
 } from './research-plans'
+import { researchExpectedHashSchema } from './research-inbox'
 import { RESEARCH_PROPOSAL_STATES, type ResearchProposal } from './research-proposals'
 
 /**
@@ -30,7 +31,9 @@ export const ResearchProposalsDecideParams = WorktreeSelector.extend({
   experiment: experimentSlug,
   id: proposalId,
   decision: z.enum(['approved', 'rejected']),
-  note: z.string().trim().max(2000).nullable()
+  note: z.string().trim().max(2000).nullable(),
+  /** The proposal's hash as the person saw it (research-inbox.ts); a rewritten one is refused. */
+  expectedHash: researchExpectedHashSchema
 })
 
 export const ResearchPlansListParams = WorktreeSelector.extend({})

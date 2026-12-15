@@ -10,6 +10,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import { extractIpcErrorMessage } from '@/lib/ipc-error'
 import type { ArxivPaperMetadata, LibraryScope } from '../../../../shared/research/research-library'
 import { useResearchLibrary } from './research-library-store'
@@ -59,7 +60,12 @@ export function ResearchLibraryArxivDialog({
     try {
       setMetadata(await window.api.researchLibrary.lookupArxiv({ reference }))
     } catch (cause) {
-      setError(extractIpcErrorMessage(cause, 'arXiv lookup failed.'))
+      setError(
+        extractIpcErrorMessage(
+          cause,
+          translate('research.library.arxiv.lookupFailed', 'arXiv lookup failed.')
+        )
+      )
     } finally {
       setBusy(null)
     }
@@ -77,19 +83,29 @@ export function ResearchLibraryArxivDialog({
       try {
         pdfPath = (await downloadLibraryArxivPdf(scope, metadata.arxivId)).relativePath
       } catch (cause) {
-        pdfError = extractIpcErrorMessage(cause, 'The PDF download failed.')
+        pdfError = extractIpcErrorMessage(
+          cause,
+          translate('research.library.arxiv.downloadFailed', 'The PDF download failed.')
+        )
       }
     }
     try {
       const paper = paperFromArxiv(scope, metadata, pdfPath)
       await addLibraryPaper(paper)
       if (pdfError) {
-        toast.error('Paper added without its PDF', { description: pdfError })
+        toast.error(
+          translate('research.library.arxiv.addedWithoutPdf', 'Paper added without its PDF'),
+          { description: pdfError }
+        )
       }
       onOpenPaper(paper.id)
       close()
     } catch (cause) {
-      setError(`Paper was not added. ${String(cause)}`)
+      setError(
+        translate('research.library.arxiv.addFailed', 'Paper was not added. {{error}}', {
+          error: String(cause)
+        })
+      )
     } finally {
       setBusy(null)
     }
@@ -99,10 +115,15 @@ export function ResearchLibraryArxivDialog({
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Add from arXiv</DialogTitle>
+          <DialogTitle>{translate('research.library.actions.arxiv', 'Add from arXiv')}</DialogTitle>
           <DialogDescription>
-            Paste an arXiv ID or an arXiv, alphaXiv, or Hugging Face Papers link.
-            {canDownload ? " The PDF is saved in this project's Library folder." : ''}
+            {translate(
+              'research.library.arxiv.description',
+              'Paste an arXiv ID or an arXiv, alphaXiv, or Hugging Face Papers link.'
+            )}
+            {canDownload
+              ? ` ${translate('research.library.arxiv.pdfSaved', "The PDF is saved in this project's Library folder.")}`
+              : ''}
           </DialogDescription>
         </DialogHeader>
         <form className="flex gap-2" onSubmit={(event) => void lookup(event)}>
@@ -110,11 +131,16 @@ export function ResearchLibraryArxivDialog({
             autoFocus
             value={reference}
             onChange={(event) => setReference(event.target.value)}
-            placeholder="2410.12345 or https://arxiv.org/abs/…"
-            aria-label="arXiv ID or link"
+            placeholder={translate(
+              'research.library.arxiv.placeholder',
+              '2410.12345 or https://arxiv.org/abs/…'
+            )}
+            aria-label={translate('research.library.arxiv.referenceLabel', 'arXiv ID or link')}
           />
           <Button type="submit" variant="outline" disabled={busy !== null || !reference.trim()}>
-            {busy === 'lookup' ? 'Looking up…' : 'Look up'}
+            {busy === 'lookup'
+              ? translate('research.library.arxiv.lookingUp', 'Looking up…')
+              : translate('research.library.arxiv.lookUp', 'Look up')}
           </Button>
         </form>
         {error ? (
@@ -133,7 +159,9 @@ export function ResearchLibraryArxivDialog({
             <p className="mt-1 text-xs text-muted-foreground">
               {metadata.authors.slice(0, AUTHORS_SHOWN).join(', ')}
               {metadata.authors.length > AUTHORS_SHOWN
-                ? ` and ${metadata.authors.length - AUTHORS_SHOWN} more`
+                ? ` ${translate('research.library.arxiv.moreAuthors', 'and {{remaining}} more', {
+                    remaining: metadata.authors.length - AUTHORS_SHOWN
+                  })}`
                 : ''}
             </p>
             {metadata.abstract ? (
@@ -143,7 +171,7 @@ export function ResearchLibraryArxivDialog({
         ) : null}
         <DialogFooter>
           <Button variant="ghost" onClick={close}>
-            Cancel
+            {translate('research.library.arxiv.cancel', 'Cancel')}
           </Button>
           {existing ? (
             <Button
@@ -152,11 +180,15 @@ export function ResearchLibraryArxivDialog({
                 close()
               }}
             >
-              Open saved paper
+              {translate('research.library.arxiv.openSaved', 'Open saved paper')}
             </Button>
           ) : (
             <Button disabled={!metadata || busy !== null} onClick={() => void add()}>
-              {busy === 'add' ? (canDownload ? 'Downloading PDF…' : 'Adding…') : 'Add to library'}
+              {busy === 'add'
+                ? canDownload
+                  ? translate('research.library.arxiv.downloading', 'Downloading PDF…')
+                  : translate('research.library.arxiv.adding', 'Adding…')
+                : translate('research.library.arxiv.addToLibrary', 'Add to library')}
             </Button>
           )}
         </DialogFooter>

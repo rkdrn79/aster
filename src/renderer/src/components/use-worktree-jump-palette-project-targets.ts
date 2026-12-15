@@ -11,6 +11,7 @@ import {
 import { getCmdJQuickActions } from '@/components/cmd-j/quick-actions'
 import { buildPluginQuickActions } from '@/components/cmd-j/plugin-quick-actions'
 import { useResearchQuickActions } from '@/components/cmd-j/research-quick-actions'
+import { buildResearchEmptyQueryItems } from '@/components/cmd-j/research-empty-query-items'
 import type { ProjectTargetPaletteItem } from './worktree-jump-palette-model'
 import type { WorktreeJumpPaletteFilter } from './use-worktree-jump-palette-filter'
 import type { WorktreeJumpPaletteLocalState } from './use-worktree-jump-palette-local-state'
@@ -45,6 +46,10 @@ export function useWorktreeJumpPaletteProjectTargets({
     [settingsSections]
   )
   const researchActions = useResearchQuickActions()
+  const researchEmptyQuery = useMemo(
+    () => buildResearchEmptyQueryItems(researchActions),
+    [researchActions]
+  )
   const actionResults = useMemo(
     () =>
       buildCmdJActionResults([
@@ -137,7 +142,8 @@ export function useWorktreeJumpPaletteProjectTargets({
     settingsResults,
     actionResults,
     hasAnyProjectSearchCandidates,
-    projectTargetItems
+    projectTargetItems,
+    researchEmptyQuery
   }
 }
 

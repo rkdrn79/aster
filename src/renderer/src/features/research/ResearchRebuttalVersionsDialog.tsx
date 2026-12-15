@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bot, History, RotateCcw, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import {
   Dialog,
   DialogContent,
@@ -13,7 +14,7 @@ import { researchErrorText } from './research-error-text'
 import { listReplyVersions, restoreReplyVersion } from './research-rebuttal-reply-mutations'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 import { RebuttalDiff } from './ResearchRebuttalProposalCard'
-import { historyTimeText } from './research-rebuttal-view'
+import { historyTimeText, rebuttalVersionLabel } from './research-rebuttal-view'
 
 type Props = {
   snapshot: RebuttalSnapshot
@@ -75,11 +76,15 @@ export function ResearchRebuttalVersionsDialog({
         <DialogHeader>
           <DialogTitle>
             <span className="inline-flex items-center gap-2">
-              <History className="size-4" aria-hidden /> Versions of {label}
+              <History className="size-4" aria-hidden />{' '}
+              {translate('research.rebuttal.versions.title', 'Versions of {{label}}', { label })}
             </span>
           </DialogTitle>
           <DialogDescription>
-            Each agent change and your edits are kept here. Restoring keeps the current text too.
+            {translate(
+              'research.rebuttal.versions.description',
+              'Each agent change and your edits are kept here. Restoring keeps the current text too.'
+            )}
           </DialogDescription>
         </DialogHeader>
         {error ? (
@@ -103,7 +108,9 @@ export function ResearchRebuttalVersionsDialog({
                     <User className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                   )}
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">{version.what}</span>
+                    <span className="block truncate font-medium">
+                      {rebuttalVersionLabel(version.what)}
+                    </span>
                     <span className="text-2xs text-muted-foreground">
                       {historyTimeText(version.at)}
                     </span>
@@ -112,10 +119,15 @@ export function ResearchRebuttalVersionsDialog({
               </li>
             ))}
             {versions?.length === 0 ? (
-              <li className="px-2 py-1 text-xs text-muted-foreground">No versions yet</li>
+              <li className="px-2 py-1 text-xs text-muted-foreground">
+                {translate('research.rebuttal.versions.none', 'No versions yet')}
+              </li>
             ) : null}
           </ul>
-          <section aria-label="Version preview" className="min-w-0 space-y-2">
+          <section
+            aria-label={translate('research.rebuttal.versions.preview', 'Version preview')}
+            className="min-w-0 space-y-2"
+          >
             {selected ? (
               <>
                 <div className="scrollbar-sleek max-h-[50vh] overflow-y-auto rounded-lg bg-muted/60 px-3 py-3 dark:bg-muted/45">
@@ -123,10 +135,14 @@ export function ResearchRebuttalVersionsDialog({
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs text-muted-foreground">
-                    Compared with the reply as it is now
+                    {translate(
+                      'research.rebuttal.versions.compared',
+                      'Compared with the reply as it is now'
+                    )}
                   </span>
                   <Button size="sm" disabled={busy} onClick={() => void restore(selected)}>
-                    <RotateCcw aria-hidden /> Restore this version
+                    <RotateCcw aria-hidden />{' '}
+                    {translate('research.rebuttal.versions.restore', 'Restore this version')}
                   </Button>
                 </div>
               </>

@@ -1,4 +1,5 @@
 import { createBrowserUuid } from '@/lib/browser-uuid'
+import { translate } from '@/i18n/i18n'
 import { runtimeRpcTargetForAuthorityKey } from '@/runtime/runtime-client-target'
 import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
 import { authorityKey, parseHostAuthorityKey } from '../../../../shared/host-authority'
@@ -43,8 +44,10 @@ async function compileTex(
   if (owner.hostId !== 'local' || !window.api.researchLatex?.compile) {
     return {
       status: 'unsupported',
-      message:
-        'PDF builds are unavailable on this SSH route. Connect the project through an Aster server.',
+      message: translate(
+        'research.rebuttal.pdf.unsupported',
+        'PDF builds are unavailable on this SSH route. Connect the project through an Aster server.'
+      ),
       output: ''
     }
   }

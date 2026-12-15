@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { buildWorkspaceFileContext } from '@/lib/workspace-file-host-routing'
 import { readRuntimeFileContent } from '@/runtime/runtime-file-read-client'
 import {
@@ -86,7 +87,11 @@ export async function readRebuttalText(
 ): Promise<string> {
   const result = await readRuntimeFileContent(readArgs(owner, relativePath))
   if (result.isBinary) {
-    throw new Error(`${relativePath} is not a text file.`)
+    throw new Error(
+      translate('research.rebuttal.errors.notText', '{{path}} is not a text file.', {
+        path: relativePath
+      })
+    )
   }
   return result.content
 }

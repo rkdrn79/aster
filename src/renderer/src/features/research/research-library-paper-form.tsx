@@ -3,6 +3,7 @@ import { FolderOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import {
   ARXIV_ID_PATTERN,
   type LibraryPaper,
@@ -87,11 +88,15 @@ export function ResearchLibraryPaperForm({
         parsedYear !== undefined &&
         (!Number.isInteger(parsedYear) || parsedYear < 1000 || parsedYear > 9999)
       ) {
-        throw new Error('Enter a four-digit publication year.')
+        throw new Error(
+          translate('research.library.form.yearInvalid', 'Enter a four-digit publication year.')
+        )
       }
       const parsedArxiv = arxivId.trim() ? parseArxivReference(arxivId) : undefined
       if (parsedArxiv === null || (parsedArxiv && !ARXIV_ID_PATTERN.test(parsedArxiv))) {
-        throw new Error('Enter an arXiv ID such as 2410.12345.')
+        throw new Error(
+          translate('research.library.form.arxivInvalid', 'Enter an arXiv ID such as 2410.12345.')
+        )
       }
       const path = pdfPath.trim()
         ? resolveManuscriptFile(scope, pdfPath, '.pdf').relativePath
@@ -116,7 +121,11 @@ export function ResearchLibraryPaperForm({
         ].slice(0, 20)
       })
     } catch (cause) {
-      setError(`Paper was not saved. ${String(cause)}`)
+      setError(
+        translate('research.library.form.saveFailed', 'Paper was not saved. {{error}}', {
+          error: String(cause)
+        })
+      )
     }
   }
 
@@ -125,21 +134,25 @@ export function ResearchLibraryPaperForm({
       onSubmit={(event) => void submit(event)}
       className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-5"
     >
-      <h2 className="text-base font-medium">{paper ? 'Edit paper' : 'Add paper manually'}</h2>
+      <h2 className="text-base font-medium">
+        {paper
+          ? translate('research.library.form.editTitle', 'Edit paper')
+          : translate('research.library.form.addTitle', 'Add paper manually')}
+      </h2>
       <div className="grid gap-4 lg:grid-cols-2">
         <label className="space-y-1 text-xs font-medium lg:col-span-2">
-          Title
+          {translate('research.library.form.title', 'Title')}
           <Input
             autoFocus
             required
             maxLength={500}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="Paper title"
+            placeholder={translate('research.library.form.titlePlaceholder', 'Paper title')}
           />
         </label>
         <label className="space-y-1 text-xs font-medium lg:col-span-2">
-          Authors
+          {translate('research.library.form.authors', 'Authors')}
           <Input
             value={authors}
             onChange={(event) => setAuthors(event.target.value)}
@@ -147,7 +160,7 @@ export function ResearchLibraryPaperForm({
           />
         </label>
         <label className="space-y-1 text-xs font-medium">
-          Year
+          {translate('research.library.form.year', 'Year')}
           <Input
             inputMode="numeric"
             value={year}
@@ -156,7 +169,7 @@ export function ResearchLibraryPaperForm({
           />
         </label>
         <label className="space-y-1 text-xs font-medium">
-          Venue
+          {translate('research.library.form.venue', 'Venue')}
           <Input
             value={venue}
             onChange={(event) => setVenue(event.target.value)}
@@ -180,7 +193,7 @@ export function ResearchLibraryPaperForm({
           />
         </label>
         <label className="space-y-1 text-xs font-medium lg:col-span-2">
-          Source URL
+          {translate('research.library.form.sourceUrl', 'Source URL')}
           <Input
             type="url"
             value={externalUrl}
@@ -189,13 +202,13 @@ export function ResearchLibraryPaperForm({
           />
         </label>
         <label className="space-y-1 text-xs font-medium lg:col-span-2">
-          PDF in this project (optional)
+          {translate('research.library.form.pdfLabel', 'PDF in this project (optional)')}
           <span className="flex gap-2">
             <Input
               value={pdfPath}
               onChange={(event) => setPdfPath(event.target.value)}
               placeholder=".aster/library/papers/paper.pdf"
-              aria-label="Project PDF path"
+              aria-label={translate('research.library.form.pdfPath', 'Project PDF path')}
             />
             {canImport ? (
               <Button
@@ -204,7 +217,10 @@ export function ResearchLibraryPaperForm({
                 variant="outline"
                 disabled={choosing}
                 onClick={() => void choosePdf()}
-                aria-label="Import a PDF into this project"
+                aria-label={translate(
+                  'research.library.form.importPdf',
+                  'Import a PDF into this project'
+                )}
               >
                 <FolderOpen aria-hidden />
               </Button>
@@ -212,15 +228,18 @@ export function ResearchLibraryPaperForm({
           </span>
         </label>
         <label className="space-y-1 text-xs font-medium lg:col-span-2">
-          Tags
+          {translate('research.library.form.tags', 'Tags')}
           <Input
             value={tags}
             onChange={(event) => setTags(event.target.value)}
-            placeholder="baseline, related work, method"
+            placeholder={translate(
+              'research.library.form.tagsPlaceholder',
+              'baseline, related work, method'
+            )}
           />
         </label>
         <label className="space-y-1 text-xs font-medium lg:col-span-2">
-          Abstract
+          {translate('research.library.form.abstract', 'Abstract')}
           <Textarea
             value={abstract}
             onChange={(event) => setAbstract(event.target.value)}
@@ -235,10 +254,14 @@ export function ResearchLibraryPaperForm({
       ) : null}
       <div className="flex gap-2 border-t border-border pt-4">
         <Button type="submit" size="sm" disabled={saving || !title.trim()}>
-          {saving ? 'Saving…' : paper ? 'Save paper' : 'Add to library'}
+          {saving
+            ? translate('research.library.form.saving', 'Saving…')
+            : paper
+              ? translate('research.library.form.save', 'Save paper')
+              : translate('research.library.arxiv.addToLibrary', 'Add to library')}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
+          {translate('research.library.arxiv.cancel', 'Cancel')}
         </Button>
       </div>
     </form>

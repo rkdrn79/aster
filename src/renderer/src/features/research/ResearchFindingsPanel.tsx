@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { translate } from '@/i18n/i18n'
 import {
   RESEARCH_FINDING_LAYERS,
   type ResearchFinding,
@@ -12,7 +13,7 @@ import type {
   ResearchRunRecord
 } from '../../../../shared/research/research-records'
 import { ResearchFindingAddForm, type ResearchFindingRunOption } from './research-findings-add-form'
-import { FINDING_LAYER_LABELS, sortFindings } from './research-findings-format'
+import { findingLayerLabel, sortFindings } from './research-findings-format'
 import { ResearchFindingRow } from './research-findings-row'
 import { researchRecordsSlug } from './research-host-records'
 import { catalogRunReference } from './use-research-harness-experiment'
@@ -39,13 +40,17 @@ function FindingGroup({
   return (
     <div className="space-y-1">
       <h3 className="flex items-center gap-2 text-xs font-medium">
-        {FINDING_LAYER_LABELS[layer]}
+        {findingLayerLabel(layer)}
         <span className="font-normal text-muted-foreground">{findings.length}</span>
       </h3>
       {shown.length ? <ul className="space-y-1">{shown.map(renderRow)}</ul> : null}
       {info.length ? (
         <Button size="xs" variant="ghost" onClick={onToggleInfo}>
-          {showInfo ? 'Hide info findings' : `Show ${info.length} info`}
+          {showInfo
+            ? translate('research.notebook.finding.panel.hideInfo', 'Hide info findings')
+            : translate('research.notebook.finding.panel.showInfo', 'Show {{count}} info', {
+                count: info.length
+              })}
         </Button>
       ) : null}
     </div>
@@ -87,9 +92,14 @@ export function ResearchFindingsPanel({
   const { refresh } = state
 
   return (
-    <section aria-label="Findings" className="space-y-3">
+    <section
+      aria-label={translate('research.notebook.finding.panel.label', 'Findings')}
+      className="space-y-3"
+    >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h3 className="text-xs font-medium">All findings</h3>
+        <h3 className="text-xs font-medium">
+          {translate('research.notebook.needsYou.allFindings', 'All findings')}
+        </h3>
         {state.available && slug ? (
           <div className="flex items-center gap-2">
             <ToggleGroup
@@ -98,10 +108,14 @@ export function ResearchFindingsPanel({
               size="xs"
               value={filter}
               onValueChange={(value) => value && setFilter(value === 'all' ? 'all' : 'open')}
-              aria-label="Findings shown"
+              aria-label={translate('research.notebook.finding.panel.shown', 'Findings shown')}
             >
-              <ToggleGroupItem value="open">Open</ToggleGroupItem>
-              <ToggleGroupItem value="all">All</ToggleGroupItem>
+              <ToggleGroupItem value="open">
+                {translate('research.notebook.finding.panel.open', 'Open')}
+              </ToggleGroupItem>
+              <ToggleGroupItem value="all">
+                {translate('research.notebook.finding.panel.all', 'All')}
+              </ToggleGroupItem>
             </ToggleGroup>
             <Button
               size="xs"
@@ -110,14 +124,17 @@ export function ResearchFindingsPanel({
               onClick={() => setAdding((value) => !value)}
             >
               <Plus aria-hidden />
-              Add finding
+              {translate('research.notebook.finding.add.label', 'Add finding')}
             </Button>
           </div>
         ) : null}
       </div>
       {!state.available || !slug ? (
         <p className="text-xs text-muted-foreground">
-          Available for local research/ catalog projects
+          {translate(
+            'research.notebook.finding.panel.unavailable',
+            'Available for local research/ catalog projects'
+          )}
         </p>
       ) : (
         <>
@@ -140,14 +157,20 @@ export function ResearchFindingsPanel({
             />
           ) : null}
           {state.loading ? (
-            <p className="text-xs text-muted-foreground">Reading findings…</p>
+            <p className="text-xs text-muted-foreground">
+              {translate('research.notebook.finding.panel.reading', 'Reading findings…')}
+            </p>
           ) : shown.length === 0 ? (
             <p className="text-xs text-muted-foreground">
               {filter === 'open' && state.findings.length
-                ? `No open findings. ${state.findings.length} closed.`
+                ? translate(
+                    'research.notebook.finding.panel.noneOpenClosed',
+                    'No open findings. {{count}} closed.',
+                    { count: state.findings.length }
+                  )
                 : filter === 'open'
-                  ? 'No open findings.'
-                  : 'No findings yet.'}
+                  ? translate('research.notebook.finding.panel.noneOpen', 'No open findings.')
+                  : translate('research.notebook.finding.panel.none', 'No findings yet.')}
             </p>
           ) : (
             RESEARCH_FINDING_LAYERS.map((layer) => {

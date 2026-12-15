@@ -1,0 +1,16 @@
+Aster's server figure renderer (figure-host-worker.js and this folder) includes:
+
+- resvg-wasm 2.6.2 (resvg.wasm), unmodified, copyright the resvg and resvg-js authors, under the
+  Mozilla Public License, Version 2.0 (https://mozilla.org/MPL/2.0/). Its source is at
+  https://github.com/yisibl/resvg-js (tag v2.6.2) and https://github.com/linebender/resvg.
+- Excalidraw 0.18.1, copyright (c) 2020 Excalidraw, MIT License, and happy-dom, copyright (c)
+  2019 David Ortner (capricorn86), MIT License; both bundled into figure-host-worker.js, whose
+  end carries their license comments and those of the packages they bring.
+- Fonts in fonts/:
+  - Latin Modern Roman 10 Regular and TeX Gyre Termes Regular, copyright B. Jackowski and
+    J. M. Nowacki (on behalf of TeX users groups), under the GUST Font License
+    (fonts/GUST-FONT-LICENSE.txt);
+  - Nunito, Excalifont, Virgil and Cascadia Code under the SIL Open Font License 1.1
+    (fonts/OFL.txt, with each copyright);
+  - Liberation Sans Regular 1.05, digitized data copyright 2007 Ascender Corporation, as bundled
+    with Excalidraw under the Liberation font license (GNU GPL version 2 with the font exception).

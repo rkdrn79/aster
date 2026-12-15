@@ -20,6 +20,8 @@ import {
 import type { OrcadShutdownTrigger } from './orcad-lifecycle'
 import type { OrcadIdleStopRecord } from '../../shared/orcad-idle-exit'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/structured-agent-session-registry'
+import { createOrcadKeepAliveGovernor, registeredOrcadKeepAliveReasons } from './orcad-keep-alive'
+import { orcadFileBackedKeepAliveReasons } from './orcad-keep-alive-sources'
 
 let requestIdleShutdown: OrcadShutdownTrigger | null = null
 
@@ -73,6 +75,12 @@ async function startOrcadManagedIdleExit(
   const { countLiveOrcadDaemonSessions, retireOrcadDaemonIfIdle } =
     await import('./orcad-daemon-retirement')
   const idleRecord = createIdleStopRecordOwnership(input.userDataPath)
+  const fileBackedReasons = orcadFileBackedKeepAliveReasons({ userDataPath: input.userDataPath })
+  // Why one governor: each reason's cap runs from when it began holding, across checks.
+  const keepAlive = createOrcadKeepAliveGovernor({
+    reasons: () => [...fileBackedReasons, ...registeredOrcadKeepAliveReasons()],
+    lastClientActivityAt: () => input.rpc.readClientActivity().lastRequestAt
+  })
   const hasChatProviders = (): boolean =>
     getStructuredAgentSessionHost()?.hasLoadedProviders() ?? false
   const ports: OrcadManagedIdleExitPorts = {
@@ -84,7 +92,8 @@ async function startOrcadManagedIdleExit(
     hasChatProviders,
     hasStagedMigration: input.hasStagedMigration,
     automationsBusy: input.automationsBusy,
-    activationFenceExists
+    activationFenceExists,
+    keepAlive: keepAlive.probes
   }
   // Work that an exit would end; clients and terminals are excluded, as the stop already weighed them.
   const nonTerminalWorkProbes = createOrcadIdleProbes(input.config, ports).filter(

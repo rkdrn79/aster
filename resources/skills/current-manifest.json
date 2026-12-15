@@ -589,7 +589,7 @@
     {
       "name": "aster-figures",
       "sourcePath": "skills/aster-figures",
-      "packageDigest": "c9019526ca4051abe5779b69819118711aea8ce61a58a0ff4657b5c9df51864c",
+      "packageDigest": "76684d46e9040011b49eed90e40a836bd0f07556245d6681f6b7cfb9ed8b2da5",
       "files": [
         {
           "path": "SKILL.md",
@@ -818,12 +818,12 @@
         },
         {
           "path": "references/preview-and-check-loop.md",
-          "size": 5977,
+          "size": 6153,
           "executable": false,
           "classification": "text",
-          "exactSha256": "4ca285f08fb5ff01783d144817d6dd01287b3769b3253a6a0e6424e5b7cf6c8c",
-          "textNormalizedSha256": "4ca285f08fb5ff01783d144817d6dd01287b3769b3253a6a0e6424e5b7cf6c8c",
-          "identitySha256": "4ca285f08fb5ff01783d144817d6dd01287b3769b3253a6a0e6424e5b7cf6c8c"
+          "exactSha256": "6c5f999eb625d7da7214824a1a0089ff7ef29c9b952ef6ab8d95e15dada45786",
+          "textNormalizedSha256": "6c5f999eb625d7da7214824a1a0089ff7ef29c9b952ef6ab8d95e15dada45786",
+          "identitySha256": "6c5f999eb625d7da7214824a1a0089ff7ef29c9b952ef6ab8d95e15dada45786"
         },
         {
           "path": "references/qualitative-grid.md",

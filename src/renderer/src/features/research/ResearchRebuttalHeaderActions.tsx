@@ -71,7 +71,7 @@ export function ResearchRebuttalHeaderActions({
           aria-pressed={panelOpen}
           onClick={() => onPanelOpenChange(!panelOpen)}
         >
-          <PanelRight aria-hidden /> Panel
+          <PanelRight aria-hidden /> {translate('research.rebuttal.panelButton', 'Panel')}
         </Button>
       )}
       <ResearchRebuttalPageMenu

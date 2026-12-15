@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { sendMessageToAgent } from '@/lib/agent-message-send'
 import { useAppStore } from '@/store'
 import type { ResearchDocument } from '../../../../shared/research/research-records'
@@ -92,7 +93,11 @@ export async function launchRebuttalAgent(
     await bindRebuttalAgentSession(scope, result.sessionId)
     return null
   } catch (cause) {
-    return `Rebuttal chat started but was not linked. ${String(cause)}`
+    return translate(
+      'research.rebuttal.errors.notLinked',
+      'Rebuttal chat started but was not linked. {{error}}',
+      { error: String(cause) }
+    )
   }
 }
 
@@ -133,8 +138,17 @@ export async function sendRebuttalPrompt(
     return null
   }
   return result.status === 'not-ready'
-    ? 'The Rebuttal chat is still starting. Try again shortly.'
+    ? translate(
+        'research.rebuttal.errors.chatStarting',
+        'The Rebuttal chat is still starting. Try again shortly.'
+      )
     : result.status === 'unconfirmed'
-      ? 'Delivery could not be confirmed. Check the chat first.'
-      : 'The Rebuttal chat did not accept the request.'
+      ? translate(
+          'research.rebuttal.errors.unconfirmed',
+          'Delivery could not be confirmed. Check the chat first.'
+        )
+      : translate(
+          'research.rebuttal.errors.chatRefused',
+          'The Rebuttal chat did not accept the request.'
+        )
 }

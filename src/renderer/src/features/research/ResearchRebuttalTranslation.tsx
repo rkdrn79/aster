@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type {
   RebuttalTranslationFound,
@@ -43,9 +44,12 @@ function OutdatedTag(): React.JSX.Element {
   return (
     <span
       className="ml-2 text-3xs font-medium whitespace-nowrap text-status-warning"
-      title="The original changed after this was translated"
+      title={translate(
+        'research.rebuttal.translation.outdatedTitle',
+        'The original changed after this was translated'
+      )}
     >
-      Outdated
+      {translate('research.rebuttal.translation.outdated', 'Outdated')}
     </span>
   )
 }
@@ -98,7 +102,9 @@ export function RebuttalTranslationBlock({
   }
   return (
     <section
-      aria-label={`${found.label} translation`}
+      aria-label={translate('research.rebuttal.assemble.translationAria', '{{label}} translation', {
+        label: found.label
+      })}
       data-translation={tkey}
       className={cn('border-l-2 border-border pl-3', className)}
     >

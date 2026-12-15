@@ -1,14 +1,17 @@
+import { translate } from '@/i18n/i18n'
 import type { ResearchProposal } from '../../../../shared/research/research-proposals'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import {
   recordedAgentTarget,
   sendAgentReviewMessage,
+  sendToResearchChat,
   type AgentReviewOutcome
 } from './research-agent-review-launch'
 import { buildProposalDecisionMessage } from './research-agent-review-prompt'
 import { sendToExperimentChat } from './research-experiment-agent-chat'
 import { researchErrorText } from './research-error-text'
 import { projectHarnessCli } from './research-project-harness-cli'
+import { RESEARCH_SKILLS } from './research-skill-pointers'
 
 export type ProposalDelivery =
   | { state: 'sent'; to: string }
@@ -66,6 +69,33 @@ export async function sendApprovedProposalToExperimentChat(
     return await sendToExperimentChat(
       experiment,
       await decisionMessage(experiment.hostId, proposal)
+    )
+  } catch (cause) {
+    return { ok: false, message: researchErrorText(cause) }
+  }
+}
+
+/**
+ * Hands an approved proposal to the chat the person approved it in, so the Run starts where they
+ * are instead of in the Experiment's own chat.
+ */
+export async function sendApprovedProposalToChat(
+  experiment: ExperimentRecord,
+  proposal: ResearchProposal,
+  chat: { workspaceId: string; sessionId: string }
+): Promise<AgentReviewOutcome> {
+  try {
+    const sent = await sendToResearchChat(
+      chat.workspaceId,
+      chat.sessionId,
+      await decisionMessage(experiment.hostId, proposal),
+      RESEARCH_SKILLS.runs
+    )
+    return (
+      sent ?? {
+        ok: false,
+        message: translate('research.proposals.chatNotOpen', 'This chat is not open.')
+      }
     )
   } catch (cause) {
     return { ok: false, message: researchErrorText(cause) }

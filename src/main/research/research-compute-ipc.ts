@@ -22,9 +22,11 @@ import { runResearchComputeCommand } from './research-compute-transport'
 import { sampleResearchComputeHost } from './research-compute-sample'
 import { readResearchGpuPolicy, saveResearchGpuPolicy } from './research-gpu-policy-repository'
 import { pushChangedResearchGpuPolicies } from './research-gpu-policy-push'
+import { createResearchGpuHostReleaseCheck } from './research-gpu-host-release-owner'
 import {
   dispatchAllHeldResearchGpuJobs,
   releaseAllHeldResearchGpuJobs,
+  setResearchGpuHostReleaseCheck,
   startResearchGpuDispatcher,
   submitResearchSlurmJobWithBudget
 } from './research-gpu-scheduler'
@@ -38,12 +40,16 @@ import { authorizedResearchRunHostQuery } from './research-run-host-ipc'
 import { observeResearchRunHosts } from './research-run-host'
 import { startResearchRunWatchService } from './research-run-watch-service'
 import { startResearchGraphService } from './graph/research-graph-service'
+import { startResearchRunEndService } from './workers/research-run-end-host'
+import { startResearchWorkerService } from './workers/research-worker-host'
 import { researchHarnessDirectory } from './research-harness-ipc'
 import {
   setResearchRemoteHarnessDirectory,
   startResearchRemoteRunSync
 } from './remote-run/research-remote-run-service'
 import { installAgentHookNoticeDelivery } from '../agent-hooks/agent-hook-notice-delivery'
+import { translateMain } from '../i18n/main-i18n'
+import { researchAttention } from './attention/research-attention'
 
 const SLURM_ACTION_TIMEOUT_MS = 30_000
 const UNSUPPORTED_HOST_MESSAGE = 'Compute runs POSIX shell commands and needs a Linux host.'
@@ -119,6 +125,8 @@ export function registerResearchComputeIpcHandlers(): void {
       await authorizedResearchRunHostQuery(researchRunHostQuerySchema.parse(input))
     )
   )
+  // A server's own orcad releases its held jobs with this computer closed; skip that host here.
+  setResearchGpuHostReleaseCheck(createResearchGpuHostReleaseCheck())
   startResearchGpuDispatcher()
   // Runs sent to other servers: the harness they ship, and the copy-back of what they produce.
   setResearchRemoteHarnessDirectory(researchHarnessDirectory)
@@ -133,5 +141,15 @@ export function registerResearchComputeIpcHandlers(): void {
     getUserChains: () => mainProcessState.store?.getSettings().researchModelChains,
     harnessCli: () => path.join(researchHarnessDirectory(), 'cli.mjs')
   })
-  installAgentHookNoticeDelivery(() => mainProcessState.runtime)
+  // Aster's own workers for this computer's projects (the art director an agent asks for, what a
+  // person starts), and the Run-end events every subscriber reads; a server's orcad runs its own.
+  startResearchWorkerService({
+    getRuntime: () => mainProcessState.runtime,
+    getUserChains: () => mainProcessState.store?.getSettings().researchModelChains,
+    harnessCli: () => path.join(researchHarnessDirectory(), 'cli.mjs')
+  })
+  startResearchRunEndService(() => mainProcessState.runtime)
+  installAgentHookNoticeDelivery(() => mainProcessState.runtime, translateMain)
+  // Kept from now on: escalations raised on this computer wait in its projects' inbox.
+  researchAttention()
 }

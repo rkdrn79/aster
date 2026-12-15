@@ -27,15 +27,18 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+// Why \u escapes: orcad's server bundle must stay ASCII (buildOrcadEntry refuses a literal curly
+// quote or dash in a regex, which esbuild copies as written), and this file reaches it through
+// the host's reviewer workers. The patterns mean exactly what the typographic characters did.
 function tolerantChar(char) {
-  if (/["“”„]/u.test(char)) {
-    return '["“”„]'
+  if (/["\u201C\u201D\u201E]/u.test(char)) {
+    return '["\u201C\u201D\u201E]'
   }
-  if (/['‘’`]/u.test(char)) {
-    return "['‘’`]"
+  if (/['\u2018\u2019`]/u.test(char)) {
+    return "['\u2018\u2019`]"
   }
-  if (/[-‐‑–—]/u.test(char)) {
-    return '[-‐‑–—]'
+  if (/[-\u2010\u2011\u2013\u2014]/u.test(char)) {
+    return '[-\u2010\u2011\u2013\u2014]'
   }
   return escapeRegExp(char)
 }

@@ -24,3 +24,19 @@ export function handoffProposal(
   projectPath: string,
   input: { experiment?: string | null; id: string; sessionId: string | null; by: 'user' }
 ): Promise<unknown>
+
+/** `proposal add`: an agent's proposal; a mirror card carries an `aster_mirror_request/v1`. */
+export function addProposal(
+  projectPath: string,
+  input: {
+    experiment: string
+    title: string
+    rationale: string
+    command: string
+    cwd?: string | null
+    placement?: unknown
+    /** The Run needs code changes, so a Workbench chat implements it after the hand-off. */
+    needsCode?: boolean
+    mirror?: unknown
+  }
+): Promise<unknown>

@@ -30,6 +30,8 @@ export type FigureRenderFailure = {
   retryable: boolean
   /** The `figures preview` request this answers, when one asked. */
   requestId?: string
+  /** Set when the project's host recorded it (its renderer is not the desktop's). */
+  renderer?: 'host'
   at: string
 }
 

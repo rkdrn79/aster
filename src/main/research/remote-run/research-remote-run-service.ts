@@ -40,6 +40,7 @@ import {
   updateResearchRemoteActiveRun
 } from './research-remote-run-store'
 import { syncRemoteRun } from './research-remote-run-sync'
+import { publishResearchRunEnd } from '../workers/research-run-end-events'
 
 /** Where the desktop keeps the harness it ships to servers; set once at startup. */
 let harnessDirectory: (() => string) | null = null
@@ -280,6 +281,16 @@ export async function syncResearchRemoteRuns(): Promise<void> {
         await (result.ended
           ? removeResearchRemoteActiveRun(key)
           : updateResearchRemoteActiveRun(key, () => result.run))
+        // Why only a home on this computer: the Run's records are on this host to be announced.
+        if (result.end && run.homeTargetId === null) {
+          await publishResearchRunEnd({
+            project: run.project,
+            experiment: run.experiment,
+            run: `${run.experiment}/${run.runId}`,
+            ...result.end,
+            source: 'remote'
+          }).catch(() => undefined)
+        }
       } catch (error) {
         // Why keep it: the server or the home host may be unreachable for a while; the Run is not lost.
         const message = error instanceof Error ? error.message : String(error)

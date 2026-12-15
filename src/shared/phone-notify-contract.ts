@@ -11,6 +11,12 @@ export const PhoneNotifyTargetSchema = z.discriminatedUnion('kind', [
     experiment: z.string().min(1),
     run: z.string().min(1),
     title: z.string()
+  }),
+  /** The research inbox, filtered to one workspace (`researchInbox.list`); `item` when one. */
+  z.object({
+    kind: z.literal('inbox'),
+    worktreeId: z.string().min(1),
+    item: z.string().min(1).optional()
   })
 ])
 

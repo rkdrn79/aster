@@ -59,13 +59,16 @@ async function readSetting(): Promise<PhoneNotifySetting> {
   if (support !== 'supported') {
     return { status: support === 'home-screen' ? 'home-screen' : 'hidden' }
   }
-  const publicKey = await readHostVapidKey()
-  if (!publicKey) {
+  // Why the active server only: the switch, like the app, is bound to it; every other paired
+  // server keeps the subscription it has (each lives in a worker scope of its own).
+  const hostId = readStoredWebRuntimeEnvironment()?.id
+  const publicKey = hostId ? await readHostVapidKey() : null
+  if (!hostId || !publicKey) {
     return { status: 'hidden' }
   }
   let registration: ServiceWorkerRegistration
   try {
-    registration = await registerPhoneNotifyWorker()
+    registration = await registerPhoneNotifyWorker(hostId, publicKey)
   } catch {
     return { status: 'hidden' }
   }

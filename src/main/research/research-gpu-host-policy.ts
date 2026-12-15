@@ -47,9 +47,14 @@ export function withLocalHostPolicy(
 }
 
 /** `researchGpu.applyHostPolicy`, handled by the orcad on the host the limits are for. */
-export async function applyResearchGpuHostPolicy(
-  push: ResearchGpuHostPolicyPush
-): Promise<{ applied: true; host: string; maxGpus: number | null; projects: number }> {
+export async function applyResearchGpuHostPolicy(push: ResearchGpuHostPolicyPush): Promise<{
+  applied: true
+  host: string
+  maxGpus: number | null
+  projects: number
+  /** This server releases its own held jobs, so a desktop does not (`researchGpu.status`). */
+  releaseOwner: 'host'
+}> {
   if (process.versions.electron) {
     // Why: a desktop keeps limits per SSH host in its own Compute page, never as `local`.
     throw new Error('Only an Aster server on an SSH host takes GPU limits pushed from a desktop.')
@@ -64,6 +69,7 @@ export async function applyResearchGpuHostPolicy(
     applied: true,
     host: hostname(),
     maxGpus: push.host?.maxGpus ?? null,
-    projects: push.host ? push.projects.length : 0
+    projects: push.host ? push.projects.length : 0,
+    releaseOwner: 'host'
   }
 }

@@ -5,6 +5,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { translate } from '@/i18n/i18n'
 import type { RebuttalReviewer } from '../../../../research-harness/research-rebuttal-model.mjs'
 import { ResearchRebuttalReviewForm, type ReviewSaveInput } from './ResearchRebuttalReviewForm'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
@@ -29,19 +30,35 @@ export function ResearchRebuttalReviewDialog({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
-            {editing ? `Edit ${reviewer?.id ?? 'review'}` : 'Add a reviewer'}
+            {editing
+              ? reviewer?.id
+                ? translate('research.rebuttal.reviewDialog.editId', 'Edit {{id}}', {
+                    id: reviewer.id
+                  })
+                : translate('research.rebuttal.reviewDialog.editReview', 'Edit review')
+              : translate('research.rebuttal.reviewDialog.add', 'Add a reviewer')}
           </DialogTitle>
           <DialogDescription>
             {editing
-              ? 'Concerns whose quote is no longer in the text are dropped.'
-              : 'Paste the review, or load it from a text file.'}
+              ? translate(
+                  'research.rebuttal.reviewDialog.editHint',
+                  'Concerns whose quote is no longer in the text are dropped.'
+                )
+              : translate(
+                  'research.rebuttal.reviewDialog.addHint',
+                  'Paste the review, or load it from a text file.'
+                )}
           </DialogDescription>
         </DialogHeader>
         <ResearchRebuttalReviewForm
           key={editing ? reviewer?.id : 'new'}
           snapshot={snapshot}
           reviewer={editing ? reviewer : null}
-          submitLabel={editing ? 'Save review' : 'Add review'}
+          submitLabel={
+            editing
+              ? translate('research.rebuttal.reviewDialog.save', 'Save review')
+              : translate('research.rebuttal.firstStep.add', 'Add review')
+          }
           onCancel={() => onOpenChange(false)}
           onSave={onSave}
         />

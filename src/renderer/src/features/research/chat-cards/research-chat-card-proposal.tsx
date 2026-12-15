@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import type { ResearchProposal } from '../../../../../shared/research/research-proposals'
 import { EvidenceChip } from '../EvidenceChip'
 import { catalogRunReference } from '../use-research-harness-experiment'
+import { sendApprovedProposalToChat } from '../research-proposal-delivery'
 import { useResearchProposalDecisions } from '../research-proposal-list-state'
 import { ResearchProposalRow } from '../research-proposal-row'
 import { useResearchRecords } from '../research-records-store'
@@ -28,6 +29,7 @@ export function proposalReceiptText(proposal: ResearchProposal): string {
  */
 export function ResearchChatProposalCard({
   card,
+  chat,
   decided
 }: ResearchChatCardProps<'proposal'>): React.JSX.Element {
   const { proposal, experiment } = card.data
@@ -37,8 +39,19 @@ export function ResearchChatProposalCard({
       runs?.find((run) => catalogRunReference(run) === reference)?.name ?? reference,
     [runs]
   )
-  const decisions = useResearchProposalDecisions(experiment, (next) =>
-    decided(proposalReceiptText(next))
+  // Why this chat: the person approved it here, so the Run starts here, not in another chat.
+  const decisions = useResearchProposalDecisions(
+    experiment,
+    (next) => decided(proposalReceiptText(next)),
+    {
+      label: translate('research.chatCards.proposal.sendHere', 'Start it in this chat'),
+      send: async (proposal) => {
+        const outcome = await sendApprovedProposalToChat(experiment, proposal, chat)
+        if (!outcome.ok) {
+          throw new Error(outcome.message)
+        }
+      }
+    }
   )
   return (
     <ResearchChatCardFrame

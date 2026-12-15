@@ -14,6 +14,7 @@ import {
 } from '../../shared/research/research-watch-wake-mode'
 import {
   notifyResearchWatchEvent,
+  researchWatchNoticeTag,
   researchWatchTitle,
   type ResearchWatchRuntime
 } from './research-run-watch-delivery'
@@ -159,25 +160,32 @@ export async function notifyNewEvents(pass: BatchPass): Promise<void> {
   const loud = fresh.filter(({ event }) => event.delivery.state !== 'in-sweep')
   const held = loud.filter(({ event }) => event.delivery.state === 'held')
   const each = loud.filter(({ event }) => event.delivery.state !== 'held')
-  if (held.length) {
+  if (held[0]) {
     await notifyResearchWatchEvent(
       pass.runtime,
       'Watch events held while Aster was away',
-      `${held.length} ended while Aster was not running. The agent has not been woken: ${CLI_NAME} research watch wake --all`
+      `${held.length} ended while Aster was not running. The agent has not been woken: ${CLI_NAME} research watch wake --all`,
+      researchWatchNoticeTag(held[0].watch, 'watch-failure')
     )
   }
   if (each.length <= NOTIFY_EACH_UP_TO) {
     for (const { watch, event } of each) {
-      await notifyResearchWatchEvent(pass.runtime, researchWatchTitle(watch, event), event.evidence)
+      await notifyResearchWatchEvent(
+        pass.runtime,
+        researchWatchTitle(watch, event),
+        event.evidence,
+        researchWatchNoticeTag(watch, 'watch')
+      )
     }
-  } else {
+  } else if (each[0]) {
     const titles = each
       .slice(0, NOTIFY_EACH_UP_TO)
       .map(({ watch, event }) => researchWatchTitle(watch, event))
     await notifyResearchWatchEvent(
       pass.runtime,
       `${each.length} watch events`,
-      `${titles.join('; ')}; +${each.length - NOTIFY_EACH_UP_TO} more`
+      `${titles.join('; ')}; +${each.length - NOTIFY_EACH_UP_TO} more`,
+      researchWatchNoticeTag(each[0].watch, 'watch')
     )
   }
   for (const watch of new Set(fresh.map((entry) => entry.watch.id))) {
@@ -191,7 +199,11 @@ export async function notifyNewEvents(pass: BatchPass): Promise<void> {
 
 export async function notifySweep(pass: BatchPass, title: string, body: string): Promise<void> {
   if (pass.runtime) {
-    await notifyResearchWatchEvent(pass.runtime, title, body)
+    await notifyResearchWatchEvent(pass.runtime, title, body, {
+      kind: 'watch',
+      project: null,
+      worktreeId: null
+    })
   }
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CheckCheck, FilePenLine } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import type { RebuttalPaperChange } from '../../../../research-harness/research-rebuttal-records.mjs'
 import { cn } from '@/lib/utils'
 import { NOTICE_CARD } from './research-surface-classes'
@@ -28,7 +29,7 @@ export function ResearchRebuttalPaperChangesBar({
   const files = [...new Set(pending.map((change) => change.file))].join(', ')
   return (
     <section
-      aria-label="Paper changes waiting"
+      aria-label={translate('research.rebuttal.paperBar.ariaLabel', 'Paper changes waiting')}
       className={cn(
         NOTICE_CARD,
         'flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 py-1 pr-1 pl-3 text-xs'
@@ -37,9 +38,16 @@ export function ResearchRebuttalPaperChangesBar({
       <FilePenLine className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span className="min-w-0 flex-1 truncate">
         <span className="font-medium">
-          {pending.length} paper {pending.length === 1 ? 'change' : 'changes'} waiting
+          {translate('research.rebuttal.paperBar.waiting', '{{count}} paper changes waiting', {
+            count: pending.length,
+            defaultValue_one: '{{count}} paper change waiting'
+          })}
         </span>
-        <span className="text-muted-foreground"> · {files} · each shown under its reply</span>
+        <span className="text-muted-foreground">
+          {' '}
+          · {files} ·{' '}
+          {translate('research.rebuttal.paperBar.eachUnder', 'each shown under its reply')}
+        </span>
       </span>
       {readOnly ? null : (
         <Button
@@ -54,7 +62,10 @@ export function ResearchRebuttalPaperChangesBar({
             })
           }}
         >
-          <CheckCheck aria-hidden /> Apply all {pending.length}
+          <CheckCheck aria-hidden />{' '}
+          {translate('research.rebuttal.paperBar.applyAll', 'Apply all {{count}}', {
+            count: pending.length
+          })}
         </Button>
       )}
       {error ? (

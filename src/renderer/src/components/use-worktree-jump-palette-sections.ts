@@ -18,6 +18,7 @@ import {
   DIGIT_INDEX_ACTION_ID,
   DIGIT_INDEX_ADDRESSABLE_ROWS,
   EMPTY_QUERY_RECENT_TAB_CAP,
+  EMPTY_QUERY_RESEARCH_PROJECT_CAP,
   EMPTY_QUERY_ROW_BUDGET,
   EMPTY_QUERY_WORKTREE_CAP,
   type OpenTabPaletteItem,
@@ -51,6 +52,7 @@ export function useWorktreeJumpPaletteSections({
   openTabItems,
   recentTabItems,
   projectTargetItems,
+  researchEmptyQuery,
   middleItems,
   createWorktreeName,
   showCreateAction,
@@ -156,6 +158,11 @@ export function useWorktreeJumpPaletteSections({
       hasQuery ? middleItems : [],
       PALETTE_SECTION_RENDER_CAP + (expandedSectionCaps.middle ?? 0)
     )
+    // Why: the Research palette leads with projects and pages while empty; typing searches as before.
+    const researchProjects = capPaletteSection(
+      hasQuery ? [] : (researchEmptyQuery?.projects ?? []),
+      EMPTY_QUERY_RESEARCH_PROJECT_CAP + (expandedSectionCaps['research-projects'] ?? 0)
+    )
     const multiPrimaryFirstScreen =
       hasQuery && openTabs.visible.length > 0 && worktrees.visible.length > 0
     const multiPrimaryLayout = multiPrimaryFirstScreen
@@ -184,6 +191,11 @@ export function useWorktreeJumpPaletteSections({
       middleOverflowCount: middle.overflowCount,
       visibleOpenTabItems: openTabs.visible as PaletteItem[],
       openTabOverflowCount: openTabs.overflowCount,
+      researchEmptyLayout: !hasQuery && researchEmptyQuery !== null,
+      researchPagesOf: researchEmptyQuery?.pagesOf ?? 'home',
+      visibleResearchProjectItems: researchProjects.visible,
+      researchProjectOverflowCount: researchProjects.overflowCount,
+      visibleResearchPageItems: hasQuery ? [] : (researchEmptyQuery?.pages ?? []),
       multiPrimaryFirstScreen,
       multiPrimaryLayout
     }
@@ -196,6 +208,7 @@ export function useWorktreeJumpPaletteSections({
     openTabsCap,
     projectTargetItems,
     recentTabItems,
+    researchEmptyQuery,
     retainedOpenTabId,
     retainedWorktreeId,
     typedWorktreeCap,

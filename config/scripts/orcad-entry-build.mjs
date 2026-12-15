@@ -109,13 +109,27 @@ export function moduleAtOffset(source, offset) {
   return found
 }
 
-async function nonAsciiModule(outfile) {
+/**
+ * Where the unminified build holds the character the minified one stopped at. The unminified
+ * build keeps comments, so its first non-ASCII character is often a comment's dash, not the
+ * regex that failed the check; the neighbourhood of the failing one is searched for instead.
+ */
+export function unminifiedNonAsciiOffset(unminified, minified, offset) {
+  const near = minified.slice(Math.max(0, offset - 2), offset + 4)
+  const found = near.length >= 4 ? unminified.indexOf(near) : -1
+  if (found !== -1) {
+    return found + Math.min(2, offset)
+  }
+  return findNonAsciiSource(unminified)?.offset ?? null
+}
+
+async function nonAsciiModule(outfile, minified, offset) {
   const unminified = `${outfile}.unminified.js`
   try {
     await buildOrcadEntryBundle(unminified, false)
     const source = readFileSync(unminified, 'utf8')
-    const nonAscii = findNonAsciiSource(source)
-    return nonAscii ? moduleAtOffset(source, nonAscii.offset) : null
+    const at = unminifiedNonAsciiOffset(source, minified, offset)
+    return at === null ? null : moduleAtOffset(source, at)
   } finally {
     rmSync(unminified, { force: true })
   }
@@ -127,7 +141,7 @@ export async function buildOrcadEntry(outfile) {
   writeFileSync(outfile, source)
   const nonAscii = findNonAsciiSource(source)
   if (nonAscii) {
-    const module = await nonAsciiModule(outfile)
+    const module = await nonAsciiModule(outfile, source, nonAscii.offset)
     throw new Error(
       `orcad server bundle has a non-ASCII character at offset ${nonAscii.offset} ` +
         `(line ${nonAscii.line}${module ? `, from ${module}` : ''}): ...${nonAscii.excerpt}... ` +

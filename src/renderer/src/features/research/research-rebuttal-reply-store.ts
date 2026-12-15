@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   clustersDocument,
   parseRebuttalMeta,
@@ -28,7 +29,11 @@ import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 export function currentText(snapshot: RebuttalSnapshot, slot: string): string {
   const text = slotText(snapshot.bundle, slot)
   if (text === null) {
-    throw new Error(`There is no reply ${slot} any more.`)
+    throw new Error(
+      translate('research.rebuttal.errors.replyGone', 'There is no reply {{slot}} any more.', {
+        slot
+      })
+    )
   }
   return text
 }

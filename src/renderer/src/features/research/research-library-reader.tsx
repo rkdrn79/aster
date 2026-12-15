@@ -5,6 +5,7 @@ import type { PdfTextSelection } from '@/components/editor/pdf-text-selection'
 import type { PdfHighlightOverlay } from '@/components/editor/pdf-highlight-layer'
 import type { PdfNavigationRequest } from '@/components/editor/PdfViewer'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { extractIpcErrorMessage } from '@/lib/ipc-error'
 import type { LibraryPaper, PaperHighlight } from '../../../../shared/research/research-library'
 import { HIGHLIGHT_STYLES } from './research-library-paper-records'
@@ -102,7 +103,12 @@ export function ResearchLibraryReader({
       },
       (cause) => {
         if (request.current === current) {
-          setPdfError(extractIpcErrorMessage(cause, 'The PDF could not be read.'))
+          setPdfError(
+            extractIpcErrorMessage(
+              cause,
+              translate('research.library.reader.readFailed', 'The PDF could not be read.')
+            )
+          )
           setLoading(false)
         }
       }
@@ -115,12 +121,19 @@ export function ResearchLibraryReader({
   }, [hostId, workspaceId, workspacePath, file, refreshKey])
 
   return (
-    <section aria-label="Paper reader" className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <section
+      aria-label={translate('research.library.reader.label', 'Paper reader')}
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+    >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-2">
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label={paperListOpen ? 'Hide paper list' : 'Show paper list'}
+          aria-label={
+            paperListOpen
+              ? translate('research.library.reader.hideList', 'Hide paper list')
+              : translate('research.library.reader.showList', 'Show paper list')
+          }
           aria-pressed={paperListOpen}
           onClick={onTogglePaperList}
         >
@@ -133,11 +146,14 @@ export function ResearchLibraryReader({
             className="min-w-0 flex-auto truncate text-[13px] font-medium text-foreground"
             title={file ? `${paper.title}\n${file.relativePath}` : undefined}
           >
-            {file ? paper.title : 'No PDF attached'}
+            {file ? paper.title : translate('research.library.reader.noPdf', 'No PDF attached')}
           </span>
           {pdf ? (
             <span className="whitespace-nowrap">
-              Select text to explain, translate, ask, or highlight
+              {translate(
+                'research.library.reader.selectHint',
+                'Select text to explain, translate, ask, or highlight'
+              )}
             </span>
           ) : null}
         </div>
@@ -145,7 +161,7 @@ export function ResearchLibraryReader({
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label="Reload PDF"
+            aria-label={translate('research.library.reader.reload', 'Reload PDF')}
             disabled={loading}
             onClick={() => setRefreshKey((value) => value + 1)}
           >
@@ -156,7 +172,11 @@ export function ResearchLibraryReader({
       <div className="relative min-h-0 flex-1">
         {pdf && file ? (
           <Suspense
-            fallback={<p className="p-6 text-sm text-muted-foreground">Loading PDF viewer…</p>}
+            fallback={
+              <p className="p-6 text-sm text-muted-foreground">
+                {translate('research.library.reader.loadingViewer', 'Loading PDF viewer…')}
+              </p>
+            }
           >
             <PdfViewer
               source={pdf}
@@ -173,18 +193,24 @@ export function ResearchLibraryReader({
             <FileText className="size-7 text-muted-foreground" aria-hidden />
             <p className="max-w-sm text-sm text-muted-foreground">
               {loading
-                ? 'Reading PDF…'
+                ? translate('research.library.reader.reading', 'Reading PDF…')
                 : pdfError
                   ? pdfError
                   : file
-                    ? 'PDF preview unavailable. Reload or check the file.'
-                    : 'Attach the paper’s PDF to read it here with highlights and the reading agent.'}
+                    ? translate(
+                        'research.library.reader.unavailable',
+                        'PDF preview unavailable. Reload or check the file.'
+                      )
+                    : translate(
+                        'research.library.reader.attachHint',
+                        'Attach the paper’s PDF to read it here with highlights and the reading agent.'
+                      )}
             </p>
             {!loading && !file ? (
               <div className="flex flex-wrap justify-center gap-2">
                 {onAttachPdf ? (
                   <Button size="sm" variant="outline" onClick={() => void onAttachPdf()}>
-                    Attach PDF
+                    {translate('research.library.reader.attach', 'Attach PDF')}
                   </Button>
                 ) : null}
                 {externalUrl ? (
@@ -193,7 +219,8 @@ export function ResearchLibraryReader({
                     variant="ghost"
                     onClick={() => void window.api.shell.openUrl(externalUrl)}
                   >
-                    <ExternalLink aria-hidden /> Open source
+                    <ExternalLink aria-hidden />{' '}
+                    {translate('research.library.reader.openSource', 'Open source')}
                   </Button>
                 ) : null}
               </div>

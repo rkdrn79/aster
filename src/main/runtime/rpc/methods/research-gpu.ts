@@ -1,5 +1,7 @@
 import { defineMethod } from '../core'
+import { RESEARCH_GPU_HELD_METHODS } from '../../../../shared/research/research-inbox'
 import {
+  ResearchGpuHeldJobParams,
   ResearchGpuHostPolicyParams,
   ResearchGpuStatusParams,
   ResearchGpuSubmitParams
@@ -10,6 +12,8 @@ import {
   submitResearchGpuAgentJob
 } from '../../../research/research-gpu-agent-api'
 import { routeResearchRemoteRpc } from '../../../research/remote-run/research-remote-run-route'
+import { actOnHeldResearchGpuJob } from '../../../research/research-gpu-held-actions'
+import { requireResearchPerson } from '../../../research/research-person-caller'
 
 export const RESEARCH_GPU_METHODS = [
   defineMethod({
@@ -38,5 +42,26 @@ export const RESEARCH_GPU_METHODS = [
     permission: 'settings-write',
     params: ResearchGpuHostPolicyParams,
     handler: async (params) => applyResearchGpuHostPolicy(params)
+  }),
+  defineMethod({
+    // Why person-only: releasing starts a job on the person's GPUs and cancelling ends it. An
+    // agent's own CLI on this server is refused (research-person-caller.ts); its `gpu submit`
+    // already queues behind the budget, and only the person lifts that.
+    name: RESEARCH_GPU_HELD_METHODS.release,
+    permission: 'workspace',
+    params: ResearchGpuHeldJobParams,
+    handler: (params, { caller }) => {
+      requireResearchPerson(caller)
+      return actOnHeldResearchGpuJob('release', params)
+    }
+  }),
+  defineMethod({
+    name: RESEARCH_GPU_HELD_METHODS.cancelHeld,
+    permission: 'workspace',
+    params: ResearchGpuHeldJobParams,
+    handler: (params, { caller }) => {
+      requireResearchPerson(caller)
+      return actOnHeldResearchGpuJob('cancel', params)
+    }
   })
 ]

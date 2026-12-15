@@ -13,11 +13,23 @@ import {
   getPreferredWebRuntimeConnection,
   readStoredWebRuntimeEnvironment,
   replaceStoredTokenWithDeviceKey,
-  updateStoredEnvironmentRuntimeId
+  updateStoredEnvironmentRuntimeId,
+  withDeviceKeyPlaceholder
 } from '../web-runtime-environment'
+import {
+  readStoredWebPeerEnvironments,
+  removeStoredWebRuntimeEnvironment,
+  updateStoredWebPeerEnvironment
+} from '../web-runtime-peer-environments'
 import { webRuntimeCredentialFor } from './web-runtime-credentials'
+import { getPeerClientForEnvironment } from './web-runtime-peer-clients'
+import {
+  manuallyDisconnectedEnvironmentIds,
+  manuallyDisconnectedResponse
+} from './web-runtime-manual-disconnect'
+
+export { manuallyDisconnectedEnvironmentIds, manuallyDisconnectedResponse }
 import type { StoredWebRuntimeEnvironment } from '../web-runtime-environment'
-import { translate } from '@/i18n/i18n'
 import { PRODUCT_NAME } from '../../../../shared/product-brand'
 
 export const webRuntimeState: {
@@ -80,8 +92,6 @@ export async function observeWebRuntimeStatus(
   }
 }
 
-export const manuallyDisconnectedEnvironmentIds = new Set<string>()
-
 export const runtimeCallQueuePool = new RuntimeRpcCallQueuePool()
 
 export function invalidateRuntimeWorktreeCaches(): void {
@@ -96,8 +106,15 @@ export function getClientForEnvironment(
     throw new Error('runtime_manually_disconnected')
   }
   // Why: a request captured before a re-pair must not reopen a client with the replaced token.
-  if (!isActivePairing(environment)) {
+  if (!isCurrentPairing(environment)) {
     throw new Error(PAIRING_CHANGED_MESSAGE)
+  }
+  if (!isActiveEnvironmentId(environment.id)) {
+    return getPeerClientForEnvironment(environment, {
+      revision: pairingRevisionOf(environment),
+      credential: credentialFor(environment),
+      onVerified: (response) => updateEnvironmentFromResponse(environment, response)
+    })
   }
   if (
     !webRuntimeState.activeClient ||
@@ -126,9 +143,22 @@ export function getClientForEnvironment(
   return webRuntimeState.activeClient
 }
 
+function isActiveEnvironmentId(environmentId: string): boolean {
+  return (
+    (webRuntimeState.activeEnvironment ?? readStoredWebRuntimeEnvironment())?.id === environmentId
+  )
+}
+
 function credentialFor(environment: StoredWebRuntimeEnvironment) {
   return webRuntimeCredentialFor(environment, {
     forgetStoredToken: (deviceId) => {
+      if (!isActiveEnvironmentId(environment.id)) {
+        const peer = readStoredWebPeerEnvironments().find((entry) => entry.id === environment.id)
+        if (peer && pairingRevisionOf(peer) === pairingRevisionOf(environment)) {
+          updateStoredWebPeerEnvironment(withDeviceKeyPlaceholder(peer, deviceId))
+        }
+        return
+      }
       if (isActivePairing(environment) && webRuntimeState.activeEnvironment) {
         webRuntimeState.activeEnvironment = replaceStoredTokenWithDeviceKey(
           webRuntimeState.activeEnvironment,
@@ -138,6 +168,12 @@ function credentialFor(environment: StoredWebRuntimeEnvironment) {
     },
     // Why not close clients here: the transport is mid-verdict and moves itself to auth-failed.
     forgetPairing: () => {
+      if (!isActiveEnvironmentId(environment.id)) {
+        if (isCurrentPairing(environment)) {
+          removeStoredWebRuntimeEnvironment(environment.id)
+        }
+        return
+      }
       if (isActivePairing(environment)) {
         clearStoredWebRuntimeEnvironment()
         webRuntimeState.activeEnvironment = null
@@ -163,23 +199,6 @@ export function removeActiveRuntimeEnvironment(): void {
   webRuntimeState.activeEnvironment = null
 }
 
-export function manuallyDisconnectedResponse(
-  environment: StoredWebRuntimeEnvironment
-): RuntimeRpcResponse<never> {
-  return {
-    id: 'runtime.manualDisconnect',
-    ok: false,
-    error: {
-      code: 'runtime_manually_disconnected',
-      message: translate(
-        'auto.web.webPreloadApi.runtimeEnvironmentManuallyDisconnected',
-        'Runtime environment is manually disconnected.'
-      )
-    },
-    _meta: { runtimeId: environment.runtimeId }
-  }
-}
-
 export function resolveEnvironment(selector: string): StoredWebRuntimeEnvironment {
   const environment = requireActiveEnvironment()
   if (selector === environment.id || selector === environment.name || selector === 'active') {
@@ -187,6 +206,12 @@ export function resolveEnvironment(selector: string): StoredWebRuntimeEnvironmen
   }
   if (environment.compatibleEnvironmentIds?.includes(selector)) {
     return environment
+  }
+  // Why only by id: another paired server is addressed by the id the phone's own list gives it,
+  // never by a name that two servers could share.
+  const peer = readStoredWebPeerEnvironments().find((entry) => entry.id === selector)
+  if (peer) {
+    return peer
   }
   throw new Error(`Unknown ${PRODUCT_NAME} runtime environment: ${selector}`)
 }
@@ -226,15 +251,36 @@ function isActivePairing(environment: StoredWebRuntimeEnvironment): boolean {
   )
 }
 
+/** The active pairing, or one of the other paired servers' current pairing. */
+function isCurrentPairing(environment: StoredWebRuntimeEnvironment): boolean {
+  if (isActivePairing(environment)) {
+    return true
+  }
+  return readStoredWebPeerEnvironments().some(
+    (peer) =>
+      peer.id === environment.id && pairingRevisionOf(peer) === pairingRevisionOf(environment)
+  )
+}
+
 export function updateEnvironmentFromResponse(
   environment: StoredWebRuntimeEnvironment,
   response: RuntimeRpcResponse<unknown>
 ): void {
   const active = webRuntimeState.activeEnvironment
+  const runtimeId = response.ok ? response._meta.runtimeId : (response._meta?.runtimeId ?? null)
   if (!active || !isActivePairing(environment)) {
+    // Why: another paired server's answer teaches us its runtime id, as the active one's does.
+    const peer = readStoredWebPeerEnvironments().find((entry) => entry.id === environment.id)
+    if (peer && pairingRevisionOf(peer) === pairingRevisionOf(environment)) {
+      updateStoredWebPeerEnvironment({
+        ...peer,
+        runtimeId,
+        updatedAt: Date.now(),
+        lastUsedAt: Date.now()
+      })
+    }
     return
   }
-  const runtimeId = response.ok ? response._meta.runtimeId : (response._meta?.runtimeId ?? null)
   const pairedDeviceId =
     response.ok &&
     typeof response.result === 'object' &&

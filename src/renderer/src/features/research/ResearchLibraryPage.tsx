@@ -1,12 +1,11 @@
 import './research-pane-motion.css'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { BookOpen, Download, FileUp } from 'lucide-react'
-import { toast } from 'sonner'
+import { BookOpen } from 'lucide-react'
 import type { PdfNavigationRequest } from '@/components/editor/PdfViewer'
-import { Button } from '@/components/ui/button'
 import { createBrowserUuid } from '@/lib/browser-uuid'
 import { extractIpcErrorMessage } from '@/lib/ipc-error'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import {
   isPaperInScope,
@@ -15,7 +14,7 @@ import {
   type LibraryScope,
   type PaperHighlight
 } from '../../../../shared/research/research-library'
-import { ResearchLibraryAddActions } from './ResearchLibraryAddActions'
+import { ResearchLibraryAddActions, ResearchLibraryEmptyPapers } from './ResearchLibraryAddActions'
 import { ResearchLibraryArxivDialog } from './research-library-arxiv-dialog'
 import { ResearchLibraryPaperForm, type PaperDraft } from './research-library-paper-form'
 import { ResearchLibraryPaperList, newestFirst } from './research-library-paper-list'
@@ -38,7 +37,7 @@ import {
 import { useReadingLanguage } from './research-reading-language'
 import type { ReaderSelectionAction } from './research-library-selection-toolbar'
 import { useResearchLibrary } from './research-library-store'
-import { importProjectBibliography } from './research-library-bibtex-import'
+import { importBibliographyWithToasts } from './research-library-bibliography-toasts'
 import {
   consumeLibraryAgentFocus,
   subscribeLibraryAgentFocus
@@ -62,10 +61,16 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
   const scopeKey = libraryScopeKey(scope)
   const panelTarget = panel?.target ?? null
   const panelRevision = panel?.revision ?? 0
+  // Why: a hub panel is narrow whatever the window is. Opened on a paper (a link from the chat) it
+  // reads that paper; opened from the sidebar it starts on the list, and picking a paper closes it.
+  const [listOpen, setListOpen] = useState(() =>
+    panel === null ? window.innerWidth >= 1440 : panelTarget === null
+  )
   useEffect(() => {
     if (panelTarget) {
       setSelectedPaperId(panelTarget)
       setMode('read')
+      setListOpen(false)
     }
   }, [panelTarget, panelRevision])
   useEffect(() => {
@@ -79,8 +84,6 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
     return unsubscribe
   }, [scopeKey])
   const [navigation, setNavigation] = useState<PdfNavigationRequest | null>(null)
-  // Why: in a hub panel the column is narrow whatever the window is, so the paper list starts closed.
-  const [listOpen, setListOpen] = useState(() => panel === null && window.innerWidth >= 1440)
   const [arxivOpen, setArxivOpen] = useState(false)
   const [language, setLanguage] = useReadingLanguage()
   const [actionError, setActionError] = useState<string | null>(null)
@@ -115,6 +118,9 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
     setSelectedPaperId(paperId)
     setMode('read')
     setActionError(null)
+    if (panel) {
+      setListOpen(false)
+    }
   }
 
   async function sendRequest(paper: LibraryPaper, request: ReadingRequest): Promise<string | null> {
@@ -136,14 +142,20 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
 
   async function handleSelection(action: ReaderSelectionAction): Promise<string | null> {
     if (!selectedPaper) {
-      return 'Choose a paper first.'
+      return translate('research.library.page.choosePaper', 'Choose a paper first.')
     }
     if (action.kind === 'highlight') {
       try {
         await addPaperHighlight(selectedPaper.id, action.selection, action.color)
         return null
       } catch (cause) {
-        return `Highlight was not saved. ${String(cause)}`
+        return translate(
+          'research.library.page.highlightFailed',
+          'Highlight was not saved. {{error}}',
+          {
+            error: String(cause)
+          }
+        )
       }
     }
     return sendRequest(
@@ -162,7 +174,12 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
         openPaper(paper.id)
       }
     } catch (cause) {
-      setActionError(extractIpcErrorMessage(cause, 'The PDF was not imported.'))
+      setActionError(
+        extractIpcErrorMessage(
+          cause,
+          translate('research.library.page.importPdfFailed', 'The PDF was not imported.')
+        )
+      )
     }
   }
 
@@ -170,37 +187,17 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
     setActionError(null)
     setImportingBibliography(true)
     try {
-      const result = await importProjectBibliography(scope, ({ completed, total }) => {
-        setBibliographyProgress(total ? `PDFs ${completed}/${total}` : null)
-      })
-      toast.success(
-        `${result.added} papers imported · ${result.downloaded} PDFs saved from ${result.path}`
-      )
-      if (
-        result.failed ||
-        result.notAttempted ||
-        result.noDownloadSource ||
-        result.malformed ||
-        result.truncated
-      ) {
-        toast.warning('Some Library papers still have no PDF', {
-          description: [
-            result.failed ? `${result.failed} downloads failed` : null,
-            result.notAttempted ? `${result.notAttempted} left for the next import` : null,
-            result.noDownloadSource
-              ? `${result.noDownloadSource} citations have no arXiv PDF reference`
-              : null,
-            result.firstFailure,
-            result.malformed || result.truncated
-              ? 'Some BibTeX entries could not be imported'
-              : null
-          ]
-            .filter(Boolean)
-            .join(' · ')
-        })
-      }
+      await importBibliographyWithToasts(scope, setBibliographyProgress)
     } catch (cause) {
-      setActionError(extractIpcErrorMessage(cause, 'The bibliography was not imported.'))
+      setActionError(
+        extractIpcErrorMessage(
+          cause,
+          translate(
+            'research.library.page.importBibliographyFailed',
+            'The bibliography was not imported.'
+          )
+        )
+      )
     } finally {
       setImportingBibliography(false)
       setBibliographyProgress(null)
@@ -220,7 +217,12 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
         }))
       }
     } catch (cause) {
-      setActionError(extractIpcErrorMessage(cause, 'The PDF was not attached.'))
+      setActionError(
+        extractIpcErrorMessage(
+          cause,
+          translate('research.library.page.attachPdfFailed', 'The PDF was not attached.')
+        )
+      )
     }
   }
 
@@ -245,16 +247,36 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
 
   const errorMessage = actionError ?? storeError
 
+  const paperList = selectedPaper ? (
+    <ResearchLibraryPaperList
+      papers={papers}
+      highlightCounts={highlightCounts}
+      selectedPaperId={selectedPaper.id}
+      onSelect={openPaper}
+    />
+  ) : null
   return (
     <section
       className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
-      aria-label="Research library"
+      aria-label={translate('research.library.page.label', 'Research library')}
     >
       <ResearchPageHeader
-        title="Library"
+        title={translate('research.navigation.library', 'Library')}
         context={
           document && papers.length
-            ? `${papers.length} ${papers.length === 1 ? 'paper' : 'papers'}${unread ? ` · ${unread} unread` : ''}`
+            ? [
+                translate('research.library.page.paperCount', '{{count}} papers', {
+                  count: papers.length,
+                  defaultValue_one: '{{count}} paper'
+                }),
+                unread
+                  ? translate('research.library.page.unreadCount', '{{count}} unread', {
+                      count: unread
+                    })
+                  : null
+              ]
+                .filter(Boolean)
+                .join(' · ')
             : undefined
         }
         actions={
@@ -279,8 +301,13 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
       ) : null}
       {!document ? (
         <ResearchPageBody>
-          <ResearchEmptyState icon={BookOpen} title="Library">
-            {loading ? 'Loading…' : 'The library is unavailable.'}
+          <ResearchEmptyState
+            icon={BookOpen}
+            title={translate('research.navigation.library', 'Library')}
+          >
+            {loading
+              ? translate('research.window.loading', 'Loading…')
+              : translate('research.library.page.unavailable', 'The library is unavailable.')}
           </ResearchEmptyState>
         </ResearchPageBody>
       ) : mode !== 'read' ? (
@@ -294,17 +321,13 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
             onCancel={() => setMode('read')}
           />
         </div>
+      ) : selectedPaper && panel && listOpen ? (
+        // Why the list alone: a hub panel is too narrow for list, reader and details side by side.
+        <div className="flex min-h-0 min-w-0 flex-1">{paperList}</div>
       ) : selectedPaper ? (
         <ResearchLibrarySplitLayout
           listOpen={listOpen}
-          list={
-            <ResearchLibraryPaperList
-              papers={papers}
-              highlightCounts={highlightCounts}
-              selectedPaperId={selectedPaper.id}
-              onSelect={openPaper}
-            />
-          }
+          list={paperList}
           reader={
             <ResearchLibraryReader
               paper={selectedPaper}
@@ -339,26 +362,11 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
           }
         />
       ) : (
-        <ResearchPageBody>
-          <ResearchEmptyState
-            icon={BookOpen}
-            title="No papers yet"
-            action={
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button size="sm" onClick={() => setArxivOpen(true)}>
-                  <Download aria-hidden /> Add from arXiv
-                </Button>
-                {canImportFiles ? (
-                  <Button size="sm" variant="outline" onClick={() => void importPdf()}>
-                    <FileUp aria-hidden /> Import PDF
-                  </Button>
-                ) : null}
-              </div>
-            }
-          >
-            Add the papers this project builds on
-          </ResearchEmptyState>
-        </ResearchPageBody>
+        <ResearchLibraryEmptyPapers
+          canImportFiles={canImportFiles}
+          onArxiv={() => setArxivOpen(true)}
+          onImportPdf={() => void importPdf()}
+        />
       )}
       <ResearchLibraryArxivDialog
         scope={scope}
@@ -385,12 +393,16 @@ export function ResearchLibraryPage(): React.JSX.Element {
     return (
       <section
         className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
-        aria-label="Research library"
+        aria-label={translate('research.library.page.label', 'Research library')}
       >
-        <ResearchPageHeader title="Library" />
+        <ResearchPageHeader title={translate('research.navigation.library', 'Library')} />
         <ResearchPageBody>
-          <ResearchEmptyState icon={BookOpen} title="No project open">
-            {storeError ?? 'Open a project to see its papers.'}
+          <ResearchEmptyState
+            icon={BookOpen}
+            title={translate('research.hub.noProject', 'No project open')}
+          >
+            {storeError ??
+              translate('research.library.page.noProject', 'Open a project to see its papers.')}
           </ResearchEmptyState>
         </ResearchPageBody>
       </section>

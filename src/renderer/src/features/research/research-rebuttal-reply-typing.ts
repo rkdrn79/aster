@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   replyAuthorAfterHumanEdit,
   type RebuttalReplyProposal
@@ -27,8 +28,16 @@ export async function keepTextOfRegroupedSlot(
   })
   throw new Error(
     merged
-      ? `${slot} was merged into ${home} while you typed. Your text is kept in ${home}'s Versions.`
-      : `${slot} was removed while you typed. Your text is kept with it; restore it from Removed groups in Finish.`
+      ? translate(
+          'research.rebuttal.errors.mergedWhileTyping',
+          "{{slot}} was merged into {{home}} while you typed. Your text is kept in {{home}}'s Versions.",
+          { slot, home }
+        )
+      : translate(
+          'research.rebuttal.errors.removedWhileTyping',
+          '{{slot}} was removed while you typed. Your text is kept with it; restore it from Removed groups in Finish.',
+          { slot }
+        )
   )
 }
 

@@ -185,9 +185,28 @@ describe('another server holding a mirror credential', () => {
     ).not.toBe('forbidden')
   })
 
-  it('keeps a phone paired through phone access away from registering mirrors', async () => {
+  it('lets a phone paired through phone access register, list and undo its own mirrors', async () => {
     const phone: RpcCallerScope = { kind: 'runtime-paired', grants: [], phoneAccess: true }
-    expect(errorCode(await dispatchAs(phone, 'researchMirror.admit', {}))).toBe('forbidden')
-    expect(errorCode(await dispatchAs(phone, 'researchMirror.revoke', {}))).toBe('forbidden')
+    for (const method of [
+      'researchMirror.list',
+      'researchMirror.admit',
+      'researchMirror.adopt',
+      'researchMirror.revoke'
+    ]) {
+      expect(errorCode(await dispatchAs(phone, method, {})), method).not.toBe('forbidden')
+    }
+  })
+
+  it("still keeps a phone away from the calls that belong to another server's mirror credential", async () => {
+    const phone: RpcCallerScope = { kind: 'runtime-paired', grants: [], phoneAccess: true }
+    for (const method of [
+      'researchMirror.peer.status',
+      'researchMirror.peer.launch',
+      'researchMirror.peer.upload',
+      'researchMirror.peer.cancel',
+      'phoneRelay.pair'
+    ]) {
+      expect(errorCode(await dispatchAs(phone, method, {})), method).toBe('forbidden')
+    }
   })
 })

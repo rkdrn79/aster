@@ -37,6 +37,7 @@ import {
 } from './research-mirror-supervisor'
 import { endRevokedMirrorRun, isMirrorRun, syncMirrorRun } from './research-mirror-sync'
 import type { ResearchMirrorTargetDeps } from './research-mirror-target'
+import { publishResearchRunEnd } from '../workers/research-run-end-events'
 
 /** The real world for both ends of a mirror, on the runtime this process is. */
 
@@ -169,6 +170,16 @@ export async function syncResearchMirrorRuns(): Promise<void> {
         if (!mirror) {
           await endRevokedMirrorRun({ now: () => new Date(), home }, run, null)
           await removeResearchRemoteActiveRun(key)
+          await publishResearchRunEnd({
+            project: run.project,
+            experiment: run.experiment,
+            run: `${run.experiment}/${run.runId}`,
+            state: 'failed',
+            jobState: null,
+            reason: 'The mirror was revoked, so its results stop coming back here.',
+            source: 'mirror',
+            endedAt: new Date().toISOString()
+          }).catch(() => undefined)
           continue
         }
         const result = await syncMirrorRun(
@@ -178,6 +189,16 @@ export async function syncResearchMirrorRuns(): Promise<void> {
         await (result.ended
           ? removeResearchRemoteActiveRun(key)
           : updateResearchRemoteActiveRun(key, () => result.run))
+        // The home orcad followed this Run through the relay with the Mac off: say it ended.
+        if (result.end) {
+          await publishResearchRunEnd({
+            project: run.project,
+            experiment: run.experiment,
+            run: `${run.experiment}/${run.runId}`,
+            ...result.end,
+            source: 'mirror'
+          }).catch(() => undefined)
+        }
       } catch (error) {
         // Why keep it: the relay or the target may be away for a while; the Run is not lost.
         const message = error instanceof Error ? error.message : String(error)

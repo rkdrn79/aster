@@ -46,7 +46,8 @@ import {
 import {
   lastExperimentDetailPage,
   toggledExperimentPage,
-  useExperimentPage
+  useExperimentPage,
+  type ExperimentPage
 } from './research-experiment-page'
 import { useComparedRunEntries } from './research-experiment-workspace-compare'
 import { useResearchAnalyses } from './use-research-analysis'
@@ -57,8 +58,15 @@ import { researchRecordsSlug } from './research-host-records'
 
 const NO_RUNS: ResearchRunRecord[] = []
 
-/** Everything the Experiment screen shows, read once and shared by the notebook and Details. */
-export function useExperimentWorkspace(viewPage: 'runs' | 'compare') {
+/**
+ * Everything the Experiment screen shows, read once and shared by the notebook and Details.
+ * `shownPage` is the page a hub panel shows: a panel keeps its own page, and Compare must read
+ * the compared Runs when the panel shows it, whatever the full page last showed.
+ */
+export function useExperimentWorkspace(
+  viewPage: 'runs' | 'compare',
+  shownPage: ExperimentPage | null = null
+) {
   const document = useResearchRecords((state) => state.document)
   const error = useResearchRecords((state) => state.error)
   const saving = useResearchRecords((state) => state.saving)
@@ -139,7 +147,7 @@ export function useExperimentWorkspace(viewPage: 'runs' | 'compare') {
     () => groupResearchRunAttempts(experimentComparedRuns(checked, baselineRun)),
     [checked, baselineRun]
   )
-  const compare = useComparedRunEntries(compared, page === 'compare')
+  const compare = useComparedRunEntries(compared, (shownPage ?? page) === 'compare')
   const packet = useMemo(
     () => contextPacket(compare.entries, baselineRun?.id ?? null),
     [compare.entries, baselineRun]

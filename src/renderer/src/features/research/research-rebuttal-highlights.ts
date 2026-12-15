@@ -1,4 +1,5 @@
 import type { RebuttalPoint } from '../../../../research-harness/research-rebuttal-model.mjs'
+import { translate } from '@/i18n/i18n'
 
 export type ReviewSegment = {
   start: number
@@ -37,20 +38,36 @@ export function reviewSegments(text: string, points: readonly RebuttalPoint[]): 
   return segments
 }
 
-export const POINT_KIND_LABELS = {
-  weakness: 'Weakness',
-  question: 'Question',
-  minor: 'Minor'
-} as const
+export function pointKindLabel(kind: RebuttalPoint['kind']): string {
+  switch (kind) {
+    case 'weakness':
+      return translate('research.rebuttal.pointKind.weakness', 'Weakness')
+    case 'question':
+      return translate('research.rebuttal.pointKind.question', 'Question')
+    case 'minor':
+      return translate('research.rebuttal.pointKind.minor', 'Minor')
+  }
+}
 
-export const POINT_TYPE_LABELS: Record<RebuttalPoint['type'], string> = {
-  'experiment-request': 'Experiment request',
-  clarity: 'Clarity',
-  'related-work': 'Related work',
-  novelty: 'Novelty',
-  soundness: 'Soundness',
-  reproducibility: 'Reproducibility',
-  presentation: 'Presentation',
-  typo: 'Typo',
-  other: 'Other'
+export function pointTypeLabel(type: RebuttalPoint['type']): string {
+  switch (type) {
+    case 'experiment-request':
+      return translate('research.rebuttal.pointType.experimentRequest', 'Experiment request')
+    case 'clarity':
+      return translate('research.rebuttal.pointType.clarity', 'Clarity')
+    case 'related-work':
+      return translate('research.rebuttal.pointType.relatedWork', 'Related work')
+    case 'novelty':
+      return translate('research.rebuttal.pointType.novelty', 'Novelty')
+    case 'soundness':
+      return translate('research.rebuttal.pointType.soundness', 'Soundness')
+    case 'reproducibility':
+      return translate('research.rebuttal.pointType.reproducibility', 'Reproducibility')
+    case 'presentation':
+      return translate('research.rebuttal.pointType.presentation', 'Presentation')
+    case 'typo':
+      return translate('research.rebuttal.pointType.typo', 'Typo')
+    case 'other':
+      return translate('research.rebuttal.pointType.other', 'Other')
+  }
 }

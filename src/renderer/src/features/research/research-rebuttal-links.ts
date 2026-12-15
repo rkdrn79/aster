@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { createBrowserUuid } from '@/lib/browser-uuid'
 import type {
@@ -50,7 +51,7 @@ export async function createClusterExperiment(
   }
   const { workspaceId, workspacePath, hostId } = context
   if (!workspaceId || !workspacePath || !hostId) {
-    throw new Error('Open the project first.')
+    throw new Error(translate('research.rebuttal.errors.openProject', 'Open the project first.'))
   }
   const now = new Date().toISOString()
   const experiment = {

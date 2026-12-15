@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { sendMessageToAgent } from '@/lib/agent-message-send'
 import { useAppStore } from '@/store'
 import type { ResearchDocument } from '../../../../shared/research/research-records'
@@ -143,8 +144,19 @@ export async function sendReviewerPrompt(
     return null
   }
   return result.status === 'not-ready'
-    ? `Simulated ${reviewerId} is still starting. Try again shortly.`
+    ? translate(
+        'research.rebuttal.errors.simStarting',
+        'Simulated {{reviewer}} is still starting. Try again shortly.',
+        { reviewer: reviewerId }
+      )
     : result.status === 'unconfirmed'
-      ? 'Delivery could not be confirmed. Check the chat first.'
-      : `Simulated ${reviewerId} did not accept the request.`
+      ? translate(
+          'research.rebuttal.errors.unconfirmed',
+          'Delivery could not be confirmed. Check the chat first.'
+        )
+      : translate(
+          'research.rebuttal.errors.simRefused',
+          'Simulated {{reviewer}} did not accept the request.',
+          { reviewer: reviewerId }
+        )
 }

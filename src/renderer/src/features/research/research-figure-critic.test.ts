@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const files = vi.hoisted(() => new Map<string, string>())
 const launch = vi.hoisted(() => vi.fn())
 
+const hostStarts = vi.hoisted(() => vi.fn(async () => false))
 const toastError = vi.hoisted(() => vi.fn())
 vi.mock('sonner', () => ({ toast: { error: toastError } }))
 vi.mock('@/store', () => ({
@@ -22,6 +23,11 @@ vi.mock('./ResearchAgentChatPane', () => ({
 }))
 // The art director is a worker on the Figures chain (Model by work); the launch itself is the stub.
 vi.mock('./research-worker-launch', () => ({ launchRoutedResearchChat: launch }))
+// Whether the host that owns the project starts art directors itself (research-figure-critic-host).
+vi.mock('./research-figure-critic-host', () => ({
+  HOST_START_GRACE_MS: 45_000,
+  hostStartsArtDirectors: hostStarts
+}))
 vi.mock('./research-project-files', () => ({
   projectOwnerKey: (owner: { hostId: string; workspaceId: string }) =>
     JSON.stringify([owner.hostId, owner.workspaceId]),
@@ -62,6 +68,8 @@ const ERROR = '.aster/figures/.careful/method-overview.critic-error.json'
 
 beforeEach(() => {
   files.clear()
+  hostStarts.mockReset()
+  hostStarts.mockResolvedValue(false)
   launch.mockReset()
   launch.mockResolvedValue({ sessionId: 'chat-9', agent: 'claude' })
 })
@@ -161,6 +169,67 @@ describe('an art director an agent asked for', () => {
     files.set(ERROR, JSON.stringify({ wantCritic: ASK, message: 'old', at: 't' }))
     await startWantedFigureCritic(target)
     expect(files.has(ERROR)).toBe(false)
+  })
+})
+
+describe('an art director the host owns', () => {
+  beforeEach(() => {
+    hostStarts.mockResolvedValue(true)
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('is left to the host: this window starts nothing while the host can', async () => {
+    files.set(RECORD, JSON.stringify({ wantCritic: ASK }))
+    await startWantedFigureCritic(target)
+    expect(launch).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(launch).not.toHaveBeenCalled()
+  })
+
+  it('stays out when the host answered the ask within the grace', async () => {
+    files.set(RECORD, JSON.stringify({ wantCritic: ASK }))
+    await startWantedFigureCritic(target)
+    files.set(
+      CRITIC,
+      JSON.stringify({
+        address: 'orca_session_id:host-1',
+        agent: 'codex',
+        startedAt: '2026-12-14T06:00:20.000Z',
+        served: ASK
+      })
+    )
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(launch).not.toHaveBeenCalled()
+  })
+
+  it('stays out when the host said why it could not, which the agent is told', async () => {
+    files.set(RECORD, JSON.stringify({ wantCritic: ASK }))
+    await startWantedFigureCritic(target)
+    files.set(
+      ERROR,
+      JSON.stringify({ wantCritic: ASK, message: 'chain used up', at: '2026-12-14T06:00:30.000Z' })
+    )
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(launch).not.toHaveBeenCalled()
+  })
+
+  it('starts the art director itself only when the host did nothing for the ask after the grace', async () => {
+    files.set(RECORD, JSON.stringify({ wantCritic: ASK }))
+    await startWantedFigureCritic(target)
+    await vi.advanceTimersByTimeAsync(46_000)
+    expect(launch).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(files.get(CRITIC) ?? '{}')).toMatchObject({ served: ASK })
+  })
+
+  it('does not start one for an ask that a newer ask replaced meanwhile', async () => {
+    files.set(RECORD, JSON.stringify({ wantCritic: ASK }))
+    await startWantedFigureCritic(target)
+    files.set(RECORD, JSON.stringify({ wantCritic: '2026-12-14T07:00:00.000Z' }))
+    await vi.advanceTimersByTimeAsync(46_000)
+    expect(launch).not.toHaveBeenCalled()
   })
 })
 

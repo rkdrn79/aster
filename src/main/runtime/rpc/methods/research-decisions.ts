@@ -21,6 +21,7 @@ import {
   readResearchProjectPlanOverview,
   stateResearchProjectPlanBudget
 } from '../../../research/research-project-decisions'
+import { guardResearchProposalDecision } from '../../../research/attention/research-proposal-decision-guard'
 import { resolveResearchProjectRoot } from '../../../research/research-project-files'
 import { onResearchProject } from './research-project-call'
 
@@ -42,9 +43,10 @@ export const RESEARCH_DECISION_METHODS = [
     name: 'researchProposals.decide',
     permission: 'workspace',
     params: ResearchProposalsDecideParams,
-    handler: onResearchProject('person', async (root, params) => ({
-      proposal: await decideResearchProjectProposal(root, params)
-    }))
+    handler: onResearchProject('person', async (root, params) => {
+      await guardResearchProposalDecision(root, params)
+      return { proposal: await decideResearchProjectProposal(root, params) }
+    })
   }),
   defineMethod({
     name: 'researchProposals.handoff',

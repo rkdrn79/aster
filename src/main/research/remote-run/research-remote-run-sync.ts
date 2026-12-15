@@ -4,6 +4,7 @@ import {
   isTerminalResearchJobState,
   type ResearchSlurmJobObservation
 } from '../../../shared/research/research-slurm-accounting'
+import type { ResearchRunJobState } from '../../../shared/research/research-run-manifest'
 import { RESEARCH_RECORD_ROOTS } from '../../../shared/research/research-run-reference'
 import type { ResearchHostOps } from './research-host-ops'
 import {
@@ -64,10 +65,21 @@ export function shellRemoteRunSource(remote: ResearchHostOps): ResearchRemoteRun
   }
 }
 
+/** How a Run that came home ended, for the host's Run-end event. */
+export type ResearchRemoteRunEnd = {
+  state: 'succeeded' | 'failed' | 'cancelled'
+  jobState: ResearchRunJobState | null
+  /** One short line, never the remote's own text. */
+  reason: string | null
+  endedAt: string
+}
+
 export type ResearchRemoteSyncResult = {
   run: ResearchRemoteActiveRun
   /** True once the Run has ended and its last results are in the home Run. */
   ended: boolean
+  /** Set with `ended`: how it ended. */
+  end?: ResearchRemoteRunEnd
 }
 
 type Json = Record<string, unknown>
@@ -277,6 +289,20 @@ export async function syncRemoteRun(
 
   return {
     run: { ...run, metricsOffset, logOffset, goneCount: gone, lastError: null },
-    ended
+    ended,
+    ...(ended && terminal(finalState)
+      ? {
+          end: {
+            state: finalState,
+            jobState: observed?.state ?? null,
+            reason: failure
+              ? remoteManifest
+                ? 'The process on the server stopped without recording an exit.'
+                : 'The Run never started on the server.'
+              : null,
+            endedAt: now
+          }
+        }
+      : {})
   }
 }

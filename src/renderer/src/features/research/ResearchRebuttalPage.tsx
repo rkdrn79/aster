@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { MessageSquareReply, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { ResearchEmptyState, ResearchPageBody, ResearchPageHeader } from './ResearchPageLayout'
 import { ResearchRebuttalAgentWatcher } from './ResearchRebuttalAgentWatcher'
@@ -152,11 +153,11 @@ function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Eleme
   return (
     <RebuttalTranslationProvider value={translations.lookup}>
       <section
-        aria-label="Rebuttal"
+        aria-label={translate('research.navigation.rebuttal', 'Rebuttal')}
         className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
       >
         <ResearchPageHeader
-          title="Rebuttal"
+          title={translate('research.navigation.rebuttal', 'Rebuttal')}
           context={
             <ResearchRebuttalPicker
               owner={owner}
@@ -192,8 +193,11 @@ function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Eleme
             role="alert"
             className="border-b border-border px-6 py-2 text-xs text-status-warning"
           >
-            Read-only until these files validate (ask the agent to fix them):{' '}
-            {snapshot.issues.join(' · ')}
+            {translate(
+              'research.rebuttal.page.readOnly',
+              'Read-only until these files validate (ask the agent to fix them): {{issues}}',
+              { issues: snapshot.issues.join(' · ') }
+            )}
           </div>
         ) : null}
         {snapshot && showFirstStep ? (
@@ -201,7 +205,9 @@ function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Eleme
             {reviewers.length ? (
               <div className="flex shrink-0 items-center gap-2 border-b border-border px-6 py-2">
                 <span className="text-xs text-muted-foreground">
-                  {reviewers.map((entry) => entry.label || entry.id).join(', ')} added.
+                  {translate('research.rebuttal.page.added', '{{names}} added.', {
+                    names: reviewers.map((entry) => entry.label || entry.id).join(', ')
+                  })}
                 </span>
                 <Button
                   size="xs"
@@ -213,7 +219,7 @@ function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Eleme
                     }
                   }}
                 >
-                  Continue to the reviewers
+                  {translate('research.rebuttal.page.continue', 'Continue to the reviewers')}
                 </Button>
               </div>
             ) : null}
@@ -315,20 +321,22 @@ function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Eleme
           <ResearchPageBody>
             {loading ? (
               <p role="status" className="text-sm text-muted-foreground">
-                Loading rebuttals…
+                {translate('research.rebuttal.page.loading', 'Loading rebuttals…')}
               </p>
             ) : (
               <ResearchEmptyState
                 icon={MessageSquareReply}
-                title="No rebuttal yet"
+                title={translate('research.rebuttal.page.emptyTitle', 'No rebuttal yet')}
                 action={
                   <Button size="sm" onClick={() => setNewOpen(true)}>
-                    <Plus aria-hidden /> New rebuttal
+                    <Plus aria-hidden /> {translate('research.rebuttal.new.title', 'New rebuttal')}
                   </Button>
                 }
               >
-                Start one for this venue round, then bring in the reviews from OpenReview or by
-                paste. Each reviewer gets a page with their concerns next to your replies.
+                {translate(
+                  'research.rebuttal.page.emptyBody',
+                  'Start one for this venue round, then bring in the reviews from OpenReview or by paste. Each reviewer gets a page with their concerns next to your replies.'
+                )}
               </ResearchEmptyState>
             )}
           </ResearchPageBody>
@@ -376,11 +384,20 @@ export function ResearchRebuttalPage(): React.JSX.Element {
   )
   if (!owner) {
     return (
-      <section aria-label="Rebuttal" className="flex min-h-0 flex-1 flex-col bg-background">
-        <ResearchPageHeader title="Rebuttal" />
+      <section
+        aria-label={translate('research.navigation.rebuttal', 'Rebuttal')}
+        className="flex min-h-0 flex-1 flex-col bg-background"
+      >
+        <ResearchPageHeader title={translate('research.navigation.rebuttal', 'Rebuttal')} />
         <ResearchPageBody>
-          <ResearchEmptyState icon={MessageSquareReply} title="No project open">
-            Open a project to write its rebuttal
+          <ResearchEmptyState
+            icon={MessageSquareReply}
+            title={translate('research.rebuttal.page.noProject', 'No project open')}
+          >
+            {translate(
+              'research.rebuttal.page.noProjectBody',
+              'Open a project to write its rebuttal'
+            )}
           </ResearchEmptyState>
         </ResearchPageBody>
       </section>

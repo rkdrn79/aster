@@ -471,8 +471,9 @@
   --status-success: #16a34a;
   --status-success-background: color-mix(in srgb, var(--status-success) 10%, transparent);
   --status-success-border: color-mix(in srgb, var(--status-success) 25%, transparent);
-  /* Needs-attention states use yellow, separate from errors and working states. */
-  --status-warning: #ca8a04;
+  /* Needs-attention states use yellow, separate from errors and working states. A700, not A600:
+     it is also small text ("Full access", "2 need you"), which needs 4.5:1 on white. */
+  --status-warning: #a16207;
   --jira-priority-high: var(--destructive);
   --jira-priority-medium: var(--status-warning);
   --jira-priority-low: var(--callout-note);

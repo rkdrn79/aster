@@ -49,6 +49,12 @@ export type OrcadManagedIdleExitPorts = {
   automationsBusy: () => boolean
   /** Exists while a client holds the host's activation fence (update, rollback, decommission). */
   activationFenceExists: (root: string) => Promise<boolean>
+  /**
+   * What keeps the host up with no client: the phone relay, push subscriptions, mirror Runs, held
+   * jobs, SLURM links, graphs and running workers, each under a hard cap (orcad-keep-alive.ts).
+   * Read on every check, so a service that starts later still counts.
+   */
+  keepAlive?: () => readonly OrcadIdleProbe[]
 }
 
 export function createOrcadIdleProbes(
@@ -88,7 +94,8 @@ export function createOrcadIdleProbes(
     {
       name: 'activation',
       read: async () => verdict(await ports.activationFenceExists(config.activationRoot))
-    }
+    },
+    ...(ports.keepAlive?.() ?? [])
   ]
 }
 

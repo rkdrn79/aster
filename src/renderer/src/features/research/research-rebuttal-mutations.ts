@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   MAX_REVIEW_CHARS,
   clustersDocument,
@@ -43,7 +44,13 @@ export async function withFreshSnapshot(
   for (let attempt = 0; ; attempt += 1) {
     const snapshot = await reloadRebuttal(owner)
     if (snapshot.issues.length) {
-      throw new Error(`Fix the rebuttal files first: ${snapshot.issues.join(' ')}`)
+      throw new Error(
+        translate(
+          'research.rebuttal.errors.fixFilesFirst',
+          'Fix the rebuttal files first: {{issues}}',
+          { issues: snapshot.issues.join(' ') }
+        )
+      )
     }
     try {
       await change(snapshot)
@@ -80,7 +87,15 @@ export async function createRebuttal(
   const slug = rebuttalSlug(input.name)
   const existing = await listRebuttalDirectory(owner, folder)
   if (existing?.some((entry) => entry.name === slug)) {
-    throw new Error(`A rebuttal named "${slug}" already exists.`)
+    throw new Error(
+      translate(
+        'research.rebuttal.errors.alreadyExists',
+        'A rebuttal named "{{slug}}" already exists.',
+        {
+          slug
+        }
+      )
+    )
   }
   const meta = newRebuttalMeta({ ...input, slug, now: new Date().toISOString() })
   await ensureRebuttalFolders(owner, `${folder}/${slug}`)
@@ -170,10 +185,18 @@ export async function saveRebuttalReview(
 ): Promise<string> {
   const text = input.text.trim()
   if (!text) {
-    throw new Error('Paste the review text first.')
+    throw new Error(
+      translate('research.rebuttal.errors.reviewEmpty', 'Paste the review text first.')
+    )
   }
   if (text.length > MAX_REVIEW_CHARS) {
-    throw new Error(`A review may be at most ${MAX_REVIEW_CHARS.toLocaleString()} characters.`)
+    throw new Error(
+      translate(
+        'research.rebuttal.errors.reviewTooLong',
+        'A review may be at most {{max}} characters.',
+        { max: MAX_REVIEW_CHARS.toLocaleString() }
+      )
+    )
   }
   let savedId = input.reviewerId ?? ''
   await withFreshSnapshot(owner, async (snapshot) => {

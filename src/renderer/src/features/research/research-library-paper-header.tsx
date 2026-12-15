@@ -4,6 +4,7 @@ import { Download, MessageSquare } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import { extractIpcErrorMessage } from '@/lib/ipc-error'
 import { cn } from '@/lib/utils'
 import type { ArxivPaperMetadata, LibraryPaper } from '../../../../shared/research/research-library'
@@ -13,9 +14,35 @@ import { openResearchChatHere } from './research-chat-branch-run'
 
 type FieldChange = { value: string } | { error: string }
 
+type InlineFieldName = 'title' | 'authors' | 'year'
+
+/** What a field is called on screen, to edit it, and when saving it fails. */
+function inlineFieldText(field: InlineFieldName): { label: string; edit: string; failed: string } {
+  switch (field) {
+    case 'title':
+      return {
+        label: translate('research.library.header.title', 'Title'),
+        edit: translate('research.library.header.editTitle', 'Edit title'),
+        failed: translate('research.library.header.titleFailed', 'Title was not saved')
+      }
+    case 'authors':
+      return {
+        label: translate('research.library.header.authors', 'Authors'),
+        edit: translate('research.library.header.editAuthors', 'Edit authors'),
+        failed: translate('research.library.header.authorsFailed', 'Authors was not saved')
+      }
+    case 'year':
+      return {
+        label: translate('research.library.header.year', 'Year'),
+        edit: translate('research.library.header.editYear', 'Edit year'),
+        failed: translate('research.library.header.yearFailed', 'Year was not saved')
+      }
+  }
+}
+
 /** Click to edit; Enter or leaving the field saves, Escape keeps the old value. */
 function InlineField({
-  label,
+  field,
   value,
   placeholder,
   className,
@@ -23,7 +50,7 @@ function InlineField({
   parse,
   onSave
 }: {
-  label: string
+  field: InlineFieldName
   value: string
   placeholder: string
   className?: string
@@ -33,6 +60,7 @@ function InlineField({
   onSave: (value: string) => Promise<void>
 }): React.JSX.Element {
   const [draft, setDraft] = useState<string | null>(null)
+  const text = inlineFieldText(field)
 
   async function commit(raw: string): Promise<void> {
     const change = parse(raw.trim())
@@ -43,7 +71,7 @@ function InlineField({
     setDraft(null)
     if (change.value !== value) {
       await onSave(change.value).catch((cause: unknown) =>
-        toast.error(`${label} was not saved`, { description: String(cause) })
+        toast.error(text.failed, { description: String(cause) })
       )
     }
   }
@@ -52,7 +80,7 @@ function InlineField({
     return (
       <button
         type="button"
-        aria-label={`Edit ${label.toLowerCase()}`}
+        aria-label={text.edit}
         className={cn(
           '-mx-1 rounded-sm px-1 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
           className
@@ -67,7 +95,7 @@ function InlineField({
     <div className={wrapperClassName}>
       <Input
         autoFocus
-        aria-label={label}
+        aria-label={text.label}
         value={draft}
         placeholder={placeholder}
         onChange={(event) => setDraft(event.target.value)}
@@ -135,11 +163,26 @@ function FillDetailsButton({ paper }: { paper: LibraryPaper }): React.JSX.Elemen
         const metadata = await lookupDoi({ reference: paper.doi })
         await updateLibraryPaper(paper.id, (current) => fromDoi(current, metadata))
       }
-      toast.success(`Details filled from ${source}`)
+      toast.success(
+        source === 'arXiv'
+          ? translate('research.library.header.filledArxiv', 'Details filled from arXiv')
+          : translate('research.library.header.filledDoi', 'Details filled from DOI')
+      )
     } catch (cause) {
-      toast.error(`Details were not filled from ${source}`, {
-        description: extractIpcErrorMessage(cause, 'The lookup failed.')
-      })
+      toast.error(
+        source === 'arXiv'
+          ? translate(
+              'research.library.header.fillArxivFailed',
+              'Details were not filled from arXiv'
+            )
+          : translate('research.library.header.fillDoiFailed', 'Details were not filled from DOI'),
+        {
+          description: extractIpcErrorMessage(
+            cause,
+            translate('research.library.header.lookupFailed', 'The lookup failed.')
+          )
+        }
+      )
     } finally {
       setBusy(false)
     }
@@ -148,7 +191,11 @@ function FillDetailsButton({ paper }: { paper: LibraryPaper }): React.JSX.Elemen
   return (
     <Button size="xs" variant="outline" disabled={busy} onClick={() => void fill()}>
       <Download aria-hidden />
-      {busy ? 'Filling…' : `Fill from ${source}`}
+      {busy
+        ? translate('research.library.header.filling', 'Filling…')
+        : source === 'arXiv'
+          ? translate('research.library.header.fillArxiv', 'Fill from arXiv')
+          : translate('research.library.header.fillDoi', 'Fill from DOI')}
     </Button>
   )
 }
@@ -160,7 +207,7 @@ function parseYear(raw: string): FieldChange {
   const year = Number(raw)
   return /^\d{4}$/.test(raw) && year >= 1000
     ? { value: raw }
-    : { error: 'Enter a four-digit year.' }
+    : { error: translate('research.library.header.yearInvalid', 'Enter a four-digit year.') }
 }
 
 const AGENT_NAMES: Record<string, string> = { 'claude-code': 'Claude', codex: 'Codex' }
@@ -173,7 +220,9 @@ function PaperOrigin({ paper }: { paper: LibraryPaper }): React.JSX.Element | nu
   }
   const agent = origin.agent ? (AGENT_NAMES[origin.agent] ?? origin.agent) : null
   const sessionId = origin.sessionId
-  const chatLabel = `From chat ${origin.chatTitle ?? 'conversation'}`
+  const chatLabel = translate('research.library.header.fromChat', 'From chat {{title}}', {
+    title: origin.chatTitle ?? translate('research.library.header.conversation', 'conversation')
+  })
   return (
     <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
       <MessageSquare className="size-3 shrink-0" aria-hidden />
@@ -181,19 +230,35 @@ function PaperOrigin({ paper }: { paper: LibraryPaper }): React.JSX.Element | nu
         <button
           type="button"
           className="max-w-full truncate rounded-sm text-left hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          title="Open the chat this paper came from"
+          title={translate(
+            'research.library.header.openChat',
+            'Open the chat this paper came from'
+          )}
           onClick={() => {
             if (!openResearchChatHere(paper.scope, sessionId)) {
-              toast.message('That chat is not open in this project anymore')
+              toast.message(
+                translate(
+                  'research.library.header.chatGone',
+                  'That chat is not open in this project anymore'
+                )
+              )
             }
           }}
         >
           {chatLabel}
         </button>
       ) : (
-        <span>{agent ? `Asked for by ${agent}` : 'Added by an agent'}</span>
+        <span>
+          {agent
+            ? translate('research.library.header.askedForBy', 'Asked for by {{agent}}', { agent })
+            : translate('research.library.header.addedByAgent', 'Added by an agent')}
+        </span>
       )}
-      {origin.kind === 'chat' && agent ? <span>· asked by {agent}</span> : null}
+      {origin.kind === 'chat' && agent ? (
+        <span>
+          · {translate('research.library.header.askedBy', 'asked by {{agent}}', { agent })}
+        </span>
+      ) : null}
       {origin.note ? <span>· {origin.note}</span> : null}
     </p>
   )
@@ -207,30 +272,38 @@ export function ResearchLibraryPaperHeader({ paper }: { paper: LibraryPaper }): 
     .join(' · ')
   return (
     <header className="space-y-1">
-      <p className="text-xs font-medium text-muted-foreground">{eyebrow || 'Reference'}</p>
+      <p className="text-xs font-medium text-muted-foreground">
+        {eyebrow || translate('research.library.header.reference', 'Reference')}
+      </p>
       <InlineField
-        label="Title"
+        field="title"
         value={paper.title}
-        placeholder="Add a title"
+        placeholder={translate('research.library.header.titlePlaceholder', 'Add a title')}
         className="block w-full text-base font-medium leading-snug"
         wrapperClassName="w-full"
-        parse={(raw) => (raw ? { value: raw.slice(0, 500) } : { error: 'A paper needs a title.' })}
+        parse={(raw) =>
+          raw
+            ? { value: raw.slice(0, 500) }
+            : {
+                error: translate('research.library.header.titleRequired', 'A paper needs a title.')
+              }
+        }
         onSave={(title) => save((current) => ({ ...current, title }))}
       />
       <div className="flex min-w-0 items-baseline gap-2 text-xs">
         <InlineField
-          label="Authors"
+          field="authors"
           value={paper.authors ?? ''}
-          placeholder="Add authors"
+          placeholder={translate('research.library.header.authorsPlaceholder', 'Add authors')}
           className="min-w-0 flex-1 truncate"
           wrapperClassName="min-w-0 flex-1"
           parse={(raw) => ({ value: raw.slice(0, 2000) })}
           onSave={(authors) => save((current) => ({ ...current, authors: authors || undefined }))}
         />
         <InlineField
-          label="Year"
+          field="year"
           value={paper.year ? String(paper.year) : ''}
-          placeholder="Year"
+          placeholder={translate('research.library.header.year', 'Year')}
           className="shrink-0 tabular-nums text-muted-foreground"
           wrapperClassName="w-20 shrink-0"
           parse={parseYear}

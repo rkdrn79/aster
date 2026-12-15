@@ -19,7 +19,7 @@ export type PhoneNotifyRunEnd = {
   experimentName: string
   run: string
   runName: string
-  state: 'succeeded' | 'failed'
+  state: 'succeeded' | 'failed' | 'cancelled'
 }
 
 function clip(value: string, maxLength: number): string {
@@ -62,7 +62,7 @@ export function runEndedMessage(run: PhoneNotifyRunEnd): PhoneNotifyMessage {
       id: `run:${runKey}:${run.state}`,
       title,
       body: clip(
-        `${run.state === 'failed' ? 'Run failed' : 'Run finished'} · ${run.experimentName}`,
+        `${run.state === 'failed' ? 'Run failed' : run.state === 'cancelled' ? 'Run cancelled' : 'Run finished'} · ${run.experimentName}`,
         BODY_MAX_LENGTH
       ),
       target: {

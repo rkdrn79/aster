@@ -2,36 +2,19 @@ import { getIntlLocale, translate } from '@/i18n/i18n'
 import type { RebuttalBundle } from '../../../../research-harness/research-rebuttal-model.mjs'
 import {
   assembleAllReplies,
-  clusterReviewers,
-  planReviewerReplies
+  clusterReviewers
 } from '../../../../research-harness/research-rebuttal-assemble.mjs'
 import { predictionIsStale } from '../../../../research-harness/research-rebuttal-records.mjs'
 import type { RebuttalPrediction } from '../../../../research-harness/research-rebuttal-records.mjs'
+import {
+  reviewerAnswers,
+  reviewerRounds,
+  type RebuttalAnswer
+} from '../../../../shared/research/worker-prompts/rebuttal-reviewer-prompts'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 
-export type RebuttalAnswer = ReturnType<
-  typeof planReviewerReplies
->['replies'][number]['answers'][number]
-
-export function reviewerRounds(bundle: RebuttalBundle, reviewerId: string): number[] {
-  const rounds = new Set([
-    1,
-    ...bundle.points.filter((point) => point.reviewer === reviewerId).map((point) => point.round)
-  ])
-  return [...rounds].sort((left, right) => left - right)
-}
-
-/** One reviewer's answers for one round, in review order. */
-export function reviewerAnswers(
-  bundle: RebuttalBundle,
-  reviewerId: string,
-  round: number
-): RebuttalAnswer[] {
-  return (
-    planReviewerReplies(bundle, { round }).replies.find((reply) => reply.reviewer.id === reviewerId)
-      ?.answers ?? []
-  )
-}
+export { reviewerAnswers, reviewerRounds }
+export type { RebuttalAnswer }
 
 export type ReviewerProgress = {
   total: number
@@ -97,6 +80,125 @@ export function openPredictions(
         (prediction.status === 'open' || prediction.status === 'handed-off')
     )
     .sort((left, right) => weight[left.likelihood] - weight[right.likelihood])
+}
+
+/**
+ * How a kept version describes itself, in the UI language. The stored text stays English (it is
+ * written to the record); only the lines Aster itself writes are translated, the rest show as is.
+ */
+export function rebuttalVersionLabel(what: string): string {
+  const exact: Record<string, () => string> = {
+    'Before you edited': () =>
+      translate('research.rebuttal.versionWhat.beforeYouEdited', 'Before you edited'),
+    'Accepted agent change': () =>
+      translate('research.rebuttal.versionWhat.acceptedChange', 'Accepted agent change'),
+    'Undone agent edit': () =>
+      translate('research.rebuttal.versionWhat.undoneEdit', 'Undone agent edit'),
+    'Discarded suggestion': () =>
+      translate('research.rebuttal.versionWhat.discarded', 'Discarded suggestion'),
+    'Before restoring an earlier version': () =>
+      translate(
+        'research.rebuttal.versionWhat.beforeRestoring',
+        'Before restoring an earlier version'
+      ),
+    'Undone regroup': () =>
+      translate('research.rebuttal.versionWhat.undoneRegroup', 'Undone regroup'),
+    'Your text, before the agent passage': () =>
+      translate(
+        'research.rebuttal.versionWhat.beforePassage',
+        'Your text, before the agent passage'
+      ),
+    'Replaced by a newer suggestion': () =>
+      translate('research.rebuttal.versionWhat.replaced', 'Replaced by a newer suggestion'),
+    'Before the agent edit': () =>
+      translate('research.rebuttal.versionWhat.beforeAgentEdit', 'Before the agent edit'),
+    'Agent draft': () => translate('research.rebuttal.versionWhat.agentDraft', 'Agent draft'),
+    'Agent edit': () => translate('research.rebuttal.versionWhat.agentEdit', 'Agent edit'),
+    'Before the regroup': () =>
+      translate('research.rebuttal.versionWhat.beforeRegroup', 'Before the regroup'),
+    'Agent reply for the regrouped concerns': () =>
+      translate(
+        'research.rebuttal.versionWhat.regroupReply',
+        'Agent reply for the regrouped concerns'
+      ),
+    'Suggestion set aside by a regroup': () =>
+      translate('research.rebuttal.versionWhat.setAside', 'Suggestion set aside by a regroup')
+  }
+  if (Object.hasOwn(exact, what)) {
+    return exact[what]()
+  }
+  const prefixed: [RegExp, (match: RegExpMatchArray) => string][] = [
+    [
+      /^Before accepting: (.*)$/s,
+      (match) =>
+        translate(
+          'research.rebuttal.versionWhat.beforeAccepting',
+          'Before accepting: {{request}}',
+          {
+            request:
+              match[1] === 'agent change'
+                ? translate('research.rebuttal.versionWhat.agentChange', 'agent change')
+                : match[1]
+          }
+        )
+    ],
+    [
+      /^Accepted: (.*)$/s,
+      (match) =>
+        translate('research.rebuttal.versionWhat.accepted', 'Accepted: {{request}}', {
+          request: match[1]
+        })
+    ],
+    [
+      /^Restored: (.*)$/s,
+      (match) =>
+        translate('research.rebuttal.versionWhat.restored', 'Restored: {{what}}', {
+          what:
+            match[1] === 'earlier version'
+              ? translate('research.rebuttal.versionWhat.earlierVersion', 'earlier version')
+              : rebuttalVersionLabel(match[1])
+        })
+    ],
+    [
+      /^What you typed for (.+) while it was regrouped$/s,
+      (match) =>
+        translate(
+          'research.rebuttal.versionWhat.typedWhileRegrouped',
+          'What you typed for {{slot}} while it was regrouped',
+          { slot: match[1] }
+        )
+    ],
+    [
+      /^Agent edit: (.*)$/s,
+      (match) =>
+        translate('research.rebuttal.versionWhat.agentEditRequest', 'Agent edit: {{request}}', {
+          request: match[1]
+        })
+    ],
+    [
+      /^(.+)'s reply before it moved into (.+)$/s,
+      (match) =>
+        translate(
+          'research.rebuttal.versionWhat.beforeMove',
+          "{{from}}'s reply before it moved into {{into}}",
+          { from: match[1], into: match[2] }
+        )
+    ],
+    [
+      /^Joined replies of (.+)$/s,
+      (match) =>
+        translate('research.rebuttal.versionWhat.joined', 'Joined replies of {{ids}}', {
+          ids: match[1]
+        })
+    ]
+  ]
+  for (const [pattern, build] of prefixed) {
+    const match = what.match(pattern)
+    if (match) {
+      return build(match)
+    }
+  }
+  return what
 }
 
 export function historyTimeText(at: string, now = Date.now()): string {

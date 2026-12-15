@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { translate } from '@/i18n/i18n'
 import { ResearchChip } from './research-chip'
 import { useResearchRecords } from './research-records-store'
 import { ResearchAgentChatPane } from './ResearchAgentChatPane'
@@ -20,6 +21,22 @@ type Props = {
   visible: boolean
   /** Null while no rebuttal is open, which hides the quick actions. */
   onRequest: ((request: RebuttalAgentRequest) => Promise<string | null>) | null
+}
+
+/** The quick action's name in the UI language; the request itself stays as the agent reads it. */
+function quickActionLabel(request: RebuttalAgentRequest, fallback: string): string {
+  switch (request.kind) {
+    case 'split':
+      return translate('research.rebuttal.agent.quickSplit', 'Split and group the reviews')
+    case 'draft':
+      return translate('research.rebuttal.agent.quickDraft', 'Draft every open reply')
+    case 'assemble':
+      return translate('research.rebuttal.agent.quickAssemble', 'Assemble replies')
+    case 'limits':
+      return translate('research.rebuttal.agent.quickLimits', 'Check against limits')
+    default:
+      return fallback
+  }
 }
 
 /** The author-side Rebuttal chat: it drafts and revises; the person decides what stays. */
@@ -50,9 +67,12 @@ export function ResearchRebuttalAgentPane({ scope, visible, onRequest }: Props):
       hostId={scope.hostId}
       boundSessionId={boundSessionId}
       home={{ kind: 'rebuttal' }}
-      title="Rebuttal agent"
-      sessionLabel="Rebuttal agent chat"
-      emptyHint="Start the Rebuttal chat. It splits reviews into concerns, groups the shared ones, and drafts and revises replies. Its edits show under each reply with Undo; choose Ask first in the ⋯ menu to approve them instead."
+      title={translate('research.rebuttal.agent.title', 'Rebuttal agent')}
+      sessionLabel={translate('research.rebuttal.agent.sessionLabel', 'Rebuttal agent chat')}
+      emptyHint={translate(
+        'research.rebuttal.agent.emptyHint',
+        'Start the Rebuttal chat. It splits reviews into concerns, groups the shared ones, and drafts and revises replies. Its edits show under each reply with Undo; choose Ask first in the ⋯ menu to approve them instead.'
+      )}
       visible={visible}
       className="flex-1"
       excludeSessionIds={excludeSessionIds}
@@ -61,14 +81,20 @@ export function ResearchRebuttalAgentPane({ scope, visible, onRequest }: Props):
       toolbar={
         onRequest ? (
           <div className="shrink-0 space-y-2 px-3 pt-1 pb-2">
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Rebuttal requests">
+            <div
+              className="flex flex-wrap gap-1"
+              role="group"
+              aria-label={translate('research.rebuttal.agent.requestsAria', 'Rebuttal requests')}
+            >
               {REBUTTAL_QUICK_ACTIONS.map(({ request, label }) => (
                 <ResearchChip
                   key={label}
                   disabled={sending !== null}
                   onClick={() => void send(request, label)}
                 >
-                  {sending === label ? 'Sending…' : label}
+                  {sending === label
+                    ? translate('research.rebuttal.turn.sending', 'Sending…')
+                    : quickActionLabel(request, label)}
                 </ResearchChip>
               ))}
               <ResearchRebuttalTurnChips actor="author" />

@@ -83,7 +83,12 @@ function listInput(query: string, overrides: Partial<ListInput> = {}): ListInput
       visibleOpenTabItems: [],
       openTabOverflowCount: 0,
       multiPrimaryFirstScreen: false,
-      multiPrimaryLayout: null
+      multiPrimaryLayout: null,
+      researchEmptyLayout: false,
+      researchPagesOf: 'home',
+      visibleResearchProjectItems: [],
+      researchProjectOverflowCount: 0,
+      visibleResearchPageItems: []
     },
     showCreateAction: true,
     createWorktreeName: query,

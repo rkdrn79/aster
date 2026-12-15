@@ -1,5 +1,6 @@
 import { CheckCircle2, Loader2, Send, Sigma } from 'lucide-react'
 import { useSegmentIndicator } from '@/components/ui/segment-indicator'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { RebuttalReviewer } from '../../../../research-harness/research-rebuttal-model.mjs'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
@@ -38,8 +39,22 @@ function ReviewerChip({
         type="button"
         role="tab"
         aria-selected={selected}
-        aria-label={`${reviewer.id}${label ? ` ${label}` : ''}: ${progress.ready} of ${progress.total} replies ready`}
-        title={progress.waiting ? `${progress.waiting} to review` : undefined}
+        aria-label={translate(
+          'research.rebuttal.rail.compactAria',
+          '{{name}}: {{ready}} of {{total}} replies ready',
+          {
+            name: `${reviewer.id}${label ? ` ${label}` : ''}`,
+            ready: progress.ready,
+            total: progress.total
+          }
+        )}
+        title={
+          progress.waiting
+            ? translate('research.rebuttal.rail.toReview', '{{count}} to review', {
+                count: progress.waiting
+              })
+            : undefined
+        }
         data-state={selected ? 'active' : 'inactive'}
         className={cn(CHIP, 'h-7 flex-row items-center gap-1.5 rounded-lg py-0 pr-2.5 pl-2.5')}
         onClick={onSelect}
@@ -79,16 +94,22 @@ function ReviewerChip({
         {reviewer.rating ? (
           <span
             className="ml-auto text-2xs leading-4 tabular-nums text-muted-foreground"
-            title="Score"
+            title={translate('research.rebuttal.reviewForm.score', 'Score')}
           >
             {reviewer.rating}
-            {reviewer.confidence ? ` · conf ${reviewer.confidence}` : ''}
+            {reviewer.confidence
+              ? ` · ${translate('research.rebuttal.rail.conf', 'conf {{confidence}}', { confidence: reviewer.confidence })}`
+              : ''}
           </span>
         ) : null}
       </span>
       <ResearchProgressBar
         role="progressbar"
-        aria-label={`${reviewer.id}: ${progress.ready} of ${progress.total} replies ready`}
+        aria-label={translate(
+          'research.rebuttal.rail.progressAria',
+          '{{id}}: {{ready}} of {{total}} replies ready',
+          { id: reviewer.id, ready: progress.ready, total: progress.total }
+        )}
         aria-valuemin={0}
         aria-valuemax={progress.total || 1}
         aria-valuenow={progress.ready}
@@ -102,22 +123,49 @@ function ReviewerChip({
       />
       <span className="flex items-center gap-2 text-2xs text-muted-foreground tabular-nums">
         <span>
-          {progress.ready}/{progress.total} ready
+          {translate('research.rebuttal.finish.readyCount', '{{ready}}/{{total}} ready', {
+            ready: progress.ready,
+            total: progress.total
+          })}
         </span>
-        {progress.over ? <span className="text-destructive">over limit</span> : null}
-        {progress.waiting ? <span>· {progress.waiting} to review</span> : null}
+        {progress.over ? (
+          <span className="text-destructive">
+            {translate('research.rebuttal.rail.overLimit', 'over limit')}
+          </span>
+        ) : null}
+        {progress.waiting ? (
+          <span>
+            ·{' '}
+            {translate('research.rebuttal.rail.toReview', '{{count}} to review', {
+              count: progress.waiting
+            })}
+          </span>
+        ) : null}
         {working ? (
           <span
             className="ml-auto inline-flex items-center"
-            title={`Simulated ${reviewer.id} is working`}
+            title={translate(
+              'research.rebuttal.rail.simWorking',
+              'Simulated {{reviewer}} is working',
+              {
+                reviewer: reviewer.id
+              }
+            )}
           >
             <Loader2
               className="size-4 animate-spin"
-              aria-label={`Simulated ${reviewer.id} is working`}
+              aria-label={translate(
+                'research.rebuttal.rail.simWorking',
+                'Simulated {{reviewer}} is working',
+                { reviewer: reviewer.id }
+              )}
             />
           </span>
         ) : done ? (
-          <CheckCircle2 className="ml-auto size-4 text-status-success" aria-label="All ready" />
+          <CheckCircle2
+            className="ml-auto size-4 text-status-success"
+            aria-label={translate('research.rebuttal.rail.allReady', 'All ready')}
+          />
         ) : null}
       </span>
     </button>
@@ -197,7 +245,7 @@ export function ResearchRebuttalReviewerRail({
       <div
         ref={setRail}
         role="tablist"
-        aria-label="Reviewers"
+        aria-label={translate('research.rebuttal.rail.reviewers', 'Reviewers')}
         className={cn(
           'group/rail scrollbar-none relative flex max-w-full w-fit items-stretch gap-0.5 overflow-x-auto bg-muted p-0.5',
           compact ? 'rounded-[10px]' : 'rounded-2xl p-1'
@@ -223,16 +271,23 @@ export function ResearchRebuttalReviewerRail({
           aria-hidden
         />
         <ViewChip
-          label="General"
-          detail="Shared response"
+          label={translate('research.rebuttal.rail.general', 'General')}
+          detail={translate('research.rebuttal.rail.sharedResponse', 'Shared response')}
           Icon={Sigma}
           selected={view === 'general'}
           onSelect={() => onViewChange('general')}
           compact={compact}
         />
         <ViewChip
-          label="Finish"
-          detail={total ? `${ready}/${total} ready` : 'Limits and export'}
+          label={translate('research.rebuttal.rail.finish', 'Finish')}
+          detail={
+            total
+              ? translate('research.rebuttal.finish.readyCount', '{{ready}}/{{total}} ready', {
+                  ready,
+                  total
+                })
+              : translate('research.rebuttal.rail.limitsExport', 'Limits and export')
+          }
           Icon={Send}
           selected={view === 'finish'}
           onSelect={() => onViewChange('finish')}

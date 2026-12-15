@@ -97,6 +97,72 @@ beforeEach(() => {
   }
 })
 
+const OTHER: ResearchHomeProject = {
+  ...PROJECT,
+  key: 'b',
+  name: 'Beacon',
+  workspaces: [{ ...PROJECT.workspaces[0], id: 'wt-b', repoId: 'b', branch: 'dev' }]
+}
+
+function listedIds(listKind: 'research-project' | 'research-page', insideProject: boolean) {
+  return buildResearchQuickActions({
+    projects: [PROJECT, OTHER],
+    experiments: [],
+    insideProject,
+    activeProject: insideProject ? PROJECT : null
+  })
+    .filter((action) => action.listKind === listKind)
+    .map((action) => ({
+      id: action.id.replace('research:', ''),
+      title: action.title,
+      tail: action.tail
+    }))
+}
+
+describe('Cmd+J destinations that head the empty palette', () => {
+  it('lists every project, the open one marked Current and the others by branch', () => {
+    expect(listedIds('research-project', true)).toEqual([
+      { id: 'project:a', title: 'Atlas', tail: 'Current' },
+      { id: 'project:b', title: 'Beacon', tail: 'dev' }
+    ])
+  })
+
+  it('lists the open project’s pages under the names the sidebar uses', () => {
+    expect(listedIds('research-page', true).map((page) => page.title)).toEqual([
+      'Chats',
+      'Experiments',
+      'Writing',
+      'Figures',
+      'Rebuttal',
+      'Library',
+      'Terminal'
+    ])
+  })
+
+  it('lists the home pages instead on the home screen, with nothing marked Current', () => {
+    expect(listedIds('research-page', false).map((page) => page.title)).toEqual([
+      'Home',
+      'Deadlines',
+      'Compute'
+    ])
+    expect(listedIds('research-project', false).map((project) => project.tail)).toEqual([
+      'main',
+      'dev'
+    ])
+  })
+
+  it('leaves Experiments and settings to typed searches', () => {
+    const listed = buildResearchQuickActions({
+      projects: [],
+      experiments: [{ id: 'e1', name: 'baseline', workspaceId: 'wt-a' }],
+      insideProject: true,
+      activeProject: PROJECT
+    }).filter((action) => action.listKind)
+    expect(listed.map((action) => action.id)).not.toContain('research:experiment:e1')
+    expect(listed.map((action) => action.id)).not.toContain('research:settings')
+  })
+})
+
 describe('Cmd+J destinations inside a project', () => {
   it("lists the pages in the tree's order, Terminal last", () => {
     const pages = actions()

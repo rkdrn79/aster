@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchFindingSeverity } from '../../../../shared/research/research-quality-findings'
-import { FINDING_SEVERITY_DOT, FINDING_SEVERITY_LABELS } from './research-findings-format'
+import { FINDING_SEVERITY_DOT, findingSeverityLabel } from './research-findings-format'
 
 /** One notebook section: a quiet label, an optional action on its right, and its content. */
 export function NotebookSection({
@@ -34,7 +34,7 @@ export function NotebookSeverityMarker({
   return (
     <span
       role="img"
-      aria-label={FINDING_SEVERITY_LABELS[severity]}
+      aria-label={findingSeverityLabel(severity)}
       className={cn('size-1.5 rounded-full', FINDING_SEVERITY_DOT[severity])}
     />
   )

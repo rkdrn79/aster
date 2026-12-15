@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { rebuttalOwnerKey, type RebuttalOwner } from './research-rebuttal-files'
@@ -110,7 +111,7 @@ export function selectRebuttal(owner: RebuttalOwner, slug: string): Promise<void
 export async function reloadRebuttal(owner: RebuttalOwner): Promise<RebuttalSnapshot> {
   const { folder, selectedSlug, ownerKey } = useResearchRebuttal.getState()
   if (!folder || !selectedSlug || ownerKey !== rebuttalOwnerKey(owner)) {
-    throw new Error('Choose a rebuttal first.')
+    throw new Error(translate('research.rebuttal.errors.chooseFirst', 'Choose a rebuttal first.'))
   }
   const snapshot = await loadRebuttalSnapshot(owner, folder, selectedSlug)
   const current = useResearchRebuttal.getState()

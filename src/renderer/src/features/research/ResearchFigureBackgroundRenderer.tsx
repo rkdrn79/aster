@@ -56,8 +56,9 @@ export type FigureRendererKind = 'app' | 'window' | 'side'
 /**
  * Renders figure previews with no Figures page open, for agents drawing on any project Aster
  * knows (this computer or a server): watches scenes, debounces, renders off-screen through the
- * editor's own export, answers `figures preview` requests, starts the art directors an agent asks
- * for, and stamps each project so the harness knows it is here. Mounted by the main window and by
+ * editor's own export, answers `figures preview` requests, starts an art director an agent asks
+ * for only when the host that owns the project cannot (the host starts it itself from the
+ * figure's record, see research-figure-critic-host.ts), and stamps each project so the harness knows it is here. Mounted by the main window and by
  * every project window; the main process elects one of them leader and ticks only it, so exactly
  * one renderer runs app-wide, and another takes over when it closes.
  */
@@ -92,6 +93,7 @@ export default function ResearchFigureBackgroundRenderer({
         },
         startCritic: (request) => {
           // Why here and not on a page: an agent asked for its art director whichever page is open.
+          // The host starts it when it can; `startWantedFigureCritic` leaves it to the host then.
           void import('./research-figure-critic').then(({ startWantedFigureCritic }) =>
             startWantedFigureCritic(request)
           )

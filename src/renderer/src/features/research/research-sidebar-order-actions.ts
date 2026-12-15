@@ -98,7 +98,7 @@ export function dropResearchItemRow(item: ResearchProjectItem, gap: number): boo
 export function hideResearchSpaceRow(space: ResearchSpace): void {
   updateResearchSidebarOrder((order) => hideResearchSpace(order, space))
   announceResearchOrder(
-    translate('research.order.hiddenSpace', '{{name}} hidden from the sidebar', {
+    translate('research.order.hiddenSpace', '{{name}} hidden in all projects', {
       name: researchProjectItemLabel(space)
     })
   )
@@ -107,7 +107,7 @@ export function hideResearchSpaceRow(space: ResearchSpace): void {
 export function showResearchSpaceRow(space: ResearchSpace): void {
   updateResearchSidebarOrder((order) => showResearchSpace(order, space))
   announceResearchOrder(
-    translate('research.order.shownSpace', '{{name}} shown in the sidebar', {
+    translate('research.order.shownSpace', '{{name}} shown in all projects', {
       name: researchProjectItemLabel(space)
     })
   )

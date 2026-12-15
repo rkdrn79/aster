@@ -22,8 +22,10 @@ import {
 } from './research-gpu-local-server'
 import { linkSubmittedJobToRun, prepareResearchSlurmRunLink } from './research-slurm-run-submit'
 import {
+  heldJobsAsListed,
   lastResearchGpuDispatch,
   readResearchGpuHostBudget,
+  researchGpuReleaseOwnerHere,
   submitResearchSlurmJobWithBudget
 } from './research-gpu-scheduler'
 
@@ -80,8 +82,6 @@ export async function readResearchGpuAgentStatus({
     hosts.map(async (host) => {
       const read = await readResearchGpuHostBudget(host.targetId, true)
       const budget = read.status === 'ok' ? read.budget : null
-      const projectName = (key: string): string =>
-        budget?.projects.find((project) => project.projectKey === key)?.projectName ?? key
       return {
         server: labels.get(host.targetId) ?? host.targetId,
         targetId: host.targetId,
@@ -95,12 +95,11 @@ export async function readResearchGpuAgentStatus({
           maxGpus: project.maxGpus,
           priority: project.priority
         })),
-        heldJobs: (budget?.held ?? []).map((job) => ({
-          jobId: job.jobId,
-          gpus: job.gpus,
-          project: projectName(job.projectKey)
-        })),
+        heldJobs: budget ? heldJobsAsListed(budget) : [],
         lastRelease: lastResearchGpuDispatch(host.targetId),
+        ...(host.autoRelease && researchGpuReleaseOwnerHere(host.targetId)
+          ? { releaseOwner: 'host' as const }
+          : {}),
         error: read.status === 'error' ? read.message : null
       }
     })

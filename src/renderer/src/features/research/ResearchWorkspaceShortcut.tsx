@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { translate } from '@/i18n/i18n'
 import { Check, ChevronsUpDown, FolderOpen, GitBranchPlus, Search } from 'lucide-react'
@@ -17,10 +18,26 @@ import { canCreateResearchWorktree, openResearchNewWorktree } from './research-n
 import { useRemoteHostLabel } from './research-host-label'
 import { researchWindowSideId } from './research-window-surface'
 import { ResearchProjectMonogram } from './ResearchProjectMonogram'
+import { ResearchSettingsButton } from './ResearchSettingsButton'
 
+/**
+ * The sidebar's footer: the open project's workspaces, and the gear that opens Settings. A
+ * project side keeps only the workspaces, since Settings is the main window's.
+ */
 export function ResearchWorkspaceShortcut(): React.JSX.Element | null {
+  // Why: the footer and gear are made with translate(), so a language change must redraw them.
+  useTranslation()
   const insideProject = useAppStore(selectResearchInsideProject)
-  return insideProject ? <ResearchWorkspaceSwitcher /> : null
+  const inSide = researchWindowSideId() !== null
+  if (inSide && !insideProject) {
+    return null
+  }
+  return (
+    <div className="mt-auto flex shrink-0 items-center gap-1 p-2">
+      {insideProject ? <ResearchWorkspaceSwitcher /> : <span className="flex-1" />}
+      {inSide ? null : <ResearchSettingsButton />}
+    </div>
+  )
 }
 
 /** The open project's workspaces; other projects are one step back, on the home screen. */
@@ -51,7 +68,7 @@ function ResearchWorkspaceSwitcher(): React.JSX.Element {
     .join('\n')
 
   return (
-    <div className="mt-auto shrink-0 p-2">
+    <div className="min-w-0 flex-1">
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <button

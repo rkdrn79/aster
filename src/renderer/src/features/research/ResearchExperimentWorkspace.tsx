@@ -157,13 +157,13 @@ export function ResearchExperimentWorkspace({
   /** The view that opened the screen: Compare starts on Compare, Runs on the notebook. */
   pageTab: 'runs' | 'compare'
 }): React.JSX.Element {
-  const pageWorkspace = useExperimentWorkspace(pageTab)
-  const { experiment } = pageWorkspace
   // Why: in a hub panel the hub chat is the agent, and each panel keeps its own page.
   const panel = useResearchPanelHost()
   const [panelPage, setPanelPage] = useState<ExperimentPage>(
     panel?.kind === 'experiment' ? 'notebook' : 'runs'
   )
+  const pageWorkspace = useExperimentWorkspace(pageTab, panel ? panelPage : null)
+  const { experiment } = pageWorkspace
   const page = panel ? panelPage : pageWorkspace.page
   const setPage = panel ? setPanelPage : pageWorkspace.setPage
   // Why: Details and the notebook switch pages through the workspace; a panel keeps its own.

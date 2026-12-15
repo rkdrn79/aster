@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   BookOpen,
   CalendarClock,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAppStore } from '@/store'
+import { i18n, translate } from '@/i18n/i18n'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/resolved-worktree-execution-host'
 import {
   enterResearchWorkspace,
@@ -74,27 +76,58 @@ function openSettings(): void {
   state.openSettingsPage()
 }
 
-/** ⌘K destinations in the Research layout: pages, projects and the open project's Experiments. */
+/** Marks a destination as one of the rows that head the empty palette. */
+function listed(
+  action: CmdJQuickAction,
+  listKind: NonNullable<CmdJQuickAction['listKind']>,
+  tail?: string
+): CmdJQuickAction {
+  return tail ? { ...action, listKind, tail } : { ...action, listKind }
+}
+
+/**
+ * ⌘K destinations in the Research layout: pages, projects and the open project's Experiments.
+ * Projects and the pages of the open project (the home pages on the home screen) also head the
+ * palette while nothing is typed.
+ */
 export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQuickAction[] {
+  const home = (action: CmdJQuickAction): CmdJQuickAction =>
+    inputs.insideProject ? action : listed(action, 'research-page')
   const actions: CmdJQuickAction[] = [
-    destination('home', 'Home', 'All research projects', House, ['projects'], () =>
-      openResearchHome()
+    home(
+      destination(
+        'home',
+        'Home',
+        translate('research.palette.home', 'All research projects'),
+        House,
+        ['projects'],
+        () => openResearchHome()
+      )
     ),
-    destination(
-      'deadlines',
-      'Deadlines',
-      'Conference deadlines',
-      CalendarClock,
-      ['conference', 'planning'],
-      () => openResearchHome('research-deadlines')
+    home(
+      destination(
+        'deadlines',
+        'Deadlines',
+        translate('research.palette.deadlines', 'Conference deadlines'),
+        CalendarClock,
+        ['conference', 'planning'],
+        () => openResearchHome('research-deadlines')
+      )
     ),
-    destination('compute', 'Compute', 'Hosts and running jobs', Server, ['gpu', 'hosts'], () =>
-      openResearchHome('research-compute')
+    home(
+      destination(
+        'compute',
+        'Compute',
+        translate('research.palette.compute', 'Hosts and running jobs'),
+        Server,
+        ['gpu', 'hosts'],
+        () => openResearchHome('research-compute')
+      )
     ),
     destination(
       'settings',
-      'Research settings',
-      'Defaults for agents, deadlines and Library',
+      translate('research.palette.settingsTitle', 'Research settings'),
+      translate('research.palette.settings', 'Defaults for agents, deadlines and Library'),
       Settings,
       ['preferences'],
       openSettings
@@ -110,62 +143,85 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
           openResearchView(fallback)
         }
       }
+    const page = (
+      id: string,
+      title: string,
+      description: string,
+      icon: LucideIcon,
+      keywords: string[],
+      target: ResearchPageShortcut,
+      fallback: Parameters<typeof openResearchView>[0]
+    ): CmdJQuickAction =>
+      listed(
+        destination(id, title, description, icon, keywords, open(target, fallback)),
+        'research-page'
+      )
     actions.push(
-      destination(
+      page(
         'hub',
-        'Chat',
-        'The project’s agent chat, with panels beside it',
+        translate('research.tree.chats', 'Chats'),
+        translate('research.palette.chats', 'The project’s agent chat, with panels beside it'),
         MessageSquareText,
-        ['hub', 'agent', 'panels'],
-        open('chat', 'research-hub')
+        ['chat', 'hub', 'agent', 'panels'],
+        'chat',
+        'research-hub'
       ),
-      destination(
+      page(
         'experiments',
         'Experiments',
-        'This project’s Experiments',
+        translate('research.palette.experiments', 'This project’s Experiments'),
         FlaskConical,
         ['runs'],
-        open('experiments', 'research-experiments')
+        'experiments',
+        'research-experiments'
       ),
-      destination(
+      page(
         'writing',
         'Writing',
-        'The paper and LaTeX source',
+        translate('research.palette.writing', 'The paper and LaTeX source'),
         PenLine,
         ['paper'],
-        open('writing', 'research-writing')
+        'writing',
+        'research-writing'
       ),
-      destination(
+      page(
         'figures',
         'Figures',
-        'Diagrams and plots for the paper, drawn with the Figure agent',
+        translate(
+          'research.palette.figures',
+          'Diagrams and plots for the paper, drawn with the Figure agent'
+        ),
         Shapes,
         ['figure', 'diagram', 'excalidraw', 'plot'],
-        open('figures', 'research-figures')
+        'figures',
+        'research-figures'
       ),
-      destination(
+      page(
         'rebuttal',
         'Rebuttal',
-        'Reviews, responses and the rebuttal PDF',
+        translate('research.palette.rebuttal', 'Reviews, responses and the rebuttal PDF'),
         MessageSquareReply,
         ['reviews', 'openreview'],
-        open('rebuttal', 'research-rebuttal')
+        'rebuttal',
+        'research-rebuttal'
       ),
-      destination(
+      page(
         'library',
         'Library',
-        'Papers and reading',
+        translate('research.palette.library', 'Papers and reading'),
         BookOpen,
         ['papers', 'read'],
-        open('library', 'research-library')
+        'library',
+        'research-library'
       ),
-      destination(
+      page(
         'terminal',
         'Terminal',
-        'Terminal agents beside the chat',
+        translate('research.palette.terminal', 'Terminal agents beside the chat'),
         SquareTerminal,
         ['terminal', 'workbench', 'agents', 'shell'],
-        open('terminal', 'terminal')
+        'terminal',
+        'terminal'
       )
     )
     for (const experiment of inputs.experiments) {
@@ -191,14 +247,19 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
   for (const project of inputs.projects) {
     const workspace = project.workspaces[0]
     if (workspace) {
+      const current = project.key === inputs.activeProject?.key
       actions.push(
-        destination(
-          `project:${project.key}`,
-          project.name,
-          'Research project',
-          FolderOpen,
-          ['project'],
-          () => enterResearchWorkspace(workspace)
+        listed(
+          destination(
+            `project:${project.key}`,
+            project.name,
+            translate('research.palette.project', 'Research project'),
+            FolderOpen,
+            ['project'],
+            () => enterResearchWorkspace(workspace)
+          ),
+          'research-project',
+          current ? translate('research.palette.current', 'Current') : (workspace.branch ?? '')
         )
       )
     }
@@ -215,7 +276,11 @@ export function useResearchQuickActions(): CmdJQuickAction[] {
   const activeHostId = useAppStore((state) => state.activeWorkspaceExecutionHostId)
   const document = useResearchRecords((state) => state.document)
   const projects = useResearchHomeProjects()
+  useTranslation()
+  const language = i18n.language
   return useMemo(() => {
+    // Why: the rows' text is made here, so a language change has to rebuild them.
+    void language
     if (!enabled) {
       return []
     }
@@ -231,5 +296,5 @@ export function useResearchQuickActions(): CmdJQuickAction[] {
       insideProject,
       activeProject: findResearchActiveProject(projects, workspaceId, activeHostId).project
     })
-  }, [activeHostId, document, enabled, hostId, insideProject, projects, workspaceId])
+  }, [activeHostId, document, enabled, hostId, insideProject, language, projects, workspaceId])
 }

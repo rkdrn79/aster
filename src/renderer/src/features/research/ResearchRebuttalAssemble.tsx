@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Save } from 'lucide-react'
-import { CopyCheckIcon } from '@/components/ui/animated-check'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { cn } from '@/lib/utils'
 import {
   assembleAllReplies,
   assembleGeneralResponse,
@@ -21,15 +20,19 @@ import { ResearchRebuttalPdfPanel } from './ResearchRebuttalPdfPanel'
 import { writeRebuttalOutput } from './research-rebuttal-mutations'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 import type { RebuttalActions } from './use-research-rebuttal-actions'
-import { ResearchProgressBar } from './research-progress-bar'
-import { RAISED_CARD } from './research-surface-classes'
+import { OutputCard } from './ResearchRebuttalOutputCard'
 
 type Output = 'replies' | 'general' | 'pdf'
 
-const SHARED_LABELS: Record<RebuttalSharedAnswerMode, string> = {
-  reviewer: 'First reviewer',
-  general: 'General response',
-  repeat: 'Every reply'
+function sharedLabel(mode: RebuttalSharedAnswerMode): string {
+  switch (mode) {
+    case 'reviewer':
+      return translate('research.rebuttal.assemble.sharedReviewer', 'First reviewer')
+    case 'general':
+      return translate('research.rebuttal.assemble.general', 'General response')
+    case 'repeat':
+      return translate('research.rebuttal.assemble.sharedRepeat', 'Every reply')
+  }
 }
 
 type Props = {
@@ -40,105 +43,6 @@ type Props = {
   actions: Pick<RebuttalActions, 'saveReply' | 'acceptProposal' | 'discardProposal'>
   /** Fixes the view to one output and hides the switch. */
   only?: Output
-}
-
-export function CharMeter({ chars, limit }: { chars: number; limit: number }): React.JSX.Element {
-  const ratio = limit > 0 ? chars / limit : 0
-  return (
-    <div className="flex min-w-36 items-center gap-2">
-      <ResearchProgressBar
-        role="meter"
-        aria-label="Characters used"
-        aria-valuemin={0}
-        aria-valuemax={limit}
-        aria-valuenow={chars}
-        className="h-1.5 flex-1"
-        fills={[
-          {
-            fraction: ratio,
-            tone: ratio > 1 ? 'danger' : ratio > 0.9 ? 'warning' : 'muted'
-          }
-        ]}
-      />
-      <span
-        className={cn(
-          'shrink-0 text-xs tabular-nums',
-          ratio > 1 ? 'font-medium text-destructive' : 'text-muted-foreground'
-        )}
-      >
-        {chars.toLocaleString()} / {limit.toLocaleString()}
-      </span>
-    </div>
-  )
-}
-
-function OutputCard({
-  title,
-  text,
-  chars,
-  limit,
-  missing,
-  children,
-  translation
-}: {
-  title: string
-  text: string
-  chars: number
-  limit: number
-  missing: string[]
-  children?: React.ReactNode
-  /** The same text in the reading language, with its label, shown under it. */
-  translation?: { label: string; text: string } | null
-}): React.JSX.Element {
-  const [copied, setCopied] = useState(false)
-  return (
-    <article aria-label={title} className={cn(RAISED_CARD, 'overflow-hidden')}>
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 pb-2">
-        <h3 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h3>
-        <CharMeter chars={chars} limit={limit} />
-        <Button
-          size="xs"
-          variant="ghost"
-          onClick={() =>
-            void window.api.ui.writeClipboardText(text).then(() => {
-              setCopied(true)
-              window.setTimeout(() => setCopied(false), 1500)
-            })
-          }
-        >
-          <CopyCheckIcon copied={copied} /> {copied ? 'Copied' : 'Copy'}
-        </Button>
-      </header>
-      {chars > limit ? (
-        <p className="mx-4 mt-1 rounded-lg bg-destructive/8 px-3 py-2 text-xs text-destructive">
-          {(chars - limit).toLocaleString()} characters over the limit. Shorten the answers below or
-          ask the agent to check against limits.
-        </p>
-      ) : null}
-      {missing.length ? (
-        <p className="mx-4 mt-1 rounded-lg bg-status-warning/10 px-3 py-2 text-xs text-status-warning">
-          No answer yet for {missing.join(', ')}.
-        </p>
-      ) : null}
-      {children}
-      <pre className="scrollbar-sleek max-h-96 overflow-auto px-4 pt-2 pb-4 font-sans text-sm leading-6 whitespace-pre-wrap break-words">
-        {text || 'Nothing to send yet.'}
-      </pre>
-      {translation ? (
-        <section
-          aria-label={`${translation.label} translation`}
-          className="mx-4 mb-4 border-l-2 border-border pl-3"
-        >
-          <p className="text-3xs font-medium text-muted-foreground">
-            {translation.label} · for reading only, not sent
-          </p>
-          <p className="scrollbar-sleek max-h-96 overflow-auto text-sm leading-6 break-words whitespace-pre-wrap text-muted-foreground">
-            {translation.text}
-          </p>
-        </section>
-      ) : null}
-    </article>
-  )
 }
 
 export function ResearchRebuttalAssemble({
@@ -181,16 +85,22 @@ export function ResearchRebuttalAssemble({
             variant="outline"
             size="xs"
             value={output}
-            aria-label="Output"
+            aria-label={translate('research.rebuttal.assemble.output', 'Output')}
             onValueChange={(value) => {
               if (value === 'replies' || value === 'general' || value === 'pdf') {
                 setOutput(value)
               }
             }}
           >
-            <ToggleGroupItem value="replies">Reviewer replies</ToggleGroupItem>
-            <ToggleGroupItem value="general">General response</ToggleGroupItem>
-            <ToggleGroupItem value="pdf">One-page PDF</ToggleGroupItem>
+            <ToggleGroupItem value="replies">
+              {translate('research.rebuttal.assemble.reviewerReplies', 'Reviewer replies')}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="general">
+              {translate('research.rebuttal.assemble.general', 'General response')}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="pdf">
+              {translate('research.rebuttal.assemble.pdf', 'One-page PDF')}
+            </ToggleGroupItem>
           </ToggleGroup>
         )}
         {output === 'pdf' ? null : (
@@ -200,7 +110,9 @@ export function ResearchRebuttalAssemble({
                 htmlFor="rebuttal-reply-limit"
                 className="block text-2xs text-muted-foreground"
               >
-                {output === 'general' ? 'General limit' : 'Reply limit'}
+                {output === 'general'
+                  ? translate('research.rebuttal.assemble.generalLimit', 'General limit')
+                  : translate('research.rebuttal.assemble.replyLimit', 'Reply limit')}
               </label>
               <Input
                 id="rebuttal-reply-limit"
@@ -227,14 +139,16 @@ export function ResearchRebuttalAssemble({
               />
             </div>
             <div className="space-y-1">
-              <span className="block text-2xs text-muted-foreground">Shared answers in</span>
+              <span className="block text-2xs text-muted-foreground">
+                {translate('research.rebuttal.assemble.sharedIn', 'Shared answers in')}
+              </span>
               <ToggleGroup
                 type="single"
                 variant="outline"
                 size="xs"
                 value={meta.assembly.shared}
                 disabled={readOnly}
-                aria-label="Shared answers in"
+                aria-label={translate('research.rebuttal.assemble.sharedIn', 'Shared answers in')}
                 onValueChange={(value) => {
                   if (value === 'reviewer' || value === 'general' || value === 'repeat') {
                     void onUpdateMeta((current) => ({
@@ -246,7 +160,7 @@ export function ResearchRebuttalAssemble({
               >
                 {(['reviewer', 'general', 'repeat'] as const).map((mode) => (
                   <ToggleGroupItem key={mode} value={mode}>
-                    {SHARED_LABELS[mode]}
+                    {sharedLabel(mode)}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
@@ -258,7 +172,8 @@ export function ResearchRebuttalAssemble({
                 className="ml-auto"
                 onClick={() => void saveOutputs()}
               >
-                <Save aria-hidden /> Save to responses/
+                <Save aria-hidden />{' '}
+                {translate('research.rebuttal.assemble.saveOutputs', 'Save to responses/')}
               </Button>
             )}
           </>
@@ -266,7 +181,14 @@ export function ResearchRebuttalAssemble({
       </div>
       {savedAt && output !== 'pdf' ? (
         <p role="status" className="text-xs text-muted-foreground">
-          Saved to {snapshot.directory}/responses/ at {savedAt}.
+          {translate(
+            'research.rebuttal.assemble.savedAt',
+            'Saved to {{directory}}/responses/ at {{time}}.',
+            {
+              directory: snapshot.directory,
+              time: savedAt
+            }
+          )}
         </p>
       ) : null}
       {error ? (
@@ -281,7 +203,13 @@ export function ResearchRebuttalAssemble({
             return (
               <OutputCard
                 key={`${reply.reviewer}-${reply.round}`}
-                title={`Reply to ${reply.name}${reply.name === reply.reviewer ? '' : ` (${reply.reviewer})`}${reply.round > 1 ? ` · round ${reply.round}` : ''}`}
+                title={`${translate('research.rebuttal.assemble.replyTo', 'Reply to {{name}}', {
+                  name: `${reply.name}${reply.name === reply.reviewer ? '' : ` (${reply.reviewer})`}`
+                })}${
+                  reply.round > 1
+                    ? ` · ${translate('research.rebuttal.assemble.round', 'round {{round}}', { round: reply.round })}`
+                    : ''
+                }`}
                 text={reply.text}
                 chars={reply.chars}
                 limit={reply.limit}
@@ -290,17 +218,28 @@ export function ResearchRebuttalAssemble({
                 {reply.round > 1 ? null : (
                   <details className="mx-4 rounded-lg bg-muted/50 px-3 py-2 dark:bg-muted/40">
                     <summary className="cursor-pointer text-xs text-muted-foreground select-none">
-                      Opening{reviewer?.opening ? '' : ' (none)'}
+                      {reviewer?.opening
+                        ? translate('research.rebuttal.assemble.opening', 'Opening')
+                        : translate('research.rebuttal.assemble.openingNone', 'Opening (none)')}
                     </summary>
                     <ResearchRebuttalSlotField
                       className="mt-2"
                       snapshot={snapshot}
                       slot={`opening:${reply.reviewer}`}
-                      label={`Opening for ${reply.reviewer}`}
+                      label={translate(
+                        'research.rebuttal.assemble.openingFor',
+                        'Opening for {{reviewer}}',
+                        {
+                          reviewer: reply.reviewer
+                        }
+                      )}
                       value={reviewer?.opening ?? ''}
                       readOnly={readOnly}
                       rows={3}
-                      placeholder="One or two sentences before the answers, e.g. thanks and the main change"
+                      placeholder={translate(
+                        'research.rebuttal.assemble.openingPlaceholder',
+                        'One or two sentences before the answers, e.g. thanks and the main change'
+                      )}
                       actions={actions}
                     />
                   </details>
@@ -309,7 +248,9 @@ export function ResearchRebuttalAssemble({
             )
           })
         ) : (
-          <p className="text-sm text-muted-foreground">Add reviews to assemble replies</p>
+          <p className="text-sm text-muted-foreground">
+            {translate('research.rebuttal.assemble.addReviews', 'Add reviews to assemble replies')}
+          </p>
         )
       ) : output === 'general' ? (
         <>
@@ -317,24 +258,30 @@ export function ResearchRebuttalAssemble({
             <ResearchRebuttalSlotField
               snapshot={snapshot}
               slot="general:intro"
-              label="Intro"
+              label={translate('research.rebuttal.assemble.intro', 'Intro')}
               value={meta.general.intro}
               readOnly={readOnly}
-              placeholder="Thank the reviewers once and name the main changes"
+              placeholder={translate(
+                'research.rebuttal.assemble.introPlaceholder',
+                'Thank the reviewers once and name the main changes'
+              )}
               actions={actions}
             />
             <ResearchRebuttalSlotField
               snapshot={snapshot}
               slot="general:closing"
-              label="Closing"
+              label={translate('research.rebuttal.assemble.closing', 'Closing')}
               value={meta.general.closing}
               readOnly={readOnly}
-              placeholder="Optional closing sentence"
+              placeholder={translate(
+                'research.rebuttal.assemble.closingPlaceholder',
+                'Optional closing sentence'
+              )}
               actions={actions}
             />
           </div>
           <OutputCard
-            title="General response"
+            title={translate('research.rebuttal.assemble.general', 'General response')}
             text={general.text}
             chars={general.chars}
             limit={general.limit}

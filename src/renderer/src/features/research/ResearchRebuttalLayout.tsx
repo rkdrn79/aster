@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useMeasuredWidth } from '@/components/right-sidebar/right-sidebar-measured-width'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { ResearchResizableSidePane, useStoredSidePaneWidth } from './ResearchResizableSidePane'
 import {
@@ -52,7 +53,7 @@ export function ResearchRebuttalLayout({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{main}</div>
       <ResearchResizableSidePane
         side="end"
-        label="Resize the side panel"
+        label={translate('research.rebuttal.layout.resize', 'Resize the side panel')}
         width={sideWidth}
         bounds={bounds}
         defaultWidth={SIDE_LIMITS.defaultWidth}

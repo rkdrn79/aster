@@ -3,6 +3,8 @@ import type {
   PhoneNotifySubscribeResult,
   PhoneNotifyVapidKeyResult
 } from '../../../shared/phone-notify-contract'
+import { base64urlBytes, sameKey } from './phone-notify-keys'
+import { resolvePushScope } from './phone-notify-scopes'
 
 const LOCAL_HOST = { kind: 'local' } as const
 
@@ -36,23 +38,6 @@ export function readPhoneNotifySupport(): PhoneNotifySupport {
   return isAppleTouchDevice() && !isStandaloneApp() ? 'home-screen' : 'unsupported'
 }
 
-function base64urlBytes(value: string): Uint8Array<ArrayBuffer> {
-  const base64 = value.replace(/-/g, '+').replace(/_/g, '/')
-  const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='))
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0))
-}
-
-function sameKey(existing: ArrayBuffer | null, publicKey: string): boolean {
-  if (!existing) {
-    return false
-  }
-  const expected = base64urlBytes(publicKey)
-  const actual = new Uint8Array(existing)
-  return (
-    actual.length === expected.length && actual.every((byte, index) => byte === expected[index])
-  )
-}
-
 /** The host's VAPID key, or null when the host predates phone notifications or cannot send them. */
 export async function readHostVapidKey(): Promise<string | null> {
   try {
@@ -67,9 +52,45 @@ export async function readHostVapidKey(): Promise<string | null> {
   }
 }
 
-export function registerPhoneNotifyWorker(): Promise<ServiceWorkerRegistration> {
-  // Why relative: the hosted client lives under a folder (e.g. /app/), which becomes the scope.
-  return navigator.serviceWorker.register('./sw.js', { scope: './' })
+/** Waits, up to a limit, for a freshly registered worker to take over; subscribing needs it active. */
+export async function waitForActiveWorker(
+  registration: Pick<ServiceWorkerRegistration, 'active' | 'installing' | 'waiting'>,
+  timeoutMs = 10_000
+): Promise<void> {
+  const worker = registration.active ? null : (registration.installing ?? registration.waiting)
+  if (!worker) {
+    return
+  }
+  await new Promise<void>((resolve) => {
+    const timer = window.setTimeout(resolve, timeoutMs)
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'activated') {
+        window.clearTimeout(timer)
+        resolve()
+      }
+    })
+  })
+}
+
+/**
+ * The worker registration that holds this server's push subscription. Each server has its own
+ * scope (phone-notify-scopes.ts), so subscribing for one never replaces another's.
+ */
+export async function registerPhoneNotifyWorker(
+  hostId: string,
+  publicKey: string
+): Promise<ServiceWorkerRegistration> {
+  // Why relative: the hosted client lives under a folder (e.g. /app/), which holds the worker.
+  const scope = await resolvePushScope({
+    hostId,
+    publicKey,
+    registrations: await navigator.serviceWorker.getRegistrations(),
+    base: document.baseURI,
+    storage: window.localStorage
+  })
+  const registration = await navigator.serviceWorker.register('./sw.js', { scope })
+  await waitForActiveWorker(registration)
+  return registration
 }
 
 /** This browser's subscription for `publicKey`; one made for another host key is dropped. */

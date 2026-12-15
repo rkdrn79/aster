@@ -549,6 +549,7 @@ import {
   RepoUpdate
 } from './repo-params'
 import {
+  ResearchGpuHeldJobParams,
   ResearchGpuHostPolicyParams,
   ResearchGpuStatusParams,
   ResearchGpuSubmitParams
@@ -565,6 +566,7 @@ import {
   ResearchGraphSettleParams,
   ResearchGraphTrackParams
 } from './research-graph-params'
+import { ResearchInboxDismissParams, ResearchInboxListParams } from './research-inbox-params'
 import { ResearchModelRegisterParams } from './research-model-params'
 import {
   ResearchAnalysisReadParams,
@@ -604,6 +606,7 @@ import {
   ResearchRunWatchParams,
   ResearchRunWatchWakeParams
 } from './research-run-params'
+import { ResearchWorkersListParams, ResearchWorkersStartParams } from './research-workers-params'
 import { BrowserTarget } from './rpc-param-primitives'
 import { ClientCapabilitiesUpdate } from './runtime-client-capabilities-params'
 import { SessionTabsUnsubscribeAllParams } from './session-tabs-params'
@@ -1405,6 +1408,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'researchFindings.list': ResearchFindingsListParams,
   'researchFindings.setStatus': ResearchFindingsSetStatusParams,
   'researchGpu.applyHostPolicy': ResearchGpuHostPolicyParams,
+  'researchGpu.cancelHeld': ResearchGpuHeldJobParams,
+  'researchGpu.release': ResearchGpuHeldJobParams,
   'researchGpu.status': ResearchGpuStatusParams,
   'researchGpu.submit': ResearchGpuSubmitParams,
   'researchGraph.cancel': ResearchGraphCancelParams,
@@ -1417,6 +1422,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'researchGraph.retry': ResearchGraphRetryParams,
   'researchGraph.settle': ResearchGraphSettleParams,
   'researchGraph.track': ResearchGraphTrackParams,
+  'researchInbox.dismiss': ResearchInboxDismissParams,
+  'researchInbox.list': ResearchInboxListParams,
   'researchLibrary.lookupArxiv': ResearchLibraryReferenceParams,
   'researchLibrary.lookupDoi': ResearchLibraryReferenceParams,
   'researchLibrary.read': null,
@@ -1469,6 +1476,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'researchRun.watchCancel': ResearchRunWatchCancelParams,
   'researchRun.watchList': ResearchRunWatchListParams,
   'researchRun.watchWake': ResearchRunWatchWakeParams,
+  'researchWorkers.list': ResearchWorkersListParams,
+  'researchWorkers.start': ResearchWorkersStartParams,
   'researchWriting.check': ResearchWritingCheckParams,
   'researchWriting.codeFolders': ResearchWorkspaceParams,
   'researchWriting.skeletonConfirm': ResearchWritingSkeletonConfirmParams,

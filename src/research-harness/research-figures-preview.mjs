@@ -1,7 +1,9 @@
 // `figures preview`: waits for Aster's PNG of the current scene. Aster on the person's computer
 // renders it in the background whenever it runs and is connected to the project (the Figures page
 // need not be open), stamps `cache/figures/.aster-renderer.json` while it does, and answers the
-// request file this writes first. Without a recent stamp the wait is short and says so plainly.
+// request file this writes first. The project's host (orcad) renders what Aster leaves, stamping
+// `.aster-host-renderer.json`, and its previews say they are drafts (`renderer: 'host'`). Without
+// either stamp the wait is short and says so plainly.
 // When Aster cannot draw a scene it says why in the sidecar (`failure`), and this reports it at once
 // instead of waiting out the clock.
 import { randomBytes } from 'node:crypto'
@@ -14,6 +16,7 @@ import { pngIsBlank } from './research-figures-png.mjs'
 import { sha256 } from './research-figures-folders.mjs'
 import {
   checkFigureScene,
+  figureHostRendererPath,
   figurePage,
   figurePreviewPaths,
   figureRendererPath
@@ -35,13 +38,24 @@ async function readJson(target) {
   }
 }
 
-/** Whether Aster renders this project's previews now, from its stamp. */
-export async function figureRendererState(project, now = Date.now()) {
-  const stamp = await readJson(path.join(project, figureRendererPath(projectLayout(project).root)))
+async function stampState(file, now) {
+  const stamp = await readJson(file)
   const at = Date.parse(stamp?.at ?? '')
   return {
     seenAt: Number.isFinite(at) ? at : null,
     fresh: Number.isFinite(at) && now - at < RENDERER_FRESH_MS
+  }
+}
+
+/**
+ * Whether Aster on the person's computer renders this project's previews now (`fresh`, from its
+ * stamp), and whether the project's host does (`host`): orcad draws them while Aster is away.
+ */
+export async function figureRendererState(project, now = Date.now()) {
+  const root = projectLayout(project).root
+  return {
+    ...(await stampState(path.join(project, figureRendererPath(root)), now)),
+    host: await stampState(path.join(project, figureHostRendererPath(root)), now)
   }
 }
 
@@ -58,9 +72,9 @@ function agoText(ms) {
 }
 
 /**
- * The miss when Aster is not running or not connected to this project's host. There is no
- * renderer on the server: the figure file is saved, and Aster draws the request first once it is
- * back, so the agent keeps working from the text tools.
+ * The miss when neither Aster on the person's computer nor the project's host renders previews
+ * now (a host from before its renderer, or one that cannot run it): the figure file is saved, and
+ * Aster draws the request first once it is back, so the agent keeps working from the text tools.
  */
 export function notConnectedMessage(slug, renderer, now = Date.now(), sidecar = null) {
   const last = renderer.seenAt ? ` (it last rendered here ${agoText(now - renderer.seenAt)})` : ''
@@ -86,23 +100,33 @@ export function renderFailure(sidecar, sceneSha256, requestId) {
 
 function failureText(slug, failure) {
   const why = String(failure.message ?? 'it did not say why').replace(/[.\s]+$/, '')
+  const who = failure.renderer === 'host' ? "Aster's renderer on this server" : 'Aster'
   if (failure.retryable === true) {
-    return `Aster could not draw ${slug}: ${why}. This may pass: run figures preview --figure ${slug} once more. If it fails again, keep working from figures check and figures show, and say in your reply that the preview could not be drawn.`
+    return `${who} could not draw ${slug}: ${why}. This may pass: run figures preview --figure ${slug} once more. If it fails again, keep working from figures check and figures show, and say in your reply that the preview could not be drawn.`
   }
-  return `Aster could not draw ${slug}: ${why}. Do not judge the figure from any older preview. Run figures check and figures show, fix the scene (any change to the file renders it again), then run figures preview again.`
+  return `${who} could not draw ${slug}: ${why}. Do not judge the figure from any older preview. Run figures check and figures show, fix the scene (any change to the file renders it again), then run figures preview again.`
 }
 
 /**
  * Why no Reload or "open it" advice: with Aster connected, a missed preview means it is still
  * busy rendering, so the agent waits longer before telling the person anything.
  */
-function previewTimeout(slug, sidecar, waitSeconds) {
+function previewTimeout(slug, sidecar, waitSeconds, who = 'Aster') {
   const longer = Math.max(180, Math.round(waitSeconds * 2))
   const again = `run figures preview --figure ${slug} --wait ${longer}`
   const shown = sidecar
     ? `The preview of ${slug} from ${sidecar.renderedAt} shows an older version of the file`
     : `There is no preview of ${slug} yet`
-  return `${shown}, and Aster has not finished rendering the current one after ${waitSeconds} s. It is most likely still rendering (it takes longer while Aster is busy): ${again}. If that times out too, keep working from figures check and say in your reply that the preview did not arrive.`
+  return `${shown}, and ${who} has not finished rendering the current one after ${waitSeconds} s. It is most likely still rendering (it takes longer while it is busy): ${again}. If that times out too, keep working from figures check and say in your reply that the preview did not arrive.`
+}
+
+/**
+ * Said with a preview the project's host drew while Aster on the person's computer was away: the
+ * PNGs are this version, the PDF beside the scene is a picture of it (not vector) until Aster
+ * draws it again on its return, so the agent judges from the PNG as usual and does not publish.
+ */
+export function hostDraftNote(slug) {
+  return `This preview was drawn on this server, because Aster on the person's computer is not rendering this project right now. Judge ${slug} from it as usual: it shows the current file. Its PDF is a draft (a picture of the page, not vector) until Aster draws it again when it is back, so leave figures publish until then.`
 }
 
 // Why 216: the renderer draws the PDF at 216 dpi (FIGURE_PREVIEW_DPI), 1.5 px per scene unit.
@@ -215,6 +239,7 @@ export async function previewFigure(
       const edits = await personEditStatus(project, figure, scene)
       const { problem, note } = await previewIssue(png, scene, figure.slug)
       return {
+        ...(sidecar.renderer === 'host' ? { draft: hostDraftNote(figure.slug) } : {}),
         figure: figure.slug,
         png,
         ...sidecar,
@@ -236,9 +261,9 @@ export async function previewFigure(
       checkedAt = Date.now()
       renderer = await figureRendererState(project)
     }
-    const limit = renderer.fresh
-      ? deadline
-      : Math.min(deadline, started + UNCONNECTED_WAIT_SECONDS * 1000)
+    // Why the host counts: it answers a request the desktop leaves, so the wait is not in vain.
+    const someone = renderer.fresh || renderer.host.fresh
+    const limit = someone ? deadline : Math.min(deadline, started + UNCONNECTED_WAIT_SECONDS * 1000)
     if (Date.now() >= limit) {
       const issues = scene ? checkFigureScene(scene) : ['not valid JSON']
       if (issues.length) {
@@ -247,8 +272,16 @@ export async function previewFigure(
           `${figure.scene} does not open, so Aster cannot render it: ${issues[0]}. Run figures check.`
         )
       }
-      throw renderer.fresh
-        ? new HarnessError('preview_timeout', previewTimeout(figure.slug, sidecar, waitSeconds))
+      throw someone
+        ? new HarnessError(
+            'preview_timeout',
+            previewTimeout(
+              figure.slug,
+              sidecar,
+              waitSeconds,
+              renderer.fresh ? 'Aster' : "Aster's renderer on this server"
+            )
+          )
         : new HarnessError(
             'preview_unavailable',
             notConnectedMessage(figure.slug, renderer, Date.now(), sidecar)

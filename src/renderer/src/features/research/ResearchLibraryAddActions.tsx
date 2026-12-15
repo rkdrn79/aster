@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
+import { ResearchEmptyState, ResearchPageBody } from './ResearchPageLayout'
 
 /** The Library's ways to add a paper: buttons on the page, one Add menu in a hub panel's tab bar. */
 export function ResearchLibraryAddActions({
@@ -36,24 +37,27 @@ export function ResearchLibraryAddActions({
           <Button size="bar" variant="ghost">
             <Plus aria-hidden />
             {bibliographyProgress ??
-              (importingBibliography ? 'Importing…' : translate('research.library.add', 'Add'))}
+              (importingBibliography
+                ? translate('research.library.actions.importing', 'Importing…')
+                : translate('research.library.add', 'Add'))}
             <ChevronDown aria-hidden className="size-3.5 text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuItem onSelect={onArxiv}>
-            <Download aria-hidden /> Add from arXiv
+            <Download aria-hidden /> {translate('research.library.actions.arxiv', 'Add from arXiv')}
           </DropdownMenuItem>
           {canImportFiles ? (
             <DropdownMenuItem onSelect={onImportPdf}>
-              <FileUp aria-hidden /> Import PDF
+              <FileUp aria-hidden /> {translate('research.library.actions.importPdf', 'Import PDF')}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem disabled={importingBibliography} onSelect={onImportBibliography}>
-            <BookOpen aria-hidden /> Import BibTeX
+            <BookOpen aria-hidden />{' '}
+            {translate('research.library.actions.importBibtex', 'Import BibTeX')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onManual}>
-            <Plus aria-hidden /> Manual
+            <Plus aria-hidden /> {translate('research.library.actions.manual', 'Manual')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -62,7 +66,7 @@ export function ResearchLibraryAddActions({
   return (
     <>
       <Button size="sm" variant="ghost" onClick={onManual}>
-        <Plus aria-hidden /> Manual
+        <Plus aria-hidden /> {translate('research.library.actions.manual', 'Manual')}
       </Button>
       <Button
         size="sm"
@@ -71,16 +75,55 @@ export function ResearchLibraryAddActions({
         onClick={onImportBibliography}
       >
         <BookOpen aria-hidden />
-        {bibliographyProgress ?? (importingBibliography ? 'Importing…' : 'Import BibTeX')}
+        {bibliographyProgress ??
+          (importingBibliography
+            ? translate('research.library.actions.importing', 'Importing…')
+            : translate('research.library.actions.importBibtex', 'Import BibTeX'))}
       </Button>
       {canImportFiles ? (
         <Button size="sm" variant="outline" onClick={onImportPdf}>
-          <FileUp aria-hidden /> Import PDF
+          <FileUp aria-hidden /> {translate('research.library.actions.importPdf', 'Import PDF')}
         </Button>
       ) : null}
       <Button size="sm" onClick={onArxiv}>
-        <Download aria-hidden /> Add from arXiv
+        <Download aria-hidden /> {translate('research.library.actions.arxiv', 'Add from arXiv')}
       </Button>
     </>
+  )
+}
+
+/** What the Library shows with no papers: how to add the first ones. */
+export function ResearchLibraryEmptyPapers({
+  canImportFiles,
+  onArxiv,
+  onImportPdf
+}: {
+  canImportFiles: boolean
+  onArxiv: () => void
+  onImportPdf: () => void
+}): React.JSX.Element {
+  return (
+    <ResearchPageBody>
+      <ResearchEmptyState
+        icon={BookOpen}
+        title={translate('research.library.page.emptyTitle', 'No papers yet')}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button size="sm" onClick={onArxiv}>
+              <Download aria-hidden />{' '}
+              {translate('research.library.actions.arxiv', 'Add from arXiv')}
+            </Button>
+            {canImportFiles ? (
+              <Button size="sm" variant="outline" onClick={onImportPdf}>
+                <FileUp aria-hidden />{' '}
+                {translate('research.library.actions.importPdf', 'Import PDF')}
+              </Button>
+            ) : null}
+          </div>
+        }
+      >
+        {translate('research.library.page.emptyHint', 'Add the papers this project builds on')}
+      </ResearchEmptyState>
+    </ResearchPageBody>
   )
 }

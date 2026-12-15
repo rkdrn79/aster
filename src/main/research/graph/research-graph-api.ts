@@ -24,6 +24,7 @@ import {
   graphView,
   type GraphView
 } from '../../../research-harness/research-graph-state.mjs'
+import { graphNodeAsBound, requireUnchangedRecord } from '../attention/research-decision-binding'
 import type {
   ResearchGraphCancelParams,
   ResearchGraphDecideParams,
@@ -38,6 +39,9 @@ import type {
 } from '../../../shared/rpc-contract/research-graph-params'
 import type { ResearchWatchOwner } from '../../../shared/research/research-run-watch'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import type { RpcCallerIdentity } from '../../runtime/rpc/rpc-caller-identity'
+import { ResearchRemoteRefusal } from '../remote-run/research-remote-run-deps'
+import { isResearchPerson } from '../research-person-caller'
 import { resolveResearchProjectRoot } from '../research-project-files'
 import { ownerFromGraph } from './research-graph-scheduler'
 import { researchGraphServiceRunning, trackResearchGraph } from './research-graph-service'
@@ -178,11 +182,14 @@ export function extendResearchGraph(
   return changed(runtime, params, params.owner, (record) => extendGraph(record, params.nodes))
 }
 
+/** The person's Cancel from the Graph panel, or an agent's on its own graph. */
 export function cancelResearchGraph(
   runtime: GraphRuntime,
-  params: z.infer<typeof ResearchGraphCancelParams>
+  params: z.infer<typeof ResearchGraphCancelParams>,
+  caller: RpcCallerIdentity | undefined
 ): Promise<ResearchGraphChangeResult> {
-  const by = params.owner?.agentSessionId ? 'agent' : 'user'
+  // Why the caller: an agent's CLI that names no chat is still an agent, not the person.
+  const by = isResearchPerson(caller) && !params.owner?.agentSessionId ? 'user' : 'agent'
   return changed(runtime, params, params.owner, (record, now) =>
     params.node
       ? cancelNode(record, params.node, { by }, now)
@@ -190,11 +197,17 @@ export function cancelResearchGraph(
   )
 }
 
+/** An agent settles a node it ran itself; a human node is the person's, decided on its card. */
 export function settleResearchGraphNode(
   runtime: GraphRuntime,
   params: z.infer<typeof ResearchGraphSettleParams>
 ): Promise<ResearchGraphChangeResult> {
   return changed(runtime, params, undefined, (record, now) => {
+    if (record.nodes.some((node) => node.id === params.node && node.human)) {
+      throw new ResearchRemoteRefusal(
+        `Node ${params.node} is the person’s decision: they approve or decline it on its card in Aster. Do not settle it; carry on with other ready work.`
+      )
+    }
     if (deriveStates(record).get(params.node) === 'ready') {
       openAttempt(record, params.node, { lane: 'manual' }, now)
     }
@@ -207,19 +220,37 @@ export function settleResearchGraphNode(
   })
 }
 
-/** The person's Approve or Decline on a human node's card. */
+/** Under the graph's lock: the node still as the person saw it, when they bound their call. */
+function requireNodeAsSeen(
+  record: GraphRecord,
+  params: { node: string; expectedHash?: string },
+  now: Date
+): void {
+  if (params.expectedHash === undefined) {
+    return
+  }
+  const node = graphView(record, now).nodes.find((item) => item.id === params.node)
+  requireUnchangedRecord(
+    params.expectedHash,
+    node ? graphNodeAsBound(node) : null,
+    `Graph node ${params.node}`
+  )
+}
+
+/** The person's Approve or Decline on a human node's card (the RPC checks the caller). */
 export function decideResearchGraphNode(
   runtime: GraphRuntime,
   params: z.infer<typeof ResearchGraphDecideParams>
 ): Promise<ResearchGraphChangeResult> {
-  return changed(runtime, params, undefined, (record, now) =>
-    decideNode(
+  return changed(runtime, params, undefined, (record, now) => {
+    requireNodeAsSeen(record, params, now)
+    return decideNode(
       record,
       params.node,
       { decision: params.decision, note: params.note ?? null, by: 'user' },
       now
     )
-  )
+  })
 }
 
 /** The person's Retry from the Graph panel: a fresh attempt, no repair cycle spent. */
@@ -227,7 +258,8 @@ export function retryResearchGraphNode(
   runtime: GraphRuntime,
   params: z.infer<typeof ResearchGraphRetryParams>
 ): Promise<ResearchGraphChangeResult> {
-  return changed(runtime, params, undefined, (record, now) =>
-    retryNode(record, params.node, { by: 'user' }, now)
-  )
+  return changed(runtime, params, undefined, (record, now) => {
+    requireNodeAsSeen(record, params, now)
+    return retryNode(record, params.node, { by: 'user' }, now)
+  })
 }

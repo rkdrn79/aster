@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { createBrowserUuid } from '@/lib/browser-uuid'
 import {
   isPaperInScope,
@@ -115,7 +116,12 @@ export async function importProjectBibliography(
     return null
   })()
   if (!path) {
-    throw new Error('No project bibliography was found. Add a .bib file under paper/ first.')
+    throw new Error(
+      translate(
+        'research.library.bibtex.noBibliography',
+        'No project bibliography was found. Add a .bib file under paper/ first.'
+      )
+    )
   }
   const content = await readResearchTextFile(
     scope,
@@ -200,7 +206,10 @@ export async function importProjectBibliography(
           failed += 1
           if (error instanceof RuntimeRpcCallError && error.code === 'method_not_found') {
             serverUpdateRequired = true
-            firstFailure = 'Update the workspace server to download Library PDFs.'
+            firstFailure = translate(
+              'research.library.bibtex.updateServer',
+              'Update the workspace server to download Library PDFs.'
+            )
           } else {
             firstFailure ??= error instanceof Error ? error.message : String(error)
           }

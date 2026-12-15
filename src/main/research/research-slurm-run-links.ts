@@ -16,9 +16,10 @@ import {
   type ResearchSlurmRunLink
 } from '../../shared/research/research-slurm-run-links'
 import { knownSshHostPlatform } from '../ssh/ssh-host-platform-memo'
-import { runResearchComputeCommand } from './research-compute-transport'
+import { researchComputeRunsHere, runResearchComputeCommand } from './research-compute-transport'
 import { createResearchJsonDocumentStore } from './research-json-document-store'
 import { readResearchRunFiles, writeResearchRunManifest } from './research-run-files'
+import { publishResearchRunEnd } from './workers/research-run-end-events'
 
 const TRACK_TIMEOUT_MS = 30_000
 const FAILED_READ_BACKOFF_MS = 5 * 60_000
@@ -199,6 +200,28 @@ function shouldClose(link: ResearchSlurmRunLink, nowMs: number): boolean {
   )
 }
 
+/** Tells the host's subscribers that the Run's SLURM job ended it (a TIMEOUT Run is `failed`). */
+async function announceSlurmRunEnd(link: ResearchSlurmRunLink): Promise<void> {
+  // Why only this host's own Runs: a link a desktop follows over SSH is for a project on a server.
+  if (!researchComputeRunsHere(link.targetId)) {
+    return
+  }
+  const state = researchExecutionFromJob(link.state, link.exitCode)
+  if (state === 'running' || state === 'unknown') {
+    return
+  }
+  await publishResearchRunEnd({
+    project: link.projectPath,
+    experiment: link.experiment,
+    run: `${link.experiment}/${link.runId}`,
+    state,
+    jobState: link.state,
+    reason: `SLURM job ${link.jobId} ${link.state.replace(/_/g, ' ')}.`,
+    source: 'slurm',
+    endedAt: link.observedAt
+  }).catch(() => undefined)
+}
+
 const nextReadAtByHost = new Map<string, number>()
 let tracking = false
 
@@ -244,13 +267,20 @@ export async function trackLinkedResearchSlurmJobs(now = new Date()): Promise<vo
           now.toISOString()
         )
         let next = observed
+        let executionWritten = true
         if (observed.manifestState !== observed.state) {
           const written = await writeSlurmJobIntoManifest(observed)
+          executionWritten = written.ok ? written.executionWritten : true
           next = {
             ...observed,
             manifestState: written.ok ? observed.state : observed.manifestState,
             manifestMessage: written.ok ? null : written.message.slice(0, 500)
           }
+        }
+        // Why only a change, and only a job whose end this wrote into run.json: the manifest poll
+        // announces a Run its own launcher already recorded, and one end is one event.
+        if (observed.state !== link.state && executionWritten) {
+          await announceSlurmRunEnd(observed)
         }
         if (shouldClose(next, now.getTime())) {
           next = { ...next, closedAt: now.toISOString() }

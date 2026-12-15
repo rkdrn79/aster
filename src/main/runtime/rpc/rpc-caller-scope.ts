@@ -40,6 +40,17 @@ const RUNTIME_PAIRED_STANDARD: ReadonlySet<RpcMethodPermission> = new Set([
 const PHONE_RELAY_METHOD_PREFIX = 'phoneRelay.'
 const RESEARCH_MIRROR_METHOD_PREFIX = 'researchMirror.'
 
+// The four calls the person's own phone makes to register a project mirror, the same four the
+// desktop makes (research-mirror-registration.ts): admit on the target server, adopt on the home
+// server, list, and revoke to undo a half-made registration. Nothing else under researchMirror.*
+// is opened: the peer methods belong to another server's mirror credential, never to a phone.
+const RESEARCH_MIRROR_PHONE_METHODS: ReadonlySet<string> = new Set([
+  'researchMirror.list',
+  'researchMirror.admit',
+  'researchMirror.adopt',
+  'researchMirror.revoke'
+])
+
 /**
  * Returns the refusal message, or null when the caller may invoke the method. `permission` is
  * undefined for a method this build does not register; only the mobile row answers that by name,
@@ -68,13 +79,15 @@ export function denyRpcMethodForCaller(
   if (scope.kind === 'owner' || permission === undefined) {
     return null
   }
-  // Why: phoneRelay.* mints pairings, revokes phones and repoints every phone's relay, and
-  // researchMirror.* registers which servers may send Runs here; only the desktop managing this
-  // host does that, and a phone's UI never calls it.
+  // Why: phoneRelay.* mints pairings, revokes phones and repoints every phone's relay, so only the
+  // desktop managing this host calls it. researchMirror.* registers which servers may send Runs
+  // here; a phone may register, list and revoke its own mirrors (the four calls above) so the
+  // person can approve a mirror with the Mac off, but nothing else under that prefix.
   if (
     scope.phoneAccess &&
     (methodName.startsWith(PHONE_RELAY_METHOD_PREFIX) ||
-      methodName.startsWith(RESEARCH_MIRROR_METHOD_PREFIX))
+      (methodName.startsWith(RESEARCH_MIRROR_METHOD_PREFIX) &&
+        !RESEARCH_MIRROR_PHONE_METHODS.has(methodName)))
   ) {
     return `Method '${methodName}' is not available to a phone paired through phone access. Manage phone access from the desktop that manages this server.`
   }

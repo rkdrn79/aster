@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type {
   ResearchFinding,
   ResearchFindingEvidence,
@@ -7,10 +8,15 @@ import type {
   ResearchFindingStatus
 } from '../../../../shared/research/research-quality-findings'
 
-export const FINDING_SEVERITY_LABELS: Record<ResearchFindingSeverity, string> = {
-  fail: 'Fail',
-  warn: 'Warn',
-  info: 'Info'
+export function findingSeverityLabel(severity: ResearchFindingSeverity): string {
+  switch (severity) {
+    case 'fail':
+      return translate('research.notebook.finding.severity.fail', 'Fail')
+    case 'warn':
+      return translate('research.notebook.finding.severity.warn', 'Warn')
+    case 'info':
+      return translate('research.notebook.finding.severity.info', 'Info')
+  }
 }
 
 export const FINDING_SEVERITY_DOT: Record<ResearchFindingSeverity, string> = {
@@ -19,22 +25,38 @@ export const FINDING_SEVERITY_DOT: Record<ResearchFindingSeverity, string> = {
   info: 'bg-muted-foreground/50'
 }
 
-export const FINDING_SOURCE_LABELS: Record<ResearchFindingSource, string> = {
-  rule: 'Rule',
-  agent: 'Agent',
-  user: 'You'
+/** Who recorded a finding; the same words as the notebook's rows. */
+export function findingSourceLabel(source: ResearchFindingSource): string {
+  switch (source) {
+    case 'rule':
+      return translate('research.notebook.needsYou.source.rule', 'Rule')
+    case 'agent':
+      return translate('research.notebook.needsYou.source.agent', 'Agent')
+    case 'user':
+      return translate('research.notebook.needsYou.source.user', 'You')
+  }
 }
 
-export const FINDING_STATUS_LABELS: Record<ResearchFindingStatus, string> = {
-  open: 'Open',
-  accepted: 'Accepted',
-  dismissed: 'Dismissed',
-  resolved: 'Resolved'
+export function findingStatusLabel(status: ResearchFindingStatus): string {
+  switch (status) {
+    case 'open':
+      return translate('research.notebook.finding.status.open', 'Open')
+    case 'accepted':
+      return translate('research.notebook.finding.status.accepted', 'Accepted')
+    case 'dismissed':
+      return translate('research.notebook.finding.status.dismissed', 'Dismissed')
+    case 'resolved':
+      return translate('research.notebook.finding.status.resolved', 'Resolved')
+  }
 }
 
-export const FINDING_LAYER_LABELS: Record<ResearchFindingLayer, string> = {
-  integrity: 'Experiment integrity',
-  output: 'Output quality'
+export function findingLayerLabel(layer: ResearchFindingLayer): string {
+  switch (layer) {
+    case 'integrity':
+      return translate('research.notebook.finding.layer.integrity', 'Experiment integrity')
+    case 'output':
+      return translate('research.notebook.finding.layer.output', 'Output quality')
+  }
 }
 
 const SEVERITY_RANK: Record<ResearchFindingSeverity, number> = { fail: 0, warn: 1, info: 2 }
@@ -100,18 +122,32 @@ export function findingEvidenceText(
   switch (evidence.kind) {
     case 'metric': {
       const label = evidence.split ? `${evidence.split} ${evidence.metric}` : evidence.metric
-      const step = evidence.step === null ? '' : ` @ step ${evidence.step}`
+      const step =
+        evidence.step === null
+          ? ''
+          : translate('research.notebook.finding.evidence.atStep', ' @ step {{step}}', {
+              step: evidence.step
+            })
       return `${runName(evidence.run)} · ${label} = ${valueText(evidence.value)}${step}`
     }
     case 'log':
-      return `${runName(evidence.run)} · train.log lines ${evidence.fromLine}–${evidence.toLine}`
+      return translate(
+        'research.notebook.finding.evidence.logLines',
+        '{{run}} · train.log lines {{from}}–{{to}}',
+        { run: runName(evidence.run), from: evidence.fromLine, to: evidence.toLine }
+      )
     case 'file':
       return evidence.line === null ? evidence.path : `${evidence.path}:${evidence.line}`
     case 'manifest':
       return `${runName(evidence.run)} · run.json ${evidence.field} = ${valueText(evidence.value)}`
     case 'sample':
-      return `${runName(evidence.run)} · sample ${evidence.sampleId}`
+      return translate('research.notebook.finding.evidence.sample', '{{run}} · sample {{sample}}', {
+        run: runName(evidence.run),
+        sample: evidence.sampleId
+      })
     case 'claim':
-      return `Claim ${evidence.claim}`
+      return translate('research.notebook.finding.evidence.claim', 'Claim {{claim}}', {
+        claim: evidence.claim
+      })
   }
 }

@@ -4,6 +4,7 @@ import { Copy, Languages, Lightbulb, MessageCircleQuestion, Send } from 'lucide-
 import type { PdfTextSelection } from '@/components/editor/pdf-text-selection'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import { HIGHLIGHT_COLORS, type HighlightColor } from '../../../../shared/research/research-library'
 import { HIGHLIGHT_STYLES } from './research-library-paper-records'
 
@@ -13,6 +14,19 @@ export type ReaderSelectionAction =
   | { kind: 'highlight'; selection: PdfTextSelection; color: HighlightColor }
 
 const TOOLBAR_WIDTH = 360
+
+function highlightColorLabel(color: HighlightColor): string {
+  switch (color) {
+    case 'yellow':
+      return translate('research.library.selection.highlightYellow', 'Highlight yellow')
+    case 'green':
+      return translate('research.library.selection.highlightGreen', 'Highlight green')
+    case 'blue':
+      return translate('research.library.selection.highlightBlue', 'Highlight blue')
+    case 'pink':
+      return translate('research.library.selection.highlightPink', 'Highlight pink')
+  }
+}
 
 export function ResearchLibrarySelectionToolbar({
   selection,
@@ -73,7 +87,7 @@ export function ResearchLibrarySelectionToolbar({
     <div
       ref={toolbarRef}
       role="toolbar"
-      aria-label="Selected paper text"
+      aria-label={translate('research.library.selection.label', 'Selected paper text')}
       className="research-pop-in surface-floating fixed z-[90] flex flex-col gap-2 rounded-xl p-1"
       style={{ left, top, width: TOOLBAR_WIDTH }}
       // Why: keeps the page selection painted while the user picks an action.
@@ -97,7 +111,7 @@ export function ResearchLibrarySelectionToolbar({
           disabled={busy}
           onClick={() => void run({ kind: 'explain', selection })}
         >
-          <Lightbulb aria-hidden /> Explain
+          <Lightbulb aria-hidden /> {translate('research.library.selection.explain', 'Explain')}
         </Button>
         <Button
           size="xs"
@@ -106,7 +120,7 @@ export function ResearchLibrarySelectionToolbar({
           disabled={busy}
           onClick={() => void run({ kind: 'translate', selection })}
         >
-          <Languages aria-hidden /> Translate
+          <Languages aria-hidden /> {translate('research.library.selection.translate', 'Translate')}
         </Button>
         <Button
           size="xs"
@@ -116,7 +130,7 @@ export function ResearchLibrarySelectionToolbar({
           disabled={busy}
           onClick={() => setAsking((value) => !value)}
         >
-          <MessageCircleQuestion aria-hidden /> Ask
+          <MessageCircleQuestion aria-hidden /> {translate('research.library.selection.ask', 'Ask')}
         </Button>
         <span className="mx-1 h-4 w-px shrink-0 rounded-full bg-border" aria-hidden />
         {HIGHLIGHT_COLORS.map((color) => (
@@ -124,8 +138,8 @@ export function ResearchLibrarySelectionToolbar({
             key={color}
             type="button"
             disabled={busy}
-            aria-label={`Highlight ${HIGHLIGHT_STYLES[color].label.toLowerCase()}`}
-            title={`Highlight ${HIGHLIGHT_STYLES[color].label.toLowerCase()}`}
+            aria-label={highlightColorLabel(color)}
+            title={highlightColorLabel(color)}
             className="flex size-6 items-center justify-center rounded-md transition-colors duration-(--duration-fast) hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
             onClick={() => void run({ kind: 'highlight', selection, color })}
           >
@@ -139,7 +153,7 @@ export function ResearchLibrarySelectionToolbar({
           size="icon-xs"
           variant="ghost"
           className="ml-auto size-7"
-          aria-label="Copy selected text"
+          aria-label={translate('research.library.selection.copy', 'Copy selected text')}
           onClick={() => {
             void window.api.ui.writeClipboardText(selection.text)
             onClose()
@@ -162,16 +176,22 @@ export function ResearchLibrarySelectionToolbar({
             autoFocus
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="Ask about this passage…"
+            placeholder={translate(
+              'research.library.selection.askPlaceholder',
+              'Ask about this passage…'
+            )}
             className="h-7 text-xs"
-            aria-label="Question about the selected text"
+            aria-label={translate(
+              'research.library.selection.question',
+              'Question about the selected text'
+            )}
           />
           <Button
             type="submit"
             size="icon-xs"
             className="size-7"
             disabled={busy || !question.trim()}
-            aria-label="Send question"
+            aria-label={translate('research.library.selection.send', 'Send question')}
           >
             <Send aria-hidden />
           </Button>

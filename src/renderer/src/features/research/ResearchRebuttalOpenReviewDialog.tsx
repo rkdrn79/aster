@@ -11,6 +11,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import type { OpenReviewForumReviews } from '../../../../shared/research/openreview-reviews'
 import { researchErrorText } from './research-error-text'
 import { saveRebuttalReview, updateRebuttalMeta } from './research-rebuttal-mutations'
@@ -104,7 +105,7 @@ export function ResearchRebuttalOpenReviewForm({
       {api ? (
         <form className="flex gap-2" onSubmit={(event) => void fetchReviews(event)}>
           <Input
-            aria-label="OpenReview forum"
+            aria-label={translate('research.rebuttal.openReview.forumAria', 'OpenReview forum')}
             autoFocus
             value={forum}
             placeholder="https://openreview.net/forum?id=…"
@@ -112,12 +113,15 @@ export function ResearchRebuttalOpenReviewForm({
           />
           <Button type="submit" variant="outline" disabled={busy !== null || !forum.trim()}>
             {busy === 'fetch' ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            Fetch reviews
+            {translate('research.rebuttal.openReview.fetch', 'Fetch reviews')}
           </Button>
         </form>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Importing from OpenReview needs the desktop app. Paste each review instead.
+          {translate(
+            'research.rebuttal.openReview.needsDesktop',
+            'Importing from OpenReview needs the desktop app. Paste each review instead.'
+          )}
         </p>
       )}
       {result ? (
@@ -134,7 +138,13 @@ export function ResearchRebuttalOpenReviewForm({
                   <Checkbox
                     className="mt-0.5"
                     checked={chosen.has(review.noteId)}
-                    aria-label={`Import ${review.label}`}
+                    aria-label={translate(
+                      'research.rebuttal.openReview.importOne',
+                      'Import {{label}}',
+                      {
+                        label: review.label
+                      }
+                    )}
                     onCheckedChange={(checked) =>
                       setChosen((current) => {
                         const next = new Set(current)
@@ -151,10 +161,14 @@ export function ResearchRebuttalOpenReviewForm({
                     <p className="text-sm">
                       {review.label}
                       <span className="text-xs text-muted-foreground">
-                        {review.rating ? ` · Rating ${review.rating}` : ''}
-                        {review.confidence ? ` · Confidence ${review.confidence}` : ''}
+                        {review.rating
+                          ? ` · ${translate('research.rebuttal.openReview.rating', 'Rating {{rating}}', { rating: review.rating })}`
+                          : ''}
+                        {review.confidence
+                          ? ` · ${translate('research.rebuttal.finish.confidence', 'Confidence {{confidence}}', { confidence: review.confidence })}`
+                          : ''}
                         {importedAs.has(review.noteId)
-                          ? ` · imported as ${importedAs.get(review.noteId)}`
+                          ? ` · ${translate('research.rebuttal.openReview.importedAs', 'imported as {{id}}', { id: importedAs.get(review.noteId) })}`
                           : ''}
                       </span>
                     </p>
@@ -168,9 +182,10 @@ export function ResearchRebuttalOpenReviewForm({
           </div>
         ) : (
           <p role="status" className="text-sm text-muted-foreground">
-            No reviews are public on this forum. During the author response period OpenReview shows
-            reviews only to signed-in authors, and Aster cannot sign in to OpenReview yet: copy each
-            review from the forum and paste it instead.
+            {translate(
+              'research.rebuttal.openReview.noPublic',
+              'No reviews are public on this forum. During the author response period OpenReview shows reviews only to signed-in authors, and Aster cannot sign in to OpenReview yet: copy each review from the forum and paste it instead.'
+            )}
           </p>
         )
       ) : null}
@@ -187,11 +202,17 @@ export function ResearchRebuttalOpenReviewForm({
             onClick={() => void importReviews()}
           >
             {busy === 'import'
-              ? 'Importing…'
-              : `Import ${chosen.size || ''} ${chosen.size === 1 ? 'review' : 'reviews'}`.replace(
-                  /\s+/g,
-                  ' '
-                )}
+              ? translate('research.rebuttal.openReview.importing', 'Importing…')
+              : chosen.size
+                ? translate(
+                    'research.rebuttal.openReview.importCount',
+                    'Import {{count}} reviews',
+                    {
+                      count: chosen.size,
+                      defaultValue_one: 'Import {{count}} review'
+                    }
+                  )
+                : translate('research.rebuttal.openReview.importNone', 'Import reviews')}
           </Button>
         ) : null}
       </DialogFooter>
@@ -217,10 +238,14 @@ export function ResearchRebuttalOpenReviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Import from OpenReview</DialogTitle>
+          <DialogTitle>
+            {translate('research.rebuttal.openReview.dialogTitle', 'Import from OpenReview')}
+          </DialogTitle>
           <DialogDescription>
-            Paste the forum link of your paper. Public reviews come in as reviewers R1, R2, …;
-            importing again updates the reviews that changed.
+            {translate(
+              'research.rebuttal.openReview.dialogDescription',
+              'Paste the forum link of your paper. Public reviews come in as reviewers R1, R2, …; importing again updates the reviews that changed.'
+            )}
           </DialogDescription>
         </DialogHeader>
         <ResearchRebuttalOpenReviewForm
@@ -231,7 +256,7 @@ export function ResearchRebuttalOpenReviewDialog({
           }}
           extraActions={
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {translate('research.rebuttal.cancel', 'Cancel')}
             </Button>
           }
         />

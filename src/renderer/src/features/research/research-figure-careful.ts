@@ -219,7 +219,7 @@ export async function figuresWantingCritic(
 }
 
 /** Whether Aster already tried and failed to start the art director this ask wanted. */
-async function criticFailedFor(
+export async function criticFailedFor(
   owner: ProjectFileOwner,
   target: Pick<FigureTarget, 'folder' | 'slug'>,
   wantCritic: string

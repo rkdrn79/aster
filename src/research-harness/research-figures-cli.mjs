@@ -323,6 +323,7 @@ export const textOutput = {
     [
       ...(result.problem ? [`WARNING ${result.problem}`] : []),
       ...(result.note ? [`NOTE ${result.note}`] : []),
+      ...(result.draft ? [`NOTE ${result.draft}`] : []),
       `${result.png}\n(${result.widthPx} × ${result.heightPx} px of exactly what the PDF shows, rendered ${result.renderedAt} from the current file, sha256 ${String(result.sceneSha256).slice(0, 12)}; open it and look)`,
       ...(result.print
         ? [

@@ -1,5 +1,6 @@
 import { ChevronDown, Languages } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,7 +46,16 @@ export function ResearchRebuttalLanguageMenu({
   compact?: boolean
 }): React.JSX.Element {
   const translating = language !== 'en'
-  const label = `Reading language: ${readingLanguageInfo(language).label}`
+  const label = translate('research.rebuttal.language.label', 'Reading language: {{language}}', {
+    language: readingLanguageInfo(language).label
+  })
+  const toTranslate = translate(
+    'research.rebuttal.language.toTranslate',
+    '{{count}} to translate',
+    {
+      count: todo
+    }
+  )
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -54,7 +64,7 @@ export function ResearchRebuttalLanguageMenu({
             size="icon-bar"
             variant={translating ? 'secondary' : 'quiet'}
             aria-label={label}
-            title={translating && todo ? `${label} · ${todo} to translate` : label}
+            title={translating && todo ? `${label} · ${toTranslate}` : label}
           >
             <Languages aria-hidden />
           </Button>
@@ -63,16 +73,20 @@ export function ResearchRebuttalLanguageMenu({
             <Languages aria-hidden />
             {readingLanguageInfo(language).label}
             {translating && view === 'original' ? (
-              <span className="text-muted-foreground">· original only</span>
+              <span className="text-muted-foreground">
+                · {translate('research.rebuttal.language.originalOnlyChip', 'original only')}
+              </span>
             ) : translating && todo ? (
-              <span className="text-muted-foreground">· {todo} to translate</span>
+              <span className="text-muted-foreground">· {toTranslate}</span>
             ) : null}
             <ChevronDown aria-hidden />
           </Button>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel>Reading language</DropdownMenuLabel>
+        <DropdownMenuLabel>
+          {translate('research.rebuttal.language.heading', 'Reading language')}
+        </DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={language}
           onValueChange={(value) => {
@@ -91,24 +105,39 @@ export function ResearchRebuttalLanguageMenu({
         {translating ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel>Show</DropdownMenuLabel>
+            <DropdownMenuLabel>
+              {translate('research.rebuttal.language.show', 'Show')}
+            </DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={view}
               onValueChange={(value) => onViewChange(value === 'original' ? 'original' : 'both')}
             >
-              <DropdownMenuRadioItem value="both">Original and translation</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="original">Original only</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="both">
+                {translate('research.rebuttal.language.both', 'Original and translation')}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="original">
+                {translate('research.rebuttal.language.originalOnly', 'Original only')}
+              </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={!todo || agentBusy || readOnly} onSelect={onTranslate}>
               <Languages aria-hidden />
               {todo
-                ? `Translate ${todo} ${todo === 1 ? 'item' : 'items'} now`
-                : 'Everything is translated'}
+                ? translate(
+                    'research.rebuttal.language.translateNow',
+                    'Translate {{count}} items now',
+                    {
+                      count: todo,
+                      defaultValue_one: 'Translate {{count}} item now'
+                    }
+                  )
+                : translate('research.rebuttal.language.allTranslated', 'Everything is translated')}
             </DropdownMenuItem>
             <p className="px-2 pt-1 pb-2 text-2xs leading-4 text-muted-foreground">
-              The Rebuttal agent translates replies as it writes them, and the rest once it is idle
-              and you have stopped typing. Same setting as the Library.
+              {translate(
+                'research.rebuttal.language.note',
+                'The Rebuttal agent translates replies as it writes them, and the rest once it is idle and you have stopped typing. Same setting as the Library.'
+              )}
             </p>
           </>
         ) : null}

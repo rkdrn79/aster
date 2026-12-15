@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { parseHostAuthorityKey } from '../../../../shared/host-authority'
 import type { LibraryScope } from '../../../../shared/research/research-library'
 import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
@@ -23,7 +24,12 @@ export async function downloadLibraryArxivPdf(
   }
   const authority = parseHostAuthorityKey(scope.hostId)
   if (!authority || authority.endpoint.kind !== 'environment' || authority.at !== 'local') {
-    throw new Error('This workspace host cannot download Library PDFs.')
+    throw new Error(
+      translate(
+        'research.library.pdfDownload.unsupportedHost',
+        'This workspace host cannot download Library PDFs.'
+      )
+    )
   }
   return callRuntimeRpc<{ relativePath: string }>(
     { kind: 'environment', environmentId: authority.endpoint.environmentId },

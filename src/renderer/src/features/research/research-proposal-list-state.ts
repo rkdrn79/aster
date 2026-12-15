@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { installWindowVisibilityInterval } from '@/lib/window-visibility-interval'
 import type { ResearchProposal } from '../../../../shared/research/research-proposals'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
@@ -112,6 +113,13 @@ export function useResearchProposals(
   )
 }
 
+/** Where an approved Run goes when the agent that proposed it is gone: a chat card's own chat. */
+export type ProposalLaunchTarget = {
+  /** The toast action, e.g. "Send to this chat". */
+  label: string
+  send: (proposal: ResearchProposal) => Promise<void>
+}
+
 export type ResearchProposalDecisions = {
   busyId: string | null
   errors: Readonly<Record<string, string>>
@@ -127,26 +135,52 @@ export type ResearchProposalDecisions = {
 function deliveryToast(
   proposal: ResearchProposal,
   delivery: ProposalDelivery,
-  sendToChat: () => void
+  sendToChat: () => void,
+  sendLabel: string
 ): void {
+  // Why the title: the person never sees proposal ids, and these toasts outlive the card.
+  const title = proposal.title
   if (delivery.state === 'sent') {
-    toast.success(`Told “${delivery.to}” about ${proposal.id}.`)
+    toast.success(
+      translate('research.proposals.toldAgent', 'Told “{{agent}}” about “{{title}}”.', {
+        agent: delivery.to,
+        title
+      })
+    )
   } else if (delivery.state === 'failed') {
-    toast.error(`${proposal.id}: the proposing agent was not told. ${delivery.message}`)
+    toast.error(
+      translate(
+        'research.proposals.notTold',
+        '“{{title}}”: the agent that proposed it was not told. {{reason}}',
+        { title, reason: delivery.message }
+      )
+    )
   } else if (proposal.state === 'rejected') {
-    toast.message(`${proposal.id} was rejected. The proposing agent’s session is not open.`)
+    toast.message(
+      translate(
+        'research.proposals.rejectedNoSession',
+        'Rejected “{{title}}”. The agent that proposed it is no longer open.',
+        { title }
+      )
+    )
   } else if (delivery.state === 'no-session' && !proposal.needsCode) {
     // Why: nobody launches an approved config-only Run unless an agent hears about it.
-    toast.message(`The agent that proposed ${proposal.id} is not open.`, {
-      action: { label: 'Send to experiment chat', onClick: sendToChat }
-    })
+    toast.message(
+      translate(
+        'research.proposals.approvedNoSession',
+        'Approved “{{title}}”. The agent that proposed it is no longer open.',
+        { title }
+      ),
+      { action: { label: sendLabel, onClick: sendToChat } }
+    )
   }
 }
 
 /** Approve and Reject as the user, tell the proposing agent, and hand approved Runs on. */
 export function useResearchProposalDecisions(
   experiment: ExperimentRecord | undefined,
-  replace: (proposal: ResearchProposal) => void
+  replace: (proposal: ResearchProposal) => void,
+  launchTarget?: ProposalLaunchTarget
 ): ResearchProposalDecisions {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -177,11 +211,18 @@ export function useResearchProposalDecisions(
   }
 
   async function sendToChat(owner: ExperimentRecord, proposal: ResearchProposal): Promise<void> {
+    if (launchTarget) {
+      await launchTarget.send(proposal)
+      return
+    }
     const outcome = await sendApprovedProposalToExperimentChat(owner, proposal)
     if (!outcome.ok) {
       throw new Error(outcome.message)
     }
   }
+  const sendLabel =
+    launchTarget?.label ??
+    translate('research.proposals.sendToExperimentChat', 'Send to experiment chat')
 
   return {
     busyId,
@@ -199,9 +240,14 @@ export function useResearchProposalDecisions(
           note: note.trim() || null
         })
         replace(decided)
-        deliveryToast(decided, await deliverProposalDecision(experiment, decided), () => {
-          void run(decided, () => sendToChat(experiment, decided), 'toast')
-        })
+        deliveryToast(
+          decided,
+          await deliverProposalDecision(experiment, decided),
+          () => {
+            void run(decided, () => sendToChat(experiment, decided), 'toast')
+          },
+          sendLabel
+        )
       })
     },
     resend: (proposal) => {
@@ -209,9 +255,14 @@ export function useResearchProposalDecisions(
         void run(
           proposal,
           async () =>
-            deliveryToast(proposal, await deliverProposalDecision(experiment, proposal), () => {
-              void run(proposal, () => sendToChat(experiment, proposal), 'toast')
-            }),
+            deliveryToast(
+              proposal,
+              await deliverProposalDecision(experiment, proposal),
+              () => {
+                void run(proposal, () => sendToChat(experiment, proposal), 'toast')
+              },
+              sendLabel
+            ),
           'toast'
         )
       }
@@ -231,12 +282,18 @@ export function useResearchProposalDecisions(
           throw new Error(handoff.message)
         }
         replace(handoff.proposal)
-        toast.success(`Handed “${proposal.title}” to ${handoff.label}.`, {
-          action: {
-            label: 'Open',
-            onClick: () => openResearchChatTab(experiment.workspaceId, handoff.sessionId)
+        toast.success(
+          translate('research.proposals.handedTo', 'Handed “{{title}}” to {{agent}}.', {
+            title: proposal.title,
+            agent: handoff.label
+          }),
+          {
+            action: {
+              label: translate('research.proposals.open', 'Open'),
+              onClick: () => openResearchChatTab(experiment.workspaceId, handoff.sessionId)
+            }
           }
-        })
+        )
       })
     }
   }

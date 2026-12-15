@@ -1,4 +1,4 @@
-import { CircleStop, Ellipsis, PanelLeft, Settings } from 'lucide-react'
+import { CircleStop, Ellipsis, PanelLeft, Server, Settings } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +10,9 @@ import {
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/utils'
 import { useCompactDrawer } from '@/app-shell/compact-drawer-store'
+import { openPhoneServersSheet } from './hosts/phone-hosts-sheet-store'
 import { PhoneNotifyMenuItem } from './PhoneNotifyMenuItem'
+import { translate } from '@/i18n/i18n'
 import { hostStateLabel, usePhoneHostStatus } from './use-phone-host-status'
 
 /**
@@ -63,6 +65,10 @@ export function PhoneHeaderMenu({
         >
           <PanelLeft aria-hidden />
           All pages and workspaces
+        </DropdownMenuItem>
+        <DropdownMenuItem className="min-h-11" onSelect={openPhoneServersSheet}>
+          <Server aria-hidden />
+          {translate('web.phoneHosts.title', 'Servers')}
         </DropdownMenuItem>
         <DropdownMenuItem className="min-h-11" onSelect={() => setActiveView('settings')}>
           <Settings aria-hidden />

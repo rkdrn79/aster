@@ -7,7 +7,9 @@ import {
   SquareTerminal,
   Trash2
 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import type { Tab } from '../../../../shared/tab-types'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { conversationExperiment } from '../../../../shared/research/research-conversation-context'
@@ -50,6 +52,12 @@ type Props = {
   contextLabel?: string
   /** -1 when an outer list owns the keyboard stop, as the sidebar tree does. */
   rowTabIndex?: number
+  /**
+   * Bumped by the owner of the keyboard stop when the Menu key or Shift+F10 asks for this row's
+   * menu; the options button then stays out of the tab order, and the menu gives focus back to
+   * the row when it closes.
+   */
+  menuRequest?: number
   onSelect: () => void
   onLink?: (experimentId: string | null) => void
   onSplit?: () => void
@@ -63,11 +71,22 @@ export function ResearchConversationRow({
   hostId,
   contextLabel,
   rowTabIndex,
+  menuRequest = 0,
   onSelect,
   onLink,
   onSplit
 }: Props): React.JSX.Element {
   const deleteConversation = useDeleteResearchConversation()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [optionsOpen, setOptionsOpen] = useState(false)
+  const [openedByKey, setOpenedByKey] = useState(false)
+  // Why during render: a new request opens the menu in the same pass, with no stale frame.
+  const [handledRequest, setHandledRequest] = useState(menuRequest)
+  if (menuRequest !== handledRequest) {
+    setHandledRequest(menuRequest)
+    setOptionsOpen(true)
+    setOpenedByKey(true)
+  }
   const label = researchChatDisplayTitle(tab)
   const detail = [contextLabel, linkedExperiment?.name].filter(Boolean).join(' · ')
   // Why the agent's mark and name: chats and Experiments sit side by side in the tree, and the mark
@@ -155,7 +174,7 @@ export function ResearchConversationRow({
   return (
     // The options button floats inside the row's right edge, so every row (and its highlight)
     // runs the sidebar's full width; the label gives way only while the button shows.
-    <div className="group relative flex min-w-0 items-center">
+    <div ref={rootRef} className="group relative flex min-w-0 items-center">
       <Button
         size="sm"
         variant={active ? 'secondary' : 'ghost'}
@@ -211,30 +230,53 @@ export function ResearchConversationRow({
       </Button>
       {/* Why: shown on hover, focus or while open so each row reads as a title first. */}
       <span className="absolute top-1/2 right-1 flex -translate-y-1/2 opacity-0 transition-opacity duration-(--duration-fast) group-hover:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100">
-        <DropdownMenu>
+        <DropdownMenu open={optionsOpen} onOpenChange={setOptionsOpen}>
           <DropdownMenuTrigger asChild>
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label={`Conversation options for ${label}`}
-              title="Conversation options"
+              // Why: in the tree the row is the one tab stop; its Menu key opens this menu.
+              tabIndex={rowTabIndex === -1 ? -1 : undefined}
+              aria-label={translate(
+                'research.conversationRow.optionsFor',
+                'Conversation options for {{name}}',
+                { name: label }
+              )}
+              title={translate('research.conversationRow.options', 'Conversation options')}
+              onPointerDown={() => setOpenedByKey(false)}
             >
               <MoreHorizontal aria-hidden />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent
+            align="end"
+            onCloseAutoFocus={(event) => {
+              if (!openedByKey) {
+                return
+              }
+              setOpenedByKey(false)
+              const row = rootRef.current?.closest<HTMLElement>('[role=treeitem]')
+              if (row) {
+                event.preventDefault()
+                row.focus({ preventScroll: true })
+              }
+            }}
+          >
             {onLink ? (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
-                  <Link2 aria-hidden /> Link to Experiment
+                  <Link2 aria-hidden />{' '}
+                  {translate('research.conversationRow.linkExperiment', 'Link to Experiment')}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  <DropdownMenuLabel>Experiment</DropdownMenuLabel>
+                  <DropdownMenuLabel>
+                    {translate('research.conversationRow.experiment', 'Experiment')}
+                  </DropdownMenuLabel>
                   <DropdownMenuCheckboxItem
                     checked={!linkedExperiment}
                     onSelect={() => onLink(null)}
                   >
-                    None
+                    {translate('research.conversationRow.none', 'None')}
                   </DropdownMenuCheckboxItem>
                   {experiments.length > 0 && <DropdownMenuSeparator />}
                   {experiments.map((experiment) => (
@@ -251,20 +293,23 @@ export function ResearchConversationRow({
             ) : null}
             {onSplit ? (
               <DropdownMenuItem onSelect={onSplit}>
-                <Columns2 aria-hidden /> Show in separate pane
+                <Columns2 aria-hidden />{' '}
+                {translate('research.conversationRow.showInPane', 'Show in separate pane')}
               </DropdownMenuItem>
             ) : null}
             {tab.contentType === 'agent-session' && tab.entityId ? (
               <>
                 <DropdownMenuItem onSelect={askInChat}>
-                  <MessageCircleQuestionMark aria-hidden /> Ask an agent in this chat
+                  <MessageCircleQuestionMark aria-hidden />{' '}
+                  {translate('research.conversationRow.askAgent', 'Ask an agent in this chat')}
                 </DropdownMenuItem>
                 <ResearchChatBranchMenuItem tab={tab} />
               </>
             ) : null}
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive" onSelect={() => void remove()}>
-              <Trash2 aria-hidden /> Delete conversation…
+              <Trash2 aria-hidden />{' '}
+              {translate('research.conversationRow.delete', 'Delete conversation…')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

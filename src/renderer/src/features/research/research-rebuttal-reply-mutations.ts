@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   clustersDocument,
   nextSequentialId
@@ -65,7 +66,9 @@ export async function saveRebuttalReply(
     if (!slot) {
       const point = bundle.points.find((entry) => entry.id === input.pointId)
       if (!point) {
-        throw new Error('That concern no longer exists.')
+        throw new Error(
+          translate('research.rebuttal.errors.concernGone', 'That concern no longer exists.')
+        )
       }
       // Why: the first words typed for a concern with no group yet make it answerable.
       const id = nextSequentialId('C', bundle.clusters)
@@ -143,7 +146,12 @@ export async function acceptRebuttalProposal(owner: RebuttalOwner, id: string): 
     const current = currentText(snapshot, proposal.slot)
     const outcome = proposalOutcome(current, proposal)
     if (outcome.mode === 'conflict') {
-      throw new Error('That passage is no longer in the reply. Copy what you want and discard it.')
+      throw new Error(
+        translate(
+          'research.rebuttal.errors.passageGone',
+          'That passage is no longer in the reply. Copy what you want and discard it.'
+        )
+      )
     }
     const author = slotAuthor(snapshot, proposal.slot)
     await keepVersion(snapshot, proposal.slot, {
@@ -185,7 +193,10 @@ export async function discardRebuttalProposal(owner: RebuttalOwner, id: string):
     const remaining = snapshot.proposals.filter((entry) => entry.id !== id)
     if (proposal.applied && currentText(snapshot, proposal.slot) !== proposal.text) {
       throw new Error(
-        'This reply changed after the agent edit, so Undo cannot put the earlier text back. Open Versions to restore it.'
+        translate(
+          'research.rebuttal.errors.undoBlocked',
+          'This reply changed after the agent edit, so Undo cannot put the earlier text back. Open Versions to restore it.'
+        )
       )
     }
     await keepVersion(snapshot, proposal.slot, {
@@ -244,7 +255,7 @@ export async function restoreReplyVersion(
     const { versions } = await readHistory(owner, snapshot, slot)
     const version = versions.find((entry) => entry.id === versionId)
     if (!version) {
-      throw new Error('That version is gone.')
+      throw new Error(translate('research.rebuttal.errors.versionGone', 'That version is gone.'))
     }
     const current = currentText(snapshot, slot)
     await keepVersion(snapshot, slot, {

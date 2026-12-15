@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import {
   localPointLabel,
   type RebuttalPoint,
   type RebuttalReviewer
 } from '../../../../research-harness/research-rebuttal-model.mjs'
 import { reviewerDisplayName } from '../../../../research-harness/research-rebuttal-assemble.mjs'
-import {
-  POINT_KIND_LABELS,
-  POINT_TYPE_LABELS,
-  reviewSegments
-} from './research-rebuttal-highlights'
+import { pointKindLabel, pointTypeLabel, reviewSegments } from './research-rebuttal-highlights'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 import { RebuttalTranslationBlock } from './ResearchRebuttalTranslation'
 import type { RebuttalActions } from './use-research-rebuttal-actions'
@@ -38,8 +35,10 @@ function ReviewBlock({
                 key={point.id}
                 type="button"
                 className="mr-0.5 inline-flex h-4 items-center rounded bg-foreground/6 px-1 align-[1px] font-mono text-3xs leading-none text-muted-foreground transition-colors duration-(--duration-fast) hover:bg-foreground/12 hover:text-foreground"
-                title={`${point.id} · ${POINT_KIND_LABELS[point.kind]} · ${POINT_TYPE_LABELS[point.type]}${point.summary ? `\n${point.summary}` : ''}`}
-                aria-label={`Show ${point.id}`}
+                title={`${point.id} · ${pointKindLabel(point.kind)} · ${pointTypeLabel(point.type)}${point.summary ? `\n${point.summary}` : ''}`}
+                aria-label={translate('research.rebuttal.review.show', 'Show {{id}}', {
+                  id: point.id
+                })}
                 onClick={() => {
                   document
                     .querySelector(`[data-answer-points~="${point.id}"]`)
@@ -80,9 +79,18 @@ export function ResearchRebuttalReviewPane({
   )
   const followUps = snapshot.followUps.filter((entry) => entry.reviewer === reviewer.id)
   const facts = [
-    reviewer.rating ? `Score ${reviewer.rating}` : null,
-    reviewer.confidence ? `Confidence ${reviewer.confidence}` : null,
-    `${reviewPoints.length} ${reviewPoints.length === 1 ? 'concern' : 'concerns'}`
+    reviewer.rating
+      ? translate('research.rebuttal.finish.score', 'Score {{rating}}', { rating: reviewer.rating })
+      : null,
+    reviewer.confidence
+      ? translate('research.rebuttal.finish.confidence', 'Confidence {{confidence}}', {
+          confidence: reviewer.confidence
+        })
+      : null,
+    translate('research.rebuttal.review.concerns', '{{count}} concerns', {
+      count: reviewPoints.length,
+      defaultValue_one: '{{count}} concern'
+    })
   ].filter(Boolean)
 
   function capture(): void {
@@ -150,7 +158,11 @@ export function ResearchRebuttalReviewPane({
       >
         <div data-review-round="1">
           <ReviewBlock text={text} points={reviewPoints.filter((point) => point.round === 1)} />
-          {text ? null : <p className="text-muted-foreground">This review has no text yet</p>}
+          {text ? null : (
+            <p className="text-muted-foreground">
+              {translate('research.rebuttal.review.noText', 'This review has no text yet')}
+            </p>
+          )}
         </div>
         {/* Why outside the round: selecting translated words must not become a quoted concern. */}
         <RebuttalTranslationBlock tkey={`review:${reviewer.id}`} source={text} />
@@ -158,7 +170,9 @@ export function ResearchRebuttalReviewPane({
           <div key={followUp.round} className="space-y-3 rounded-lg bg-muted/50 px-3 py-3">
             <div data-review-round={followUp.round}>
               <p className="mb-1 text-xs font-medium text-muted-foreground">
-                Round {followUp.round}
+                {translate('research.rebuttal.review.round', 'Round {{round}}', {
+                  round: followUp.round
+                })}
               </p>
               <ReviewBlock
                 text={followUp.text}
@@ -182,11 +196,16 @@ export function ResearchRebuttalReviewPane({
             <div
               data-add-concern=""
               role="dialog"
-              aria-label="Add the selected text as a concern"
+              aria-label={translate(
+                'research.rebuttal.review.addAria',
+                'Add the selected text as a concern'
+              )}
               className="fixed z-[100] flex items-center gap-1 rounded-xl p-1 surface-floating animate-in fade-in-0 zoom-in-95 duration-(--duration-fast) ease-out-quint motion-reduce:zoom-in-100"
               style={{ left: pending.x, top: pending.y }}
             >
-              <span className="px-2 text-2xs text-muted-foreground">Add as</span>
+              <span className="px-2 text-2xs text-muted-foreground">
+                {translate('research.rebuttal.review.addAs', 'Add as')}
+              </span>
               {(['weakness', 'question', 'minor'] as const).map((kind) => (
                 <Button
                   key={kind}
@@ -195,7 +214,7 @@ export function ResearchRebuttalReviewPane({
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => void add(kind)}
                 >
-                  {POINT_KIND_LABELS[kind]}
+                  {pointKindLabel(kind)}
                 </Button>
               ))}
             </div>,

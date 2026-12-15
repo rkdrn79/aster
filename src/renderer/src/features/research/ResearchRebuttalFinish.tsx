@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { AlertTriangle, ArrowRight, Check, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { reviewerDisplayName } from '../../../../research-harness/research-rebuttal-assemble.mjs'
-import { CharMeter, ResearchRebuttalAssemble } from './ResearchRebuttalAssemble'
+import { ResearchRebuttalAssemble } from './ResearchRebuttalAssemble'
+import { CharMeter } from './ResearchRebuttalOutputCard'
 import { ResearchRebuttalPaperChangeCard } from './ResearchRebuttalPaperChangeCard'
 import { ResearchRebuttalPromises } from './ResearchRebuttalPromises'
 import { ResearchRebuttalPaperChangesBar } from './ResearchRebuttalPaperChangesBar'
@@ -51,24 +53,53 @@ export function ResearchRebuttalFinish({
   const notReady = rows.reduce((sum, row) => sum + (row.progress.total - row.progress.ready), 0)
   const overLimit = rows.filter((row) => row.progress.over).map((row) => row.reviewer.id)
   const issues = [
-    unwritten ? `${unwritten} ${unwritten === 1 ? 'reply' : 'replies'} not written` : null,
-    notReady ? `${notReady} not marked ready` : null,
-    overLimit.length ? `${overLimit.join(', ')} over the limit` : null,
+    unwritten
+      ? translate('research.rebuttal.finish.unwritten', '{{count}} replies not written', {
+          count: unwritten,
+          defaultValue_one: '{{count}} reply not written'
+        })
+      : null,
+    notReady
+      ? translate('research.rebuttal.finish.notReady', '{{count}} not marked ready', {
+          count: notReady
+        })
+      : null,
+    overLimit.length
+      ? translate('research.rebuttal.finish.overLimit', '{{reviewers}} over the limit', {
+          reviewers: overLimit.join(', ')
+        })
+      : null,
     waiting.length
-      ? `${waiting.length} agent ${waiting.length === 1 ? 'suggestion' : 'suggestions'} waiting`
+      ? translate(
+          'research.rebuttal.finish.suggestionsWaiting',
+          '{{count}} agent suggestions waiting',
+          {
+            count: waiting.length,
+            defaultValue_one: '{{count}} agent suggestion waiting'
+          }
+        )
       : null,
     regroupsWaiting
-      ? `${regroupsWaiting} ${regroupsWaiting === 1 ? 'regroup' : 'regroups'} waiting`
+      ? translate('research.rebuttal.finish.regroupsWaiting', '{{count}} regroups waiting', {
+          count: regroupsWaiting,
+          defaultValue_one: '{{count}} regroup waiting'
+        })
       : null,
     pendingPaper.length
-      ? `${pendingPaper.length} paper ${pendingPaper.length === 1 ? 'change' : 'changes'} to approve`
+      ? translate('research.rebuttal.finish.paperToApprove', '{{count}} paper changes to approve', {
+          count: pendingPaper.length,
+          defaultValue_one: '{{count}} paper change to approve'
+        })
       : null
   ].filter(Boolean)
 
   return (
     <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-5xl space-y-6 px-4 pt-2 pb-16">
-        <section aria-label="Readiness" className={cn(RAISED_CARD, 'overflow-hidden')}>
+        <section
+          aria-label={translate('research.rebuttal.finish.readiness', 'Readiness')}
+          className={cn(RAISED_CARD, 'overflow-hidden')}
+        >
           <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-4 pb-3">
             {issues.length ? (
               <AlertTriangle className="size-4 shrink-0 text-status-warning" aria-hidden />
@@ -80,7 +111,10 @@ export function ResearchRebuttalFinish({
             <h2 className="min-w-0 flex-1 text-sm leading-5 font-medium">
               {issues.length
                 ? issues.join(' · ')
-                : 'Every reply is written, ready, and within its limit.'}
+                : translate(
+                    'research.rebuttal.finish.allReady',
+                    'Every reply is written, ready, and within its limit.'
+                  )}
             </h2>
             {readOnly ? null : (
               <span className="flex items-center gap-1">
@@ -92,7 +126,7 @@ export function ResearchRebuttalFinish({
                     void actions.askAgent({ kind: 'draft', scope: { kind: 'all' } }).then(setError)
                   }
                 >
-                  Draft every open reply
+                  {translate('research.rebuttal.agent.quickDraft', 'Draft every open reply')}
                 </Button>
                 <Button
                   size="xs"
@@ -101,7 +135,7 @@ export function ResearchRebuttalFinish({
                   onClick={() => void actions.askAgent({ kind: 'limits' }).then(setError)}
                 >
                   {authorBusy ? <Loader2 className="animate-spin" aria-hidden /> : null}
-                  Fit replies into the limits
+                  {translate('research.rebuttal.finish.fitLimits', 'Fit replies into the limits')}
                 </Button>
               </span>
             )}
@@ -125,14 +159,35 @@ export function ResearchRebuttalFinish({
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
                     {[
-                      reviewer.rating ? `Score ${reviewer.rating}` : null,
-                      reviewer.confidence ? `Confidence ${reviewer.confidence}` : null,
+                      reviewer.rating
+                        ? translate('research.rebuttal.finish.score', 'Score {{rating}}', {
+                            rating: reviewer.rating
+                          })
+                        : null,
+                      reviewer.confidence
+                        ? translate(
+                            'research.rebuttal.finish.confidence',
+                            'Confidence {{confidence}}',
+                            {
+                              confidence: reviewer.confidence
+                            }
+                          )
+                        : null,
                       progress.predictionsOpen
-                        ? `${progress.predictionsOpen} predicted${progress.predictionsStale ? `, ${progress.predictionsStale} stale` : ''}`
+                        ? progress.predictionsStale
+                          ? translate(
+                              'research.rebuttal.finish.predictedStale',
+                              '{{open}} predicted, {{stale}} stale',
+                              { open: progress.predictionsOpen, stale: progress.predictionsStale }
+                            )
+                          : translate('research.rebuttal.finish.predicted', '{{open}} predicted', {
+                              open: progress.predictionsOpen
+                            })
                         : null
                     ]
                       .filter(Boolean)
-                      .join(' · ') || 'No score recorded'}
+                      .join(' · ') ||
+                      translate('research.rebuttal.finish.noScore', 'No score recorded')}
                   </p>
                 </div>
                 <p
@@ -144,11 +199,14 @@ export function ResearchRebuttalFinish({
                   {progress.total > 0 && progress.ready === progress.total ? (
                     <Check className="size-4 text-status-success" aria-hidden />
                   ) : null}
-                  {progress.ready}/{progress.total} ready
+                  {translate('research.rebuttal.finish.readyCount', '{{ready}}/{{total}} ready', {
+                    ready: progress.ready,
+                    total: progress.total
+                  })}
                 </p>
                 <CharMeter chars={progress.chars} limit={progress.limit} />
                 <Button size="xs" variant="ghost" onClick={() => onOpenReviewer(reviewer.id)}>
-                  Open <ArrowRight aria-hidden />
+                  {translate('research.rebuttal.finish.open', 'Open')} <ArrowRight aria-hidden />
                 </Button>
               </li>
             ))}
@@ -175,8 +233,13 @@ export function ResearchRebuttalFinish({
           readOnly={readOnly}
           actions={actions}
         />
-        <section aria-label="Replies to post" className="space-y-2">
-          <h3 className={SECTION_TITLE}>Replies to post</h3>
+        <section
+          aria-label={translate('research.rebuttal.finish.repliesToPost', 'Replies to post')}
+          className="space-y-2"
+        >
+          <h3 className={SECTION_TITLE}>
+            {translate('research.rebuttal.finish.repliesToPost', 'Replies to post')}
+          </h3>
           <ResearchRebuttalAssemble
             snapshot={snapshot}
             readOnly={readOnly}
@@ -184,8 +247,16 @@ export function ResearchRebuttalFinish({
             actions={actions}
           />
         </section>
-        <section aria-label="Promises for the final version" className="space-y-2">
-          <h3 className={SECTION_TITLE}>Promises for the final version</h3>
+        <section
+          aria-label={translate(
+            'research.rebuttal.finish.promises',
+            'Promises for the final version'
+          )}
+          className="space-y-2"
+        >
+          <h3 className={SECTION_TITLE}>
+            {translate('research.rebuttal.finish.promises', 'Promises for the final version')}
+          </h3>
           {pendingPaper.length > 1 ? (
             <ResearchRebuttalPaperChangesBar
               changes={pendingPaper}

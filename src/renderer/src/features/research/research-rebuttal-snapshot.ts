@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   parseRebuttalMeta,
   type RebuttalBundle,
@@ -191,7 +192,11 @@ export async function loadRebuttalSnapshot(
   const version = await rebuttalVersion(owner, directory)
   const texts = await readJsonFiles(owner, directory)
   if (texts.meta === null) {
-    throw new Error(`${directory}/rebuttal.json is missing.`)
+    throw new Error(
+      translate('research.rebuttal.errors.metaMissing', '{{directory}}/rebuttal.json is missing.', {
+        directory
+      })
+    )
   }
   const meta = parseRebuttalMeta(JSON.parse(texts.meta))
   const reviews = await readReviews(owner, directory, meta)

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   RESEARCH_FINDING_LAYERS,
@@ -12,7 +13,7 @@ import {
 } from '../../../../shared/research/research-quality-findings'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { researchErrorText } from './research-error-text'
-import { FINDING_LAYER_LABELS, FINDING_SEVERITY_LABELS } from './research-findings-format'
+import { findingLayerLabel, findingSeverityLabel } from './research-findings-format'
 import { researchRecords } from './research-host-record-routes'
 
 const CHECK = /^[a-z][a-z0-9.-]{0,63}$/
@@ -74,7 +75,7 @@ export function ResearchFindingAddForm({
 
   return (
     <form
-      aria-label="Add finding"
+      aria-label={translate('research.notebook.finding.add.label', 'Add finding')}
       className="space-y-3 rounded-md border border-border p-3"
       onSubmit={(event) => {
         event.preventDefault()
@@ -83,7 +84,9 @@ export function ResearchFindingAddForm({
     >
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
-          <Label htmlFor={`${ids}-check`}>Check</Label>
+          <Label htmlFor={`${ids}-check`}>
+            {translate('research.notebook.finding.add.check', 'Check')}
+          </Label>
           <Input
             id={`${ids}-check`}
             density="compact"
@@ -99,11 +102,11 @@ export function ResearchFindingAddForm({
           size="xs"
           value={severity}
           onValueChange={(value) => isSeverity(value) && setSeverity(value)}
-          aria-label="Severity"
+          aria-label={translate('research.notebook.finding.add.severity', 'Severity')}
         >
           {RESEARCH_FINDING_SEVERITIES.map((value) => (
             <ToggleGroupItem key={value} value={value}>
-              {FINDING_SEVERITY_LABELS[value]}
+              {findingSeverityLabel(value)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -113,17 +116,19 @@ export function ResearchFindingAddForm({
           size="xs"
           value={layer}
           onValueChange={(value) => isLayer(value) && setLayer(value)}
-          aria-label="Layer"
+          aria-label={translate('research.notebook.finding.add.layer', 'Layer')}
         >
           {RESEARCH_FINDING_LAYERS.map((value) => (
             <ToggleGroupItem key={value} value={value}>
-              {FINDING_LAYER_LABELS[value]}
+              {findingLayerLabel(value)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`${ids}-text`}>What you found</Label>
+        <Label htmlFor={`${ids}-text`}>
+          {translate('research.notebook.finding.add.text', 'What you found')}
+        </Label>
         <Textarea
           id={`${ids}-text`}
           autoFocus
@@ -134,7 +139,9 @@ export function ResearchFindingAddForm({
       </div>
       {runs.length ? (
         <div className="space-y-1">
-          <p className="text-sm font-medium">Runs</p>
+          <p className="text-sm font-medium">
+            {translate('research.notebook.finding.add.runs', 'Runs')}
+          </p>
           <ToggleGroup
             type="multiple"
             variant="outline"
@@ -143,7 +150,10 @@ export function ResearchFindingAddForm({
             className="flex-wrap"
             value={selected}
             onValueChange={(value) => setSelected(value.slice(0, MAX_RUNS))}
-            aria-label="Runs this finding is about"
+            aria-label={translate(
+              'research.notebook.finding.add.runsLabel',
+              'Runs this finding is about'
+            )}
           >
             {runs.map((run) => (
               <ToggleGroupItem key={run.reference} value={run.reference} title={run.reference}>
@@ -160,10 +170,10 @@ export function ResearchFindingAddForm({
       ) : null}
       <div className="flex justify-end gap-1">
         <Button type="button" size="xs" variant="ghost" onClick={() => onDone(false)}>
-          Cancel
+          {translate('research.notebook.finding.add.cancel', 'Cancel')}
         </Button>
         <Button type="submit" size="xs" disabled={busy || !checkValid || !text.trim()}>
-          Record finding
+          {translate('research.notebook.finding.add.record', 'Record finding')}
         </Button>
       </div>
     </form>

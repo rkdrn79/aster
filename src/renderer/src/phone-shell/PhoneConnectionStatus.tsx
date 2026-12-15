@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2, CloudOff, LoaderCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { translate } from '@/i18n/i18n'
+import { phoneHostsNotConnectedCount } from './hosts/phone-hosts-model'
+import { usePhonePairedHosts } from './hosts/use-phone-paired-hosts'
 import { usePhoneServerUpdatedNotice } from './phone-server-updated'
 import { usePhoneHostStatus, type PhoneHostConnection } from './use-phone-host-status'
 
@@ -19,9 +22,15 @@ const WORD: Record<PhoneHostConnection, string> = {
   offline: 'Offline'
 }
 
+/** How many other paired servers cannot be reached; the header says so quietly, never as an error. */
+function usePhoneHosts(): number {
+  return phoneHostsNotConnectedCount(usePhonePairedHosts())
+}
+
 /** The host and its link state, under a tab screen's title. */
 export function PhoneHostStatusLine(): React.JSX.Element {
   const host = usePhoneHostStatus()
+  const others = usePhoneHosts()
   return (
     <p
       className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] leading-tight text-muted-foreground"
@@ -30,6 +39,9 @@ export function PhoneHostStatusLine(): React.JSX.Element {
       <span aria-hidden className={cn('size-2 shrink-0 rounded-full', DOT[host.connection])} />
       <span className="truncate">
         {host.name} · {WORD[host.connection]}
+        {others > 0
+          ? ` · ${translate('web.phoneHosts.othersNotConnected', '{{count}} others not connected', { count: others, defaultValue_one: '{{count}} other not connected' })}`
+          : ''}
       </span>
     </p>
   )

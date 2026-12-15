@@ -38,6 +38,7 @@ Since release v2 a preview renders whichever Aster window exists (no Figures pag
 - **`preview_failed`**: Aster says why it could not draw this version (a blank drawing, a file too large to move, a host that did not answer). When it marks the failure retryable (a busy host, a dropped link), run `figures preview` once more. Otherwise run `figures check` and `figures show`, fix the scene (any change to the file renders it again) and preview again.
 - **`preview_timeout`**: Aster is connected and still rendering. Run it again with the longer `--wait` it names (180 s or more). If that times out too, go on from `figures check` and say the preview did not arrive.
 - **`preview_unavailable`**: Aster has not stamped this project in the last 75 s, so it is not running or not connected to this host. The request is saved and Aster draws it first when it returns. Do not wait longer. An older PNG, if there is one, shows an earlier version: never judge from it. Work from `figures check`, `figures show` and `figures critique`, and say the preview appears once Aster is running and connected.
+- **`NOTE … drawn on this server`**: the host drew it while the person's computer is away. Judge the PNG as usual; `figures publish` waits (`pdf_draft`) until Aster is back.
 - **`WARNING … PNG is blank`** (or far smaller than the page): the scene holds something Aster cannot draw, such as an element with NaN or a huge size. `figures show`, fix the script, run, preview again.
 - **Scene "does not open"**: the file is not valid JSON or not a valid scene; `figures check` says why.
 

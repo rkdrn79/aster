@@ -121,6 +121,26 @@ describe('rendering a figure with no page open', () => {
     expect(await renderFigureInBackground(target, { requestId: 'a1b2c3d4' })).toBe('rendered')
   })
 
+  it("draws again the server's draft of this version, for the exact preview and vector PDF", async () => {
+    store.sidecar = {
+      sceneSha256: await sceneSha256(store.scene),
+      widthPx: 1458,
+      heightPx: 540,
+      renderer: 'host',
+      pdf: 'raster-draft'
+    }
+    expect(await renderFigureInBackground(target)).toBe('rendered')
+    expect(store.exported).toHaveLength(1)
+  })
+
+  it("does not take the server's failure as its own: this renderer may draw it", async () => {
+    const hash = await sceneSha256(store.scene)
+    store.sidecar = {
+      failure: { sceneSha256: hash, retryable: false, message: 'blank', renderer: 'host' }
+    }
+    expect(await renderFigureInBackground(target)).toBe('rendered')
+  })
+
   it('skips a half-written file, but tells a harness that waits on it', async () => {
     store.scene = '{"elements": [ {"id": '
     expect(await renderFigureInBackground(target)).toBe('invalid')

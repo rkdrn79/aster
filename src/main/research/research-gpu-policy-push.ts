@@ -1,4 +1,5 @@
 import type { ResearchGpuPolicy } from '../../shared/research/research-gpu-policy'
+import type { RuntimeRpcResponse } from '../../shared/runtime-rpc-envelope'
 import { resolveEnvironment } from '../../shared/runtime-environment-store'
 import { callRuntimeEnvironment } from '../ipc/runtime-environments/runtime-environment-transport-routing'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
@@ -40,27 +41,42 @@ export type ResearchGpuPolicyPushTransport = {
   call: (targetId: string, push: ResearchGpuHostPolicyPush) => Promise<'ok' | 'method_not_found'>
 }
 
+/** One call to the Aster server on an SSH host, through the environment this desktop paired. */
+export async function callResearchHostOrcad(
+  targetId: string,
+  method: string,
+  params: unknown,
+  timeoutMs: number
+): Promise<RuntimeRpcResponse<unknown>> {
+  const target = listRegisteredSshTargets().find((entry) => entry.id === targetId)
+  const environmentId = target?.orcadFence?.environmentId
+  if (!environmentId) {
+    throw new Error('No Aster server runs on this host.')
+  }
+  const userDataPath = getCanonicalUserDataPath()
+  const environment = resolveEnvironment(userDataPath, environmentId)
+  if (!environment.runtimeId) {
+    throw new Error('The Aster server on this host is not verified yet.')
+  }
+  return callRuntimeEnvironment(
+    userDataPath,
+    environment.id,
+    method,
+    params,
+    timeoutMs,
+    environment.pairingRevision,
+    undefined,
+    { expectedEnvironmentRuntimeId: environment.runtimeId }
+  )
+}
+
 const orcadTransport: ResearchGpuPolicyPushTransport = {
   async call(targetId, push) {
-    const target = listRegisteredSshTargets().find((entry) => entry.id === targetId)
-    const environmentId = target?.orcadFence?.environmentId
-    if (!environmentId) {
-      throw new Error('No Aster server runs on this host.')
-    }
-    const userDataPath = getCanonicalUserDataPath()
-    const environment = resolveEnvironment(userDataPath, environmentId)
-    if (!environment.runtimeId) {
-      throw new Error('The Aster server on this host is not verified yet.')
-    }
-    const response = await callRuntimeEnvironment(
-      userDataPath,
-      environment.id,
+    const response = await callResearchHostOrcad(
+      targetId,
       'researchGpu.applyHostPolicy',
       push,
-      PUSH_TIMEOUT_MS,
-      environment.pairingRevision,
-      undefined,
-      { expectedEnvironmentRuntimeId: environment.runtimeId }
+      PUSH_TIMEOUT_MS
     )
     if (response.ok) {
       return 'ok'

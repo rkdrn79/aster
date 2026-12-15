@@ -15,6 +15,7 @@ import { PhoneEmptyState, PhoneRow, PhoneScrollBody, PhoneSection } from './Phon
 import { usePhoneHostResearchRefresh } from './phone-host-research-reads'
 import { PhoneComputeSection, PhoneDeadlinesSection } from './PhoneHomeResearch'
 import { PhoneDecisionsSection, usePhoneDecisionItems } from './PhoneDecisionsSection'
+import { PhoneInboxHomeRow, usePhoneInboxSummary } from './inbox/PhoneInboxHomeRow'
 import { PhoneHomeScreenCard } from './PhoneHomeScreenCard'
 import { PhoneRecentActivity } from './PhoneRecentActivity'
 import { PhoneSessionRow } from './PhoneSessionRow'
@@ -91,6 +92,9 @@ export function PhoneHomeScreen({ sessions }: { sessions: PhoneSession[] }): Rea
   usePhoneResearchOverviewRefresh(primaryIds)
   usePhoneHostResearchRefresh()
   const decisions = usePhoneDecisionItems(primaryIds)
+  const inbox = usePhoneInboxSummary()
+  // Why: once the driven server answers the inbox, it lists these proposals and plans itself.
+  const waitingCount = inbox.activeReady ? inbox.entries.length : decisions.items.length
 
   if (projects.length === 0) {
     return (
@@ -111,13 +115,17 @@ export function PhoneHomeScreen({ sessions }: { sessions: PhoneSession[] }): Rea
   return (
     <PhoneScrollBody>
       <PhoneHomeScreenCard />
-      <PhoneDecisionsSection
-        {...decisions}
-        contextOf={(id) =>
-          projects.length > 1 ? (byWorkspaceId.get(id)?.project.name ?? null) : null
-        }
-        now={now}
-      />
+      {inbox.activeReady ? (
+        <PhoneInboxHomeRow entries={inbox.entries} />
+      ) : (
+        <PhoneDecisionsSection
+          {...decisions}
+          contextOf={(id) =>
+            projects.length > 1 ? (byWorkspaceId.get(id)?.project.name ?? null) : null
+          }
+          now={now}
+        />
+      )}
       {needsYou.length > 0 ? (
         <PhoneSection label="Needs you">
           {needsYou.slice(0, NEEDS_YOU_SHOWN).map((session) => (
@@ -135,7 +143,7 @@ export function PhoneHomeScreen({ sessions }: { sessions: PhoneSession[] }): Rea
             />
           ) : null}
         </PhoneSection>
-      ) : decisions.items.length > 0 ? null : (
+      ) : waitingCount > 0 ? null : (
         <PhoneSection>
           <PhoneRow
             leading={<CircleCheck className="size-5 text-status-success" aria-hidden />}

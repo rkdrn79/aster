@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   clustersDocument,
   pointsDocument,
@@ -150,7 +151,11 @@ export async function undoRebuttalRegroup(owner: RebuttalOwner, id: string): Pro
     const changed = changedSinceRegroup(state, record)
     if (changed.length) {
       throw new Error(
-        `${changed.join(', ')} changed after the regroup, so Undo cannot put the groups back without losing that. Open Versions to restore a reply.`
+        translate(
+          'research.rebuttal.errors.regroupUndoBlocked',
+          '{{ids}} changed after the regroup, so Undo cannot put the groups back without losing that. Open Versions to restore a reply.',
+          { ids: changed.join(', ') }
+        )
       )
     }
     await writeState(
@@ -232,7 +237,12 @@ export async function acceptRebuttalRegroup(owner: RebuttalOwner, id: string): P
           : { clusters: record.input.clusters, supplied }
       )
     } catch {
-      throw new Error('The concerns changed since the agent planned this. Ask it to regroup again.')
+      throw new Error(
+        translate(
+          'research.rebuttal.errors.regroupStale',
+          'The concerns changed since the agent planned this. Ask it to regroup again.'
+        )
+      )
     }
     const next = plan.touchesWritten
       ? regroupRecord(state, plan, {

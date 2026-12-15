@@ -36,6 +36,8 @@ import { stageOrcadWindowsProcessTree } from './orcad-windows-process-tree.mjs'
 import { stageOrcadWindowsCliLauncher } from './orcad-windows-cli-launcher.mjs'
 import { stageOrcadWindowsSecurity } from './orcad-windows-security.mjs'
 import { stageOrcadLinearSdk } from './orcad-linear-sdk-package.mjs'
+import { stageOrcadFigureHost } from './orcad-figure-host.mjs'
+import { smokeOrcadFigureRun, stageOrcadResearchFigureKit } from './orcad-research-figure-kit.mjs'
 import {
   ORCAD_EMOJI_SHORTCODE_DATASET,
   ORCAD_CLI_ENTRY_FILENAME,
@@ -186,6 +188,8 @@ copyFileSync(
   emojiDatasetOutput
 )
 await stageOrcadLinearSdk(ROOT, OUT_DIR)
+// Figure previews with the desktop closed: the render worker, resvg's WASM and the fonts.
+await stageOrcadFigureHost(ROOT, OUT_DIR)
 // The desktop template omits it: ~10 MB per target, and orcad already treats it as optional.
 if (existsSync(AGENT_BROWSER_SOURCE) && process.env.ORCAD_OMIT_AGENT_BROWSER !== '1') {
   copyFileSync(AGENT_BROWSER_SOURCE, AGENT_BROWSER_OUTPUT)
@@ -251,6 +255,10 @@ const childResults = await Promise.all(
 const result = await buildOrcadEntry(SERVER_OUT_FILE)
 const cliResult = await buildOrcadCli(join(OUT_DIR, ORCAD_CLI_ENTRY_FILENAME))
 await buildOrcadResearchHarness(join(OUT_DIR, ORCAD_RESEARCH_HARNESS_CLI_FILENAME))
+// Why here: `figures run` imports the kit from the CLI's folder; a slot with only cli.mjs could
+// not run an agent's figure script, and no other check would show it before a server did.
+await stageOrcadResearchFigureKit(ROOT, OUT_DIR)
+smokeOrcadFigureRun(OUT_DIR)
 const { version: cliVersion } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 // Why commit: `orca skills install|update` pins official skills to it, as the desktop CLI does.
 const cliPackage = {

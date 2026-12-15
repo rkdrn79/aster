@@ -9,6 +9,7 @@ import { useAppStore } from '../store'
 import { isResearchPage, useResearchHomeAtStartup } from '@/features/research/research-navigation'
 import { useResearchPaletteShortcut } from '@/components/cmd-j/use-research-palette-shortcut'
 import { useResearchProjectSwitcherShortcut } from '@/features/research/use-research-project-switcher-shortcut'
+import { useResearchSettingsShortcut } from '@/features/research/use-research-settings-shortcut'
 import { useResearchSplitCommands } from '@/features/research/use-research-split-commands'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../shared/constants'
 import { selectActiveTerminalChromeState } from '../store/active-terminal-chrome-selector'
@@ -43,6 +44,7 @@ export function useAppChromeLayout() {
   useResearchHomeAtStartup()
   useResearchPaletteShortcut(researchUiEnabled)
   useResearchProjectSwitcherShortcut(researchUiEnabled)
+  useResearchSettingsShortcut(researchUiEnabled)
   useResearchSplitCommands(researchUiEnabled)
   const activePendingCreationId = useAppStore((s) => s.activePendingCreationId)
   // Why: the creation surface owns the tab strip from the first pending frame; gating on the delayed loader flag swapped the tab bar mid-create.

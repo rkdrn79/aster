@@ -107,6 +107,8 @@ export const DIGIT_INDEX_ADDRESSABLE_ROWS = 9
 export const EMPTY_QUERY_RECENT_TAB_CAP = 6
 export const EMPTY_QUERY_ROW_BUDGET = 10
 export const EMPTY_QUERY_WORKTREE_CAP = 5
+// Why 6: the Research palette's projects and the open project's pages fit one screen, with recent chats below.
+export const EMPTY_QUERY_RESEARCH_PROJECT_CAP = 6
 export const EMPTY_RECENT_TAB_ORDER: readonly string[] = []
 export const EMPTY_SORTED_WORKTREES: Worktree[] = []
 export const CONTINUED_SECTION_HEADER_ID_SUFFIX = '__continued'

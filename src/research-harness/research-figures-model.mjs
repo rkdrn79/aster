@@ -110,6 +110,11 @@ export function figureRendererPath(recordRoot) {
   return `${cleanRelative(recordRoot)}/cache/figures/.aster-renderer.json`
 }
 
+/** The project's host (orcad) stamps this while it can render previews with the desktop away. */
+export function figureHostRendererPath(recordRoot) {
+  return `${cleanRelative(recordRoot)}/cache/figures/.aster-host-renderer.json`
+}
+
 /** Where Aster writes a reference's measured colour regions: beside it, kept out of Git too. */
 export function referenceRegionsPath(referencePath) {
   return `${cleanRelative(referencePath).replace(/\.[^./]+$/, '')}.regions.json`

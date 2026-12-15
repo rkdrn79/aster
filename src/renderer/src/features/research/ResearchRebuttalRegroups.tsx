@@ -1,6 +1,7 @@
 import { Archive } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { NOTICE_CARD, SECTION_TITLE } from './research-surface-classes'
 import type {
@@ -71,8 +72,13 @@ export function ResearchRebuttalRemovedGroups({
     return null
   }
   return (
-    <section aria-label="Removed groups" className="space-y-2">
-      <h3 className={SECTION_TITLE}>Removed groups</h3>
+    <section
+      aria-label={translate('research.rebuttal.regroup.removedGroups', 'Removed groups')}
+      className="space-y-2"
+    >
+      <h3 className={SECTION_TITLE}>
+        {translate('research.rebuttal.regroup.removedGroups', 'Removed groups')}
+      </h3>
       <ul className="space-y-1">
         {archive.map((entry) => (
           <li
@@ -97,7 +103,7 @@ export function ResearchRebuttalRemovedGroups({
                 variant="ghost"
                 onClick={() => void actions.restoreArchivedGroup(entry.id).then(setError)}
               >
-                Restore
+                {translate('research.rebuttal.regroup.restore', 'Restore')}
               </Button>
             )}
           </li>

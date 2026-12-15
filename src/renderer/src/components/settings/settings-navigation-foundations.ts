@@ -81,6 +81,22 @@ export function getFallbackVisibleSection(
   return sections.at(0)
 }
 
+/**
+ * The pane a new search should show: its best-ranked match (`sections` come ranked), unless that
+ * pane is already the open one. A pane that only mentions the words keeps second place.
+ */
+export function getSearchBestMatchSection(
+  query: string,
+  sections: SettingsNavSection[],
+  activeSectionId: string
+): SettingsNavSection | undefined {
+  if (query.trim() === '') {
+    return undefined
+  }
+  const best = getFallbackVisibleSection(sections)
+  return best && best.id !== activeSectionId ? best : undefined
+}
+
 export function getSettingsNavGroupDefinitionsForSearch(
   sections: readonly SettingsNavSection[],
   query: string

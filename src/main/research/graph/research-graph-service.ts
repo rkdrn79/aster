@@ -148,9 +148,13 @@ export function startResearchGraphService(options: ResearchGraphServiceOptions):
           runtime
             ? deliverResearchWatchMessage(runtime, owner, operationId, text, 'steer-or-hold')
             : { state: 'retry', detail: 'the host runtime is not ready' },
-        notify: async (title, body) => {
+        notify: async (title, body, project) => {
           if (runtime) {
-            await notifyResearchWatchEvent(runtime, title, body)
+            await notifyResearchWatchEvent(runtime, title, body, {
+              kind: 'graph',
+              project,
+              worktreeId: null
+            })
           }
         }
       }

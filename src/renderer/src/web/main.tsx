@@ -15,9 +15,14 @@ import {
 import {
   createStoredWebRuntimeEnvironment,
   DEFAULT_WEB_RUNTIME_ENVIRONMENT_NAME,
-  readStoredWebRuntimeEnvironment,
-  saveStoredWebRuntimeEnvironment
+  readStoredWebRuntimeEnvironment
 } from './web-runtime-environment'
+import {
+  addStoredWebRuntimeEnvironment,
+  ensureActiveWebRuntimeEnvironment,
+  findStoredWebRuntimeEnvironmentForOffer
+} from './web-runtime-peer-environments'
+import { distinctHostName } from './web-paired-hosts'
 import { installWebPreloadApi } from './web-preload-api'
 import { initWebDeviceKeySupport } from './web-device-key-support'
 import { rememberWebPairingOffer } from './web-home-screen-pairing'
@@ -40,6 +45,8 @@ function WebRoot(): React.JSX.Element {
   // Why: current runtime links carry scope metadata. Runtime-scope offers keep
   // the instant save path; mobile/legacy-unknown offers must be shown/probed.
   const startupDecision = useMemo(() => {
+    // Why first: a forgotten or revoked active server leaves the next paired one to take over.
+    ensureActiveWebRuntimeEnvironment()
     const decision = decideWebPairingStartup({
       initialPairingInput,
       hasStoredEnvironment: readStoredWebRuntimeEnvironment() !== null
@@ -55,11 +62,16 @@ function WebRoot(): React.JSX.Element {
   const [hasEnvironment, setHasEnvironment] = useState(() => {
     if (startupDecision.kind === 'auto-save-runtime-offer') {
       rememberWebPairingOffer(startupDecision.offer)
-      saveStoredWebRuntimeEnvironment(
+      // Why add: a link for another server joins the paired ones; the same server is re-paired.
+      addStoredWebRuntimeEnvironment(
         createStoredWebRuntimeEnvironment({
-          name: DEFAULT_WEB_RUNTIME_ENVIRONMENT_NAME,
+          name: distinctHostName(
+            findStoredWebRuntimeEnvironmentForOffer(startupDecision.offer)?.name ??
+              DEFAULT_WEB_RUNTIME_ENVIRONMENT_NAME,
+            findStoredWebRuntimeEnvironmentForOffer(startupDecision.offer)?.id ?? null
+          ),
           offer: startupDecision.offer,
-          previousEnvironment: readStoredWebRuntimeEnvironment()
+          previousEnvironment: findStoredWebRuntimeEnvironmentForOffer(startupDecision.offer)
         })
       )
       return true

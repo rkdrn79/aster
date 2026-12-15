@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { conversationExperiment } from '../../../../shared/research/research-conversation-context'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/resolved-worktree-execution-host'
 import { useAppStore } from '@/store'
@@ -7,6 +8,7 @@ import { useResearchRecords } from './research-records-store'
 import { researchProjectWorkspace } from './research-sidebar-open'
 import type { ResearchTreeRow } from './research-sidebar-tree'
 import { ResearchTreeItemShell, researchTreeRowLabel } from './ResearchSidebarTreeRow'
+import { isContextMenuKey } from './ResearchTreeRowMenu'
 
 /**
  * A chat of a project, with the same menu the chat list always had. An Experiment's bound chat
@@ -39,6 +41,8 @@ export function ConversationTreeRow({
       (entry) => entry.workspaceId === workspaceId && entry.hostId === hostId && !entry.archived
     ) ?? []
   const { tab } = conversation
+  // Why: the row is the tree's tab stop, so its Menu key (or Shift+F10) opens the chat's menu.
+  const [menuRequest, setMenuRequest] = useState(0)
   return (
     <ResearchTreeItemShell
       row={row}
@@ -47,6 +51,12 @@ export function ConversationTreeRow({
       tabStop={tabStop}
       onFocusRow={onFocusRow}
       onActivate={onActivate}
+      onKeyDown={(event) => {
+        if (isContextMenuKey(event) && event.target === event.currentTarget) {
+          event.preventDefault()
+          setMenuRequest((count) => count + 1)
+        }
+      }}
       className="[&_button]:font-normal [&>div>button:first-child]:text-[13px]"
     >
       <ResearchConversationRow
@@ -54,6 +64,7 @@ export function ConversationTreeRow({
         hostId={hostId}
         active={current}
         rowTabIndex={-1}
+        menuRequest={menuRequest}
         contextLabel={conversation.contextLabel}
         linkedExperiment={
           records && hostId

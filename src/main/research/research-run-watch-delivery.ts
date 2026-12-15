@@ -10,6 +10,7 @@ import {
 } from '../../shared/research/research-run-watch'
 import { describeResearchWatchRunState } from '../../shared/research/research-run-watch-evaluation'
 import { describeResearchJobState } from '../../shared/research/research-job-watch'
+import type { ResearchNoticeTag } from '../../shared/research/research-inbox'
 import type { RuntimeTerminalAgentStatusState } from '../../shared/runtime-terminal-contracts'
 import type { RuntimeAgentPromptWriteOptions } from '../runtime/runtime-terminal-contracts'
 import { researchRunStatusCommand } from './research-run-watch-advance'
@@ -37,6 +38,7 @@ export type ResearchWatchRuntime = {
     pluginId: string
     title: string
     body?: string
+    research?: ResearchNoticeTag
   }): Promise<{ delivered: boolean }>
   /** Builds the chat host if nothing has yet; absent where chats never run. */
   ensureStructuredAgentSessionHost?(): Promise<void>
@@ -158,14 +160,35 @@ export function deliverResearchWatchMessage(
     : deliverToTerminal(runtime, owner, text)
 }
 
-/** Desktop banner plus paired phones, through the runtime's generic notification lane. */
+/** The tag a watch's notices carry: its project, when it has one. */
+export function researchWatchNoticeTag(
+  watch: ResearchWatch,
+  kind: 'watch' | 'watch-failure'
+): ResearchNoticeTag {
+  return {
+    kind,
+    project: isResearchJobWatch(watch) ? watch.job.workDir : watch.run.projectPath,
+    worktreeId: null
+  }
+}
+
+/**
+ * Desktop banner plus paired phones, through the runtime's generic notification lane. `research`
+ * names the kind and project, so a phone push says it in fixed words (phone-notify-research.ts).
+ */
 export async function notifyResearchWatchEvent(
   runtime: ResearchWatchRuntime,
   title: string,
-  body: string
+  body: string,
+  research?: ResearchNoticeTag
 ): Promise<void> {
   await runtime
-    .dispatchPluginNotification({ pluginId: 'Research', title, body })
+    .dispatchPluginNotification({
+      pluginId: 'Research',
+      title,
+      body,
+      ...(research ? { research } : {})
+    })
     .catch((error: unknown) => console.warn('[research-watch] notification failed', error))
 }
 

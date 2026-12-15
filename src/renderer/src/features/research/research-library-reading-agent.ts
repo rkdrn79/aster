@@ -1,4 +1,5 @@
 import type { PdfTextSelection } from '@/components/editor/pdf-text-selection'
+import { translate } from '@/i18n/i18n'
 import { sendMessageToAgent } from '@/lib/agent-message-send'
 import { useAppStore } from '@/store'
 import type { TuiAgent } from '../../../../shared/tui-agent'
@@ -200,7 +201,11 @@ export async function launchReadingChat(
     await bindReadingSession(scope, result.sessionId)
     return null
   } catch (cause) {
-    return `Reading chat started but was not linked. ${String(cause)}`
+    return translate(
+      'research.library.reading.notLinked',
+      'Reading chat started but was not linked. {{error}}',
+      { error: String(cause) }
+    )
   }
 }
 
@@ -234,10 +239,28 @@ export async function sendReadingPrompt(
     case 'sent':
       return { ok: true }
     case 'not-ready':
-      return { ok: false, message: 'The reading chat is still starting. Try again shortly.' }
+      return {
+        ok: false,
+        message: translate(
+          'research.library.reading.starting',
+          'The reading chat is still starting. Try again shortly.'
+        )
+      }
     case 'unconfirmed':
-      return { ok: false, message: 'Delivery could not be confirmed. Check the chat first.' }
+      return {
+        ok: false,
+        message: translate(
+          'research.library.reading.unconfirmed',
+          'Delivery could not be confirmed. Check the chat first.'
+        )
+      }
     default:
-      return { ok: false, message: 'The reading chat did not accept the request.' }
+      return {
+        ok: false,
+        message: translate(
+          'research.library.reading.rejected',
+          'The reading chat did not accept the request.'
+        )
+      }
   }
 }

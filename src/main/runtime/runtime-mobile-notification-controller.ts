@@ -18,6 +18,7 @@ import { getRuntimeDesktopSurface } from './runtime-desktop-surface'
 import { MobileNotificationDismissalStore } from './mobile-notification-dismissal-store'
 import { DesktopClientPresenceTracker } from './desktop-client-presence-tracker'
 import type { DeliveredNotificationIdentity } from '../../shared/mobile-notification-identity'
+import type { ResearchNoticeTag } from '../../shared/research/research-inbox'
 
 export type MobileNotificationDispatchEvent = {
   type: 'notification'
@@ -40,6 +41,9 @@ export type MobileNotificationDispatchEvent = {
   /** See `NotificationDispatchRequest.attentionKey`: cooldowns key on it instead of the workspace. */
   attentionKey?: string
   structuredOrigin?: StructuredAttentionOrigin
+  /** A research notice's kind and project, so phone push can say it in fixed words; a plugin
+   *  notification without one is never pushed, its text being free. */
+  research?: ResearchNoticeTag
 }
 
 export type MobileNotificationDismissEvent = {
@@ -227,6 +231,7 @@ export class RuntimeMobileNotificationController {
     pluginId: string
     title: string
     body?: string
+    research?: ResearchNoticeTag
   }): Promise<{ delivered: boolean }> {
     const title = `${input.pluginId}: ${input.title}`
     const body = input.body ?? ''
@@ -236,7 +241,13 @@ export class RuntimeMobileNotificationController {
     } catch {
       // Headless runtimes still relay the notification to mobile clients.
     }
-    this.dispatch({ type: 'notification', source: 'plugin', title, body })
+    this.dispatch({
+      type: 'notification',
+      source: 'plugin',
+      title,
+      body,
+      ...(input.research ? { research: input.research } : {})
+    })
     return { delivered }
   }
 }

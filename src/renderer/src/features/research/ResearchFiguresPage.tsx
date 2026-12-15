@@ -57,6 +57,7 @@ import {
   listedPlot,
   openFiguresProject,
   selectFigure,
+  type FigureSelection,
   useFigureListAutoRefresh,
   useResearchFigures
 } from './research-figures-store'
@@ -109,15 +110,19 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
   const mode = useFiguresLayoutMode()
   // Why: in a hub panel the hub chat is the Figure agent; the canvas and list stay.
   const inPanel = useResearchPanelHost() !== null
-  const [panelListOpen, togglePanelList] = usePanelFigureList()
+  const hasFigures = listing.figures.length + listing.plots.length + listing.others.length > 0
+  const panelList = usePanelFigureList(hasFigures)
+  const { browsing } = panelList
   usePublishResearchPanelSubject(
-    openFigure
-      ? `figure "${openFigure.slug}"`
-      : openFile
-        ? `figure file "${openFile.name}"`
-        : selected?.kind === 'plot'
-          ? `plot "${selected.slug}"`
-          : null
+    browsing
+      ? null
+      : openFigure
+        ? `figure "${openFigure.slug}"`
+        : openFile
+          ? `figure file "${openFile.name}"`
+          : selected?.kind === 'plot'
+            ? `plot "${selected.slug}"`
+            : null
   )
   const focus = useFiguresLayout((state) => state.focus)
   const sideTab = useActiveFigureSidePanelTab()
@@ -189,7 +194,7 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
     setNewOpen(true)
   }
 
-  const center =
+  const stage =
     selected?.kind === 'figure' && folder ? (
       <RecoverableRenderErrorBoundary
         boundaryId="research-figures.editor"
@@ -246,6 +251,25 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
       </ResearchPageBody>
     )
 
+  const pickFigure = (selection: FigureSelection): void => {
+    selectFigure(owner, selection)
+    panelList.finishBrowsing()
+  }
+  const figureList = (wide: boolean): React.JSX.Element => (
+    <ResearchFiguresList
+      owner={owner}
+      folder={folder}
+      manuscript={manuscript}
+      manuscriptSignature={figures.manuscriptSignature}
+      listing={listing}
+      signatures={signatures}
+      publications={figures.publications}
+      selected={selected}
+      wide={wide}
+      onSelect={pickFigure}
+      onNew={() => openNew(null)}
+    />
+  )
   const sideVisible = !inPanel && mode.side !== 'hidden'
   return (
     <section
@@ -259,8 +283,9 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
         actions={
           <ResearchFiguresHeaderActions
             inPanel={inPanel}
-            listOpen={panelListOpen}
-            onToggleList={togglePanelList}
+            hasList={hasFigures && !browsing}
+            listOpen={panelList.open}
+            onToggleList={panelList.toggle}
             onNew={() => openNew(null)}
             focus={focus}
             sideVisible={sideVisible}
@@ -274,21 +299,8 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
       ) : null}
       <ResearchFiguresLayout
         sideHidden={inPanel}
-        listHidden={inPanel && !panelListOpen}
-        list={
-          <ResearchFiguresList
-            owner={owner}
-            folder={folder}
-            manuscript={manuscript}
-            manuscriptSignature={figures.manuscriptSignature}
-            listing={listing}
-            signatures={signatures}
-            publications={figures.publications}
-            selected={selected}
-            onSelect={(selection) => selectFigure(owner, selection)}
-            onNew={() => openNew(null)}
-          />
-        }
+        listHidden={inPanel && (browsing || !panelList.open)}
+        list={figureList(false)}
         strip={
           <ResearchFiguresStrip
             owner={owner}
@@ -299,7 +311,7 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
             onNew={() => openNew(null)}
           />
         }
-        center={center}
+        center={browsing ? figureList(true) : stage}
         pill={
           inPanel ? null : (
             <ResearchFigureAgentPill

@@ -1,8 +1,10 @@
 import { z } from 'zod'
+import { researchExpectedHashSchema } from '../research/research-inbox'
 
 // `researchGraph.*`: research graphs on the host that owns the project. The CLI names the project by
 // `project`/`cwd` on this host (`aster research graph …`); the app names it by its `worktree`
-// selector. Decisions on a human node come only from the app (`by: 'user'`).
+// selector. Decisions on a human node (decide, retry) are the person's, from a paired app; this
+// host's own CLI, where agents run, is refused (research-person-caller.ts).
 
 const graphId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,47}$/u)
 const nodeId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,31}$/u)
@@ -74,7 +76,13 @@ export const ResearchGraphDecideParams = ResearchGraphTarget.extend({
   id: graphId,
   node: nodeId,
   decision: z.enum(['approved', 'rejected']),
-  note
+  note,
+  /** The node's hash as the person saw it (research-inbox.ts); a changed node is refused. */
+  expectedHash: researchExpectedHashSchema
 })
 
-export const ResearchGraphRetryParams = ResearchGraphTarget.extend({ id: graphId, node: nodeId })
+export const ResearchGraphRetryParams = ResearchGraphTarget.extend({
+  id: graphId,
+  node: nodeId,
+  expectedHash: researchExpectedHashSchema
+})

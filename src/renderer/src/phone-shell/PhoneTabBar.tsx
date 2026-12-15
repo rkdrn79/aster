@@ -1,23 +1,40 @@
-import { Bot, FlaskConical, FolderOpen, House, type LucideIcon } from 'lucide-react'
+import { Bot, FlaskConical, FolderOpen, House, Inbox, type LucideIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { usePhoneNavigation, type PhoneTab } from './phone-navigation-store'
 
-const TAB_ITEMS: { tab: PhoneTab; label: string; icon: LucideIcon }[] = [
-  { tab: 'home', label: 'Home', icon: House },
-  { tab: 'agents', label: 'Agents', icon: Bot },
-  { tab: 'runs', label: 'Runs', icon: FlaskConical },
-  { tab: 'files', label: 'Files', icon: FolderOpen }
+// Why functions: the labels are read when the bar draws, so a language change reaches them.
+const TAB_LABELS: Record<PhoneTab, () => string> = {
+  home: () => 'Home',
+  inbox: () => translate('web.phoneInbox.tab', 'Inbox'),
+  agents: () => 'Agents',
+  runs: () => 'Runs',
+  files: () => 'Files'
+}
+
+const TAB_ITEMS: { tab: PhoneTab; icon: LucideIcon }[] = [
+  { tab: 'home', icon: House },
+  { tab: 'inbox', icon: Inbox },
+  { tab: 'agents', icon: Bot },
+  { tab: 'runs', icon: FlaskConical },
+  { tab: 'files', icon: FolderOpen }
 ]
 
-export const PHONE_TAB_TITLES: Record<PhoneTab, string> = {
-  home: 'Home',
-  agents: 'Agents',
-  runs: 'Runs',
-  files: 'Files'
+export function phoneTabTitle(tab: PhoneTab): string {
+  return TAB_LABELS[tab]()
 }
 
 /** The fixed bottom navigation; the badge counts sessions waiting on the user. */
-export function PhoneTabBar({ needsYouCount }: { needsYouCount: number }): React.JSX.Element {
+export function PhoneTabBar({
+  needsYouCount,
+  inboxCount = 0
+}: {
+  needsYouCount: number
+  /** Everything waiting on the person across the paired servers (the Inbox tab's badge). */
+  inboxCount?: number
+}): React.JSX.Element {
+  useTranslation()
   const current = usePhoneNavigation((state) => state.tab)
   const selectTab = usePhoneNavigation((state) => state.selectTab)
   return (
@@ -26,9 +43,15 @@ export function PhoneTabBar({ needsYouCount }: { needsYouCount: number }): React
       className="flex shrink-0 border-t border-border bg-background pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
       data-phone-tab-bar=""
     >
-      {TAB_ITEMS.map(({ tab, label, icon: Icon }) => {
+      {TAB_ITEMS.map(({ tab, icon: Icon }) => {
+        const label = phoneTabTitle(tab)
         const active = tab === current
-        const badge = tab === 'agents' && needsYouCount > 0 ? needsYouCount : null
+        const badge =
+          tab === 'agents' && needsYouCount > 0
+            ? needsYouCount
+            : tab === 'inbox' && inboxCount > 0
+              ? inboxCount
+              : null
         return (
           <button
             key={tab}

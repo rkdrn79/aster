@@ -10,7 +10,7 @@ vi.mock('electron', () => ({
 
 import { UI_LANGUAGE_ENGLISH, UI_LANGUAGE_KOREAN } from '../../shared/ui-language'
 import type { AgentHookNoticeBody } from '../../shared/agent-hook-notice'
-import { ensureMainI18n, setMainUiLanguage } from '../i18n/main-i18n'
+import { ensureMainI18n, setMainUiLanguage, translateMain } from '../i18n/main-i18n'
 import { deliverAgentHookNotice } from './agent-hook-notice-delivery'
 
 const notice = (kind: string): AgentHookNoticeBody => ({
@@ -26,7 +26,7 @@ async function delivered(kind: string) {
   const dispatchPluginNotification = vi.fn(
     async (_input: { pluginId: string; title: string; body?: string }) => ({ delivered: true })
   )
-  deliverAgentHookNotice({ dispatchPluginNotification }, notice(kind))
+  deliverAgentHookNotice({ dispatchPluginNotification }, notice(kind), translateMain)
   return dispatchPluginNotification.mock.calls[0]?.[0]
 }
 
@@ -41,7 +41,9 @@ describe('agent hook notice delivery', () => {
     expect(await delivered('rule-escalation')).toEqual({
       pluginId: 'Aster',
       title: 'An agent keeps hitting a blocked step',
-      body: 'Rule x refused `python train.py` 3 times in this session. It was told to stop retrying and ask you how to proceed.'
+      body: 'Rule x refused `python train.py` 3 times in this session. It was told to stop retrying and ask you how to proceed.',
+      // A phone push says it in fixed words; the notice's own text stays on the desktop.
+      research: { kind: 'escalation', project: null, worktreeId: null }
     })
     expect(await delivered('loop-repeat')).toMatchObject({
       title: 'An agent keeps repeating the same step'

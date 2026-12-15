@@ -1,4 +1,5 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -7,9 +8,14 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { ProjectedAgentMenuItems } from '@/components/tab-bar/QuickLaunchButton'
-import { useNewTabAgentMenuRows } from '@/components/tab-bar/use-new-tab-agent-menu-rows'
+import {
+  useNewTabAgentMenuRows,
+  type NewTabAgentMenuModel
+} from '@/components/tab-bar/use-new-tab-agent-menu-rows'
 import { useAgentDetectionTargetForWorktree } from '@/hooks/useAgentDetectionTarget'
+import { getAgentCatalog } from '@/lib/agent-catalog'
 import type { NewTabAgentMenuRow } from '@/lib/new-tab-agent-menu-rows'
+import { translate } from '@/i18n/i18n'
 import type { TuiAgent } from '../../../../shared/tui-agent'
 
 type PickerItemsProps = {
@@ -17,6 +23,22 @@ type PickerItemsProps = {
   disabled?: boolean
   /** The pane's own launcher, so each pane keeps binding the chat it starts. */
   onPick: (agent: TuiAgent) => void
+}
+
+function useResearchAgentMenuModel(workspaceId: string): NewTabAgentMenuModel {
+  const detectionTarget = useAgentDetectionTargetForWorktree(workspaceId)
+  return useNewTabAgentMenuRows(workspaceId, true, detectionTarget)
+}
+
+/**
+ * The agent a plain click starts: the first chat this workspace can run, which is the person's
+ * default whenever it can. Null while the agents load or when none can chat.
+ */
+export function defaultResearchChatAgent(model: NewTabAgentMenuModel): TuiAgent | null {
+  if (model.state !== 'settled') {
+    return null
+  }
+  return model.rows.find((row) => row.kind === 'chat')?.agent ?? null
 }
 
 /**
@@ -28,8 +50,7 @@ export function ResearchAgentPickerMenuItems({
   disabled,
   onPick
 }: PickerItemsProps): React.JSX.Element {
-  const detectionTarget = useAgentDetectionTargetForWorktree(workspaceId)
-  const model = useNewTabAgentMenuRows(workspaceId, true, detectionTarget)
+  const model = useResearchAgentMenuModel(workspaceId)
   const runLaunch = useCallback(
     (row: NewTabAgentMenuRow) => {
       if (row.kind === 'chat') {
@@ -43,7 +64,10 @@ export function ResearchAgentPickerMenuItems({
   )
 }
 
-/** A button that opens the agent list; the rows load when it opens. */
+/**
+ * A split button: the face starts a chat with the default agent in one click, and the ▾ beside it
+ * lists the others, each with its brand mark. Until an agent can chat, the face opens that list.
+ */
 export function ResearchAgentPicker({
   workspaceId,
   disabled,
@@ -55,6 +79,7 @@ export function ResearchAgentPicker({
   align = 'center',
   className
 }: PickerItemsProps & {
+  /** The list's heading, e.g. "Start a chat with". */
   label: string
   children: React.ReactNode
   size?: 'xs' | 'sm'
@@ -62,17 +87,62 @@ export function ResearchAgentPicker({
   align?: 'start' | 'center' | 'end'
   className?: string
 }): React.JSX.Element {
+  const model = useResearchAgentMenuModel(workspaceId)
+  const [open, setOpen] = useState(false)
+  const agent = defaultResearchChatAgent(model)
+  const agentName = agent
+    ? (getAgentCatalog().find((entry) => entry.id === agent)?.label ?? agent)
+    : null
+  const runLaunch = useCallback(
+    (row: NewTabAgentMenuRow) => {
+      if (row.kind === 'chat') {
+        onPick(row.agent)
+      }
+    },
+    [onPick]
+  )
+  const chooseLabel = translate('research.hub.chooseAgent', 'Choose another agent')
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button size={size} variant={variant} disabled={disabled} className={className}>
-          {children}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className="min-w-56">
-        <DropdownMenuLabel>{label}</DropdownMenuLabel>
-        <ResearchAgentPickerMenuItems workspaceId={workspaceId} onPick={onPick} />
-      </DropdownMenuContent>
-    </DropdownMenu>
+    // Why the wrapper owns the join: the two halves are plain buttons that meet in a shared edge.
+    <div className="inline-flex items-center [&>button]:relative [&>button:first-child]:rounded-r-none [&>button:last-child]:-ml-px [&>button:last-child]:rounded-l-none [&>button:hover]:z-10 [&>button:focus-visible]:z-10">
+      <Button
+        size={size}
+        variant={variant}
+        disabled={disabled}
+        className={className}
+        title={
+          agentName
+            ? translate('research.hub.startWithAgent', 'Start a chat with {{agent}}', {
+                agent: agentName
+              })
+            : undefined
+        }
+        onClick={() => (agent ? onPick(agent) : setOpen(true))}
+      >
+        {children}
+      </Button>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            size={size === 'xs' ? 'icon-xs' : 'icon-sm'}
+            variant={variant}
+            disabled={disabled}
+            aria-label={chooseLabel}
+            title={chooseLabel}
+          >
+            <ChevronDown aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align={align} className="min-w-56">
+          <DropdownMenuLabel>{label}</DropdownMenuLabel>
+          <ProjectedAgentMenuItems
+            chatOnly
+            disabled={disabled}
+            model={model}
+            runLaunch={runLaunch}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   )
 }

@@ -202,7 +202,7 @@ export function validatedNode(raw, { origin = 'define', graphExperiment = null }
   if (!prompt && (AGENT_NODE_KINDS.includes(kind) || human)) {
     throw refuse(
       'invalid_graph',
-      `Node ${id}: an ${human ? 'person' : 'agent'} node needs a prompt.`
+      `Node ${id}: ${human ? 'a person' : 'an agent'} node needs a prompt.`
     )
   }
   const dependsOn = raw.dependsOn ?? []

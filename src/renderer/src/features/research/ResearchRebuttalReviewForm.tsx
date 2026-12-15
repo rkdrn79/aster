@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import type { RebuttalReviewer } from '../../../../research-harness/research-rebuttal-model.mjs'
 import { pointsLostByReviewEdit } from './research-rebuttal-mutations'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
@@ -74,7 +75,15 @@ export function ResearchRebuttalReviewForm({
       setText(await file.text())
       setError(null)
     } catch (cause) {
-      setError(`That file could not be read. ${String(cause)}`)
+      setError(
+        translate(
+          'research.rebuttal.reviewForm.fileError',
+          'That file could not be read. {{error}}',
+          {
+            error: String(cause)
+          }
+        )
+      )
     }
   }
 
@@ -82,53 +91,72 @@ export function ResearchRebuttalReviewForm({
     <form className="flex min-h-0 flex-1 flex-col gap-3" onSubmit={(event) => void submit(event)}>
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2">
         <div className="min-w-0 space-y-2">
-          <Label htmlFor="rebuttal-reviewer-label">Reviewer</Label>
+          <Label htmlFor="rebuttal-reviewer-label">
+            {translate('research.rebuttal.reviewForm.reviewer', 'Reviewer')}
+          </Label>
           <Input
             id="rebuttal-reviewer-label"
             value={label}
             maxLength={120}
-            placeholder={reviewer ? reviewer.id : 'e.g. Reviewer Xy12 (optional)'}
+            placeholder={
+              reviewer
+                ? reviewer.id
+                : translate(
+                    'research.rebuttal.reviewForm.reviewerPlaceholder',
+                    'e.g. Reviewer Xy12 (optional)'
+                  )
+            }
             onChange={(event) => setLabel(event.target.value)}
           />
         </div>
         <div className="min-w-0 space-y-2">
-          <Label htmlFor="rebuttal-reviewer-score">Score</Label>
+          <Label htmlFor="rebuttal-reviewer-score">
+            {translate('research.rebuttal.reviewForm.score', 'Score')}
+          </Label>
           <Input
             id="rebuttal-reviewer-score"
             value={rating}
             maxLength={120}
-            placeholder="e.g. 5"
+            placeholder={translate('research.rebuttal.reviewForm.scorePlaceholder', 'e.g. 5')}
             onChange={(event) => setRating(event.target.value)}
           />
         </div>
         <div className="min-w-0 space-y-2">
-          <Label htmlFor="rebuttal-reviewer-confidence">Confidence</Label>
+          <Label htmlFor="rebuttal-reviewer-confidence">
+            {translate('research.rebuttal.reviewForm.confidence', 'Confidence')}
+          </Label>
           <Input
             id="rebuttal-reviewer-confidence"
             value={confidence}
             maxLength={120}
-            placeholder="e.g. 4"
+            placeholder={translate('research.rebuttal.reviewForm.confidencePlaceholder', 'e.g. 4')}
             onChange={(event) => setConfidence(event.target.value)}
           />
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="rebuttal-review-text">Review</Label>
+          <Label htmlFor="rebuttal-review-text">
+            {translate('research.rebuttal.reviewForm.review', 'Review')}
+          </Label>
           <Button
             type="button"
             size="xs"
             variant="ghost"
             onClick={() => fileInput.current?.click()}
           >
-            <FileUp aria-hidden /> Load a file
+            <FileUp aria-hidden />{' '}
+            {translate('research.rebuttal.reviewForm.loadFile', 'Load a file')}
           </Button>
           <input
             ref={fileInput}
             type="file"
             accept=".txt,.md,.markdown,.text"
             className="hidden"
-            aria-label="Load a review file"
+            aria-label={translate(
+              'research.rebuttal.reviewForm.loadFileAria',
+              'Load a review file'
+            )}
             onChange={(event) => void loadFile(event)}
           />
         </div>
@@ -136,14 +164,20 @@ export function ResearchRebuttalReviewForm({
           id="rebuttal-review-text"
           value={text}
           className="min-h-40 flex-1 resize-none"
-          placeholder="Paste the full review: summary, strengths, weaknesses, questions…"
+          placeholder={translate(
+            'research.rebuttal.reviewForm.textPlaceholder',
+            'Paste the full review: summary, strengths, weaknesses, questions…'
+          )}
           onChange={(event) => setText(event.target.value)}
         />
       </div>
       {lost.length ? (
         <p className="text-xs text-status-warning">
-          Saving drops {lost.map((point) => point.id).join(', ')}: their quotes are no longer in the
-          text.
+          {translate(
+            'research.rebuttal.reviewForm.drops',
+            'Saving drops {{ids}}: their quotes are no longer in the text.',
+            { ids: lost.map((point) => point.id).join(', ') }
+          )}
         </p>
       ) : null}
       {error ? (
@@ -154,12 +188,12 @@ export function ResearchRebuttalReviewForm({
       <div className="flex items-center justify-end gap-2">
         {onCancel ? (
           <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-            Cancel
+            {translate('research.rebuttal.cancel', 'Cancel')}
           </Button>
         ) : null}
         <Button type="submit" size="sm" disabled={saving || !text.trim()}>
           <ClipboardPaste aria-hidden />
-          {saving ? 'Saving…' : submitLabel}
+          {saving ? translate('research.rebuttal.draft.saving', 'Saving…') : submitLabel}
         </Button>
       </div>
     </form>

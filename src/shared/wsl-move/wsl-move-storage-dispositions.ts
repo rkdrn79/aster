@@ -80,6 +80,8 @@ export const LOCAL_STORAGE_MODULE_DISPOSITIONS: Record<string, WslMoveFieldDispo
       'src/renderer/src/lib/orchestration-setup-state.ts',
       'src/renderer/src/lib/terminal-shortcut-capture-notification.tsx',
       'src/renderer/src/phone-shell/PhoneHomeScreenCard.tsx',
+      'src/renderer/src/phone-shell/phone-notify-push.ts',
+      'src/renderer/src/phone-shell/use-phone-notify-open.ts',
       'src/renderer/src/web/preload-api/web-keybindings-api.ts',
       'src/renderer/src/web/preload-api/web-onboarding-api.ts',
       'src/renderer/src/web/preload-api/web-preferences-store.ts',
@@ -89,6 +91,7 @@ export const LOCAL_STORAGE_MODULE_DISPOSITIONS: Record<string, WslMoveFieldDispo
       'src/renderer/src/web/web-preload-api-test-harness.ts',
       'src/renderer/src/web/web-runtime-credential-source.ts',
       'src/renderer/src/web/web-runtime-environment.ts',
+      'src/renderer/src/web/web-runtime-peer-environments.ts',
       'src/shared/default-global-settings.ts'
     ].map((path) => [
       path,
@@ -100,6 +103,7 @@ export const LOCAL_STORAGE_MODULE_DISPOSITIONS: Record<string, WslMoveFieldDispo
   ...Object.fromEntries(
     [
       'src/renderer/src/features/research/ResearchEvidenceCheck.tsx',
+      'src/renderer/src/features/research/ResearchFiguresHeaderActions.tsx',
       'src/renderer/src/features/research/ResearchPhoneAccessDialog.tsx',
       'src/renderer/src/features/research/ResearchRebuttalPage.tsx',
       'src/renderer/src/features/research/chat-cards/research-chat-card-store.ts',

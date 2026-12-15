@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { translate } from '@/i18n/i18n'
 import type { ResearchDocument } from '../../../../shared/research/research-records'
 import type {
   LibraryPaper,
@@ -101,7 +102,9 @@ export const useResearchLibrary = create<ResearchLibraryState>((set, get) => ({
       return Promise.resolve()
     }
     if (!window.api.researchLibrary?.read) {
-      set({ error: 'Restart the app to use the Library.' })
+      set({
+        error: translate('research.library.store.restart', 'Restart the app to use the Library.')
+      })
       return Promise.resolve()
     }
     if (loadPromise) {
@@ -126,14 +129,24 @@ export const useResearchLibrary = create<ResearchLibraryState>((set, get) => ({
       }
       const current = get().document
       if (!current) {
-        throw new Error('Library records could not be loaded')
+        throw new Error(
+          translate('research.library.store.loadFailed', 'Library records could not be loaded')
+        )
       }
       set({ saving: true, error: null })
       try {
         const saved = await window.api.researchLibrary.save(change(current))
         set({ document: saved })
       } catch (cause) {
-        set({ error: `Library changes are not saved. ${String(cause)}` })
+        set({
+          error: translate(
+            'research.library.store.saveFailed',
+            'Library changes are not saved. {{error}}',
+            {
+              error: String(cause)
+            }
+          )
+        })
         throw cause
       } finally {
         set({ saving: false })

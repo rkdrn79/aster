@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { SegmentIndicator, useSegmentIndicator } from '@/components/ui/segment-indicator'
+import { translate } from '@/i18n/i18n'
 import type { RebuttalReviewer } from '../../../../research-harness/research-rebuttal-model.mjs'
 import { useResearchRecords } from './research-records-store'
 import { ResearchRebuttalAgentPane } from './ResearchRebuttalAgentPane'
@@ -51,17 +52,31 @@ export function ResearchRebuttalSidePanel({
   const activeTab: RebuttalSideTab = tab === 'author' || reviewer ? tab : 'author'
   const setTabs = useSegmentIndicator<HTMLDivElement>('[data-state="active"]', true)
   const tabs: { id: RebuttalSideTab; label: string; disabled?: boolean }[] = [
-    ...(reviewer ? [{ id: 'review' as const, label: 'Review' }] : []),
-    ...(reviewer ? [{ id: 'debate' as const, label: `Simulated ${reviewer.id}` }] : []),
-    { id: 'author', label: 'Rebuttal agent' }
+    ...(reviewer
+      ? [{ id: 'review' as const, label: translate('research.rebuttal.side.review', 'Review') }]
+      : []),
+    ...(reviewer
+      ? [
+          {
+            id: 'debate' as const,
+            label: translate('research.rebuttal.turn.simulatedReviewer', 'Simulated {{reviewer}}', {
+              reviewer: reviewer.id
+            })
+          }
+        ]
+      : []),
+    { id: 'author', label: translate('research.rebuttal.turn.authorAgent', 'Rebuttal agent') }
   ]
   return (
-    <section aria-label="Rebuttal side panel" className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <section
+      aria-label={translate('research.rebuttal.side.ariaLabel', 'Rebuttal side panel')}
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+    >
       <div className="flex shrink-0 px-3 pt-3 pb-2">
         <div
           ref={setTabs}
           role="tablist"
-          aria-label="Side panel views"
+          aria-label={translate('research.rebuttal.side.tabsAria', 'Side panel views')}
           className="group/side-tabs relative flex min-w-0 items-center gap-0.5 rounded-full bg-muted p-0.5"
         >
           <SegmentIndicator />

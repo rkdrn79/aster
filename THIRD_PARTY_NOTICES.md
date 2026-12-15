@@ -54,6 +54,27 @@ Both are released under the GUST Font License (full text in
 `src/renderer/src/assets/fonts/paper/GUST-FONT-LICENSE.txt`). Exported figures carry the face
 they use inside the SVG and PDF.
 
+## Server figure renderer
+
+The server package (orcad) draws figure previews while the desktop is closed
+(`src/main/research/figure-host/`). Beside it ship, with their notices in
+`figure-host/NOTICES.txt`:
+
+- **resvg-wasm 2.6.2** (`figure-host/resvg.wasm`), unmodified, copyright the resvg and resvg-js
+  authors, under the Mozilla Public License, Version 2.0 (https://mozilla.org/MPL/2.0/). Its
+  source is at https://github.com/yisibl/resvg-js (tag v2.6.2).
+- **Excalidraw** 0.18.1 (MIT) and **happy-dom** (MIT), bundled into `figure-host-worker.js`, which
+  ends with their license comments and those of the packages they bring.
+- The faces figure text is set in (`figure-host/fonts/`): Latin Modern Roman 10 and TeX Gyre
+  Termes (GUST Font License, above); Nunito (copyright 2014 The Nunito Project Authors),
+  Excalifont (copyright 2024 Excalidraw), Virgil (copyright 2011 Your Own Font Foundry) and
+  Cascadia Code (copyright 2019 Microsoft Corporation, Reserved Font Name Cascadia Code), under
+  the SIL Open Font License 1.1 (full text in `src/main/research/figure-host/fonts/OFL.txt`); and
+  Liberation Sans 1.05 (digitized data copyright 2007 Ascender Corporation) as Excalidraw bundles
+  it, under the GNU General Public License version 2 with the font exception. Nunito and
+  Excalifont are Excalidraw's subset files merged into one TrueType file each (fontTools), glyphs,
+  metrics and names unchanged.
+
 ## Hermes Agent
 
 The model-refusal classes in `src/shared/model-refusal-classifier.ts` and the cooldown rules in

@@ -14,6 +14,16 @@ import type { KeybindingActionId } from './keybindings'
 import { ALL_TUI_AGENTS } from './tui-agent-display-names'
 
 describe('keybindings', () => {
+  it('gives the Research layout ⌘, for Settings and leaves the global action unbound', () => {
+    for (const platform of ['darwin', 'linux', 'win32'] as const) {
+      expect(getEffectiveKeybindingsForAction('research.settings', platform)).toEqual(['Mod+Comma'])
+      // Why: Code terminals keep Cmd/Ctrl+, for apps like Codex.
+      expect(getEffectiveKeybindingsForAction('app.settings', platform)).toEqual([])
+      expect(findKeybindingConflicts(platform, {})).toEqual([])
+    }
+    expect(formatKeybindingList(['Mod+Comma'], 'darwin')).toBe('⌘,')
+  })
+
   it('defines a default shortcut for opening markdown notes', () => {
     expect(getEffectiveKeybindingsForAction('tab.openMarkdown', 'darwin')).toEqual(['Mod+Shift+O'])
     expect(formatKeybindingList(['Mod+Shift+O'], 'darwin')).toBe('⌘⇧O')

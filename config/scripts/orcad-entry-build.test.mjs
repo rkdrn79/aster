@@ -8,6 +8,7 @@ import {
   escapeLegalCommentTail,
   findNonAsciiSource,
   moduleAtOffset,
+  unminifiedNonAsciiOffset,
   ORCAD_COMMONJS_MODULE_OPTIONS
 } from './orcad-entry-build.mjs'
 import { runProcessSync } from '@orca/process-host'
@@ -108,6 +109,17 @@ it('names the module an unminified build placed an offset in', () => {
   const source = 'x\n// src/a.ts\nvar a = 1;\n// node_modules/b/index.js\nvar b = /\u2726/;\n'
   expect(moduleAtOffset(source, source.indexOf('\u2726'))).toBe('node_modules/b/index.js')
   expect(moduleAtOffset(source, source.indexOf('var a'))).toBe('src/a.ts')
+})
+
+it('finds the failing character in the unminified build, not the first dash in a comment', () => {
+  const unminified =
+    '// src/a.ts\n// a comment \u2014 with a dash\nvar a = 1;\n// src/b.mjs\nvar b = /[\u201C\u201D]/u;\n'
+  const minified = 'var a=1;var b=/[\u201C\u201D]/u;'
+  const offset = findNonAsciiSource(minified).offset
+  const at = unminifiedNonAsciiOffset(unminified, minified, offset)
+  expect(unminified[at]).toBe('\u201C')
+  expect(moduleAtOffset(unminified, at)).toBe('src/b.mjs')
+  expect(unminifiedNonAsciiOffset('x\u2014y', 'q', 0)).toBe(1)
 })
 
 it('keeps a build with every dark switch turned on ASCII', () => {

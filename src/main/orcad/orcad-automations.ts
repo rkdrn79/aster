@@ -10,12 +10,12 @@ import { ORCAD_RESEARCH_HARNESS_CLI_FILENAME } from '../../shared/orcad-artifact
 import { resolveOrcadInstallRoot } from './orcad-app-paths'
 import { createRuntimeAutomationService } from '../automations/runtime-automation-service'
 import { isFinalAutomationRunStatus } from '../../shared/automations-types'
+import { registerOrcadKeepAliveReason } from './orcad-keep-alive'
 
 type AutomationStore = Pick<Store, 'listAutomations' | 'listAutomationRuns'>
 
 let stopScheduler: (() => void) | null = null
 let researchWatchesBusy: () => boolean = () => false
-let researchGraphsBusy: () => boolean = () => false
 
 export function startOrcadAutomations(
   runtime: OrcaRuntimeService,
@@ -47,9 +47,42 @@ export function startOrcadAutomations(
         getUserChains: () => store.getSettings().researchModelChains,
         harnessCli: () => orcadResearchHarnessCli()
       })
-      researchGraphsBusy = graphs.researchGraphsKeepHostBusy
+      // Why a reason of its own: a graph waiting on the person must not hold the host for ever.
+      registerOrcadKeepAliveReason({ name: 'graphs', busy: graphs.researchGraphsKeepHostBusy })
     })
     .catch((error: unknown) => console.warn('[orcad] research graphs did not start', error))
+  // Aster's own workers and the schedulers that need no desktop: the art director an agent asks
+  // for, what a phone starts, held GPU jobs, linked SLURM jobs and the end of every Run. Mac-off
+  // work (docs/ASTER-MAC-OFF.md D2, D3): these run here whether or not a desktop is connected.
+  void import('../research/workers/research-worker-host')
+    .then((workers) => {
+      workers.startResearchWorkerService({
+        getRuntime: () => runtime,
+        getUserChains: () => store.getSettings().researchModelChains,
+        harnessCli: () => orcadResearchHarnessCli()
+      })
+      registerOrcadKeepAliveReason({ name: 'workers', busy: workers.researchWorkersKeepHostBusy })
+    })
+    .catch((error: unknown) => console.warn('[orcad] research workers did not start', error))
+  void import('../research/workers/research-run-end-host')
+    .then((ends) => ends.startResearchRunEndService(() => runtime))
+    .catch((error: unknown) => console.warn('[orcad] Run-end events did not start', error))
+  void import('../research/research-gpu-scheduler')
+    .then((gpu) => {
+      // Release held jobs every minute and read linked SLURM jobs every two, as the desktop does
+      // while it runs; here it is what keeps an over-budget job from staying held all night.
+      gpu.startResearchGpuDispatcher({ releaseEveryMs: 60_000, trackEveryMs: 120_000 })
+    })
+    .catch((error: unknown) => console.warn('[orcad] GPU release did not start', error))
+  // Figure previews too, for this host's projects, whenever the desktop is not rendering them.
+  void import('../research/figure-host/figure-host-start')
+    .then((figures) => {
+      const stop = figures.startOrcadFigureHost(store, resolveOrcadInstallRoot())
+      if (stop) {
+        registerCleanup(() => void stop())
+      }
+    })
+    .catch((error: unknown) => console.warn('[orcad] figure previews did not start', error))
 }
 
 /** The harness an orcad slot ships beside its bundle (`research-harness/cli.mjs`). */
@@ -69,12 +102,12 @@ export function stopOrcadAutomationScheduler(): void {
 
 /**
  * Busy while a schedule may fire, a run has not settled or a research watch is still waiting;
- * idling out would skip them.
+ * idling out would skip them. Graphs, workers, held jobs, SLURM links, mirror Runs and the phone
+ * are counted too, each under a cap, by the keep-alive probes (orcad-keep-alive.ts).
  */
 export function orcadAutomationsKeepHostBusy(store: AutomationStore): boolean {
   return (
     researchWatchesBusy() ||
-    researchGraphsBusy() ||
     store.listAutomations().some((automation) => automation.enabled) ||
     store.listAutomationRuns().some((run) => !isFinalAutomationRunStatus(run.status))
   )

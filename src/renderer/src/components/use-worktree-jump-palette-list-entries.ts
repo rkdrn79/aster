@@ -11,6 +11,7 @@ import {
   type PaletteListEntry
 } from './worktree-jump-palette-model'
 import { buildPaletteListEntryRenderKeys } from '@/components/cmd-j/palette-list-entry-render-keys'
+import { pushResearchEmptyEntries } from './worktree-jump-palette-research-entries'
 import { BROWSER_NAVIGATION_ACTION_ID } from '@/components/cmd-j/browser-navigation-action'
 import type { WorktreeJumpPaletteSections } from './use-worktree-jump-palette-sections'
 import type { WorktreeJumpPaletteWorktrees } from './use-worktree-jump-palette-worktrees'
@@ -47,7 +48,8 @@ export function useWorktreeJumpPaletteListEntries({
       middleOverflowCount,
       openTabOverflowCount,
       multiPrimaryFirstScreen,
-      multiPrimaryLayout
+      multiPrimaryLayout,
+      researchEmptyLayout
     } = paletteSections
     // Exact entity matches keep priority; issue/PR URLs keep their jump and create rows first.
     const browserNavigationItem =
@@ -180,6 +182,11 @@ export function useWorktreeJumpPaletteListEntries({
       return entries
     }
     if (!hasQuery) {
+      if (researchEmptyLayout) {
+        pushResearchEmptyEntries(entries, paletteSections, handleExpandSection)
+        pushOpenTabSection()
+        return entries
+      }
       pushOpenTabSection()
       pushWorktreeSection()
       return entries

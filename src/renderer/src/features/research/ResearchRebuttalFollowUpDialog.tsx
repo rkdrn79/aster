@@ -9,6 +9,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import { reviewerDisplayName } from '../../../../research-harness/research-rebuttal-assemble.mjs'
 import type { RebuttalReviewer } from '../../../../research-harness/research-rebuttal-model.mjs'
 
@@ -47,18 +48,26 @@ export function ResearchRebuttalFollowUpDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New round from {name}</DialogTitle>
+          <DialogTitle>
+            {translate('research.rebuttal.followUp.title', 'New round from {{name}}', { name })}
+          </DialogTitle>
           <DialogDescription>
-            Paste what {name} wrote during discussion. It becomes a new round under this reviewer,
-            with its own reply and character limit.
+            {translate(
+              'research.rebuttal.followUp.description',
+              'Paste what {{name}} wrote during discussion. It becomes a new round under this reviewer, with its own reply and character limit.',
+              { name }
+            )}
           </DialogDescription>
         </DialogHeader>
         <Textarea
-          aria-label="Follow-up text"
+          aria-label={translate('research.rebuttal.followUp.textAria', 'Follow-up text')}
           value={text}
           rows={8}
           autoFocus
-          placeholder="Thanks for the response. However, …"
+          placeholder={translate(
+            'research.rebuttal.followUp.placeholder',
+            'Thanks for the response. However, …'
+          )}
           onChange={(event) => setText(event.target.value)}
         />
         {error ? (
@@ -68,10 +77,12 @@ export function ResearchRebuttalFollowUpDialog({
         ) : null}
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {translate('research.rebuttal.cancel', 'Cancel')}
           </Button>
           <Button disabled={saving || !text.trim()} onClick={() => void save()}>
-            {saving ? 'Saving…' : 'Add round'}
+            {saving
+              ? translate('research.rebuttal.draft.saving', 'Saving…')
+              : translate('research.rebuttal.followUp.add', 'Add round')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -5,13 +5,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  clearStoredWebRuntimeEnvironment,
   createStoredWebRuntimeEnvironment,
   DEFAULT_WEB_RUNTIME_ENVIRONMENT_NAME,
   isMixedContentWebSocket,
-  readStoredWebRuntimeEnvironment,
-  saveStoredWebRuntimeEnvironment
+  readStoredWebRuntimeEnvironment
 } from './web-runtime-environment'
+import {
+  addStoredWebRuntimeEnvironment,
+  findStoredWebRuntimeEnvironmentForOffer,
+  removeStoredWebRuntimeEnvironment
+} from './web-runtime-peer-environments'
 import { parseWebPairingInput } from './web-pairing'
 import { rememberWebPairingOffer } from './web-home-screen-pairing'
 import { isPhoneHomeScreenApp } from './web-install-prompt'
@@ -68,7 +71,7 @@ export default function WebConnect({
     const environment = createStoredWebRuntimeEnvironment({
       name,
       offer: parsedOffer,
-      previousEnvironment: existingEnvironment
+      previousEnvironment: findStoredWebRuntimeEnvironmentForOffer(parsedOffer)
     })
     const client = new WebRuntimeClient(pairedRuntimeConnectionFromOffer(parsedOffer))
     try {
@@ -87,7 +90,7 @@ export default function WebConnect({
         )
         return
       }
-      saveStoredWebRuntimeEnvironment({
+      addStoredWebRuntimeEnvironment({
         ...environment,
         runtimeId: response._meta.runtimeId,
         lastUsedAt: Date.now()
@@ -115,7 +118,9 @@ export default function WebConnect({
   }, [initialPairingInput, parsedOffer])
 
   const clear = (): void => {
-    clearStoredWebRuntimeEnvironment()
+    if (existingEnvironment) {
+      removeStoredWebRuntimeEnvironment(existingEnvironment.id)
+    }
     setPairingCode('')
     setError(null)
   }

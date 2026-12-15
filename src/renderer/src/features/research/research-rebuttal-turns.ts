@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { translate } from '@/i18n/i18n'
 
 /** Who is working: the author-side agent, or the simulated agent of one reviewer. */
 export type RebuttalActor = 'author' | `reviewer:${string}`
@@ -119,17 +120,21 @@ export function clearRebuttalTurn(actor: RebuttalActor, id: string): void {
 export function rebuttalTurnPhaseText(turn: RebuttalTurn): string {
   switch (turn.phase) {
     case 'sending':
-      return 'Sending…'
+      return translate('research.rebuttal.turn.sending', 'Sending…')
     case 'working':
-      return 'Working…'
+      return translate('research.rebuttal.turn.working', 'Working…')
     case 'waiting':
-      return 'Waiting for you in the chat'
+      return translate('research.rebuttal.turn.waiting', 'Waiting for you in the chat')
     case 'done':
-      return 'Done'
+      return translate('research.rebuttal.turn.done', 'Done')
     case 'stopped':
-      return 'Stopped'
+      return translate('research.rebuttal.turn.stopped', 'Stopped')
     case 'failed':
-      return turn.error ? `Not sent · ${turn.error}` : 'Not sent'
+      return turn.error
+        ? translate('research.rebuttal.turn.notSentWhy', 'Not sent · {{error}}', {
+            error: turn.error
+          })
+        : translate('research.rebuttal.turn.notSent', 'Not sent')
   }
 }
 

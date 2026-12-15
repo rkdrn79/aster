@@ -1,6 +1,8 @@
 import { Suspense, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FolderPlus, Plus, RefreshCw } from 'lucide-react'
 import { lazyWithRetry as lazy } from '@/lib/lazy-with-retry'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/utils'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
@@ -29,6 +31,11 @@ import {
 } from './phone-workspace-actions'
 import { PhoneAgentsScreen } from './PhoneAgentsScreen'
 import { PhoneExperimentScreen } from './PhoneExperimentScreen'
+import { PhoneServersSheet } from './hosts/PhoneServersSheet'
+import { PhoneInboxScreen } from './inbox/PhoneInboxScreen'
+import { PhoneInboxSheet } from './inbox/PhoneInboxSheet'
+import { refreshPhoneInbox, usePhoneInboxEntries } from './inbox/phone-inbox-store'
+import { usePhoneInboxRefresh } from './inbox/use-phone-inbox-refresh'
 import { PhoneConnectionBanner } from './PhoneConnectionStatus'
 import { PhoneHeader, PhoneHeaderAction } from './PhoneHeader'
 import { PhoneHomeScreen } from './PhoneHomeScreen'
@@ -39,7 +46,8 @@ import { PhoneRunDetailScreen } from './PhoneRunDetailScreen'
 import { PhoneRunsScreen } from './PhoneRunsScreen'
 import { isPhoneResearchScreen, PhoneResearchScreens } from './PhoneResearchScreens'
 import { refreshAllPhoneResearchOverviews } from './phone-research-overviews'
-import { PHONE_TAB_TITLES, PhoneTabBar } from './PhoneTabBar'
+import { usePhoneResearchRecordsBridge } from './phone-research-records-bridge'
+import { PhoneTabBar, phoneTabTitle } from './PhoneTabBar'
 import { PhoneTerminalComposer } from './PhoneTerminalComposer'
 import { usePhoneAttention } from './use-phone-attention'
 import { usePhoneNotifyOpen } from './use-phone-notify-open'
@@ -107,6 +115,8 @@ function PhoneTabScreen({
   switch (tab) {
     case 'home':
       return <PhoneHomeScreen sessions={sessions} />
+    case 'inbox':
+      return <PhoneInboxScreen />
     case 'agents':
       return <PhoneAgentsScreen sessions={sessions} />
     case 'runs':
@@ -121,6 +131,7 @@ function PhoneTabScreen({
  * desktop's own workbench full screen, and any other page renders under a Back header.
  */
 export default function PhoneShell({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
+  useTranslation()
   usePhoneTerminalPreviewPolling()
   usePhoneDrawerNavigation()
   useCompactSidebarDrawer(true)
@@ -129,6 +140,8 @@ export default function PhoneShell({ layout }: { layout: AppChromeLayout }): Rea
   usePhoneAttention(sessions)
   usePhoneNotifyOpen(sessions)
   usePhoneNotifySettingSync()
+  usePhoneInboxRefresh()
+  const inboxCount = usePhoneInboxEntries().length
   const tab = usePhoneNavigation((state) => state.tab)
   const screen = usePhoneNavigation(selectPhoneScreen)
   const pop = usePhoneNavigation((state) => state.pop)
@@ -145,6 +158,7 @@ export default function PhoneShell({ layout }: { layout: AppChromeLayout }): Rea
   const page = layout.activeView === 'terminal' ? null : layout.activeView
   const workbench = page === null && screen?.kind === 'workbench' ? screen : null
   usePhoneWorkbenchReveal(workbench?.target ?? null)
+  usePhoneResearchRecordsBridge(workbench?.target.worktreeId ?? null)
   const target = workbench?.target
   // Why the active tab for a workspace screen: a new terminal or launch shows whatever it opened.
   const openTabId = target?.kind === 'session' ? target.tabId : activeWorkbenchTabId
@@ -171,7 +185,7 @@ export default function PhoneShell({ layout }: { layout: AppChromeLayout }): Rea
           destructiveAction: workbench ? stopSession : null
         }
       : {
-          title: PHONE_TAB_TITLES[tab],
+          title: phoneTabTitle(tab),
           actions:
             tab === 'agents' ? (
               <PhoneHeaderAction
@@ -184,6 +198,12 @@ export default function PhoneShell({ layout }: { layout: AppChromeLayout }): Rea
                 label="Add project"
                 icon={FolderPlus}
                 onClick={() => openModal('add-repo')}
+              />
+            ) : tab === 'inbox' ? (
+              <PhoneHeaderAction
+                label={translate('web.phoneInbox.refresh', 'Refresh inbox')}
+                icon={RefreshCw}
+                onClick={() => void refreshPhoneInbox({ force: true })}
               />
             ) : tab === 'runs' ? (
               <PhoneHeaderAction
@@ -262,8 +282,11 @@ export default function PhoneShell({ layout }: { layout: AppChromeLayout }): Rea
       ) : screen?.kind === 'new-agent' ? null : (
         <PhoneTabBar
           needsYouCount={sessions.filter((session) => phoneSessionNeedsYou(session.state)).length}
+          inboxCount={inboxCount}
         />
       )}
+      <PhoneInboxSheet />
+      <PhoneServersSheet />
       {/* Why clipped: closed, the drawer keeps the sidebar mounted in a slot that must stay unseen;
           open, it is fixed to the viewport and escapes the clip. */}
       <div

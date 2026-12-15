@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { Highlighter, Lightbulb, LocateFixed, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import type { PaperHighlight } from '../../../../shared/research/research-library'
 import {
   HIGHLIGHT_STYLES,
@@ -19,7 +20,9 @@ function HighlightNote({ highlight }: { highlight: PaperHighlight }): React.JSX.
       await updatePaperHighlight(highlight.id, { note: draft })
       setEditing(false)
     } catch (cause) {
-      toast.error('Note was not saved', { description: String(cause) })
+      toast.error(translate('research.library.highlights.noteFailed', 'Note was not saved'), {
+        description: String(cause)
+      })
     }
   }
 
@@ -32,12 +35,15 @@ function HighlightNote({ highlight }: { highlight: PaperHighlight }): React.JSX.
           value={draft}
           maxLength={10_000}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="Why this matters…"
+          placeholder={translate(
+            'research.library.highlights.notePlaceholder',
+            'Why this matters…'
+          )}
           className="text-xs"
         />
         <div className="flex gap-1">
           <Button size="xs" onClick={() => void save()}>
-            Save note
+            {translate('research.library.highlights.saveNote', 'Save note')}
           </Button>
           <Button
             size="xs"
@@ -47,7 +53,7 @@ function HighlightNote({ highlight }: { highlight: PaperHighlight }): React.JSX.
               setEditing(false)
             }}
           >
-            Cancel
+            {translate('research.library.arxiv.cancel', 'Cancel')}
           </Button>
         </div>
       </div>
@@ -63,7 +69,7 @@ function HighlightNote({ highlight }: { highlight: PaperHighlight }): React.JSX.
     </button>
   ) : (
     <Button size="xs" variant="link" className="mt-1 h-auto px-0" onClick={() => setEditing(true)}>
-      Add note
+      {translate('research.library.highlights.addNote', 'Add note')}
     </Button>
   )
 }
@@ -90,7 +96,10 @@ export function ResearchLibraryHighlights({
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
         <Highlighter className="size-6 text-muted-foreground" aria-hidden />
         <p className="max-w-xs text-sm text-muted-foreground">
-          Select text in the PDF and pick a color to keep a highlight here
+          {translate(
+            'research.library.highlights.empty',
+            'Select text in the PDF and pick a color to keep a highlight here'
+          )}
         </p>
       </div>
     )
@@ -106,12 +115,16 @@ export function ResearchLibraryHighlights({
               style={{ background: HIGHLIGHT_STYLES[highlight.color].swatch }}
               aria-hidden
             />
-            <span className="ml-1 text-2xs text-muted-foreground">Page {highlight.pageNumber}</span>
+            <span className="ml-1 text-2xs text-muted-foreground">
+              {translate('research.library.highlights.page', 'Page {{page}}', {
+                page: highlight.pageNumber
+              })}
+            </span>
             <span className="ml-auto flex">
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label="Go to highlight"
+                aria-label={translate('research.library.highlights.goTo', 'Go to highlight')}
                 onClick={() => onNavigate(highlight)}
               >
                 <LocateFixed aria-hidden />
@@ -119,7 +132,10 @@ export function ResearchLibraryHighlights({
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label="Explain highlight with the reading agent"
+                aria-label={translate(
+                  'research.library.highlights.explain',
+                  'Explain highlight with the reading agent'
+                )}
                 onClick={() =>
                   void onExplain(highlight).then((error) => {
                     if (error) {
@@ -133,10 +149,16 @@ export function ResearchLibraryHighlights({
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label="Delete highlight"
+                aria-label={translate('research.library.highlights.delete', 'Delete highlight')}
                 onClick={() =>
                   void removePaperHighlight(highlight.id).catch((cause: unknown) =>
-                    toast.error('Highlight was not deleted', { description: String(cause) })
+                    toast.error(
+                      translate(
+                        'research.library.highlights.deleteFailed',
+                        'Highlight was not deleted'
+                      ),
+                      { description: String(cause) }
+                    )
                   )
                 }
               >

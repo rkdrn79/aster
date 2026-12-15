@@ -372,7 +372,7 @@ describe('sidebar order: the row menu', () => {
       'Move up',
       'Move down',
       'Move to top',
-      'Hide from sidebar',
+      'Hide in all projects',
       'Reset order'
     ])
     expect(screen.getByRole('menuitem', { name: /Move up/ }).textContent).toMatch(/(⌥|Alt\+)↑/)
@@ -398,7 +398,7 @@ describe('sidebar order: the row menu', () => {
     expect(
       screen.getByRole('menuitem', { name: /Move down/ }).getAttribute('aria-disabled')
     ).toBeNull()
-    expect(screen.queryByRole('menuitem', { name: 'Hide from sidebar' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Hide in all projects' })).toBeNull()
     cleanup()
     render(<ResearchSidebarTree pinned={false} />)
     fireEvent.contextMenu(item('Terminal'), { button: 2, clientX: 20, clientY: 40 })
@@ -407,12 +407,25 @@ describe('sidebar order: the row menu', () => {
     )
   })
 
+  it("offers Hide in all projects from a space row's ⋯ button and from the Menu key", () => {
+    render(<ResearchSidebarTree pinned={false} />)
+    const more = screen.getByRole('button', { name: 'Actions for Rebuttal' })
+    expect(more.tabIndex).toBe(-1)
+    fireEvent.pointerDown(more, { button: 0, ctrlKey: false })
+    expect(menuNames()).toContain('Hide in all projects')
+    cleanup()
+    render(<ResearchSidebarTree pinned={false} />)
+    item('Rebuttal').focus()
+    fireEvent.keyDown(item('Rebuttal'), { key: 'ContextMenu' })
+    expect(menuNames()).toContain('Hide in all projects')
+  })
+
   it('hides a space from the sidebar, and Reset order brings the order back', () => {
     render(<ResearchSidebarTree pinned={false} />)
     fireEvent.contextMenu(item('Rebuttal'), { button: 2, clientX: 20, clientY: 40 })
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Hide from sidebar' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hide in all projects' }))
     expect(screen.queryByRole('treeitem', { name: 'Rebuttal' })).toBeNull()
-    expect(status()).toBe('Rebuttal hidden from the sidebar')
+    expect(status()).toBe('Rebuttal hidden in all projects')
     expect(useResearchSidebarTreeState.getState().order.hidden).toEqual(['rebuttal'])
 
     fireEvent.keyDown(item('Library'), { key: 'ArrowUp', altKey: true })

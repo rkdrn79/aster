@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type {
   ResearchFinding,
@@ -11,10 +12,10 @@ import type { ExperimentRecord } from '../../../../shared/research/research-reco
 import { ResearchFindingAgentActions } from './ResearchFindingAgentActions'
 import {
   FINDING_SEVERITY_DOT,
-  FINDING_SEVERITY_LABELS,
-  FINDING_SOURCE_LABELS,
-  FINDING_STATUS_LABELS,
-  findingEvidenceText
+  findingEvidenceText,
+  findingSeverityLabel,
+  findingSourceLabel,
+  findingStatusLabel
 } from './research-findings-format'
 import { ResearchFindingStatusAction } from './research-findings-status-action'
 import { findingIdentifiers, findingPresentation } from './research-finding-titles'
@@ -39,7 +40,7 @@ export function ResearchFindingSeverityLabel({
       )}
     >
       <span aria-hidden className={cn('size-1.5 rounded-full', FINDING_SEVERITY_DOT[severity])} />
-      {FINDING_SEVERITY_LABELS[severity]}
+      {findingSeverityLabel(severity)}
     </span>
   )
 }
@@ -105,7 +106,6 @@ export function ResearchFindingRow({
       finding.evidence.flatMap((item) => (item ? [[JSON.stringify(item), item] as const] : []))
     )
   ]
-  const decidedBy = finding.statusBy === 'agent' ? 'agent' : 'you'
   const { title, summary } = findingPresentation(finding, runName)
   const actions: ResearchFindingStatus[] = open ? ['accepted', 'dismissed'] : ['open']
   return (
@@ -120,7 +120,7 @@ export function ResearchFindingRow({
         title={findingIdentifiers(finding)}
       >
         <ResearchFindingSeverityLabel severity={finding.severity} />
-        <span className="text-muted-foreground">{FINDING_SOURCE_LABELS[finding.source]}</span>
+        <span className="text-muted-foreground">{findingSourceLabel(finding.source)}</span>
         {finding.runs.length ? (
           <span className="min-w-0 truncate text-muted-foreground">
             {finding.runs.map(runName).join(', ')}
@@ -131,27 +131,43 @@ export function ResearchFindingRow({
           dateTime={finding.createdAt}
           title={finding.createdAt}
         >
-          {finding.source === 'rule' ? 'checked ' : ''}
-          {researchRelativeTime(finding.createdAt)}
+          {finding.source === 'rule'
+            ? translate('research.notebook.finding.row.checked', 'checked {{when}}', {
+                when: researchRelativeTime(finding.createdAt)
+              })
+            : researchRelativeTime(finding.createdAt)}
         </time>
       </div>
       <p className={cn('text-sm', !open && 'text-muted-foreground')}>{title}</p>
       {summary ? <p className="text-xs text-muted-foreground">{summary}</p> : null}
       {evidence.length || finding.samples.length ? (
-        <ul className="space-y-0.5 text-xs text-muted-foreground" aria-label="Evidence">
+        <ul
+          className="space-y-0.5 text-xs text-muted-foreground"
+          aria-label={translate('research.notebook.finding.row.evidence', 'Evidence')}
+        >
           {evidence.map(([key, item]) => (
             <EvidenceItem key={key} evidence={item} runName={runName} />
           ))}
           {finding.samples.length ? (
             <li className="truncate" title={finding.samples.join(', ')}>
-              Samples {finding.samples.join(', ')}
+              {translate('research.notebook.finding.row.samples', 'Samples {{samples}}', {
+                samples: finding.samples.join(', ')
+              })}
             </li>
           ) : null}
         </ul>
       ) : null}
       {!open || finding.statusNote ? (
         <p className="text-xs text-muted-foreground">
-          {!open ? `${FINDING_STATUS_LABELS[finding.status]} by ${decidedBy}` : 'Reopened'}
+          {!open
+            ? finding.statusBy === 'agent'
+              ? translate('research.notebook.finding.row.decidedByAgent', '{{status}} by agent', {
+                  status: findingStatusLabel(finding.status)
+                })
+              : translate('research.notebook.finding.row.decidedByYou', '{{status}} by you', {
+                  status: findingStatusLabel(finding.status)
+                })
+            : translate('research.notebook.finding.row.reopened', 'Reopened')}
           {finding.statusNote ? ` · ${finding.statusNote}` : ''}
         </p>
       ) : null}

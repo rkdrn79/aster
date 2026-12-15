@@ -10,6 +10,7 @@ import {
   deliverResearchWatchMessage,
   formatResearchWatchDelivery,
   notifyResearchWatchEvent,
+  researchWatchNoticeTag,
   researchWatchTitle,
   type ResearchWatchDeliveryResult,
   type ResearchWatchRuntime
@@ -151,7 +152,12 @@ export async function notifyFirings(
       if (event.notifiedAt) {
         return event
       }
-      await notifyResearchWatchEvent(runtime, researchWatchTitle(watch, event), event.evidence)
+      await notifyResearchWatchEvent(
+        runtime,
+        researchWatchTitle(watch, event),
+        event.evidence,
+        researchWatchNoticeTag(watch, 'watch')
+      )
       return { ...event, notifiedAt: at }
     })
   )
@@ -169,7 +175,12 @@ async function notifyProblem(
   }
   const more = events.length > 1 ? ` (+${events.length - 1} more)` : ''
   const why = first.delivery.detail ? `: ${first.delivery.detail}` : ''
-  await notifyResearchWatchEvent(runtime, title, `${researchWatchTitle(watch, first)}${more}${why}`)
+  await notifyResearchWatchEvent(
+    runtime,
+    title,
+    `${researchWatchTitle(watch, first)}${more}${why}`,
+    researchWatchNoticeTag(watch, 'watch-failure')
+  )
 }
 
 /**

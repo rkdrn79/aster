@@ -154,7 +154,7 @@ describe('the sidebar "⋯" menu: Reset order and Show hidden', () => {
     const { order } = useResearchSidebarTreeState.getState()
     expect(order.hidden).toEqual(['rebuttal'])
     expect(order.items[0]).toBe('library')
-    expect(useResearchOrderAnnouncement.getState().message).toBe('Library shown in the sidebar')
+    expect(useResearchOrderAnnouncement.getState().message).toBe('Library shown in all projects')
   })
 })
 

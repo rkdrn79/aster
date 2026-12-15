@@ -74,6 +74,30 @@ export type ResearchGpuHostBudget = {
   held: ResearchGpuHeldJob[]
 }
 
+/** One held job as `researchGpu.status` lists it (`heldJobs`), and as the inbox hashes it. */
+export type ResearchGpuHeldJobListed = { jobId: string; gpus: number; project: string }
+
+/**
+ * The one shape of a listed held job. The listing, the inbox's `held-job` hash and the check a
+ * release or cancel makes (`expectedHash`) all build it here, so they can never disagree on it.
+ */
+export function heldJobAsListed(job: {
+  jobId: string
+  gpus: number
+  project: string
+}): ResearchGpuHeldJobListed {
+  return { jobId: job.jobId, gpus: job.gpus, project: job.project }
+}
+
+/** The held jobs as `researchGpu.status` lists them (`heldJobs`), in release order. */
+export function heldJobsAsListed(budget: ResearchGpuHostBudget): ResearchGpuHeldJobListed[] {
+  const projectName = (key: string): string =>
+    budget.projects.find((project) => project.projectKey === key)?.projectName ?? key
+  return budget.held.map((job) =>
+    heldJobAsListed({ jobId: job.jobId, gpus: job.gpus, project: projectName(job.projectKey) })
+  )
+}
+
 function jobOrder(jobId: string): number {
   return Number.parseInt(jobId, 10) || 0
 }

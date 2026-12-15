@@ -1,27 +1,33 @@
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { ResearchSegmentedTrack, researchSegmentClass } from './research-segmented-track'
 import type { LibraryPaper, PaperReadingStatus } from '../../../../shared/research/research-library'
 
 type StatusFilter = 'all' | PaperReadingStatus
 
-const FILTERS: { id: StatusFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'unread', label: 'Unread' },
-  { id: 'reading', label: 'Reading' },
-  { id: 'read', label: 'Read' }
-]
+const FILTERS: StatusFilter[] = ['all', 'unread', 'reading', 'read']
+
+function filterLabel(filter: StatusFilter): string {
+  return filter === 'all' ? translate('research.library.list.all', 'All') : paperStatusLabel(filter)
+}
 
 /** A paper's status and facts, as small quiet tags under its title (lifted on the open row). */
 const PAPER_TAG =
   'inline-flex h-5 items-center rounded-sm bg-muted px-2 group-data-[current=true]/paper:bg-background'
 
-export const STATUS_LABELS: Record<PaperReadingStatus, string> = {
-  unread: 'Unread',
-  reading: 'Reading',
-  read: 'Read'
+/** A paper's reading status as the person reads it; the record keeps `unread | reading | read`. */
+export function paperStatusLabel(status: PaperReadingStatus): string {
+  switch (status) {
+    case 'unread':
+      return translate('research.library.status.unread', 'Unread')
+    case 'reading':
+      return translate('research.library.status.reading', 'Reading')
+    case 'read':
+      return translate('research.library.status.read', 'Read')
+  }
 }
 
 /** Newest additions first; edits never reorder the list under the cursor. */
@@ -35,7 +41,9 @@ function leadAuthor(authors: string | undefined): string | undefined {
       ?.split(',')
       .map((name) => name.trim())
       .filter(Boolean) ?? []
-  return names.length > 1 ? `${names[0]} et al.` : names[0]
+  return names.length > 1
+    ? translate('research.library.list.etAl', '{{author}} et al.', { author: names[0] })
+    : names[0]
 }
 
 export function ResearchLibraryPaperList({
@@ -74,29 +82,39 @@ export function ResearchLibraryPaperList({
   }, [papers, query, filter])
 
   return (
-    <aside className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Saved papers">
+    <aside
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+      aria-label={translate('research.library.list.label', 'Saved papers')}
+    >
       <div className="space-y-3 border-b border-border p-3">
         <label className="flex items-center gap-2">
           <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search title, notes, tags"
-            aria-label="Search papers"
+            placeholder={translate(
+              'research.library.list.searchPlaceholder',
+              'Search title, notes, tags'
+            )}
+            aria-label={translate('research.library.list.search', 'Search papers')}
             className="h-8"
           />
         </label>
-        <ResearchSegmentedTrack role="group" aria-label="Reading status filter" className="w-full">
+        <ResearchSegmentedTrack
+          role="group"
+          aria-label={translate('research.library.list.statusFilter', 'Reading status filter')}
+          className="w-full"
+        >
           {FILTERS.map((entry) => (
             <button
-              key={entry.id}
+              key={entry}
               type="button"
-              aria-pressed={filter === entry.id}
-              data-state={filter === entry.id ? 'active' : 'inactive'}
-              className={researchSegmentClass(filter === entry.id, 'flex-1 px-2')}
-              onClick={() => setFilter(entry.id)}
+              aria-pressed={filter === entry}
+              data-state={filter === entry ? 'active' : 'inactive'}
+              className={researchSegmentClass(filter === entry, 'flex-1 px-2')}
+              onClick={() => setFilter(entry)}
             >
-              {entry.label}
+              {filterLabel(entry)}
             </button>
           ))}
         </ResearchSegmentedTrack>
@@ -127,15 +145,22 @@ export function ResearchLibraryPaperList({
                 </span>
                 <span className="mt-1 block truncate text-xs text-muted-foreground">
                   {[leadAuthor(paper.authors), paper.year].filter(Boolean).join(' · ') ||
-                    'Citation details missing'}
+                    translate('research.library.list.noCitation', 'Citation details missing')}
                 </span>
                 <span className="mt-2 flex flex-wrap gap-1 text-2xs leading-none text-muted-foreground">
-                  <span className={PAPER_TAG}>{STATUS_LABELS[paper.status]}</span>
+                  <span className={PAPER_TAG}>{paperStatusLabel(paper.status)}</span>
                   {paper.arxivId ? <span className={PAPER_TAG}>arXiv</span> : null}
-                  {paper.pdfPath ? null : <span className={PAPER_TAG}>No PDF</span>}
+                  {paper.pdfPath ? null : (
+                    <span className={PAPER_TAG}>
+                      {translate('research.library.list.noPdf', 'No PDF')}
+                    </span>
+                  )}
                   {highlightCount ? (
                     <span className={PAPER_TAG}>
-                      {highlightCount} highlight{highlightCount === 1 ? '' : 's'}
+                      {translate('research.library.list.highlightCount', '{{count}} highlights', {
+                        count: highlightCount,
+                        defaultValue_one: '{{count}} highlight'
+                      })}
                     </span>
                   ) : null}
                 </span>
@@ -144,7 +169,9 @@ export function ResearchLibraryPaperList({
           })
         ) : (
           <p className="px-3 py-4 text-sm text-muted-foreground">
-            {papers.length ? 'No papers match.' : 'No papers yet.'}
+            {papers.length
+              ? translate('research.library.list.noMatch', 'No papers match.')
+              : translate('research.library.list.empty', 'No papers yet.')}
           </p>
         )}
       </div>

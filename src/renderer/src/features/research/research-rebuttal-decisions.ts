@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   nextPointId,
   clustersDocument,
@@ -28,10 +29,17 @@ export async function addRebuttalFollowUp(
 ): Promise<number> {
   const text = input.text.trim()
   if (!text) {
-    throw new Error('Paste the follow-up first.')
+    throw new Error(
+      translate('research.rebuttal.errors.followUpEmpty', 'Paste the follow-up first.')
+    )
   }
   if (text.length > MAX_FOLLOW_UP_CHARS) {
-    throw new Error('A follow-up may be at most 200,000 characters.')
+    throw new Error(
+      translate(
+        'research.rebuttal.errors.followUpTooLong',
+        'A follow-up may be at most 200,000 characters.'
+      )
+    )
   }
   let round = 2
   await withFreshSnapshot(owner, async (snapshot) => {

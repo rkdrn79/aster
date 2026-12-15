@@ -87,8 +87,17 @@ export async function publishFigure(
   }
   // Why wait: the PDF must show the current scene, and only Aster renders it. A plot script
   // is run again when it changed since its last run, and its bytes stand for the scene.
+  const preview = figure ? await previewFigure(project, slug, { waitSeconds, pollMs }) : null
+  // Why refuse: the server's PDF is a picture of the page, and a copy in the paper would stay
+  // one after Aster on the person's computer replaced the draft beside the scene.
+  if (preview?.pdf === 'raster-draft') {
+    throw new HarnessError(
+      'pdf_draft',
+      `The PDF of ${slug} is a draft drawn on this server (a picture of the page, not vector), because Aster on the person's computer is not rendering this project right now. Publishing would put that picture in the paper, so it was not copied. The preview is current, so keep working from it; Aster draws the vector PDF when it is back, and figures publish --figure ${slug} works then.`
+    )
+  }
   const sceneSha256 = figure
-    ? (await previewFigure(project, slug, { waitSeconds, pollMs })).sceneSha256
+    ? preview.sceneSha256
     : script
       ? (await freshPlot(project, slug)).state.sourceSha256
       : null

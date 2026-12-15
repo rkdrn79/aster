@@ -85,6 +85,7 @@ export type KeybindingActionId =
   | 'research.history.back'
   | 'research.history.forward'
   | 'research.commandPalette'
+  | 'research.settings'
   | 'research.projectSwitcher'
   | 'research.previousProject'
   | 'research.split.openBeside'

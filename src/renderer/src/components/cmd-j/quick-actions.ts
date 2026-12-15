@@ -24,6 +24,10 @@ export type CmdJQuickAction = {
   description: string
   icon: LucideIcon
   verbKeywords: string[]
+  /** A Research destination that heads the empty palette: a project, or a page of the open one. */
+  listKind?: 'research-project' | 'research-page'
+  /** A short note at the row's end in the empty palette, e.g. "Current". */
+  tail?: string
   /** Query-bound actions must still match the live input when selected. */
   sourceQuery?: string
   isAvailable: (ctx: CmdJQuickActionContext) => CmdJQuickActionAvailability

@@ -3571,6 +3571,16 @@
       "noChats": "No chats yet",
       "pageChats": "From pages"
     },
+    "library": {
+      "list": {
+        "highlightCount_one": "{{count}} highlight",
+        "highlightCount_other": "{{count}} highlights"
+      },
+      "page": {
+        "paperCount_one": "{{count}} paper",
+        "paperCount_other": "{{count}} papers"
+      }
+    },
     "mirrors": {
       "upToGpus_one": "up to {{count}} GPU",
       "upToGpus_other": "up to {{count}} GPUs"
@@ -3589,6 +3599,10 @@
       "tasks": "Tasks"
     },
     "notebook": {
+      "finding": {
+        "tooFewSeedsSummary_one": "Only {{count}} seed of this config so far; the plan asks for {{wanted}}",
+        "tooFewSeedsSummary_other": "Only {{count}} seeds of this config so far; the plan asks for {{wanted}}"
+      },
       "loop": {
         "runs_one": "{{count}} loop run",
         "runs_other": "{{count}} loop runs"
@@ -3597,6 +3611,35 @@
     "proposalRow": {
       "detailAnswers_one": "answers {{count}} finding",
       "detailAnswers_other": "answers {{count}} findings"
+    },
+    "rebuttal": {
+      "finish": {
+        "paperToApprove_one": "{{count}} paper change to approve",
+        "regroupsWaiting_one": "{{count}} regroup waiting",
+        "suggestionsWaiting_one": "{{count}} agent suggestion waiting",
+        "unwritten_one": "{{count}} reply not written"
+      },
+      "language": {
+        "translateNow_one": "Translate {{count}} item now"
+      },
+      "openReview": {
+        "importCount_one": "Import {{count}} review"
+      },
+      "paperBar": {
+        "waiting_one": "{{count}} paper change waiting"
+      },
+      "pdf": {
+        "pages_one": "{{count}} page"
+      },
+      "regroup": {
+        "moveSplit_one": "{{from}}’s reply → stays with {{home}}; {{others}} starts empty unless the agent wrote one"
+      },
+      "review": {
+        "concerns_one": "{{count}} concern"
+      },
+      "reviewsMenu": {
+        "count_one": "{{count}} review"
+      }
     },
     "run": {
       "empty": "No run connected"
@@ -3697,6 +3740,28 @@
       "reopened_other": "Reopened {{count}} terminals",
       "resumed_one": "{{count}} agent session resumed.",
       "resumed_other": "{{count}} agent sessions resumed."
+    }
+  },
+  "web": {
+    "phoneHosts": {
+      "othersNotConnected_one": "{{count}} other not connected",
+      "othersNotConnected_other": "{{count}} others not connected"
+    },
+    "phoneInbox": {
+      "home": {
+        "count_one": "{{count}} waiting for you",
+        "count_other": "{{count}} waiting for you"
+      },
+      "list": {
+        "skipped_one": "{{count}} more needs a newer Aster",
+        "skipped_other": "{{count}} more need a newer Aster",
+        "unreadable_one": "{{count}} project could not be read",
+        "unreadable_other": "{{count}} projects could not be read"
+      },
+      "plan": {
+        "cells_one": "{{count}} cell",
+        "cells_other": "{{count}} cells"
+      }
     }
   },
   "workspaceSpace": {

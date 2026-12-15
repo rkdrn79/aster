@@ -32,6 +32,7 @@ import { addAppKeyListener, removeAppKeyListener } from '@/lib/app-keyboard-rout
 import { cn } from '@/lib/utils'
 import {
   exitResearchPanelFocus,
+  isEscapeBackToChat,
   isPanelFocusChord,
   keyBelongsToTarget,
   toggleResearchPanelFocus,
@@ -57,6 +58,46 @@ const DOCK_LIMITS: SidePaneWidthLimits = {
 }
 const DOCK_DEFAULT_SHARE = 0.55
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform)
+
+/**
+ * With the chat beside the panels, Esc on the hub's own controls puts the keyboard back in the
+ * chat's composer. Why bubble phase on window: a panel that uses Esc itself (and says so with
+ * preventDefault) keeps it. The one exception is a tooltip: keyboard focus shows one on most
+ * buttons and it takes Esc to close itself, so an Esc that only closed a tooltip still goes back.
+ */
+function useEscapeBackToChat(enabled: boolean, focusChat: () => void): void {
+  useEffect(() => {
+    if (!enabled) {
+      return
+    }
+    let tooltipOnly = false
+    const beforeLayers = (event: KeyboardEvent): void => {
+      tooltipOnly =
+        event.key === 'Escape' &&
+        document.querySelector('[data-radix-popper-content-wrapper] [role="tooltip"]') !== null
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const closedOnlyATooltip = tooltipOnly
+      tooltipOnly = false
+      if (
+        (event.defaultPrevented && !closedOnlyATooltip) ||
+        event.isComposing ||
+        useAppStore.getState().activeView !== 'research-hub' ||
+        !isEscapeBackToChat(event)
+      ) {
+        return
+      }
+      event.preventDefault()
+      focusChat()
+    }
+    window.addEventListener('keydown', beforeLayers, true)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', beforeLayers, true)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [enabled, focusChat])
+}
 
 /**
  * ⌘. fills the hub with the focused column's panel and brings the chat back; Esc brings it back
@@ -116,7 +157,6 @@ export function ResearchHubPage(): React.JSX.Element {
   const focusedPanelId = useFocusedResearchPanel(projectKey, (id) => id in layout.panels)
   const activeColumn =
     layout.columns.find((column) => column.id === layout.focusedColumnId) ?? layout.columns[0]
-  usePanelFocusKeys(projectKey, activeColumn?.activeId ?? null, focusedPanelId)
   const [containerWidth, setContainerWidth] = useState(0)
   // Why state, not a ref: the chat's header portals into this node once it exists.
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
@@ -144,6 +184,8 @@ export function ResearchHubPage(): React.JSX.Element {
       editor?.focus()
     })
   }, [])
+  usePanelFocusKeys(projectKey, activeColumn?.activeId ?? null, focusedPanelId)
+  useEscapeBackToChat(Boolean(projectKey) && focusedPanelId === null, focusComposer)
   // Why memoized: the chat reads it from context, and a new element each render re-renders it.
   const emptyState = useMemo(
     () =>

@@ -17,6 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { ResearchAgentChatPane } from './ResearchAgentChatPane'
@@ -200,7 +201,7 @@ export function ResearchExperimentChatButton({
 export function ResearchAskExperimentAgent({
   experiment,
   target,
-  label = 'Ask agent',
+  label = translate('research.notebook.needsYou.askAgent', 'Ask agent'),
   onSent
 }: {
   experiment: ExperimentRecord

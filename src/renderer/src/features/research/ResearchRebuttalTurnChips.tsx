@@ -1,4 +1,5 @@
 import { CircleCheck, Loader2, TriangleAlert } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import {
   REBUTTAL_TURN_ACTIVE,
@@ -17,7 +18,12 @@ export function ResearchRebuttalTurnChips({
   if (!turn || (!REBUTTAL_TURN_ACTIVE.has(turn.phase) && turn.phase !== 'failed')) {
     return null
   }
-  const name = actor === 'author' ? 'Rebuttal agent' : `Simulated ${actor.slice(9)}`
+  const name =
+    actor === 'author'
+      ? translate('research.rebuttal.turn.authorAgent', 'Rebuttal agent')
+      : translate('research.rebuttal.turn.simulatedReviewer', 'Simulated {{reviewer}}', {
+          reviewer: actor.slice(9)
+        })
   const failed = turn.phase === 'failed'
   return (
     <span

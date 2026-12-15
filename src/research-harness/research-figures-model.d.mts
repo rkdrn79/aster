@@ -135,6 +135,7 @@ export function figurePreviewPaths(
   criticRequest: string
 }
 export function figureRendererPath(recordRoot: string): string
+export function figureHostRendererPath(recordRoot: string): string
 export function listFigureFolder(
   entries: readonly { name: string; isDirectory: boolean }[],
   sources?: readonly { name: string; isDirectory: boolean }[]

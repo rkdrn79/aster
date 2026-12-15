@@ -3,12 +3,27 @@ import { Maximize2, Minimize2, PanelLeft, PanelRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import { toggleFiguresFocus, toggleFiguresSidePanel } from './research-figures-layout-mode'
+import { useResearchPanelHost } from './research-panel-host'
 import { ResearchToolbarIconButton } from './ResearchPanelToolbar'
 
 const PANEL_LIST_KEY = 'aster.research-figures-panel-list.v1'
 
-/** Whether the figure list shows in a hub panel; it starts folded so the canvas gets the room. */
-export function usePanelFigureList(): [boolean, () => void] {
+export type PanelFigureList = {
+  /** The list sits beside the canvas; it starts folded so the canvas gets the room. */
+  open: boolean
+  toggle: () => void
+  /**
+   * The panel shows the list alone, at full width, as its first screen: a panel is too narrow for
+   * list and canvas together. A link that names a figure skips it, and so does picking one.
+   */
+  browsing: boolean
+  /** A figure was picked from the full-width list: it makes way for the canvas and folds. */
+  finishBrowsing: () => void
+}
+
+/** The figure list in a hub panel; `hasFigures` false leaves the first-run screen in front. */
+export function usePanelFigureList(hasFigures: boolean): PanelFigureList {
+  const host = useResearchPanelHost()
   const [open, setOpen] = useState(() => {
     try {
       return localStorage.getItem(PANEL_LIST_KEY) === 'open'
@@ -16,6 +31,14 @@ export function usePanelFigureList(): [boolean, () => void] {
       return false
     }
   })
+  const [listFirst, setListFirst] = useState(host !== null && host.target === null)
+  const target = host?.target ?? null
+  const revision = host?.revision ?? 0
+  useEffect(() => {
+    if (target) {
+      setListFirst(false)
+    }
+  }, [target, revision])
   useEffect(() => {
     try {
       localStorage.setItem(PANEL_LIST_KEY, open ? 'open' : 'closed')
@@ -24,7 +47,14 @@ export function usePanelFigureList(): [boolean, () => void] {
     }
   }, [open])
   const toggle = useCallback(() => setOpen((current) => !current), [])
-  return [open, toggle]
+  const browsing = host !== null && listFirst && hasFigures
+  const finishBrowsing = useCallback(() => {
+    if (listFirst) {
+      setListFirst(false)
+      setOpen(false)
+    }
+  }, [listFirst])
+  return { open, toggle, browsing, finishBrowsing }
 }
 
 /**
@@ -33,6 +63,7 @@ export function usePanelFigureList(): [boolean, () => void] {
  */
 export function ResearchFiguresHeaderActions({
   inPanel,
+  hasList,
   listOpen,
   onToggleList,
   onNew,
@@ -40,6 +71,8 @@ export function ResearchFiguresHeaderActions({
   sideVisible
 }: {
   inPanel: boolean
+  /** There is a list to fold beside the canvas: figures exist and the list is not already the whole panel. */
+  hasList: boolean
   listOpen: boolean
   onToggleList: () => void
   onNew: () => void
@@ -49,16 +82,18 @@ export function ResearchFiguresHeaderActions({
   if (inPanel) {
     return (
       <>
-        <ResearchToolbarIconButton
-          icon={PanelLeft}
-          label={
-            listOpen
-              ? translate('research.figures.listHide', 'Hide figure list')
-              : translate('research.figures.listShow', 'Show figure list')
-          }
-          pressed={listOpen}
-          onClick={onToggleList}
-        />
+        {hasList ? (
+          <ResearchToolbarIconButton
+            icon={PanelLeft}
+            label={
+              listOpen
+                ? translate('research.figures.listHide', 'Hide figure list')
+                : translate('research.figures.listShow', 'Show figure list')
+            }
+            pressed={listOpen}
+            onClick={onToggleList}
+          />
+        ) : null}
         <ResearchToolbarIconButton
           icon={Plus}
           label={translate('research.figures.new', 'New figure')}

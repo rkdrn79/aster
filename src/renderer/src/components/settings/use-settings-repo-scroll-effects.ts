@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { OrcaHooks } from '../../../../shared/orca-yaml-hook-types'
 import { isFolderRepo } from '../../../../shared/repo-kind'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host'
@@ -13,6 +13,7 @@ import {
   cancelPendingSettingsDeepLinkTargetWatch,
   cancelPendingSettingsSubsectionScrollFrame,
   getFallbackVisibleSection,
+  getSearchBestMatchSection,
   getSettingsScrollTarget,
   scrollSubsectionIntoView
 } from './settings-navigation-foundations'
@@ -43,6 +44,7 @@ export function useSettingsRepoScrollEffects(
   } = interactions
   const { visibleNavSections, visibleSectionIds } = navigation
   const { neededRepos } = terminal
+  const lastSearchQueryRef = useRef(settingsSearchQuery)
 
   useEffect(() => {
     const repoHostIdentitySet = new Set<string>(repos.map(getRepoHostIdentity))
@@ -119,6 +121,8 @@ export function useSettingsRepoScrollEffects(
   useEffect(() => {
     const scrollTargetId = pendingScrollTargetRef.current
     const pendingNavSectionId = pendingNavSectionRef.current
+    const searchChanged = lastSearchQueryRef.current !== settingsSearchQuery
+    lastSearchQueryRef.current = settingsSearchQuery
     // Why: this pass re-decides whether to wait for the target, so drop any watch armed by the previous one.
     cancelPendingSettingsDeepLinkTargetWatch(pendingScrollTargetWatchRef)
 
@@ -180,6 +184,15 @@ export function useSettingsRepoScrollEffects(
       return
     }
 
+    // Why: a new search shows its best match, not whichever matching pane happened to be open
+    // (searching "token saving" from Research UI used to stay on Research UI's passing mention).
+    const bestMatch = searchChanged
+      ? getSearchBestMatchSection(settingsSearchQuery, visibleNavSections, activeSectionId)
+      : undefined
+    if (bestMatch) {
+      setActiveSectionId(bestMatch.id)
+      return
+    }
     if (!visibleSectionIds.has(activeSectionId) && visibleNavSections.length > 0) {
       setActiveSectionId(getFallbackVisibleSection(visibleNavSections)?.id ?? activeSectionId)
     }

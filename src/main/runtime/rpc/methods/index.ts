@@ -31,9 +31,11 @@ import { DIAGNOSTICS_METHODS } from './diagnostics'
 import { RESEARCH_GPU_METHODS } from './research-gpu'
 import { RESEARCH_MODEL_METHODS } from './research-model'
 import { RESEARCH_GRAPH_METHODS } from './research-graph'
+import { RESEARCH_INBOX_METHODS } from './research-inbox'
 import { RESEARCH_REMOTE_RUN_METHODS } from './research-remote-run'
 import { RESEARCH_MIRROR_METHODS } from './research-mirror'
 import { RESEARCH_RUN_METHODS } from './research-runs'
+import { RESEARCH_WORKERS_RPC_METHODS } from './research-workers'
 import { TERMINAL_DAEMON_METHODS } from './terminal-daemon'
 import { ACCOUNT_METHODS } from './accounts'
 import { ANTIGRAVITY_ACCOUNT_METHODS } from './antigravity-accounts'
@@ -132,9 +134,11 @@ export const ALL_RPC_METHODS = [
   ...RESEARCH_GPU_METHODS,
   ...RESEARCH_MODEL_METHODS,
   ...RESEARCH_GRAPH_METHODS,
+  ...RESEARCH_INBOX_METHODS,
   ...RESEARCH_REMOTE_RUN_METHODS,
   ...RESEARCH_MIRROR_METHODS,
   ...RESEARCH_RUN_METHODS,
+  ...RESEARCH_WORKERS_RPC_METHODS,
   ...TERMINAL_DAEMON_METHODS,
   ...ACCOUNT_METHODS,
   ...ANTIGRAVITY_ACCOUNT_METHODS,

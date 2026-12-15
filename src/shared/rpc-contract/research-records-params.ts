@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { WorktreeSelector } from './files-target-params'
 import { researchExperimentBriefPatchSchema } from '../research/research-experiment-brief'
+import { researchExpectedHashSchema } from '../research/research-inbox'
 import { MEMORY_DECISION_REASONS } from '../research/research-memory'
 import {
   RESEARCH_FINDING_LAYERS,
@@ -43,7 +44,8 @@ export const ResearchPlansProposeStageParams = WorktreeSelector.extend({
 })
 
 export const ResearchClaimsRefreshParams = WorktreeSelector.extend({
-  claim: z.string().trim().min(1).max(200)
+  claim: z.string().trim().min(1).max(200),
+  expectedHash: researchExpectedHashSchema
 })
 
 export const ResearchMemoryListParams = WorktreeSelector.extend({
@@ -54,7 +56,9 @@ export const ResearchMemoryDecideParams = WorktreeSelector.extend({
   id: memoryId,
   decision: z.enum(['approved', 'rejected', 'deferred']),
   reason: z.enum(MEMORY_DECISION_REASONS).nullable(),
-  note: z.string().trim().max(400).nullable()
+  note: z.string().trim().max(400).nullable(),
+  /** The candidate's hash as the person saw it (research-inbox.ts); a changed one is refused. */
+  expectedHash: researchExpectedHashSchema
 })
 
 export const ResearchMemoryEditParams = WorktreeSelector.extend({
@@ -70,11 +74,16 @@ export const ResearchWritingCheckParams = WorktreeSelector.extend({
   file: z.string().trim().min(1).max(4096).optional()
 })
 
-export const ResearchWritingSkeletonConfirmParams = WorktreeSelector.extend({
+const ResearchWritingSkeletonParams = WorktreeSelector.extend({
   section: z.enum(WRITING_SKELETON_SECTIONS)
 })
 
-export const ResearchWritingSkeletonSetParams = ResearchWritingSkeletonConfirmParams.extend({
+export const ResearchWritingSkeletonConfirmParams = ResearchWritingSkeletonParams.extend({
+  /** The skeleton's hash as the person read it (research-inbox.ts); a changed one is refused. */
+  expectedHash: researchExpectedHashSchema
+})
+
+export const ResearchWritingSkeletonSetParams = ResearchWritingSkeletonParams.extend({
   lines: z.record(z.string().regex(/^[A-Z][A-Z-]{0,23}$/u), z.string().max(4000)),
   notes: z.string().max(20_000).optional()
 })

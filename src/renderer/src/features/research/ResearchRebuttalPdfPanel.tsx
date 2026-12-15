@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState } from 'react'
 import { FileText, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { buildRebuttalPdf, type RebuttalPdfBuild } from './research-rebuttal-pdf'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
@@ -34,11 +35,18 @@ export function ResearchRebuttalPdfPanel({
 
   const pages = build?.status === 'ok' ? build.pages : null
   return (
-    <section aria-label="One-page PDF" className="space-y-3">
+    <section
+      aria-label={translate('research.rebuttal.assemble.pdf', 'One-page PDF')}
+      className="space-y-3"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" disabled={building || readOnly} onClick={() => void run()}>
           {building ? <Loader2 className="animate-spin" aria-hidden /> : <FileText aria-hidden />}
-          {building ? 'Building PDF…' : build ? 'Rebuild PDF' : 'Build PDF'}
+          {building
+            ? translate('research.rebuttal.pdf.building', 'Building PDF…')
+            : build
+              ? translate('research.rebuttal.pdf.rebuild', 'Rebuild PDF')
+              : translate('research.rebuttal.pdf.build', 'Build PDF')}
         </Button>
         {build?.status === 'ok' ? (
           <span
@@ -49,23 +57,41 @@ export function ResearchRebuttalPdfPanel({
                 : 'text-muted-foreground'
             )}
           >
-            {pages === null ? 'Built' : `${pages} ${pages === 1 ? 'page' : 'pages'}`} · limit{' '}
-            {pageLimit} · {build.texPath}
+            {pages === null
+              ? translate('research.rebuttal.pdf.built', 'Built')
+              : translate('research.rebuttal.pdf.pages', '{{count}} pages', {
+                  count: pages,
+                  defaultValue_one: '{{count}} page'
+                })}{' '}
+            · {translate('research.rebuttal.pdf.limit', 'limit {{limit}}', { limit: pageLimit })} ·{' '}
+            {build.texPath}
           </span>
         ) : (
           <span className="text-xs text-muted-foreground">
-            Writes {snapshot.directory}/responses/rebuttal.tex from the drafts and compiles it.
+            {translate(
+              'research.rebuttal.pdf.writes',
+              'Writes {{directory}}/responses/rebuttal.tex from the drafts and compiles it.',
+              { directory: snapshot.directory }
+            )}
           </span>
         )}
       </div>
       {build?.status === 'ok' && build.missing.length ? (
         <p className="text-xs text-status-warning">
-          No draft yet for {build.missing.join(', ')}; the PDF marks them.
+          {translate(
+            'research.rebuttal.pdf.missing',
+            'No draft yet for {{items}}; the PDF marks them.',
+            { items: build.missing.join(', ') }
+          )}
         </p>
       ) : null}
       {build?.status === 'ok' && pages !== null && pages > pageLimit ? (
         <p className="text-xs text-destructive">
-          The rebuttal runs to {pages} pages; the venue allows {pageLimit}. Shorten the answers.
+          {translate(
+            'research.rebuttal.pdf.tooLong',
+            'The rebuttal runs to {{pages}} pages; the venue allows {{limit}}. Shorten the answers.',
+            { pages, limit: pageLimit }
+          )}
         </p>
       ) : null}
       {error || build?.status === 'failed' ? (
@@ -85,7 +111,7 @@ export function ResearchRebuttalPdfPanel({
           <Suspense
             fallback={
               <p role="status" className="p-4 text-sm text-muted-foreground">
-                Loading PDF…
+                {translate('research.rebuttal.pdf.loading', 'Loading PDF…')}
               </p>
             }
           >

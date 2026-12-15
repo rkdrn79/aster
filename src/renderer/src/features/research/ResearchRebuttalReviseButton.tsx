@@ -3,13 +3,23 @@ import { PenLine } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 
-const QUICK_INSTRUCTIONS = [
-  'Make it shorter',
-  'Lead with the number',
-  'More direct',
-  'Softer tone'
-] as const
+/** What the agent is told stays English; only the chip's label follows the UI language. */
+function quickInstructions(): readonly { text: string; label: string }[] {
+  return [
+    {
+      text: 'Make it shorter',
+      label: translate('research.rebuttal.revise.shorter', 'Make it shorter')
+    },
+    {
+      text: 'Lead with the number',
+      label: translate('research.rebuttal.revise.number', 'Lead with the number')
+    },
+    { text: 'More direct', label: translate('research.rebuttal.revise.direct', 'More direct') },
+    { text: 'Softer tone', label: translate('research.rebuttal.revise.softer', 'Softer tone') }
+  ]
+}
 
 type Props = {
   /** The selected passage, or null for the whole reply. */
@@ -63,13 +73,17 @@ export function ResearchRebuttalReviseButton({
       <PopoverTrigger asChild>
         <Button size="xs" variant="ghost" disabled={disabled}>
           <PenLine aria-hidden />
-          {passage ? 'Revise selection' : 'Revise'}
+          {passage
+            ? translate('research.rebuttal.revise.selection', 'Revise selection')
+            : translate('research.rebuttal.revise.button', 'Revise')}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80">
         <div className="space-y-2">
           <p className="text-xs font-medium">
-            {target ? 'Revise the selected passage' : 'Revise this reply'}
+            {target
+              ? translate('research.rebuttal.revise.titlePassage', 'Revise the selected passage')
+              : translate('research.rebuttal.revise.titleReply', 'Revise this reply')}
           </p>
           {target ? (
             <blockquote className="scrollbar-sleek max-h-24 overflow-auto rounded-sm border-l-2 border-border bg-muted/40 p-2 text-xs whitespace-pre-wrap">
@@ -77,15 +91,15 @@ export function ResearchRebuttalReviseButton({
             </blockquote>
           ) : null}
           <div className="flex flex-wrap gap-1">
-            {QUICK_INSTRUCTIONS.map((quick) => (
+            {quickInstructions().map((quick) => (
               <Button
-                key={quick}
+                key={quick.text}
                 size="xs"
                 variant="outline"
                 disabled={sending}
-                onClick={() => void send(quick)}
+                onClick={() => void send(quick.text)}
               >
-                {quick}
+                {quick.label}
               </Button>
             ))}
           </div>
@@ -93,7 +107,10 @@ export function ResearchRebuttalReviseButton({
             value={instruction}
             rows={2}
             autoFocus
-            placeholder="Or say what should change…"
+            placeholder={translate(
+              'research.rebuttal.revise.placeholder',
+              'Or say what should change…'
+            )}
             disabled={sending}
             onChange={(event) => setInstruction(event.target.value)}
             onKeyDown={(event) => {
@@ -110,14 +127,19 @@ export function ResearchRebuttalReviseButton({
           ) : null}
           <div className="flex items-center justify-between gap-2">
             <span className="text-2xs text-muted-foreground">
-              The agent never invents numbers or citations
+              {translate(
+                'research.rebuttal.revise.noInvent',
+                'The agent never invents numbers or citations'
+              )}
             </span>
             <Button
               size="xs"
               disabled={sending || !instruction.trim()}
               onClick={() => void send(instruction)}
             >
-              {sending ? 'Sending…' : 'Send'}
+              {sending
+                ? translate('research.rebuttal.turn.sending', 'Sending…')
+                : translate('research.rebuttal.revise.send', 'Send')}
             </Button>
           </div>
         </div>

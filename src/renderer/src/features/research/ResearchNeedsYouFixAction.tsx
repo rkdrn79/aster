@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { translate } from '@/i18n/i18n'
 import {
   Select,
   SelectContent,
@@ -44,14 +45,20 @@ function MarkFailedAction({
       })
       await workspace.refreshRuns()
     } catch (cause) {
-      toast.error(`Couldn't mark it failed. ${researchErrorText(cause)}`)
+      toast.error(
+        translate('research.notebook.fix.markFailedError', "Couldn't mark it failed. {{error}}", {
+          error: researchErrorText(cause)
+        })
+      )
     } finally {
       setBusy(false)
     }
   }
   return (
     <Button size="xs" variant="outline" disabled={busy} onClick={() => void markFailed()}>
-      {busy ? 'Marking…' : 'Mark failed'}
+      {busy
+        ? translate('research.notebook.fix.marking', 'Marking…')
+        : translate('research.notebook.fix.markFailed', 'Mark failed')}
     </Button>
   )
 }
@@ -80,7 +87,11 @@ function ChooseBaselineAction({
       workspace.afterBriefSaved({ baseline: reference })
       setOpen(false)
     } catch (cause) {
-      toast.error(`Couldn't set the baseline. ${researchErrorText(cause)}`)
+      toast.error(
+        translate('research.notebook.fix.baselineError', "Couldn't set the baseline. {{error}}", {
+          error: researchErrorText(cause)
+        })
+      )
     } finally {
       setSaving(false)
     }
@@ -89,18 +100,30 @@ function ChooseBaselineAction({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button size="xs" variant="outline" disabled={!brief.available}>
-          Choose baseline
+          {translate('research.notebook.fix.chooseBaseline', 'Choose baseline')}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
         <div className="space-y-2 p-3">
-          <Label htmlFor={id}>Baseline Run</Label>
+          <Label htmlFor={id}>
+            {translate('research.notebook.fix.baselineRun', 'Baseline Run')}
+          </Label>
           <Select
             disabled={saving || !choices.length}
             onValueChange={(value) => void choose(value)}
           >
-            <SelectTrigger id={id} className="w-full" aria-label="Baseline Run">
-              <SelectValue placeholder={choices.length ? 'Choose a Run' : 'No Runs yet'} />
+            <SelectTrigger
+              id={id}
+              className="w-full"
+              aria-label={translate('research.notebook.fix.baselineRun', 'Baseline Run')}
+            >
+              <SelectValue
+                placeholder={
+                  choices.length
+                    ? translate('research.notebook.fix.chooseRun', 'Choose a Run')
+                    : translate('research.notebook.fix.noRuns', 'No Runs yet')
+                }
+              />
             </SelectTrigger>
             <SelectContent>
               {choices.map((choice) => (
@@ -111,7 +134,10 @@ function ChooseBaselineAction({
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            Saved to the plan. Rule checks, Run summaries, and agent reviews compare against it.
+            {translate(
+              'research.notebook.fix.baselineHint',
+              'Saved to the plan. Rule checks, Run summaries, and agent reviews compare against it.'
+            )}
           </p>
         </div>
       </PopoverContent>
@@ -136,7 +162,7 @@ export function ResearchNeedsYouFixAction({
     case 'open-writing':
       return (
         <Button size="xs" variant="outline" onClick={() => openResearchView('research-writing')}>
-          Open in Writing
+          {translate('research.notebook.fix.openWriting', 'Open in Writing')}
         </Button>
       )
     case null:

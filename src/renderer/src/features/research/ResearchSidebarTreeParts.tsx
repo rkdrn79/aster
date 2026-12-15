@@ -4,7 +4,10 @@ import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchTreeRow } from './research-sidebar-tree'
 
-/** The fold control: mouse only, since Left and Right do it from the keyboard. */
+/**
+ * The fold control: mouse only, since Left and Right do it from the keyboard. It draws 16px but
+ * takes clicks over 24px (the ::before), the desktop minimum for a pointer target.
+ */
 export function FoldButton({
   row,
   onToggle,
@@ -27,7 +30,7 @@ export function FoldButton({
           : translate('research.tree.expand', 'Expand')
       }
       className={cn(
-        'flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground',
+        'relative flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none before:absolute before:-inset-1 hover:text-foreground',
         className
       )}
       onClick={(event) => {

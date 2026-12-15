@@ -65,6 +65,15 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+K'])
   },
   {
+    id: 'research.settings',
+    title: 'Open Settings from Research',
+    group: 'Research',
+    scope: 'research',
+    searchKeywords: ['shortcut', 'research', 'settings', 'preferences'],
+    // Why: only the Research layout claims Mod+Comma; the Code layout leaves it to terminal apps.
+    defaultBindings: platformBindings(['Mod+Comma'])
+  },
+  {
     id: 'research.projectSwitcher',
     title: 'Switch project',
     group: 'Research',

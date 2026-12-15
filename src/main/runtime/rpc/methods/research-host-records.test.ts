@@ -8,6 +8,9 @@ import type * as RepoWorktrees from '../../../repo-worktrees'
 import { proposeMemory } from '../../../../research-harness/research-memory-store.mjs'
 import { setWritingSkeleton } from '../../../../research-harness/research-writing-skeleton.mjs'
 import type { Repo } from '../../../../shared/repo-types'
+import { RESEARCH_RECORD_CHANGED_CODE } from '../../../../shared/research/research-inbox'
+import { researchProposalListSchema } from '../../../../shared/research/research-proposals'
+import { researchContentHash } from '../../../research/attention/research-decision-binding'
 import { invalidateAuthorizedRootsCache } from '../../../ipc/registered-worktree-roots-cache'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { RpcDispatchStreamingOptions } from '../dispatcher-stream-options'
@@ -280,6 +283,65 @@ describe('research records on the server that owns the workspace', () => {
       })
     }
     expect(await ledger('seeds')).toEqual(before)
+  })
+
+  it('refuses a decision bound to a record that changed since the person saw it', async () => {
+    const before = await ledger('seeds')
+    const stale = '0'.repeat(32)
+    const bound: [string, Record<string, unknown>][] = [
+      [
+        'researchProposals.decide',
+        {
+          experiment: 'seeds',
+          id: 'proposal-2',
+          decision: 'rejected',
+          note: null,
+          expectedHash: stale
+        }
+      ],
+      [
+        'researchMemory.decide',
+        { id: 'mem-1', decision: 'rejected', reason: null, note: null, expectedHash: stale }
+      ],
+      ['researchWriting.skeletonConfirm', { section: 'intro', expectedHash: stale }],
+      ['researchClaims.refresh', { claim: 'c1', expectedHash: stale }]
+    ]
+    for (const [method, params] of bound) {
+      const response = await call(method, params, PAIRED_PHONE)
+      expect(response, method).toMatchObject({
+        ok: false,
+        error: { code: RESEARCH_RECORD_CHANGED_CODE }
+      })
+    }
+    expect(await ledger('seeds')).toEqual(before)
+  })
+
+  it('records a decision bound to the proposal exactly as the phone listed it', async () => {
+    const listed = await call(
+      'researchProposals.list',
+      { experiment: 'seeds', state: 'all' },
+      PAIRED_PHONE
+    )
+    if (!listed.ok) {
+      throw new Error('list failed')
+    }
+    const { proposals } = researchProposalListSchema.parse(listed.result)
+    const seen = proposals.find((proposal) => proposal.id === 'proposal-2')
+    const response = await call(
+      'researchProposals.decide',
+      {
+        experiment: 'seeds',
+        id: 'proposal-2',
+        decision: 'rejected',
+        note: null,
+        expectedHash: researchContentHash(seen)
+      },
+      PAIRED_PHONE
+    )
+    expect(response).toMatchObject({
+      ok: true,
+      result: { proposal: { id: 'proposal-2', state: 'rejected' } }
+    })
   })
 
   it('refuses a workspace it does not know, and paths outside the one it does', async () => {

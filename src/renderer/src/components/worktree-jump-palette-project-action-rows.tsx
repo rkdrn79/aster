@@ -87,6 +87,8 @@ export function WorktreeJumpPaletteActionRow({
 }): React.JSX.Element {
   const result = entry.result
   const Icon = result.icon
+  const listed = entry.type === 'quick-action' && entry.result.listKind !== undefined
+  const tail = entry.type === 'quick-action' ? entry.result.tail : undefined
   const kindLabel =
     entry.type === 'settings'
       ? translate('auto.components.WorktreeJumpPalette.settingsBadge', 'Settings')
@@ -106,17 +108,31 @@ export function WorktreeJumpPaletteActionRow({
       <div className="flex h-5 w-4 shrink-0 items-center justify-center self-start text-muted-foreground/85">
         <Icon className="size-3.5" aria-hidden="true" />
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-[14px] font-medium text-foreground">{result.title}</span>
-          <span className="shrink-0 rounded-[6px] border border-border/60 bg-background/45 px-1.5 py-px text-[9px] font-medium leading-normal text-muted-foreground/88">
-            {kindLabel}
+      {listed ? (
+        // Why one line: the empty Research palette is a menu of places; a description would double its height.
+        <>
+          <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">
+            {result.title}
           </span>
+          {tail ? (
+            <span className="max-w-[40%] shrink-0 truncate text-[12px] text-muted-foreground">
+              {tail}
+            </span>
+          ) : null}
+        </>
+      ) : (
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[14px] font-medium text-foreground">{result.title}</span>
+            <span className="shrink-0 rounded-[6px] border border-border/60 bg-background/45 px-1.5 py-px text-[9px] font-medium leading-normal text-muted-foreground/88">
+              {kindLabel}
+            </span>
+          </div>
+          <div className="mt-1 truncate text-[12px] leading-5 text-muted-foreground/88">
+            {result.description}
+          </div>
         </div>
-        <div className="mt-1 truncate text-[12px] leading-5 text-muted-foreground/88">
-          {result.description}
-        </div>
-      </div>
+      )}
     </CommandItem>
   )
 }

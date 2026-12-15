@@ -72,7 +72,7 @@ export function ResearchOrderGrip({ row }: { row: ResearchTreeRow }): React.JSX.
 }
 
 /**
- * Move up, Move down, Move to top, and for a space Hide from sidebar, then Reset order: the same
+ * Move up, Move down, Move to top, and for a space Hide in all projects, then Reset order: the same
  * actions as dragging and as Alt+Up and Alt+Down. Renders nothing for a row that cannot move.
  */
 export function ResearchOrderMenuItems({
@@ -118,7 +118,7 @@ export function ResearchOrderMenuItems({
       {subject.kind === 'item' && isResearchSpace(subject.item) ? (
         <DropdownMenuItem onSelect={() => pick(() => order.hide(row))}>
           <EyeOff aria-hidden />
-          {translate('research.order.hide', 'Hide from sidebar')}
+          {translate('research.order.hide', 'Hide in all projects')}
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuItem disabled={order.isDefault} onSelect={() => pick(order.reset)}>

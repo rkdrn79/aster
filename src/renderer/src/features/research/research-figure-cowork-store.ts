@@ -5,7 +5,7 @@ import type { FigureTarget } from './research-figures-export'
 /** What the Figures page says about a figure the agent and the person share. */
 export type FigureCowork = {
   /** The newest preview: when, and whether the open editor or the background renderer drew it. */
-  preview: { renderedAt: string; renderer: 'editor' | 'background' | null } | null
+  preview: { renderedAt: string; renderer: FigurePreviewSidecar['renderer'] | null } | null
   /** The agent's latest write the canvas took, and how many elements it changed. */
   agent: { at: number; changed: number } | null
   /** The person's hand edits kept over script runs, in words, and the last ones a run overrode. */

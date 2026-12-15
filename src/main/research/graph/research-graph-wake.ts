@@ -59,7 +59,8 @@ export type GraphWakeDeps = {
     operationId: string,
     text: string
   ) => Promise<ResearchWatchDeliveryResult>
-  notify: (title: string, body: string) => Promise<void>
+  /** `project`: the graph's project when the notice is about one project, for phone push. */
+  notify: (title: string, body: string, project: string | null) => Promise<void>
 }
 
 function cleared(schedule: ResearchGraphSchedule): ResearchGraphSchedule {
@@ -89,6 +90,8 @@ export async function flushGraphWakes(
   }
   for (const [key, group] of groups) {
     const pending = group.flatMap((schedule) => schedule.pending)
+    const projects = new Set(group.map((schedule) => schedule.project))
+    const project = projects.size === 1 ? (group[0]?.project ?? null) : null
     if (!key) {
       // No chat to wake (or the person chose notifications): tell the person what needs them.
       const attention = pending.filter((item) => item.attention)
@@ -98,7 +101,8 @@ export async function flushGraphWakes(
           attention
             .map((item) => item.text)
             .join('\n')
-            .slice(0, 900)
+            .slice(0, 900),
+          project
         )
       }
       group.forEach((schedule) => result.set(schedule, cleared(schedule)))
@@ -164,7 +168,8 @@ export async function flushGraphWakes(
         `${delivered.detail}. ${pending
           .filter((item) => item.attention)
           .map((item) => item.text)
-          .join(' ')}`.slice(0, 900)
+          .join(' ')}`.slice(0, 900),
+        project
       )
     }
   }

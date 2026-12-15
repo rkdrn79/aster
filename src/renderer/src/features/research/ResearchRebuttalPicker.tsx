@@ -1,5 +1,6 @@
 import { ChevronDown, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,7 +29,9 @@ export function ResearchRebuttalPicker({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button size="xs" variant="ghost" className="max-w-72">
-          <span className="truncate">{current ? current.name : 'No rebuttal'}</span>
+          <span className="truncate">
+            {current ? current.name : translate('research.rebuttal.picker.none', 'No rebuttal')}
+          </span>
           <ChevronDown aria-hidden />
         </Button>
       </DropdownMenuTrigger>
@@ -46,7 +49,7 @@ export function ResearchRebuttalPicker({
         ))}
         {rebuttals.length ? <DropdownMenuSeparator /> : null}
         <DropdownMenuItem onSelect={onNew}>
-          <Plus aria-hidden /> New rebuttal…
+          <Plus aria-hidden /> {translate('research.rebuttal.picker.new', 'New rebuttal…')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

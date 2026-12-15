@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { closeTestStores, createStore, makeRepo, testState } from '../persistence-test-harness'
 import type { AutomationService } from '../automations/service'
 import { orcadAutomationsKeepHostBusy, startOrcadAutomations } from './orcad-automations'
+import { registeredOrcadKeepAliveReasons } from './orcad-keep-alive'
 
 vi.mock('electron', () => ({ app: { getPath: () => testState.dir } }))
 
@@ -59,6 +60,15 @@ describe('orcad automations', () => {
       expect(runtime.createManagedWorktree).toHaveBeenCalledOnce()
       expect(run.status).toBe('dispatched')
       expect(orcadAutomationsKeepHostBusy(store)).toBe(true)
+      // Graphs and Aster's own workers hold the host under a cap of their own, not through here.
+      // Why a long wait: the services load their heavy modules lazily, as orcad starts.
+      await vi.waitFor(
+        () =>
+          expect(registeredOrcadKeepAliveReasons().map((reason) => reason.name)).toEqual(
+            expect.arrayContaining(['graphs', 'workers'])
+          ),
+        { timeout: 30_000, interval: 100 }
+      )
     } finally {
       cleanups.forEach((cleanup) => cleanup())
     }

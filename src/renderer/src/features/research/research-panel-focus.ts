@@ -50,6 +50,28 @@ export function keyBelongsToTarget(event: KeyboardEvent): boolean {
   )
 }
 
+/**
+ * Esc on the hub's own controls outside the chat (a panel's list row, a tab, the header's
+ * buttons) goes back to typing in the chat.
+ */
+export function isEscapeBackToChat(event: KeyboardEvent): boolean {
+  const target = event.target
+  return (
+    event.key === 'Escape' &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.shiftKey &&
+    target instanceof Element &&
+    target.closest('[data-research-hub]') !== null &&
+    target.closest('[data-native-chat-root="true"]') === null &&
+    !keyBelongsToTarget(event) &&
+    // Why: an open popover closes on this Esc first. A tooltip (delayed-open or instant-open)
+    // shows on every keyboard focus, so it does not hold the key back.
+    document.querySelector('[data-radix-popper-content-wrapper] [data-state="open"]') === null
+  )
+}
+
 /** ⌘. on a Mac, Ctrl+. elsewhere, with no other modifier. */
 export function isPanelFocusChord(event: KeyboardEvent, isMac: boolean): boolean {
   const mod = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey

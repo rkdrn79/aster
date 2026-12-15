@@ -1,9 +1,9 @@
 import { create } from 'zustand'
 import type { ExecutionHostId } from '../../../shared/execution-host'
 
-export type PhoneTab = 'home' | 'agents' | 'runs' | 'files'
+export type PhoneTab = 'home' | 'inbox' | 'agents' | 'runs' | 'files'
 
-export const PHONE_TABS: readonly PhoneTab[] = ['home', 'agents', 'runs', 'files']
+export const PHONE_TABS: readonly PhoneTab[] = ['home', 'inbox', 'agents', 'runs', 'files']
 
 /** What the shared workbench shows when a nested screen opens it. */
 export type PhoneWorkbenchTarget =
@@ -78,6 +78,7 @@ type PhoneNavigationState = {
 
 const EMPTY_STACKS: Record<PhoneTab, PhoneScreen[]> = {
   home: [],
+  inbox: [],
   agents: [],
   runs: [],
   files: []

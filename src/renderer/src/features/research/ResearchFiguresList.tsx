@@ -102,6 +102,8 @@ type Props = {
   selected: FigureSelection | null
   onSelect: (selection: FigureSelection) => void
   onNew: () => void
+  /** The list has a whole hub panel to itself: figures sit in a grid, with no thumbnail strip to fold to. */
+  wide?: boolean
 }
 
 function mtime(signature: string | undefined): number {
@@ -217,7 +219,7 @@ function PlotEntry({
 
 /** Every figure of the project, with its menus and badges, and search once there are many. */
 export function ResearchFiguresList(props: Props): React.JSX.Element {
-  const { owner, folder, manuscript, listing, signatures, selected, onSelect } = props
+  const { owner, folder, manuscript, listing, signatures, selected, onSelect, wide } = props
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<FigureSort>('recent')
   const text = useManuscriptText(owner, manuscript, props.manuscriptSignature)
@@ -252,7 +254,7 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
         <Button
           size="sm"
           variant="outline"
-          className="min-w-0 flex-1 justify-start"
+          className={cn('min-w-0 justify-start', !wide && 'flex-1')}
           aria-label={translate('research.figures.new', 'New figure')}
           onClick={props.onNew}
         >
@@ -261,16 +263,18 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
             {translate('research.figures.new', 'New figure')}
           </span>
         </Button>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className="shrink-0"
-          aria-label="Collapse figure list"
-          title="Collapse to thumbnails"
-          onClick={() => setFiguresListMode('strip')}
-        >
-          <PanelLeftClose aria-hidden />
-        </Button>
+        {wide ? null : (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className="shrink-0"
+            aria-label="Collapse figure list"
+            title="Collapse to thumbnails"
+            onClick={() => setFiguresListMode('strip')}
+          >
+            <PanelLeftClose aria-hidden />
+          </Button>
+        )}
       </div>
       {searchable ? (
         <div className="flex shrink-0 items-center gap-1 px-3 pb-2">
@@ -292,7 +296,14 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
           </select>
         </div>
       ) : null}
-      <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pt-1 pb-3">
+      <div
+        className={cn(
+          'scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3',
+          wide
+            ? 'grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] content-start gap-2'
+            : 'flex flex-col gap-1'
+        )}
+      >
         {shown.map((entry) => (
           <FigureEntry
             key={entry.slug}
@@ -313,7 +324,7 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
           />
         ))}
         {listing.others.length ? (
-          <p className="mt-3 px-2 text-2xs font-medium text-muted-foreground">
+          <p className="col-span-full mt-3 px-2 text-2xs font-medium text-muted-foreground">
             Other figures · read-only
           </p>
         ) : null}
@@ -347,13 +358,13 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
           )
         })}
         {listing.shadowed.map((entry) => (
-          <p key={entry.slug} className="px-2 py-1 text-2xs text-muted-foreground">
+          <p key={entry.slug} className="col-span-full px-2 py-1 text-2xs text-muted-foreground">
             {entry.folder}/{entry.slug}.excalidraw is left as it is:{' '}
             {folder ?? 'the figures folder'} has a figure with the same name.
           </p>
         ))}
         {!listing.figures.length && !listing.plots.length && !listing.others.length ? (
-          <p className="px-2 py-2 text-xs text-muted-foreground">
+          <p className="col-span-full px-2 py-2 text-xs text-muted-foreground">
             {translate('research.figures.list.empty', 'No figures in {{folder}} yet.', {
               folder:
                 folder ?? translate('research.figures.list.folderFallback', 'the figures folder')

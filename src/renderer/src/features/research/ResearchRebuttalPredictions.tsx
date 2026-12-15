@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, ListPlus, Lightbulb, PenLine, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import {
   predictionIsStale,
@@ -11,10 +12,15 @@ import { openPredictions } from './research-rebuttal-view'
 import type { RebuttalActions } from './use-research-rebuttal-actions'
 import { RAISED_CARD } from './research-surface-classes'
 
-const LIKELIHOOD_LABELS: Record<RebuttalPrediction['likelihood'], string> = {
-  high: 'Likely',
-  medium: 'Possible',
-  low: 'Unlikely'
+function likelihoodLabel(likelihood: RebuttalPrediction['likelihood']): string {
+  switch (likelihood) {
+    case 'high':
+      return translate('research.rebuttal.predictions.likely', 'Likely')
+    case 'medium':
+      return translate('research.rebuttal.predictions.possible', 'Possible')
+    case 'low':
+      return translate('research.rebuttal.predictions.unlikely', 'Unlikely')
+  }
 }
 
 function PredictionCard({
@@ -41,7 +47,9 @@ function PredictionCard({
 
   return (
     <article
-      aria-label={`Predicted concern ${prediction.id}`}
+      aria-label={translate('research.rebuttal.predictions.cardAria', 'Predicted concern {{id}}', {
+        id: prediction.id
+      })}
       className={cn(
         RAISED_CARD,
         'space-y-2 p-3',
@@ -58,7 +66,7 @@ function PredictionCard({
               : 'bg-muted text-foreground'
           )}
         >
-          {LIKELIHOOD_LABELS[prediction.likelihood]}
+          {likelihoodLabel(prediction.likelihood)}
         </span>
         {prediction.trigger.point ? (
           <span className="font-mono">{prediction.trigger.point}</span>
@@ -66,19 +74,31 @@ function PredictionCard({
         {cluster ? <span className="font-mono">{cluster}</span> : null}
         {stale ? (
           <span className="inline-flex items-center gap-1 text-status-warning">
-            <AlertTriangle className="size-4" aria-hidden /> Reply changed since this was predicted
+            <AlertTriangle className="size-4" aria-hidden />{' '}
+            {translate(
+              'research.rebuttal.predictions.stale',
+              'Reply changed since this was predicted'
+            )}
           </span>
         ) : null}
-        {prediction.status === 'handed-off' ? <span>Sent to the Rebuttal agent</span> : null}
+        {prediction.status === 'handed-off' ? (
+          <span>
+            {translate('research.rebuttal.predictions.handedOff', 'Sent to the Rebuttal agent')}
+          </span>
+        ) : null}
       </div>
       <p className="text-sm leading-5">{prediction.concern}</p>
       <p className="text-xs leading-5 text-muted-foreground">
-        <span className="font-medium text-foreground">Why. </span>
+        <span className="font-medium text-foreground">
+          {translate('research.rebuttal.predictions.why', 'Why.')}{' '}
+        </span>
         {prediction.why}
         {prediction.trigger.quote ? ` “${prediction.trigger.quote}”` : ''}
       </p>
       <p className="text-xs leading-5 text-muted-foreground">
-        <span className="font-medium text-foreground">Pre-empt. </span>
+        <span className="font-medium text-foreground">
+          {translate('research.rebuttal.predictions.preempt', 'Pre-empt.')}{' '}
+        </span>
         {prediction.preempt}
       </p>
       {error ? (
@@ -94,7 +114,7 @@ function PredictionCard({
             disabled={busy}
             onClick={() => void run(() => actions.dismissPrediction(prediction.id))}
           >
-            <X aria-hidden /> Dismiss
+            <X aria-hidden /> {translate('research.rebuttal.predictions.dismiss', 'Dismiss')}
           </Button>
           <Button
             size="xs"
@@ -102,18 +122,25 @@ function PredictionCard({
             disabled={busy}
             onClick={() => void run(() => actions.convertPrediction(prediction.id))}
           >
-            <ListPlus aria-hidden /> Address as a concern
+            <ListPlus aria-hidden />{' '}
+            {translate('research.rebuttal.predictions.convert', 'Address as a concern')}
           </Button>
           <Button
             size="xs"
             variant="outline"
             disabled={busy || !cluster}
             title={
-              cluster ? undefined : 'This one is not tied to a reply; address it as a concern.'
+              cluster
+                ? undefined
+                : translate(
+                    'research.rebuttal.predictions.notTied',
+                    'This one is not tied to a reply; address it as a concern.'
+                  )
             }
             onClick={() => void run(() => actions.strengthen(prediction.id))}
           >
-            <PenLine aria-hidden /> Strengthen the reply
+            <PenLine aria-hidden />{' '}
+            {translate('research.rebuttal.predictions.strengthen', 'Strengthen the reply')}
           </Button>
         </div>
       )}
@@ -143,15 +170,34 @@ export function ResearchRebuttalPredictions({
     return null
   }
   return (
-    <section aria-label={`Predicted next concerns of ${reviewerId}`} className="space-y-2">
+    <section
+      aria-label={translate(
+        'research.rebuttal.predictions.sectionAria',
+        'Predicted next concerns of {{reviewer}}',
+        { reviewer: reviewerId }
+      )}
+      className="space-y-2"
+    >
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <Lightbulb className="size-4 text-muted-foreground" aria-hidden />
-        <h3 className="font-medium">What {reviewerId} may raise next</h3>
+        <h3 className="font-medium">
+          {translate('research.rebuttal.predictions.heading', 'What {{reviewer}} may raise next', {
+            reviewer: reviewerId
+          })}
+        </h3>
         <span className="text-muted-foreground">
-          Simulated from {reviewerId}&apos;s review, not the real reviewer.
+          {translate(
+            'research.rebuttal.predictions.simulated',
+            "Simulated from {{reviewer}}'s review, not the real reviewer.",
+            { reviewer: reviewerId }
+          )}
         </span>
         {dismissed ? (
-          <span className="ml-auto text-2xs text-muted-foreground">{dismissed} dismissed</span>
+          <span className="ml-auto text-2xs text-muted-foreground">
+            {translate('research.rebuttal.predictions.dismissed', '{{count}} dismissed', {
+              count: dismissed
+            })}
+          </span>
         ) : null}
       </header>
       {predictions.map((prediction) => (

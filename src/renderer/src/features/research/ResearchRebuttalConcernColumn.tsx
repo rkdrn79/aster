@@ -1,5 +1,6 @@
 import { Check, ChevronDown, FilePenLine, FlaskConical, MessageCircle, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,16 +14,27 @@ import {
   type RebuttalBundle,
   type RebuttalClusterAction
 } from '../../../../research-harness/research-rebuttal-model.mjs'
-import { POINT_TYPE_LABELS } from './research-rebuttal-highlights'
+import { pointTypeLabel } from './research-rebuttal-highlights'
 import { RebuttalTranslationLine } from './ResearchRebuttalTranslation'
 import { sharedWith, type RebuttalAnswer } from './research-rebuttal-view'
 import type { ClusterLinks, RebuttalActions } from './use-research-rebuttal-actions'
 import { INSET_WELL, TAG_CHIP } from './research-surface-classes'
 
-const ACTION_META: Record<RebuttalClusterAction, { label: string; Icon: typeof FlaskConical }> = {
-  experiment: { label: 'New experiment', Icon: FlaskConical },
-  text: { label: 'Paper edit', Icon: FilePenLine },
-  clarify: { label: 'Clarify in reply', Icon: MessageCircle }
+const ACTION_ICONS: Record<RebuttalClusterAction, typeof FlaskConical> = {
+  experiment: FlaskConical,
+  text: FilePenLine,
+  clarify: MessageCircle
+}
+
+function actionLabel(action: RebuttalClusterAction): string {
+  switch (action) {
+    case 'experiment':
+      return translate('research.rebuttal.action.experiment', 'New experiment')
+    case 'text':
+      return translate('research.rebuttal.action.text', 'Paper edit')
+    case 'clarify':
+      return translate('research.rebuttal.action.clarify', 'Clarify in reply')
+  }
 }
 
 type Props = {
@@ -57,7 +69,7 @@ export function ResearchRebuttalConcernColumn({
     : first?.summary
       ? `summary:${first.id}`
       : null
-  const ActionIcon = cluster ? ACTION_META[cluster.action].Icon : null
+  const ActionIcon = cluster ? ACTION_ICONS[cluster.action] : null
 
   async function run(task: () => Promise<string | null>): Promise<void> {
     onError(await task())
@@ -70,19 +82,27 @@ export function ResearchRebuttalConcernColumn({
         {points.map((point) => (
           <span
             key={point.id}
-            title={POINT_TYPE_LABELS[point.type]}
+            title={pointTypeLabel(point.type)}
             className={cn(TAG_CHIP, 'font-mono')}
           >
-            {point.origin === 'prediction' ? 'Anticipated' : localPointLabel(point.id)}
+            {point.origin === 'prediction'
+              ? translate('research.rebuttal.concern.anticipated', 'Anticipated')
+              : localPointLabel(point.id)}
           </span>
         ))}
-        <span className="text-muted-foreground">{POINT_TYPE_LABELS[first?.type ?? 'other']}</span>
+        <span className="text-muted-foreground">{pointTypeLabel(first?.type ?? 'other')}</span>
         {shared.length ? (
           <span
             className={cn(TAG_CHIP, 'ml-auto')}
-            title={`The same concern from ${shared.join(', ')}: one answer serves them all.`}
+            title={translate(
+              'research.rebuttal.concern.sharedTitle',
+              'The same concern from {{reviewers}}: one answer serves them all.',
+              { reviewers: shared.join(', ') }
+            )}
           >
-            Also {shared.join(', ')}
+            {translate('research.rebuttal.concern.alsoRaisedBy', 'Also {{reviewers}}', {
+              reviewers: shared.join(', ')
+            })}
           </span>
         ) : null}
       </div>
@@ -103,13 +123,18 @@ export function ResearchRebuttalConcernColumn({
           </div>
         ) : point.origin === 'prediction' ? (
           <p key={point.id} className="text-xs leading-5 text-muted-foreground">
-            Predicted by the simulated reviewer, not something they wrote
+            {translate(
+              'research.rebuttal.concern.predictedNote',
+              'Predicted by the simulated reviewer, not something they wrote'
+            )}
           </p>
         ) : null
       )}
       {cluster?.plan ? (
         <p className="text-xs leading-5 text-muted-foreground">
-          <span className="font-medium text-foreground">Plan. </span>
+          <span className="font-medium text-foreground">
+            {translate('research.rebuttal.concern.plan', 'Plan.')}{' '}
+          </span>
           {cluster.plan}
         </p>
       ) : null}
@@ -119,7 +144,7 @@ export function ResearchRebuttalConcernColumn({
             <DropdownMenuTrigger asChild>
               <Button size="xs" variant="ghost">
                 {ActionIcon ? <ActionIcon aria-hidden /> : null}
-                {ACTION_META[cluster.action].label}
+                {actionLabel(cluster.action)}
                 <ChevronDown aria-hidden />
               </Button>
             </DropdownMenuTrigger>
@@ -129,7 +154,7 @@ export function ResearchRebuttalConcernColumn({
                   key={action}
                   onSelect={() => void run(() => actions.changeCluster(cluster.id, { action }))}
                 >
-                  {ACTION_META[action].label}
+                  {actionLabel(action)}
                   {cluster.action === action ? (
                     <Check className="ml-auto size-4" aria-hidden />
                   ) : null}
@@ -144,7 +169,9 @@ export function ResearchRebuttalConcernColumn({
 
               onClick={links.onOpenExperiment}
             >
-              <FlaskConical aria-hidden /> {links.experimentName ?? 'Open Experiment'}
+              <FlaskConical aria-hidden />{' '}
+              {links.experimentName ??
+                translate('research.rebuttal.concern.openExperiment', 'Open Experiment')}
             </Button>
           ) : links?.onCreateExperiment && cluster.action === 'experiment' ? (
             <Button
@@ -153,12 +180,14 @@ export function ResearchRebuttalConcernColumn({
 
               onClick={() => links.onCreateExperiment && void run(links.onCreateExperiment)}
             >
-              <Plus aria-hidden /> Create Experiment
+              <Plus aria-hidden />{' '}
+              {translate('research.rebuttal.concern.createExperiment', 'Create Experiment')}
             </Button>
           ) : null}
           {links?.onOpenWriting ? (
             <Button size="xs" variant="ghost" onClick={links.onOpenWriting}>
-              <FilePenLine aria-hidden /> Open in Writing
+              <FilePenLine aria-hidden />{' '}
+              {translate('research.rebuttal.paperChange.open', 'Open in Writing')}
             </Button>
           ) : null}
           {cluster.action === 'text' ? (
@@ -170,7 +199,8 @@ export function ResearchRebuttalConcernColumn({
                 void run(() => actions.askAgent({ kind: 'paper-change', clusterId: cluster.id }))
               }
             >
-              <FilePenLine aria-hidden /> Propose paper change
+              <FilePenLine aria-hidden />{' '}
+              {translate('research.rebuttal.concern.proposePaperChange', 'Propose paper change')}
             </Button>
           ) : null}
         </div>

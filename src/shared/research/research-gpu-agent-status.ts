@@ -1,3 +1,4 @@
+import type { ResearchGpuHeldJobListed } from './research-gpu-budget'
 import type { ResearchGpuPriority } from './research-gpu-policy'
 import type { ResearchPlacementServer } from './research-remote-run'
 
@@ -17,8 +18,13 @@ export type ResearchGpuAgentServerStatus = {
     maxGpus: number | null
     priority: ResearchGpuPriority
   }[]
-  heldJobs: { jobId: string; gpus: number; project: string }[]
+  heldJobs: ResearchGpuHeldJobListed[]
   lastRelease: { at: string; released: string[]; message: string | null } | null
+  /**
+   * `host` when this server's own orcad releases held jobs for this budget (with the desktop
+   * closed too), so a desktop that reaches it does not. Absent from older servers and desktops.
+   */
+  releaseOwner?: 'host'
   error: string | null
 }
 

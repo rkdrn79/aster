@@ -69,6 +69,7 @@ describe('web preload API composition', () => {
       'updater',
       'shell',
       'researchLibrary',
+      'researchRecords',
       'researchOpenReview',
       'skills',
       'pty',

@@ -1,4 +1,7 @@
-import { buildResearchSlurmMyJobsCommand } from '../../shared/research/research-compute-probe'
+import {
+  buildResearchSlurmMyJobsCommand,
+  type ResearchSlurmJob
+} from '../../shared/research/research-compute-probe'
 import { parseResearchSlurmJobLines } from '../../shared/research/research-compute-probe-output'
 import {
   computeResearchGpuBudget,
@@ -19,11 +22,16 @@ import {
 } from '../../shared/research/research-slurm-actions'
 import { knownSshHostPlatform } from '../ssh/ssh-host-platform-memo'
 import { readResearchComputeLinks } from './research-compute-links-repository'
-import { runResearchComputeCommand } from './research-compute-transport'
+import { researchComputeRunsHere, runResearchComputeCommand } from './research-compute-transport'
+import {
+  noteHeldJobsGone,
+  noteHeldResearchGpuJobs,
+  resetHeldJobSignalsForTests
+} from './research-gpu-held-signals'
 import { readResearchGpuPolicy } from './research-gpu-policy-repository'
 import { trackLinkedResearchSlurmJobs } from './research-slurm-run-links'
 
-const SCHEDULER_TIMEOUT_MS = 30_000
+export const SCHEDULER_TIMEOUT_MS = 30_000
 const DISPATCH_INTERVAL_MS = 60_000
 
 type HostFolders = { folders: ResearchGpuProjectFolder[]; resolvedPaths: Record<string, string> }
@@ -55,7 +63,7 @@ async function hostFolders(targetId: string): Promise<HostFolders> {
 // Why per host: a submit and a release must not both read the same free room and both take it.
 const hostLocks = new Map<string, Promise<unknown>>()
 
-function withHostLock<T>(targetId: string, work: () => Promise<T>): Promise<T> {
+export function withHostLock<T>(targetId: string, work: () => Promise<T>): Promise<T> {
   const next = (hostLocks.get(targetId) ?? Promise.resolve()).then(work, work)
   hostLocks.set(
     targetId,
@@ -65,7 +73,7 @@ function withHostLock<T>(targetId: string, work: () => Promise<T>): Promise<T> {
 }
 
 type BudgetRead =
-  | { status: 'ok'; budget: ResearchGpuHostBudget | null }
+  | { status: 'ok'; budget: ResearchGpuHostBudget | null; jobs: ResearchSlurmJob[] }
   | { status: 'error'; message: string }
 
 /** Null budget when the user set no GPU limit for the host; then nothing is read. */
@@ -75,7 +83,7 @@ export async function readResearchGpuHostBudget(
 ): Promise<BudgetRead> {
   const policy = await readResearchGpuPolicy()
   if (!policy.hosts.some((host) => host.targetId === targetId)) {
-    return { status: 'ok', budget: null }
+    return { status: 'ok', budget: null, jobs: [] }
   }
   if (knownSshHostPlatform(targetId)?.os === 'win32') {
     return { status: 'error', message: 'GPU budgets need a Linux SLURM host.' }
@@ -98,9 +106,12 @@ export async function readResearchGpuHostBudget(
     status: 'ok',
     budget: computeResearchGpuBudget(policy, targetId, jobs, (job) =>
       projectKeyForSlurmJob(job, folders, resolvedPaths)
-    )
+    ),
+    jobs
   }
 }
+
+export { heldJobsAsListed } from '../../shared/research/research-gpu-budget'
 
 function failed(message: string): ResearchSlurmActionResult {
   return { ok: false, jobId: null, estimate: null, held: false, message }
@@ -157,6 +168,26 @@ export function lastResearchGpuDispatch(targetId: string): ResearchGpuDispatch |
   return lastDispatchByHost.get(targetId) ?? null
 }
 
+// ---------------------------------------------------------------------------------------------
+// Who releases held jobs (docs/ASTER-MAC-OFF.md D3).
+
+/**
+ * Inside orcad the host releases its own held jobs, with the Mac off too, and says so
+ * (`releaseOwner: 'host'` in `researchGpu.status`), so a desktop that reaches this server skips
+ * it and the two never both read the same free room.
+ */
+export function researchGpuReleaseOwnerHere(targetId: string): 'host' | null {
+  return researchComputeRunsHere(targetId) ? 'host' : null
+}
+
+type ReleaseOwnerCheck = (targetId: string) => Promise<boolean>
+let hostReleases: ReleaseOwnerCheck = async () => false
+
+/** The desktop asks each server's orcad whether it releases for itself; see `dispatchAll...`. */
+export function setResearchGpuHostReleaseCheck(check: ReleaseOwnerCheck): void {
+  hostReleases = check
+}
+
 /** Releases the held jobs that now fit, highest priority and oldest first. */
 export function dispatchHeldResearchGpuJobs(targetId: string): Promise<string[]> {
   return withHostLock(targetId, async () => {
@@ -167,6 +198,7 @@ export function dispatchHeldResearchGpuJobs(targetId: string): Promise<string[]>
       lastDispatchByHost.set(targetId, { at, released: [], message: read.message })
       return []
     }
+    noteHeldResearchGpuJobs(targetId, read)
     const released = read.budget?.autoRelease ? planGpuReleases(read.budget) : []
     if (!released.length) {
       return []
@@ -183,6 +215,9 @@ export function dispatchHeldResearchGpuJobs(targetId: string): Promise<string[]>
       released: ok ? released : [],
       message: ok ? null : result.status === 'ok' ? result.stdout.trim() : 'Release failed.'
     })
+    if (ok) {
+      noteHeldJobsGone(targetId, released)
+    }
     return ok ? released : []
   })
 }
@@ -223,10 +258,26 @@ export async function dispatchAllHeldResearchGpuJobs(): Promise<void> {
   dispatching = true
   try {
     const policy = await readResearchGpuPolicy()
-    for (const host of policy.hosts.filter((entry) => entry.autoRelease)) {
-      await dispatchHeldResearchGpuJobs(host.targetId).catch((error: unknown) => {
+    for (const host of policy.hosts) {
+      try {
+        if (host.autoRelease) {
+          // Why skip: that host's own server releases for it, with this computer closed too.
+          if (await hostReleases(host.targetId).catch(() => false)) {
+            continue
+          }
+          await dispatchHeldResearchGpuJobs(host.targetId)
+        } else if (researchComputeRunsHere(host.targetId)) {
+          // Not released automatically, but the person is told when a job waits for them.
+          await withHostLock(host.targetId, async () => {
+            const read = await readResearchGpuHostBudget(host.targetId, true)
+            if (read.status === 'ok') {
+              noteHeldResearchGpuJobs(host.targetId, read)
+            }
+          })
+        }
+      } catch (error) {
         console.warn('[research-gpu] release pass failed', host.targetId, error)
-      })
+      }
     }
   } catch (error) {
     console.warn('[research-gpu] GPU limits could not be read', error)
@@ -235,18 +286,41 @@ export async function dispatchAllHeldResearchGpuJobs(): Promise<void> {
   }
 }
 
-let dispatchTimer: ReturnType<typeof setInterval> | null = null
+const dispatchTimers: ReturnType<typeof setInterval>[] = []
 
-/** Runs while Aster runs; held jobs simply keep waiting in the SLURM queue while it is closed. */
-export function startResearchGpuDispatcher(): void {
-  if (dispatchTimer) {
+export type ResearchGpuDispatcherOptions = {
+  /** How often held jobs are looked at. */
+  releaseEveryMs?: number
+  /** How often linked SLURM jobs are read for how they ended. */
+  trackEveryMs?: number
+}
+
+/**
+ * Runs while this host does. Held jobs wait in the SLURM queue while it is closed, so inside
+ * orcad this is what releases them overnight: every minute, with the person's policy, and reads
+ * linked jobs' states every two minutes.
+ */
+export function startResearchGpuDispatcher(options: ResearchGpuDispatcherOptions = {}): void {
+  if (dispatchTimers.length) {
     return
   }
-  dispatchTimer = setInterval(() => {
-    void dispatchAllHeldResearchGpuJobs()
-    void trackLinkedResearchSlurmJobs()
-  }, DISPATCH_INTERVAL_MS)
-  dispatchTimer.unref?.()
-  // Jobs linked before a restart finished while Aster was closed; read them once now.
+  const releaseEvery = options.releaseEveryMs ?? DISPATCH_INTERVAL_MS
+  const trackEvery = options.trackEveryMs ?? DISPATCH_INTERVAL_MS
+  const release = setInterval(() => void dispatchAllHeldResearchGpuJobs(), releaseEvery)
+  const track = setInterval(() => void trackLinkedResearchSlurmJobs(), trackEvery)
+  release.unref?.()
+  track.unref?.()
+  dispatchTimers.push(release, track)
+  // Held jobs and jobs linked before a restart changed while this host was away; read them once now.
+  void dispatchAllHeldResearchGpuJobs()
   void trackLinkedResearchSlurmJobs()
+}
+
+/** Test seam: stops the timers and forgets what was seen. */
+export function stopResearchGpuDispatcherForTests(): void {
+  for (const timer of dispatchTimers.splice(0)) {
+    clearInterval(timer)
+  }
+  resetHeldJobSignalsForTests()
+  hostReleases = async () => false
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { RESEARCH_GPU_PRIORITIES } from '../research/research-gpu-policy'
+import { researchExpectedHashSchema } from '../research/research-inbox'
 import {
   OptionalBoolean,
   OptionalPositiveInt,
@@ -64,3 +65,15 @@ export const ResearchGpuHostPolicyParams = z
       .max(2000)
   })
   .strict()
+
+const heldJobId = z.string().regex(/^[0-9][0-9_.+]{0,39}$/u)
+
+/**
+ * Person-only (`researchGpu.release`, `researchGpu.cancelHeld`): one job this host holds behind
+ * its GPU budget (`heldJobs` of `researchGpu.status`). `expectedHash` is the inbox item's
+ * `contentHash`; a job that is no longer held is refused, never released twice.
+ */
+export const ResearchGpuHeldJobParams = z.object({
+  jobId: heldJobId,
+  expectedHash: researchExpectedHashSchema
+})

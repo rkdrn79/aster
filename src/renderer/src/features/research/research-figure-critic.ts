@@ -1,19 +1,20 @@
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
-import { withAsterContext } from '../../../../shared/aster-context-block'
 import { isTuiAgent } from '../../../../shared/tui-agent-config'
 import type { TuiAgent } from '../../../../shared/tui-agent'
-import { FIGURE_ART_DIRECTOR_RULE } from '../../../../research-harness/research-figures-style-rules.mjs'
+import { buildFigureCriticPrompt } from '../../../../shared/research/worker-prompts/figure-critic-prompt'
 import { researchChatTitle } from './research-chat-label'
 import { writingAgentScopeKey } from './research-conversation-home'
 import { figureAgentSessionId, type FiguresAgentScope } from './research-figure-chat-slots'
 import {
   criticAnswersWant,
+  criticFailedFor,
   readCarefulCritic,
   readCarefulRecord,
   writeCarefulCritic,
   writeCarefulCriticFailure
 } from './research-figure-careful'
+import { HOST_START_GRACE_MS, hostStartsArtDirectors } from './research-figure-critic-host'
 import { currentFigurePromptModes } from './research-figure-reference-library'
 import type { FigureTarget } from './research-figures-export'
 import { useResearchRecords } from './research-records-store'
@@ -25,20 +26,7 @@ import { RESEARCH_SKILLS } from './research-skill-pointers'
 // reads the address written here. The background watch (ResearchFigureBackgroundRenderer) starts
 // the chat an agent asks for, whatever page or project window the person is on.
 
-/** The art director's standing brief: who it is, how requests arrive, what it answers. */
-export function buildFigureCriticPrompt(input: { slug: string; title: string | null }): string {
-  const name = input.title ? `"${input.title}" (${input.slug})` : input.slug
-  return withAsterContext(`Be the art director for the figure ${name}.`, {
-    label: `Art director ${input.slug}`,
-    body: [
-      `You are the art director for the figure ${name} in this research project: a separate reviewer, not the Figure agent that draws it. Never edit files, run its drawing script or redraw anything; look, measure and answer.`,
-      'The Figure agent sends one request per round with `aster orchestration send`; it arrives in this chat as Aster mail. Read it with `aster orchestration check --json` (its id is the message id), open every image it names (the print-size render, the reference it follows) and look closely, then answer with `aster orchestration reply --id <message_id> --body "<your answer>"`.',
-      FIGURE_ART_DIRECTOR_RULE,
-      `Measure before you write a number: \`node H/cli.mjs figures critique --figure ${input.slug}\` and \`node H/cli.mjs figures check --figure ${input.slug}\` print sizes, gaps, colours and text sizes, and only read (\`aster research harness-path\` gives H).`,
-      'Reply now with one word, "Ready", and wait for the first request.'
-    ].join('\n')
-  })
-}
+export { buildFigureCriticPrompt }
 
 /** The agent of the figure's own chat; the research default (or Claude) when it has none. */
 export function criticAgent(scope: FiguresAgentScope, slug: string): TuiAgent {
@@ -154,9 +142,11 @@ export function warmFigureCritic(scope: FiguresAgentScope, target: FigureTarget 
 }
 
 /**
- * An agent ran `figures careful --review` with no art director (or asked for a new one): starts
- * the chat for the ask the record holds, or says in the project why it could not, so the agent is
- * told instead of waiting. Safe to call for a figure that needs nothing.
+ * An agent ran `figures careful --review` with no art director (or asked for a new one). The host
+ * that owns the project starts it from the figure's record (docs/ASTER-MAC-OFF.md D2), so this
+ * window leaves it to the host and starts the chat itself only when the host cannot: an older
+ * host, an SSH host with no Aster server, or a host that has not answered the ask after a grace.
+ * Safe to call for a figure that needs nothing.
  */
 export async function startWantedFigureCritic(target: FigureTarget): Promise<void> {
   const record = await readCarefulRecord(target.owner, target).catch(() => null)
@@ -167,11 +157,38 @@ export async function startWantedFigureCritic(target: FigureTarget): Promise<voi
   if (criticAnswersWant(critic, record.wantCritic)) {
     return
   }
+  if (await hostStartsArtDirectors(target.owner)) {
+    const wanted = record.wantCritic
+    setTimeout(() => void startWantedFigureCriticUnlessServed(target, wanted), HOST_START_GRACE_MS)
+    return
+  }
+  await startWantedFigureCriticHere(target, record.wantCritic)
+}
+
+/** After the grace: this window starts the art director only if the host has done nothing for the ask. */
+async function startWantedFigureCriticUnlessServed(
+  target: FigureTarget,
+  wanted: string
+): Promise<void> {
+  const record = await readCarefulRecord(target.owner, target).catch(() => null)
+  // A newer ask has its own check; none left needs nothing.
+  if (record?.wantCritic !== wanted) {
+    return
+  }
+  const critic = await readCarefulCritic(target.owner, target).catch(() => null)
+  if (
+    criticAnswersWant(critic, wanted) ||
+    // The host tried and said why in the record; `figures careful --review` tells the agent.
+    (await criticFailedFor(target.owner, target, wanted).catch(() => false))
+  ) {
+    return
+  }
+  await startWantedFigureCriticHere(target, wanted)
+}
+
+async function startWantedFigureCriticHere(target: FigureTarget, wanted: string): Promise<void> {
   const scope = { hostId: target.owner.hostId, workspaceId: target.owner.workspaceId }
-  const failure = await ensureFigureCritic(scope, target, {
-    replace: true,
-    serves: record.wantCritic
-  })
+  const failure = await ensureFigureCritic(scope, target, { replace: true, serves: wanted })
   if (failure) {
     // Why a toast too: the person may be anywhere in Aster, and the agent is waiting on it.
     toast.error(failure)
@@ -179,8 +196,6 @@ export async function startWantedFigureCritic(target: FigureTarget): Promise<voi
   await writeCarefulCriticFailure(
     target.owner,
     target,
-    failure
-      ? { wantCritic: record.wantCritic, message: failure, at: new Date().toISOString() }
-      : null
+    failure ? { wantCritic: wanted, message: failure, at: new Date().toISOString() } : null
   ).catch(() => undefined)
 }

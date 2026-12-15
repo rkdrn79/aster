@@ -135,6 +135,11 @@ export class PhoneNotifyService {
     return this.send(runEndedMessage(run))
   }
 
+  /** A message made elsewhere (a research batch): the same dedupe, caps and paired phones only. */
+  notifyMessage(message: PhoneNotifyMessage): Promise<void> {
+    return this.send(message)
+  }
+
   private async send(message: PhoneNotifyMessage): Promise<void> {
     if (this.stopped) {
       return

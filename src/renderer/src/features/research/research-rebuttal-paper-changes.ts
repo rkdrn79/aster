@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { promisesDocument } from '../../../../research-harness/research-rebuttal-model.mjs'
 import { parsePromises } from '../../../../research-harness/research-rebuttal-points.mjs'
 import {
@@ -77,7 +78,12 @@ export async function approveRebuttalPaperChanges(
       }
       const located = locatePaperChange(file.text, change.find)
       if (located.error !== undefined) {
-        failed.push({ id: change.id, reason: `Not applied: ${located.error}` })
+        failed.push({
+          id: change.id,
+          reason: translate('research.rebuttal.errors.notApplied', 'Not applied: {{error}}', {
+            error: located.error
+          })
+        })
         continue
       }
       file.text = `${file.text.slice(0, located.start)}${change.replace}${file.text.slice(located.end)}`

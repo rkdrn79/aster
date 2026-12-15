@@ -104,13 +104,21 @@ export async function renderFigureInBackground(
   }
   const sidecar = await readFigurePreviewSidecar(target.owner, target.slug, readProjectText)
   const failure = sidecar?.failure
-  if (failure?.sceneSha256 === hash && !failure.retryable && !requestId) {
+  // Why not the server's failures: its renderer is not this one, and this one may well draw it.
+  if (
+    failure?.sceneSha256 === hash &&
+    !failure.retryable &&
+    failure.renderer !== 'host' &&
+    !requestId
+  ) {
     return 'known-failure'
   }
   // Why not the hash alone: an older Aster stamped a blank, tiny preview with the right hash, and
-  // trusting it would leave the agent looking at nothing for good.
+  // trusting it would leave the agent looking at nothing for good. A server draft (drawn while
+  // Aster was away) is drawn again here, for the exact preview and the vector PDF.
   if (
     sidecar?.sceneSha256 === hash &&
+    sidecar.renderer !== 'host' &&
     previewSidecarSound(sidecar, parsed.elements, FIGURE_PREVIEW_PX_PER_UNIT)
   ) {
     return 'current'

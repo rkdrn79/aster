@@ -49,8 +49,13 @@ export type FigurePreviewSidecar = {
   printDpi?: number
   lint?: string
   lintFindings?: number
-  /** The open editor, or Aster's background renderer; absent in previews from before 1.2.3. */
-  renderer?: 'editor' | 'background'
+  /**
+   * The open editor, Aster's background renderer, or the project's host while Aster was away (a
+   * draft: Aster draws it again when it is back); absent in previews from before 1.2.3.
+   */
+  renderer?: 'editor' | 'background' | 'host'
+  /** Set by the host: the PDF beside the scene is this preview as one picture, not vector. */
+  pdf?: 'raster-draft'
   /** Why the latest version of the scene could not be drawn; the fields above then show an older one. */
   failure?: FigureRenderFailure
 }

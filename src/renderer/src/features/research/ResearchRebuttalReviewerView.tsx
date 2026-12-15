@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bot, Lightbulb, Loader2, MessageCirclePlus, MoreHorizontal, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,9 +15,10 @@ import {
 import type { RebuttalReviewer } from '../../../../research-harness/research-rebuttal-model.mjs'
 import { ResearchRebuttalAnswerRow } from './ResearchRebuttalAnswerRow'
 import { ResearchRebuttalFollowUpDialog } from './ResearchRebuttalFollowUpDialog'
+import { ResearchRebuttalFollowUpRound } from './ResearchRebuttalFollowUpRound'
 import { ResearchRebuttalPredictions } from './ResearchRebuttalPredictions'
 import { ResearchRebuttalTurnChips } from './ResearchRebuttalTurnChips'
-import { CharMeter } from './ResearchRebuttalAssemble'
+import { CharMeter } from './ResearchRebuttalOutputCard'
 import { useRebuttalTurns, REBUTTAL_TURN_ACTIVE } from './research-rebuttal-turns'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 import {
@@ -29,7 +31,7 @@ import { predictionIsStale } from '../../../../research-harness/research-rebutta
 import type { RebuttalAnswer } from './research-rebuttal-view'
 import type { RebuttalActions } from './use-research-rebuttal-actions'
 import { cn } from '@/lib/utils'
-import { INSET_WELL, NOTICE_CARD, SECTION_TITLE } from './research-surface-classes'
+import { NOTICE_CARD } from './research-surface-classes'
 
 type Props = {
   snapshot: RebuttalSnapshot
@@ -78,9 +80,17 @@ export function ResearchRebuttalReviewerView({
     wasPredicting.current = predicting
   }, [predicting, hasPredictions])
   const facts = [
-    reviewer.rating ? `Score ${reviewer.rating}` : null,
-    reviewer.confidence ? `Confidence ${reviewer.confidence}` : null,
-    reviewer.source === 'openreview' ? 'OpenReview' : 'Pasted'
+    reviewer.rating
+      ? translate('research.rebuttal.finish.score', 'Score {{rating}}', { rating: reviewer.rating })
+      : null,
+    reviewer.confidence
+      ? translate('research.rebuttal.finish.confidence', 'Confidence {{confidence}}', {
+          confidence: reviewer.confidence
+        })
+      : null,
+    reviewer.source === 'openreview'
+      ? 'OpenReview'
+      : translate('research.rebuttal.reviewer.pasted', 'Pasted')
   ].filter(Boolean)
 
   async function run(task: () => Promise<string | null>): Promise<void> {
@@ -89,7 +99,9 @@ export function ResearchRebuttalReviewerView({
 
   return (
     <section
-      aria-label={`Reviewer ${reviewer.id}`}
+      aria-label={translate('research.rebuttal.reviewer.ariaLabel', 'Reviewer {{id}}', {
+        id: reviewer.id
+      })}
       className="scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto"
     >
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 bg-background/90 px-4 pt-2 pb-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
@@ -101,13 +113,22 @@ export function ResearchRebuttalReviewerView({
           {!progress.total ? null : (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
               <span>
-                {progress.ready}/{progress.total} ready · {progress.drafted}/{progress.total}{' '}
-                written
+                {translate(
+                  'research.rebuttal.reviewer.progress',
+                  '{{ready}}/{{total}} ready · {{drafted}}/{{total}} written',
+                  { ready: progress.ready, drafted: progress.drafted, total: progress.total }
+                )}
               </span>
               {progress.waiting ? (
                 <span>
-                  {progress.waiting} agent {progress.waiting === 1 ? 'suggestion' : 'suggestions'}{' '}
-                  waiting
+                  {translate(
+                    'research.rebuttal.finish.suggestionsWaiting',
+                    '{{count}} agent suggestions waiting',
+                    {
+                      count: progress.waiting,
+                      defaultValue_one: '{{count}} agent suggestion waiting'
+                    }
+                  )}
                 </span>
               ) : null}
               <span className="w-44 max-w-full">
@@ -119,10 +140,16 @@ export function ResearchRebuttalReviewerView({
         <div className="flex flex-wrap items-center gap-2">
           {predictions.length ? (
             <Button size="xs" variant="ghost" onClick={scrollToPredictions}>
-              <Lightbulb aria-hidden /> {predictions.length} predicted next
+              <Lightbulb aria-hidden />{' '}
               {predictions.some((prediction) => predictionIsStale(bundle, prediction))
-                ? ' · changed'
-                : ''}
+                ? translate(
+                    'research.rebuttal.reviewer.predictedChanged',
+                    '{{count}} predicted next · changed',
+                    { count: predictions.length }
+                  )
+                : translate('research.rebuttal.answer.predicted', '{{count}} predicted next', {
+                    count: predictions.length
+                  })}
             </Button>
           ) : null}
           <ResearchRebuttalTurnChips actor={actor} />
@@ -142,7 +169,14 @@ export function ResearchRebuttalReviewerView({
                   )
                 }
               >
-                <Bot aria-hidden /> Draft {reviewer.id}&apos;s replies
+                <Bot aria-hidden />{' '}
+                {translate(
+                  'research.rebuttal.reviewer.draftReplies',
+                  "Draft {{reviewer}}'s replies",
+                  {
+                    reviewer: reviewer.id
+                  }
+                )}
               </Button>
               <Button
                 size="xs"
@@ -150,8 +184,11 @@ export function ResearchRebuttalReviewerView({
                 disabled={predicting || !progress.drafted}
                 title={
                   progress.drafted
-                    ? "Ask this reviewer's simulated agent what it would raise next"
-                    : 'Write a reply first'
+                    ? translate(
+                        'research.rebuttal.reviewer.predictTitle',
+                        "Ask this reviewer's simulated agent what it would raise next"
+                      )
+                    : translate('research.rebuttal.reviewer.writeFirst', 'Write a reply first')
                 }
                 onClick={() => {
                   onOpenDebate()
@@ -163,20 +200,32 @@ export function ResearchRebuttalReviewerView({
                 ) : (
                   <Lightbulb aria-hidden />
                 )}
-                Predict next concerns
+                {translate('research.rebuttal.reviewer.predict', 'Predict next concerns')}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="icon-xs" variant="ghost" aria-label={`More for ${reviewer.id}`}>
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={translate(
+                      'research.rebuttal.answer.moreFor',
+                      'More for {{label}}',
+                      {
+                        label: reviewer.id
+                      }
+                    )}
+                  >
                     <MoreHorizontal aria-hidden />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => setFollowUpOpen(true)}>
-                    <MessageCirclePlus aria-hidden /> Add a new round…
+                    <MessageCirclePlus aria-hidden />{' '}
+                    {translate('research.rebuttal.reviewer.addRound', 'Add a new round…')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={onEditReview}>
-                    <Pencil aria-hidden /> Edit this review…
+                    <Pencil aria-hidden />{' '}
+                    {translate('research.rebuttal.reviewer.editReview', 'Edit this review…')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -192,10 +241,14 @@ export function ResearchRebuttalReviewerView({
       <div className="space-y-5 px-4 pt-2 pb-16">
         {progress.total === 0 && !bundle.points.some((point) => point.reviewer === reviewer.id) ? (
           <div className={cn(NOTICE_CARD, 'p-6 text-center')}>
-            <p className="text-sm font-medium">No concerns split out yet</p>
+            <p className="text-sm font-medium">
+              {translate('research.rebuttal.reviewer.noConcerns', 'No concerns split out yet')}
+            </p>
             <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted-foreground">
-              Let the agent split this review into concerns and group the ones reviewers share, or
-              select a sentence in the review on the right and add it yourself.
+              {translate(
+                'research.rebuttal.reviewer.noConcernsHint',
+                'Let the agent split this review into concerns and group the ones reviewers share, or select a sentence in the review on the right and add it yourself.'
+              )}
             </p>
             {readOnly ? null : (
               <Button
@@ -203,7 +256,11 @@ export function ResearchRebuttalReviewerView({
                 className="mt-3"
                 onClick={() => void run(() => actions.askAgent({ kind: 'split' }))}
               >
-                <Bot aria-hidden /> Split the reviews into concerns
+                <Bot aria-hidden />{' '}
+                {translate(
+                  'research.rebuttal.reviewer.splitReviews',
+                  'Split the reviews into concerns'
+                )}
               </Button>
             )}
           </div>
@@ -226,39 +283,16 @@ export function ResearchRebuttalReviewerView({
           return (
             <div key={round} className="space-y-3">
               {round > 1 ? (
-                <div className="space-y-2">
-                  <h3 className={SECTION_TITLE}>
-                    Round {round}
-                    {followUp ? (
-                      <span className="ml-2 font-normal text-muted-foreground">
-                        Received {new Date(followUp.receivedAt).toLocaleDateString()}
-                      </span>
-                    ) : null}
-                  </h3>
-                  {followUp ? (
-                    <p
-                      className={cn(
-                        INSET_WELL,
-                        'scrollbar-sleek max-h-40 overflow-auto px-3 py-3 text-xs leading-5 whitespace-pre-wrap'
-                      )}
-                    >
-                      {followUp.text}
-                    </p>
-                  ) : null}
-                  {!answers.length && !readOnly ? (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      onClick={() =>
-                        void run(() =>
-                          actions.askAgent({ kind: 'split', reviewerId: reviewer.id, round })
-                        )
-                      }
-                    >
-                      <Bot aria-hidden /> Split this round into concerns
-                    </Button>
-                  ) : null}
-                </div>
+                <ResearchRebuttalFollowUpRound
+                  round={round}
+                  followUp={followUp}
+                  canSplit={!answers.length && !readOnly}
+                  onSplit={() =>
+                    void run(() =>
+                      actions.askAgent({ kind: 'split', reviewerId: reviewer.id, round })
+                    )
+                  }
+                />
               ) : null}
               {answers.map((answer) => {
                 const home =
@@ -271,7 +305,16 @@ export function ResearchRebuttalReviewerView({
                     snapshot={snapshot}
                     reviewerId={reviewer.id}
                     answer={
-                      round > 1 ? { ...answer, label: `Round ${round} ${answer.label}` } : answer
+                      round > 1
+                        ? {
+                            ...answer,
+                            label: translate(
+                              'research.rebuttal.reviewer.roundLabel',
+                              'Round {{round}} {{label}}',
+                              { round, label: answer.label }
+                            )
+                          }
+                        : answer
                     }
                     readOnly={readOnly}
                     stacked={stacked}
@@ -296,39 +339,21 @@ export function ResearchRebuttalReviewerView({
         {followUps
           .filter((entry) => !rounds.includes(entry.round))
           .map((followUp) => (
-            <div key={followUp.round} className="space-y-2">
-              <h3 className={SECTION_TITLE}>
-                Round {followUp.round}
-                <span className="ml-2 font-normal text-muted-foreground">
-                  Received {new Date(followUp.receivedAt).toLocaleDateString()}
-                </span>
-              </h3>
-              <p
-                className={cn(
-                  INSET_WELL,
-                  'scrollbar-sleek max-h-40 overflow-auto px-3 py-3 text-xs leading-5 whitespace-pre-wrap'
-                )}
-              >
-                {followUp.text}
-              </p>
-              {readOnly ? null : (
-                <Button
-                  size="xs"
-                  variant="outline"
-                  onClick={() =>
-                    void run(() =>
-                      actions.askAgent({
-                        kind: 'split',
-                        reviewerId: reviewer.id,
-                        round: followUp.round
-                      })
-                    )
-                  }
-                >
-                  <Bot aria-hidden /> Split this round into concerns
-                </Button>
-              )}
-            </div>
+            <ResearchRebuttalFollowUpRound
+              key={followUp.round}
+              round={followUp.round}
+              followUp={followUp}
+              canSplit={!readOnly}
+              onSplit={() =>
+                void run(() =>
+                  actions.askAgent({
+                    kind: 'split',
+                    reviewerId: reviewer.id,
+                    round: followUp.round
+                  })
+                )
+              }
+            />
           ))}
         <div ref={predictionsSection} className="scroll-mt-2" />
         <ResearchRebuttalPredictions

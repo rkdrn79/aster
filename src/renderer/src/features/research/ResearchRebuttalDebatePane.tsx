@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { ResearchChip } from './research-chip'
+import { translate } from '@/i18n/i18n'
 import { withAsterContext } from '../../../../shared/aster-context-block'
 import { useResearchRecords } from './research-records-store'
 import { ResearchAgentChatPane } from './ResearchAgentChatPane'
@@ -27,10 +28,18 @@ type Props = {
   actions: RebuttalActions
 }
 
-const QUICK_ASKS: readonly { request: ReviewerAgentRequest; label: string }[] = [
-  { request: 'convinced', label: 'What still stands?' },
-  { request: 'weakest', label: 'Push back on my weakest reply' }
-]
+function quickAsks(): readonly { request: ReviewerAgentRequest; label: string }[] {
+  return [
+    {
+      request: 'convinced',
+      label: translate('research.rebuttal.debate.stands', 'What still stands?')
+    },
+    {
+      request: 'weakest',
+      label: translate('research.rebuttal.debate.weakest', 'Push back on my weakest reply')
+    }
+  ]
+}
 
 /** This reviewer's simulated agent: a debate partner, labelled as a simulation everywhere. */
 export function ResearchRebuttalDebatePane({
@@ -78,10 +87,26 @@ export function ResearchRebuttalDebatePane({
       hostId={scope.hostId}
       boundSessionId={boundSessionId}
       home={{ kind: 'rebuttal' }}
-      title={`Simulated ${reviewerId}`}
-      sessionLabel={`Simulated ${reviewerId} chat`}
-      emptyHint={`Debate your replies with an agent playing ${reviewerId}: their review, score and tone. It pushes back when a reply is weak and concedes when it is answered. It is a simulation, never the real reviewer.`}
-      composerPlaceholder={`Argue your point to the simulated ${reviewerId}…`}
+      title={translate('research.rebuttal.turn.simulatedReviewer', 'Simulated {{reviewer}}', {
+        reviewer: reviewerId
+      })}
+      sessionLabel={translate(
+        'research.rebuttal.debate.sessionLabel',
+        'Simulated {{reviewer}} chat',
+        {
+          reviewer: reviewerId
+        }
+      )}
+      emptyHint={translate(
+        'research.rebuttal.debate.emptyHint',
+        'Debate your replies with an agent playing {{reviewer}}: their review, score and tone. It pushes back when a reply is weak and concedes when it is answered. It is a simulation, never the real reviewer.',
+        { reviewer: reviewerId }
+      )}
+      composerPlaceholder={translate(
+        'research.rebuttal.debate.composer',
+        'Argue your point to the simulated {{reviewer}}…',
+        { reviewer: reviewerId }
+      )}
       visible={visible}
       className="flex-1"
       onBind={(sessionId) => bindReviewerAgentSession(scope, slug, reviewerId, sessionId)}
@@ -100,11 +125,14 @@ export function ResearchRebuttalDebatePane({
         boundSessionId ? (
           <div className="mx-3 mt-1 mb-2 shrink-0 space-y-2 rounded-lg bg-muted/60 px-3 py-2 dark:bg-muted/45">
             <p className="text-2xs leading-4 text-muted-foreground">
-              Simulation of {reviewerId} from their review and score. Not the real reviewer. It
-              critiques; only you or the Rebuttal agent write replies.
+              {translate(
+                'research.rebuttal.debate.note',
+                'Simulation of {{reviewer}} from their review and score. Not the real reviewer. It critiques; only you or the Rebuttal agent write replies.',
+                { reviewer: reviewerId }
+              )}
             </p>
             <div className="flex flex-wrap items-center gap-1">
-              {QUICK_ASKS.map(({ request, label }) => (
+              {quickAsks().map(({ request, label }) => (
                 <ResearchChip key={request} onClick={() => void ask(request)}>
                   {label}
                 </ResearchChip>
@@ -119,7 +147,11 @@ export function ResearchRebuttalDebatePane({
           </div>
         ) : (
           <p className="mx-3 mt-1 mb-2 shrink-0 rounded-lg bg-muted/60 px-3 py-2 text-2xs text-muted-foreground dark:bg-muted/45">
-            Simulation of {reviewerId}. Not the real reviewer.
+            {translate(
+              'research.rebuttal.debate.noteShort',
+              'Simulation of {{reviewer}}. Not the real reviewer.',
+              { reviewer: reviewerId }
+            )}
           </p>
         )
       }

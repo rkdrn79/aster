@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { replyCharCount } from '../../../../research-harness/research-rebuttal-assemble.mjs'
 import { noteRebuttalKeystroke, setRebuttalFieldDirty } from './research-rebuttal-editing'
@@ -127,14 +128,14 @@ export function ResearchRebuttalDraftField({
         </div>
         {agentChanged ? (
           <span className="flex items-center gap-1 text-2xs text-status-warning">
-            Changed on disk
+            {translate('research.rebuttal.draft.changedOnDisk', 'Changed on disk')}
             <Button
               type="button"
               size="xs"
               variant="ghost"
               onClick={() => setDraft({ base: value, text: value })}
             >
-              Use that version
+              {translate('research.rebuttal.draft.useThatVersion', 'Use that version')}
             </Button>
           </span>
         ) : null}
@@ -169,16 +170,18 @@ export function ResearchRebuttalDraftField({
           {typeof state === 'object' ? (
             <span className="text-destructive">{state.error}</span>
           ) : state === 'saving' ? (
-            'Saving…'
+            translate('research.rebuttal.draft.saving', 'Saving…')
           ) : state === 'saved' && draft.text === draft.base ? (
-            'Saved'
+            translate('research.rebuttal.draft.saved', 'Saved')
           ) : draft.text !== draft.base ? (
-            'Unsaved'
+            translate('research.rebuttal.draft.unsaved', 'Unsaved')
           ) : null}
         </span>
         {footerExtra}
         <span className="tabular-nums">
-          {replyCharCount(draft.text).toLocaleString()} characters
+          {translate('research.rebuttal.draft.characters', '{{chars}} characters', {
+            chars: replyCharCount(draft.text).toLocaleString()
+          })}
         </span>
       </div>
     </div>

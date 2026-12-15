@@ -287,7 +287,6 @@ export function TreeRowView({
           triggerLabel={translate('research.tree.actionsFor', 'Actions for {{name}}', {
             name: label
           })}
-          showTrigger={false}
           renderItems={() => (
             <>
               {canWindow && windowPage ? (

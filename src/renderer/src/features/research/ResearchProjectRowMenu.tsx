@@ -17,11 +17,14 @@ import { ResearchOrderMenuItems } from './ResearchSidebarTreeOrder'
 import type { ResearchTreeRow } from './research-sidebar-tree'
 import { ResearchSlackProjectDialog } from './ResearchSlackProjectDialog'
 import { ResearchWandbProjectDialog } from './ResearchWandbProjectDialog'
+import { isContextMenuKey } from './ResearchTreeRowMenu'
 import { translate } from '@/i18n/i18n'
 
 /**
- * The Home card's project actions on a sidebar row: right-click it, or use its hover "⋯".
- * `orderRow` (the row's Move up, Move down…) leads the menu on a row that can be moved.
+ * The Home card's project actions on a sidebar row: right-click it, use its hover "⋯", or press
+ * the Menu key or Shift+F10 on the focused row. The "⋯" stays out of the tab order, since the
+ * tree keeps one tab stop. `orderRow` (the row's Move up, Move down…) leads the menu on a row that
+ * can be moved.
  */
 export function ResearchProjectRowMenu({
   project,
@@ -80,6 +83,18 @@ export function ResearchProjectRowMenu({
     <div
       ref={wrapperRef}
       className={cn('group relative flex min-w-0 items-center', className)}
+      onKeyDown={(event) => {
+        const row = wrapperRef.current?.querySelector<HTMLElement>('[role=treeitem]')
+        if (!isContextMenuKey(event) || !row || event.target !== row) {
+          return
+        }
+        event.preventDefault()
+        const bounds = event.currentTarget.getBoundingClientRect()
+        const target = row.getBoundingClientRect()
+        // Why: a menu opened from the keyboard gives the keyboard back to its row.
+        restoreRow.current = true
+        setContextPoint({ x: target.left - bounds.left + 24, y: target.bottom - bounds.top })
+      }}
       onContextMenu={(event) => {
         // Why: React bubbles events out of portals; the open menu or rename dialog keeps its own.
         if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) {
@@ -98,6 +113,7 @@ export function ResearchProjectRowMenu({
               <Button
                 variant="ghost"
                 size="icon-xs"
+                tabIndex={-1}
                 aria-label={translate('research.tree.actionsFor', 'Actions for {{name}}', {
                   name: project.name
                 })}

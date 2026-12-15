@@ -1,5 +1,6 @@
 import { ChevronDown, CloudDownload, FileText, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +26,10 @@ export function ResearchRebuttalReviewsMenu({
 }): React.JSX.Element {
   const { meta } = snapshot.bundle
   const fromOpenReview = meta.reviewers.some((reviewer) => reviewer.source === 'openreview')
-  const label = `${meta.reviewers.length} ${meta.reviewers.length === 1 ? 'review' : 'reviews'}${fromOpenReview ? ' · OpenReview' : ''}`
+  const label = `${translate('research.rebuttal.reviewsMenu.count', '{{count}} reviews', {
+    count: meta.reviewers.length,
+    defaultValue_one: '{{count}} review'
+  })}${fromOpenReview ? ' · OpenReview' : ''}`
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -43,13 +47,21 @@ export function ResearchRebuttalReviewsMenu({
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
-        <DropdownMenuLabel>{meta.forum ? `From ${meta.forum}` : 'Added by hand'}</DropdownMenuLabel>
+        <DropdownMenuLabel>
+          {meta.forum
+            ? translate('research.rebuttal.reviewsMenu.from', 'From {{forum}}', {
+                forum: meta.forum
+              })
+            : translate('research.rebuttal.reviewsMenu.byHand', 'Added by hand')}
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onImportAgain}>
-          <CloudDownload aria-hidden /> Import again from OpenReview…
+          <CloudDownload aria-hidden />{' '}
+          {translate('research.rebuttal.reviewsMenu.importAgain', 'Import again from OpenReview…')}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onAddReviewer}>
-          <Plus aria-hidden /> Add a reviewer…
+          <Plus aria-hidden />{' '}
+          {translate('research.rebuttal.reviewsMenu.addReviewer', 'Add a reviewer…')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

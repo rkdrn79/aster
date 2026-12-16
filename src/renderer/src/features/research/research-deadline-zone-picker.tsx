@@ -8,6 +8,7 @@ import {
   CommandItem,
   CommandList
 } from '@/components/ui/command'
+import { translate } from '@/i18n/i18n'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { availableTimeZones, formatZoneOffset, systemTimeZone } from './research-deadline-format'
 
@@ -59,7 +60,7 @@ export function ResearchDeadlineZonePicker({
           size="sm"
           role="combobox"
           aria-expanded={open}
-          aria-label="Display time zone"
+          aria-label={translate('research.deadlinesPage.zone.display', 'Display time zone')}
           disabled={disabled}
           className="max-w-72 justify-between"
         >
@@ -71,19 +72,34 @@ export function ResearchDeadlineZonePicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(20rem,calc(100vw-1rem))]">
-        <Command shouldFilter={false} density="menu" label="Search time zones">
+        <Command
+          shouldFilter={false}
+          density="menu"
+          label={translate('research.deadlinesPage.zone.search', 'Search time zones')}
+        >
           <CommandInput
             value={query}
             onValueChange={setQuery}
-            placeholder="Search city or region…"
-            aria-label="Search time zones"
+            placeholder={translate(
+              'research.deadlinesPage.zone.placeholder',
+              'Search city or region…'
+            )}
+            aria-label={translate('research.deadlinesPage.zone.search', 'Search time zones')}
           />
           <CommandList>
-            <CommandEmpty>No time zone matches</CommandEmpty>
+            <CommandEmpty>
+              {translate('research.deadlinesPage.zone.empty', 'No time zone matches')}
+            </CommandEmpty>
             {query.trim() ? null : (
               <CommandItem value="__system__" selection="palette" onSelect={() => choose(null)}>
                 <span className="min-w-0 flex-1 truncate">
-                  This computer ({system.replace(/_/g, ' ')})
+                  {translate(
+                    'research.deadlinesPage.zone.thisComputer',
+                    'This computer ({{zone}})',
+                    {
+                      zone: system.replace(/_/g, ' ')
+                    }
+                  )}
                 </span>
                 <span className="shrink-0 text-muted-foreground">
                   {formatZoneOffset(now, system, locale)}

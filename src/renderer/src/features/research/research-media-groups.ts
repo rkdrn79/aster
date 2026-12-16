@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   RESEARCH_MEDIA_KINDS,
   type ResearchMediaKind,
@@ -168,7 +169,9 @@ export function alignedMediaRows(
 }
 
 export function mediaStepText(step: MediaStep): string {
-  return step === null ? 'No step' : `Step ${step}`
+  return step === null
+    ? translate('research.media.noStep', 'No step')
+    : translate('research.media.step', 'Step {{step}}', { step })
 }
 
 export function mediaFileName(path: string): string {

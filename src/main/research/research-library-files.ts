@@ -64,3 +64,22 @@ export async function importLocalPdf(
     fileStem
   }
 }
+
+/** A PDF the person dropped or pasted: its bytes are checked and copied into the papers folder. */
+export async function importPdfBytes(
+  workspacePath: string,
+  fileName: string,
+  bytes: Uint8Array
+): Promise<{ relativePath: string; fileStem: string }> {
+  const root = await workspaceRoot(workspacePath)
+  if (bytes.length > MAX_PDF_BYTES) {
+    throw new Error('The PDF is larger than 64 MiB.')
+  }
+  if (!isPdf(bytes)) {
+    throw new Error('That file is not a PDF.')
+  }
+  return {
+    relativePath: await writeLibraryPaperFile(root, safePdfFileName(fileName), bytes),
+    fileStem: basename(fileName, extname(fileName))
+  }
+}

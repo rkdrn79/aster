@@ -17,7 +17,11 @@ import {
   type ResearchChatCardScope
 } from './research-chat-card-sources'
 import { researchChatReceipts, useResearchChatCardStore } from './research-chat-card-store'
-import type { ResearchChatCardChat, ResearchChatCardRowItem } from './research-chat-card-types'
+import type {
+  ResearchChatCardChat,
+  ResearchChatCardKind,
+  ResearchChatCardRowItem
+} from './research-chat-card-types'
 import { useResearchChatCardSources } from './use-chat-card-sources'
 
 const NO_ROWS: readonly NativeChatHostRow[] = []
@@ -65,11 +69,13 @@ function ActiveResearchChatCards({
   chat,
   isVisible,
   isWorking,
+  only,
   children
 }: {
   chat: ResearchChatCardChat
   isVisible: boolean
   isWorking: boolean
+  only: string
   children: React.ReactNode
 }): React.JSX.Element {
   useEffect(() => {
@@ -84,10 +90,19 @@ function ActiveResearchChatCards({
   const subtask = researchChatIsSubtask(records, { hostId, workspaceId }, sessionId)
   const homeKey = JSON.stringify(home)
   // Why not `home`: it is a new object every render; its content is what decides.
-  const scope = useMemo(
-    () => (subtask ? NO_KINDS : researchChatCardScopeForHome(JSON.parse(homeKey))),
-    [subtask, homeKey]
-  )
+  const scope = useMemo(() => {
+    if (subtask) {
+      return NO_KINDS
+    }
+    const full = researchChatCardScopeForHome(JSON.parse(homeKey))
+    // Why narrowed, not filtered later: a kind left out here is never read from the host.
+    return only
+      ? {
+          ...full,
+          kinds: new Set([...full.kinds].filter((kind) => only.split(',').includes(kind)))
+        }
+      : full
+  }, [subtask, homeKey, only])
   const turns = useTurnEndCount(isWorking)
   const cards = useResearchChatCardSources({ chat, scope, enabled: isVisible, refreshKey: turns })
   const chats = useResearchChatCardStore((state) => state.chats)
@@ -112,12 +127,15 @@ export function ResearchChatCardsProvider({
   workspaceId,
   isVisible,
   isWorking,
+  only,
   children
 }: {
   sessionId: string
   workspaceId: string | null | undefined
   isVisible: boolean
   isWorking: boolean
+  /** Draw only these kinds of card (a chat with no messages yet shows one kind). */
+  only?: readonly ResearchChatCardKind[]
   children: React.ReactNode
 }): React.JSX.Element {
   const researchUi = useAppStore((state) => state.settings?.researchUiEnabled === true)
@@ -136,7 +154,12 @@ export function ResearchChatCardsProvider({
     return <>{children}</>
   }
   return (
-    <ActiveResearchChatCards chat={chat} isVisible={isVisible} isWorking={isWorking}>
+    <ActiveResearchChatCards
+      chat={chat}
+      isVisible={isVisible}
+      isWorking={isWorking}
+      only={only?.join(',') ?? ''}
+    >
       {children}
     </ActiveResearchChatCards>
   )

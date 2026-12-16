@@ -37,9 +37,9 @@ export const researchProposalSchema = z.object({
   placement: researchPlacementSchema.nullable().optional().catch(null),
   /** Set when the Run's server needs a registered mirror, so it can go with the Mac off. */
   mirror: researchMirrorRequestSchema.nullable().optional().catch(null),
-  /** The Run needs code changes, so it is implemented in a Workbench chat (ADR-003). */
+  /** The Run needs code changes, so it is implemented in a coding chat (ADR-003). */
   needsCode: z.boolean().catch(false),
-  /** Set when the user handed the approved proposal to a Workbench chat. */
+  /** Set when the user handed the approved proposal to a coding chat. */
   handoff: z.object({ at: z.string(), sessionId: nullableText }).nullable().catch(null),
   /** Set when an approved experiment plan proposed this Run for one of its cells. */
   plan: z

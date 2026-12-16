@@ -36,8 +36,11 @@ import {
   type FigureMessageContext,
   type FiguresAgentScope
 } from './research-figures-agent-session'
+import { translate } from '@/i18n/i18n'
 
-export const FIGURE_COMPOSER_PLACEHOLDER = 'Describe a figure or a change…'
+export function figureComposerPlaceholder(): string {
+  return translate('research.figures.agent.placeholder', 'Describe a figure or a change…')
+}
 
 type Props = {
   scope: FiguresAgentScope
@@ -147,7 +150,10 @@ export function ResearchFigureAgentPane({
     [messageContext, scope]
   )
   const actions = figureQuickActions(canvas)
-  const recreateReason = canvas === 'none' ? 'Open or create a figure first.' : null
+  const recreateReason =
+    canvas === 'none'
+      ? translate('research.figures.quick.openFirstOrCreate', 'Open or create a figure first.')
+      : null
 
   async function run(id: FigureQuickActionId): Promise<void> {
     if (id === 'recreate') {
@@ -176,7 +182,9 @@ export function ResearchFigureAgentPane({
       disabled={sending !== null || action.disabledReason !== null}
       onClick={() => void run(action.id)}
     >
-      {sending === action.id ? 'Sending…' : action.label}
+      {sending === action.id
+        ? translate('research.figures.turnPhase.sending', 'Sending…')
+        : action.label}
     </ResearchChip>
   )
 
@@ -217,31 +225,51 @@ export function ResearchFigureAgentPane({
         hostId={scope.hostId}
         boundSessionId={boundSessionId}
         home={{ kind: 'figures' }}
-        title="Figure agent"
-        sessionLabel="Figure agent chat"
-        composerPlaceholder={FIGURE_COMPOSER_PLACEHOLDER}
+        title={translate('research.figures.agent.title', 'Figure agent')}
+        sessionLabel={translate('research.figures.agent.session', 'Figure agent chat')}
+        composerPlaceholder={figureComposerPlaceholder()}
         emptyHint={
           <div className="flex w-full max-w-xs flex-col items-stretch gap-2">
-            <p className="text-sm text-muted-foreground">{FIGURE_COMPOSER_PLACEHOLDER}</p>
-            <div role="group" aria-label="Start a figure" className="flex flex-col gap-2">
+            <p className="text-sm text-muted-foreground">{figureComposerPlaceholder()}</p>
+            <div
+              role="group"
+              aria-label={translate('research.figures.agent.start', 'Start a figure')}
+              className="flex flex-col gap-2"
+            >
               <StarterCard
                 icon={ScrollText}
-                title="Draw from Method"
-                detail="Reads the method section and draws it"
-                disabledReason={onRequest ? null : 'The figures folder is still loading.'}
+                title={translate('research.figures.agent.drawMethod', 'Draw from Method')}
+                detail={translate(
+                  'research.figures.agent.drawMethodDetail',
+                  'Reads the method section and draws it'
+                )}
+                disabledReason={
+                  onRequest
+                    ? null
+                    : translate(
+                        'research.figures.agent.folderLoading',
+                        'The figures folder is still loading.'
+                      )
+                }
                 onClick={() => void run('draw-method')}
               />
               <StarterCard
                 icon={ImagePlus}
-                title="Recreate from image"
-                detail="Redraws a published figure as shapes"
+                title={translate('research.figures.agent.recreate', 'Recreate from image')}
+                detail={translate(
+                  'research.figures.agent.recreateDetail',
+                  'Redraws a published figure as shapes'
+                )}
                 disabledReason={recreateReason}
                 onClick={onRecreate}
               />
               <StarterCard
                 icon={LayoutTemplate}
-                title="Start from a template"
-                detail="Transformer, CLIP, U-Net, diffusion…"
+                title={translate('research.figures.agent.template', 'Start from a template')}
+                detail={translate(
+                  'research.figures.agent.templateDetail',
+                  'Transformer, CLIP, U-Net, diffusion…'
+                )}
                 disabledReason={null}
                 onClick={onTemplate}
               />
@@ -263,17 +291,25 @@ export function ResearchFigureAgentPane({
             {onRequest ? (
               <div className="flex shrink-0 flex-col gap-2 px-3 pt-3 pb-0.5">
                 {boundSessionId ? (
-                  <div className="flex flex-wrap gap-2" role="group" aria-label="Figure requests">
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label={translate('research.figures.agent.requests', 'Figure requests')}
+                  >
                     {actions.primary.map(button)}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <ResearchChip
                           tone="quiet"
                           className="gap-1 px-3"
-                          aria-label="More figure requests"
+                          aria-label={translate(
+                            'research.figures.agent.moreRequests',
+                            'More figure requests'
+                          )}
                           disabled={sending !== null}
                         >
-                          More <ChevronDown aria-hidden />
+                          {translate('research.figures.agent.more', 'More')}{' '}
+                          <ChevronDown aria-hidden />
                         </ResearchChip>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start" className="min-w-56">
@@ -299,10 +335,14 @@ export function ResearchFigureAgentPane({
                       tone="quiet"
                       className="px-3"
                       aria-pressed={variants}
-                      title="Quick actions draw three variants beside the figure; you preview and adopt one"
+                      title={translate(
+                        'research.figures.agent.variantsTip',
+                        'Quick actions draw three variants beside the figure; you preview and adopt one'
+                      )}
                       onClick={() => setFigureVariantsMode(!variants)}
                     >
-                      <Layers aria-hidden /> Variants ×3
+                      <Layers aria-hidden />{' '}
+                      {translate('research.figures.agent.variants', 'Variants ×3')}
                     </ResearchChip>
                   </div>
                 ) : null}

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { toast } from 'sonner'
 import type { PdfTextSelection } from '@/components/editor/pdf-text-selection'
 import { MAX_PDF_TEXT_SELECTION_LENGTH } from '@/components/editor/pdf-text-selection'
@@ -59,13 +60,25 @@ export async function startProjectPdfRevision(input: {
   )
   if (!started.ok) {
     if (started.stage !== 'record') {
-      return 'The project host could not start an agent. Check its agent settings and try again.'
+      return translate(
+        'research.writing.pdfRevise.hostNoAgent',
+        'The project host could not start an agent. Check its agent settings and try again.'
+      )
     }
     toast.error(
-      `The revision agent started, but its Background task could not be saved. ${started.error}`
+      translate(
+        'research.writing.pdfRevise.taskNotSaved',
+        'The revision agent started, but its Background task could not be saved. {{reason}}',
+        { reason: started.error }
+      )
     )
     return null
   }
-  toast.success('PDF revision started on the project host. Follow it under Background tasks.')
+  toast.success(
+    translate(
+      'research.writing.pdfRevise.started',
+      'PDF revision started on the project host. Follow it under Background tasks.'
+    )
+  )
   return null
 }

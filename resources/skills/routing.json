@@ -1046,9 +1046,9 @@
   {
     "skill": "aster-core",
     "reference": "experiment-agent",
-    "hint": "Aster reference aster-core/experiment-agent: The Experiment agent designs and analyzes without changing code; the Workbench chat implements and launches",
-    "summary": "The Experiment agent designs and analyzes without changing code; the Workbench chat implements and launches",
-    "when": "Aster starts you as the research agent of one Experiment, or a Workbench chat receives an approved --needs-code proposal",
+    "hint": "Aster reference aster-core/experiment-agent: The Experiment agent designs and analyzes without changing code; the coding chat implements and launches",
+    "summary": "The Experiment agent designs and analyzes without changing code; the coding chat implements and launches",
+    "when": "Aster starts you as the research agent of one Experiment, or a coding chat receives an approved --needs-code proposal",
     "triggers": {
       "commands": [
         "(?:cli\\.mjs|aster research)\\s+(?:proposal\\s+launched|brief\\s+set|analysis\\s+add)"
@@ -1063,7 +1063,8 @@
         "research agent of",
         "started you as",
         "this experiment and record",
-        "workbench chat"
+        "workbench chat",
+        "coding chat"
       ],
       "ko": [
         "실험 에이전트",
@@ -4091,7 +4092,7 @@
     "triggers": {
       "commands": [
         "\\baster\\s+gpu\\s+(?:status|submit)\\b",
-        "(?:^|[;&|(\\n])\\s*(?:sbatch|scancel|scontrol\\s+release)\\b"
+        "(?:^|[;&|(\\n])\\s*(?:sbatch|scancel|scontrol\\s+(?:release|update))\\b"
       ],
       "paths": [
         "**/*.sbatch",

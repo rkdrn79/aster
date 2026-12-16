@@ -1,5 +1,6 @@
 import type { PhoneSession } from './phone-sessions'
 import type { PhoneStatusTone } from './PhoneListLayout'
+import { translate } from '@/i18n/i18n'
 
 export type PhoneSessionStatus = {
   /** Plain-language state for a subtitle or header. */
@@ -15,22 +16,38 @@ export function phoneSessionStatus(
     case 'waiting':
     case 'blocked':
     case 'permission':
-      return { label: 'Waiting for you', pill: { label: 'Needs you', tone: 'attention' } }
+      return {
+        label: translate('web.phone.session.waiting', 'Waiting for you'),
+        pill: { label: translate('web.phone.home.needsYou', 'Needs you'), tone: 'attention' }
+      }
     case 'working':
     case 'monitoring':
-      return { label: 'Working', pill: { label: 'Working', tone: 'working' } }
+      return {
+        label: translate('web.phone.session.working', 'Working'),
+        pill: { label: translate('web.phone.session.working', 'Working'), tone: 'working' }
+      }
     case 'failed':
-      return { label: 'Failed', pill: { label: 'Failed', tone: 'danger' } }
+      return {
+        label: translate('web.phone.run.pillFailed', 'Failed'),
+        pill: { label: translate('web.phone.run.pillFailed', 'Failed'), tone: 'danger' }
+      }
     case 'done':
-      return { label: 'Finished', pill: { label: 'Done', tone: 'success' } }
+      return {
+        label: translate('web.phone.run.finished', 'Finished'),
+        pill: { label: translate('web.phone.session.done', 'Done'), tone: 'success' }
+      }
     case 'interrupted':
-      return { label: 'Stopped', pill: null }
+      return { label: translate('web.phone.session.stopped', 'Stopped'), pill: null }
     case 'unconfirmed':
     case 'unverifiable':
-      return { label: 'No recent update', pill: null }
+      return { label: translate('web.phone.session.noUpdate', 'No recent update'), pill: null }
     case 'idle':
       return {
-        label: !session.running ? 'Not running' : session.agentType ? 'Idle' : 'Terminal',
+        label: !session.running
+          ? translate('web.phone.agents.notRunning', 'Not running')
+          : session.agentType
+            ? translate('web.phone.session.idle', 'Idle')
+            : 'Terminal',
         pill: null
       }
   }

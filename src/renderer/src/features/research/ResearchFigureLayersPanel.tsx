@@ -26,6 +26,7 @@ import {
 } from './research-figure-layers'
 import { lockTargets, withLock } from './research-figure-lock'
 import { selectWhole } from './research-figure-panel-marquee'
+import { translate } from '@/i18n/i18n'
 
 const ICONS: Record<LayerKind, LucideIcon> = {
   box: Square,
@@ -151,7 +152,12 @@ export function ResearchFigureLayersPanel({
     )
   }
   return (
-    <div role="listbox" aria-label="Layers" aria-multiselectable className="py-1">
+    <div
+      role="listbox"
+      aria-label={translate('research.figures.inspector.layers', 'Layers')}
+      aria-multiselectable
+      className="py-1"
+    >
       {snapshot.rows.map((row) => {
         const Icon = ICONS[row.kind]
         const chosen = row.ids.some((id) => snapshot.selected.has(id))
@@ -213,7 +219,17 @@ export function ResearchFigureLayersPanel({
                 <button
                   type="button"
                   aria-label={
-                    expanded ? `Fold ${row.name}` : `Show the label and math of ${row.name}`
+                    expanded
+                      ? translate('research.figures.layers.fold', 'Fold {{name}}', {
+                          name: row.name
+                        })
+                      : translate(
+                          'research.figures.layers.showParts',
+                          'Show the label and math of {{name}}',
+                          {
+                            name: row.name
+                          }
+                        )
                   }
                   aria-expanded={expanded}
                   className={ROW_TOOL}
@@ -247,7 +263,11 @@ export function ResearchFigureLayersPanel({
               </span>
               <button
                 type="button"
-                aria-label={row.hidden ? `Show ${row.name}` : `Hide ${row.name}`}
+                aria-label={
+                  row.hidden
+                    ? translate('research.figures.layers.show', 'Show {{name}}', { name: row.name })
+                    : translate('research.figures.layers.hide', 'Hide {{name}}', { name: row.name })
+                }
                 aria-pressed={row.hidden}
                 className={cn(
                   ROW_TOOL,
@@ -262,7 +282,13 @@ export function ResearchFigureLayersPanel({
               </button>
               <button
                 type="button"
-                aria-label={row.locked ? `Unlock ${row.name}` : `Lock ${row.name}`}
+                aria-label={
+                  row.locked
+                    ? translate('research.figures.layers.unlock', 'Unlock {{name}}', {
+                        name: row.name
+                      })
+                    : translate('research.figures.layers.lock', 'Lock {{name}}', { name: row.name })
+                }
                 aria-pressed={row.locked}
                 disabled={row.hidden}
                 className={cn(

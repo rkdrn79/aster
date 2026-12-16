@@ -44,9 +44,13 @@ export async function createResearchJobWatch(
   params: z.infer<typeof ResearchRunWatchParams>,
   jobText: string
 ): Promise<ResearchRunWatchCreated> {
-  const { watch, warnings } = await buildResearchJobWatch(params, jobText)
-  await saveNewResearchWatch(watch)
-  return { watch: summarizeResearchRunWatch(watch), warnings }
+  const built = await buildResearchJobWatch(params, jobText)
+  const { watch, reused } = await saveNewResearchWatch(built.watch)
+  return {
+    watch: summarizeResearchRunWatch(watch),
+    warnings: built.warnings,
+    ...(reused ? { reused } : {})
+  }
 }
 
 /** The watch for one job, read from SLURM but not saved yet (a sweep saves its members together). */

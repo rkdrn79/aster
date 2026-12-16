@@ -67,6 +67,10 @@ export type ResearchPanelMenuItem = {
   label: string
   icon?: LucideIcon
   disabled?: boolean
+  /** The key combination that does the same, shown at the end of the row. */
+  shortcut?: string
+  /** A rule above the row, to group it with the ones below. */
+  separatorBefore?: boolean
   onSelect: () => void
 }
 

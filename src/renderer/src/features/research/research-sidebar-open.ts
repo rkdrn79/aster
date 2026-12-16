@@ -89,7 +89,7 @@ export function openResearchProjectHub(
 
 function openResearchProjectPage(
   workspace: Pick<ResearchHomeWorkspace, 'id' | 'executionHostId'>,
-  view: ReturnType<typeof researchPanelFullPage>
+  view: Parameters<typeof openResearchView>[0]
 ): void {
   if (
     !selectResearchInsideProject(useAppStore.getState()) ||
@@ -109,13 +109,26 @@ export function openResearchSpace(project: ResearchHomeProject, space: ResearchS
   }
   const [first] = researchSpacePanelRequests(space)
   if (isWebClientLocation() && first) {
-    // Why: a browser or phone has no dock; the page opens as the sidebar's rows always did.
-    openResearchProjectPage(currentProjectWorkspace(project), researchPanelFullPage(first.kind))
+    // Why: a browser or phone has no dock; the page opens as the sidebar's rows always did, and
+    // its terminal list is the phone's own session list.
+    openResearchProjectPage(
+      currentProjectWorkspace(project),
+      researchPanelFullPage(first.kind) ?? 'terminal'
+    )
     return
   }
   for (const request of researchSpacePanelRequests(space)) {
     openResearchPanel(request, { projectKey: project.key })
   }
+  openResearchProjectHub(currentProjectWorkspace(project))
+}
+
+/** A panel with no sidebar row (the Graph, Project memory): shown in the project's hub dock. */
+export function openResearchProjectPanel(
+  project: ResearchHomeProject,
+  request: ResearchPanelRequest
+): void {
+  openResearchPanel(request, { projectKey: project.key })
   openResearchProjectHub(currentProjectWorkspace(project))
 }
 

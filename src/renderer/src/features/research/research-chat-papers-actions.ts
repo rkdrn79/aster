@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import type { NativeChatMessage } from '../../../../shared/native-chat-types'
 import { resolveRuntimePath } from '../../../../shared/cross-platform-path'
 import type { LibraryPaperOrigin, LibraryScope } from '../../../../shared/research/research-library'
@@ -139,7 +140,10 @@ export async function addChatPapers(
     })
   }
   if (pdfFailure) {
-    toast.warning('Paper added without its PDF', { description: pdfFailure })
+    toast.warning(
+      translate('research.library.arxiv.addedWithoutPdf', 'Paper added without its PDF'),
+      { description: pdfFailure }
+    )
   }
 }
 
@@ -211,7 +215,13 @@ export async function processChatMentions(
   // Why: Off mutes passive detection only; an agent's explicit request still reaches the person.
   if (mode === 'auto') {
     await addChatPapers(context, candidates, 'auto').catch((cause: unknown) => {
-      toast.error('Papers from the chat were not added', { description: String(cause) })
+      toast.error(
+        translate(
+          'research.library.chatPapers.chatAddFailed',
+          'Papers from the chat were not added'
+        ),
+        { description: String(cause) }
+      )
     })
     return
   }

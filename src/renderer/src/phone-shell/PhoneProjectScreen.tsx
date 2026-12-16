@@ -18,6 +18,7 @@ import { PhoneSessionFamilyRows } from './PhoneSessionFamilyRows'
 import { PhoneSessionRow } from './PhoneSessionRow'
 import { usePhoneProjects } from './use-phone-projects'
 import { usePhoneSessionFamilies } from './use-phone-sessions'
+import { translate } from '@/i18n/i18n'
 
 /** Opens the New agent screen with this workspace chosen; it also offers a plain terminal. */
 function NewAgentButton({ workspaceId }: { workspaceId: string }): React.JSX.Element {
@@ -25,14 +26,16 @@ function NewAgentButton({ workspaceId }: { workspaceId: string }): React.JSX.Ele
     <button
       type="button"
       onClick={() =>
-        usePhoneNavigation
-          .getState()
-          .push({ kind: 'new-agent', worktreeId: workspaceId, title: 'New agent' })
+        usePhoneNavigation.getState().push({
+          kind: 'new-agent',
+          worktreeId: workspaceId,
+          title: translate('web.phoneInbox.newAgentTitle', 'New agent')
+        })
       }
       className="-my-3 -mr-2 flex h-11 items-center gap-1 rounded-md px-2 text-[13px] font-medium text-foreground active:bg-accent"
     >
       <Plus className="size-4" aria-hidden />
-      New agent
+      {translate('web.phoneInbox.newAgentTitle', 'New agent')}
     </button>
   )
 }
@@ -53,7 +56,9 @@ function ProjectResearch({
     return (
       <PhoneSection label="Experiments">
         <PhoneSectionNote>
-          {overview?.status === 'error' ? overview.message : 'Reading Experiments…'}
+          {overview?.status === 'error'
+            ? overview.message
+            : translate('web.phone.project.readingExperiments', 'Reading Experiments…')}
         </PhoneSectionNote>
       </PhoneSection>
     )
@@ -61,7 +66,9 @@ function ProjectResearch({
   if (overview.result.catalog.status === 'absent') {
     return (
       <PhoneSection label="Experiments">
-        <PhoneSectionNote>This project has no .aster/ records yet</PhoneSectionNote>
+        <PhoneSectionNote>
+          {translate('web.phone.project.noRecords', 'This project has no .aster/ records yet')}
+        </PhoneSectionNote>
       </PhoneSection>
     )
   }
@@ -77,7 +84,11 @@ function ProjectResearch({
         />
       </PhoneSection>
       <PhoneSection label="Runs">
-        {runs.length === 0 ? <PhoneSectionNote>No Runs recorded yet</PhoneSectionNote> : null}
+        {runs.length === 0 ? (
+          <PhoneSectionNote>
+            {translate('web.phone.experiment.noRuns', 'No Runs recorded yet')}
+          </PhoneSectionNote>
+        ) : null}
         {runs.map((summary) => (
           <PhoneRunRow
             key={`${summary.experimentSlug}/${summary.run.id}`}
@@ -108,8 +119,11 @@ export function PhoneProjectScreen({
   const families = usePhoneSessionFamilies(sessions.filter((session) => !session.idleShell))
   if (!project || !primaryId) {
     return (
-      <PhoneEmptyState icon={FolderX} title="Project not found">
-        It may have been removed on the host.
+      <PhoneEmptyState
+        icon={FolderX}
+        title={translate('web.phone.project.notFound', 'Project not found')}
+      >
+        {translate('web.phone.project.notFoundHint', 'It may have been removed on the host.')}
       </PhoneEmptyState>
     )
   }
@@ -130,7 +144,7 @@ export function PhoneProjectScreen({
             key={workspace.id}
             label={
               single
-                ? 'Sessions'
+                ? translate('web.phone.project.sessions', 'Sessions')
                 : `${workspace.name}${workspace.branch ? ` · ${workspace.branch}` : ''}`
             }
             trailing={<NewAgentButton workspaceId={workspace.id} />}
@@ -146,7 +160,9 @@ export function PhoneProjectScreen({
             ))}
             <PhoneIdleShellRows sessions={idle} renderRow={row} />
             {rows.length === 0 && idle.length === 0 ? (
-              <PhoneSectionNote>No terminals open</PhoneSectionNote>
+              <PhoneSectionNote>
+                {translate('web.phone.project.noTerminals', 'No terminals open')}
+              </PhoneSectionNote>
             ) : null}
           </PhoneSection>
         )

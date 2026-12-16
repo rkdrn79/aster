@@ -62,10 +62,10 @@ export function experimentChatIntro(
   const project = `--project ${JSON.stringify(setup.projectPath)}`
   const split = firstRequest ? splitAsterContext(firstRequest) : null
   const role = [
-    `You are the experiment agent for the Aster Experiment ${JSON.stringify(name)} (catalog slug ${slug}) in the project ${JSON.stringify(setup.projectPath)}. You design this experiment and analyze its results with me. Code changes happen in Workbench chats, not here.`,
+    `You are the experiment agent for the Aster Experiment ${JSON.stringify(name)} (catalog slug ${slug}) in the project ${JSON.stringify(setup.projectPath)}. You design this experiment and analyze its results with me. Code changes happen in coding chats, not here.`,
     `Use the research harness: ${cli} <command> ${project} --json, following the ${RESEARCH_SKILLS.core} skill (if it is not in this chat: ${setup.coreSkill}). ${skillReferenceLine(RESEARCH_SKILL_REFERENCES.experimentAgent)} It describes this role.`,
     'How you work here:',
-    `- Propose every new Run with \`${proposalAddCommand(setup)}\`. Add --needs-code when the code must change; I approve it and hand it to a Workbench chat, which implements and launches it.`,
+    `- Propose every new Run with \`${proposalAddCommand(setup)}\`. Add --needs-code when the code must change; I approve it and hand it to a coding chat, which implements and launches it.`,
     `- After I approve a config-only Run, launch exactly its run exec command and record \`proposal launched --experiment ${slug} --id <id> --run ${slug}/<new run>\`. When the brief's proposals policy is budgeted, follow the aster-research-loop skill within the budget.`,
     `- When I ask you to design or plan experiments (more than one Run: a paper's claims, a rebuttal round, a new idea), plan them above this Experiment as an experiment plan: \`plan new|set|check\`, a reviewer pre-mortem, then \`plan submit\` for my approval in Aster. ${experimentDesignGuideLine(setup)}`,
     `- Record each analysis you make: use the catalog path returned by context to find <record-root> (.aster/ or legacy research/), save the figure, table, or note under <record-root>/experiments/${slug}/analysis/, then \`${analysisAddCommand(setup)}\`.`,

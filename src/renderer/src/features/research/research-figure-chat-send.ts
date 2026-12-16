@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { withAsterContext } from '../../../../shared/aster-context-block'
 import {
   figureFilePaths,
@@ -29,16 +30,77 @@ import { RESEARCH_SKILLS, type ResearchSkill } from './research-skill-pointers'
 export type FigureStart = 'blank' | 'describe' | 'method' | 'template' | 'image' | 'plot'
 
 /** Kit templates people start from most; `figures kit templates` lists them all for the agent. */
-export const FIGURE_TEMPLATES: readonly { id: string; label: string; detail: string }[] = [
-  { id: 'transformer', label: 'Transformer block', detail: 'pre-norm block ×N in a panel' },
-  { id: 'clip', label: 'CLIP', detail: 'image and text encoders, similarity matrix' },
-  { id: 'diffusion', label: 'Diffusion', detail: 'x_T → … → x_0 on noisy thumbnails' },
-  { id: 'unet', label: 'U-Net', detail: 'down, bottleneck, up, skip links' },
-  { id: 'vq', label: 'VQ codebook', detail: 'nearest code lookup, z_e → z_q' },
-  { id: 'moe', label: 'Mixture of experts', detail: 'router and experts, top-k' },
-  { id: 'lora', label: 'LoRA', detail: 'frozen W beside trained A·B' },
-  { id: 'qformer', label: 'Q-Former', detail: 'learned queries over a frozen encoder' },
-  { id: 'kvcache', label: 'KV cache', detail: 'cached keys and values, the new step' }
+// Why getters: the detail follows the language when it is read, not when the module loads.
+export const FIGURE_TEMPLATES: readonly { id: string; label: string; readonly detail: string }[] = [
+  {
+    id: 'transformer',
+    label: 'Transformer block',
+    get detail() {
+      return translate('research.figures.templates.transformer', 'pre-norm block ×N in a panel')
+    }
+  },
+  {
+    id: 'clip',
+    label: 'CLIP',
+    get detail() {
+      return translate(
+        'research.figures.templates.clip',
+        'image and text encoders, similarity matrix'
+      )
+    }
+  },
+  {
+    id: 'diffusion',
+    label: 'Diffusion',
+    get detail() {
+      return translate('research.figures.templates.diffusion', 'x_T → … → x_0 on noisy thumbnails')
+    }
+  },
+  {
+    id: 'unet',
+    label: 'U-Net',
+    get detail() {
+      return translate('research.figures.templates.unet', 'down, bottleneck, up, skip links')
+    }
+  },
+  {
+    id: 'vq',
+    label: 'VQ codebook',
+    get detail() {
+      return translate('research.figures.templates.vq', 'nearest code lookup, z_e → z_q')
+    }
+  },
+  {
+    id: 'moe',
+    label: 'Mixture of experts',
+    get detail() {
+      return translate('research.figures.templates.moe', 'router and experts, top-k')
+    }
+  },
+  {
+    id: 'lora',
+    label: 'LoRA',
+    get detail() {
+      return translate('research.figures.templates.lora', 'frozen W beside trained A·B')
+    }
+  },
+  {
+    id: 'qformer',
+    label: 'Q-Former',
+    get detail() {
+      return translate(
+        'research.figures.templates.qformer',
+        'learned queries over a frozen encoder'
+      )
+    }
+  },
+  {
+    id: 'kvcache',
+    label: 'KV cache',
+    get detail() {
+      return translate('research.figures.templates.kvcache', 'cached keys and values, the new step')
+    }
+  }
 ]
 
 /** The prompt context of a figure that was just created and is not on the canvas yet. */
@@ -178,7 +240,7 @@ function sendStart(
       return sendTracked(
         scope,
         {
-          request: 'Draw from the method section',
+          request: translate('research.figures.quick.drawMethod', 'Draw from the method section'),
           prompt: buildFigureQuickPrompt(context, 'draw-method'),
           key,
           skill: RESEARCH_SKILLS.figures
@@ -190,7 +252,13 @@ function sendStart(
       return sendTracked(
         scope,
         {
-          request: `Start from the ${start.template} template`,
+          request: translate(
+            'research.figures.requests.template',
+            'Start from the {{name}} template',
+            {
+              name: start.template
+            }
+          ),
           prompt: templatePrompt(context, start.template),
           key,
           skill: RESEARCH_SKILLS.figures
@@ -205,7 +273,9 @@ function sendStart(
       return sendTracked(
         scope,
         {
-          request: words ? `Plot: ${words}` : 'Plot from Runs',
+          request: words
+            ? translate('research.figures.requests.plot', 'Plot: {{words}}', { words })
+            : translate('research.figures.quick.plot', 'Plot from Runs'),
           prompt: plotStartPrompt(
             buildFigureQuickPrompt({ ...context, figure: null }, words ? 'plot-dist' : 'plot'),
             { slug, words, size: page ? `${page.widthIn}x${page.heightIn}` : null }

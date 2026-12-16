@@ -3,6 +3,7 @@ import { useSegmentIndicator } from '@/components/ui/segment-indicator'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { RebuttalReviewer } from '../../../../research-harness/research-rebuttal-model.mjs'
+import { RebuttalContextMenu, reviewerCopyEntries } from './ResearchRebuttalMenus'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 import { useRebuttalTurns } from './research-rebuttal-turns'
 import { reviewerProgress } from './research-rebuttal-view'
@@ -32,143 +33,148 @@ function ReviewerChip({
   const working = useRebuttalTurns((state) => state.working[`reviewer:${reviewer.id}`] ?? false)
   const label = reviewer.label?.replace(/^Reviewer\s+/i, '').trim()
   const done = progress.total > 0 && progress.ready === progress.total
+  const entries = reviewerCopyEntries(snapshot, reviewer.id, progress.drafted)
   if (compact) {
     // Why one line: in a hub panel the replies start right under the reviewers.
     return (
+      <RebuttalContextMenu entries={entries}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={selected}
+          aria-label={translate(
+            'research.rebuttal.rail.compactAria',
+            '{{name}}: {{ready}} of {{total}} replies ready',
+            {
+              name: `${reviewer.id}${label ? ` ${label}` : ''}`,
+              ready: progress.ready,
+              total: progress.total
+            }
+          )}
+          title={
+            progress.waiting
+              ? translate('research.rebuttal.rail.toReview', '{{count}} to review', {
+                  count: progress.waiting
+                })
+              : undefined
+          }
+          data-state={selected ? 'active' : 'inactive'}
+          className={cn(CHIP, 'h-7 flex-row items-center gap-1.5 rounded-lg py-0 pr-2.5 pl-2.5')}
+          onClick={onSelect}
+        >
+          <span className="text-xs font-medium">{reviewer.id}</span>
+          {label ? (
+            <span className="max-w-20 truncate text-xs text-muted-foreground">{label}</span>
+          ) : null}
+          <span
+            className={cn(
+              'text-2xs tabular-nums',
+              progress.over ? 'text-destructive' : 'text-muted-foreground'
+            )}
+          >
+            {progress.ready}/{progress.total}
+          </span>
+          {working ? (
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          ) : done ? (
+            <CheckCircle2 className="size-3.5 text-status-success" aria-hidden />
+          ) : null}
+        </button>
+      </RebuttalContextMenu>
+    )
+  }
+  return (
+    <RebuttalContextMenu entries={entries}>
       <button
         type="button"
         role="tab"
         aria-selected={selected}
-        aria-label={translate(
-          'research.rebuttal.rail.compactAria',
-          '{{name}}: {{ready}} of {{total}} replies ready',
-          {
-            name: `${reviewer.id}${label ? ` ${label}` : ''}`,
-            ready: progress.ready,
-            total: progress.total
-          }
-        )}
-        title={
-          progress.waiting
-            ? translate('research.rebuttal.rail.toReview', '{{count}} to review', {
-                count: progress.waiting
-              })
-            : undefined
-        }
         data-state={selected ? 'active' : 'inactive'}
-        className={cn(CHIP, 'h-7 flex-row items-center gap-1.5 rounded-lg py-0 pr-2.5 pl-2.5')}
+        className={cn(CHIP, 'min-w-44 gap-2')}
         onClick={onSelect}
       >
-        <span className="text-xs font-medium">{reviewer.id}</span>
-        {label ? (
-          <span className="max-w-20 truncate text-xs text-muted-foreground">{label}</span>
-        ) : null}
-        <span
-          className={cn(
-            'text-2xs tabular-nums',
-            progress.over ? 'text-destructive' : 'text-muted-foreground'
+        <span className="flex items-center gap-2 text-xs">
+          <span className="font-medium">{reviewer.id}</span>
+          {label ? <span className="max-w-24 truncate text-muted-foreground">{label}</span> : null}
+          {reviewer.rating ? (
+            <span
+              className="ml-auto text-2xs leading-4 tabular-nums text-muted-foreground"
+              title={translate('research.rebuttal.reviewForm.score', 'Score')}
+            >
+              {reviewer.rating}
+              {reviewer.confidence
+                ? ` · ${translate('research.rebuttal.rail.conf', 'conf {{confidence}}', { confidence: reviewer.confidence })}`
+                : ''}
+            </span>
+          ) : null}
+        </span>
+        <ResearchProgressBar
+          role="progressbar"
+          aria-label={translate(
+            'research.rebuttal.rail.progressAria',
+            '{{id}}: {{ready}} of {{total}} replies ready',
+            { id: reviewer.id, ready: progress.ready, total: progress.total }
           )}
-        >
-          {progress.ready}/{progress.total}
-        </span>
-        {working ? (
-          <Loader2 className="size-3.5 animate-spin" aria-hidden />
-        ) : done ? (
-          <CheckCircle2 className="size-3.5 text-status-success" aria-hidden />
-        ) : null}
-      </button>
-    )
-  }
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={selected}
-      data-state={selected ? 'active' : 'inactive'}
-      className={cn(CHIP, 'min-w-44 gap-2')}
-      onClick={onSelect}
-    >
-      <span className="flex items-center gap-2 text-xs">
-        <span className="font-medium">{reviewer.id}</span>
-        {label ? <span className="max-w-24 truncate text-muted-foreground">{label}</span> : null}
-        {reviewer.rating ? (
-          <span
-            className="ml-auto text-2xs leading-4 tabular-nums text-muted-foreground"
-            title={translate('research.rebuttal.reviewForm.score', 'Score')}
-          >
-            {reviewer.rating}
-            {reviewer.confidence
-              ? ` · ${translate('research.rebuttal.rail.conf', 'conf {{confidence}}', { confidence: reviewer.confidence })}`
-              : ''}
-          </span>
-        ) : null}
-      </span>
-      <ResearchProgressBar
-        role="progressbar"
-        aria-label={translate(
-          'research.rebuttal.rail.progressAria',
-          '{{id}}: {{ready}} of {{total}} replies ready',
-          { id: reviewer.id, ready: progress.ready, total: progress.total }
-        )}
-        aria-valuemin={0}
-        aria-valuemax={progress.total || 1}
-        aria-valuenow={progress.ready}
-        fills={[
-          { fraction: progress.total ? progress.drafted / progress.total : 0, tone: 'soft' },
-          {
-            fraction: progress.total ? progress.ready / progress.total : 0,
-            tone: progress.total > 0 && progress.ready === progress.total ? 'success' : 'ink'
-          }
-        ]}
-      />
-      <span className="flex items-center gap-2 text-2xs text-muted-foreground tabular-nums">
-        <span>
-          {translate('research.rebuttal.finish.readyCount', '{{ready}}/{{total}} ready', {
-            ready: progress.ready,
-            total: progress.total
-          })}
-        </span>
-        {progress.over ? (
-          <span className="text-destructive">
-            {translate('research.rebuttal.rail.overLimit', 'over limit')}
-          </span>
-        ) : null}
-        {progress.waiting ? (
+          aria-valuemin={0}
+          aria-valuemax={progress.total || 1}
+          aria-valuenow={progress.ready}
+          fills={[
+            { fraction: progress.total ? progress.drafted / progress.total : 0, tone: 'soft' },
+            {
+              fraction: progress.total ? progress.ready / progress.total : 0,
+              tone: progress.total > 0 && progress.ready === progress.total ? 'success' : 'ink'
+            }
+          ]}
+        />
+        <span className="flex items-center gap-2 text-2xs text-muted-foreground tabular-nums">
           <span>
-            ·{' '}
-            {translate('research.rebuttal.rail.toReview', '{{count}} to review', {
-              count: progress.waiting
+            {translate('research.rebuttal.finish.readyCount', '{{ready}}/{{total}} ready', {
+              ready: progress.ready,
+              total: progress.total
             })}
           </span>
-        ) : null}
-        {working ? (
-          <span
-            className="ml-auto inline-flex items-center"
-            title={translate(
-              'research.rebuttal.rail.simWorking',
-              'Simulated {{reviewer}} is working',
-              {
-                reviewer: reviewer.id
-              }
-            )}
-          >
-            <Loader2
-              className="size-4 animate-spin"
-              aria-label={translate(
+          {progress.over ? (
+            <span className="text-destructive">
+              {translate('research.rebuttal.rail.overLimit', 'over limit')}
+            </span>
+          ) : null}
+          {progress.waiting ? (
+            <span>
+              ·{' '}
+              {translate('research.rebuttal.rail.toReview', '{{count}} to review', {
+                count: progress.waiting
+              })}
+            </span>
+          ) : null}
+          {working ? (
+            <span
+              className="ml-auto inline-flex items-center"
+              title={translate(
                 'research.rebuttal.rail.simWorking',
                 'Simulated {{reviewer}} is working',
-                { reviewer: reviewer.id }
+                {
+                  reviewer: reviewer.id
+                }
               )}
+            >
+              <Loader2
+                className="size-4 animate-spin"
+                aria-label={translate(
+                  'research.rebuttal.rail.simWorking',
+                  'Simulated {{reviewer}} is working',
+                  { reviewer: reviewer.id }
+                )}
+              />
+            </span>
+          ) : done ? (
+            <CheckCircle2
+              className="ml-auto size-4 text-status-success"
+              aria-label={translate('research.rebuttal.rail.allReady', 'All ready')}
             />
-          </span>
-        ) : done ? (
-          <CheckCircle2
-            className="ml-auto size-4 text-status-success"
-            aria-label={translate('research.rebuttal.rail.allReady', 'All ready')}
-          />
-        ) : null}
-      </span>
-    </button>
+          ) : null}
+        </span>
+      </button>
+    </RebuttalContextMenu>
   )
 }
 

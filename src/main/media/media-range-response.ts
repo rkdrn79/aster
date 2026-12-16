@@ -18,7 +18,9 @@ export async function createMediaRangeResponse(
   const headers = new Headers({
     'Content-Type': mimeType,
     'Accept-Ranges': 'bytes',
-    'Cache-Control': 'no-store'
+    'Cache-Control': 'no-store',
+    // Why: the type is the one main vetted; a browser must not guess another from the bytes.
+    'X-Content-Type-Options': 'nosniff'
   })
   const range = request.headers.get('range')
   let start = 0

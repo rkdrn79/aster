@@ -12,6 +12,7 @@ import {
   type FigureTarget
 } from './research-figures-export'
 import { projectOwnerKey, readProjectText } from './research-project-files'
+import { readProjectLargeText } from './research-project-images'
 
 const openEditors = new Map<string, number>()
 
@@ -87,7 +88,10 @@ export async function renderFigureInBackground(
   if (open && !editorGraceOver) {
     return 'deferred'
   }
-  let text = await readProjectText(target.owner, figureFilePaths(target.folder, target.slug).scene)
+  let text = await readProjectLargeText(
+    target.owner,
+    figureFilePaths(target.folder, target.slug).scene
+  )
   if (!open) {
     text = (await keepFigurePersonEdits(target, text)).text
   }

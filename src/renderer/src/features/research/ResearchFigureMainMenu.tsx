@@ -8,12 +8,16 @@ import {
   LifeBuoy,
   Magnet,
   LockOpen,
+  Maximize,
   Palette,
-  RectangleHorizontal
+  RectangleHorizontal,
+  ScanSearch
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { PAGE_FRAME_ID } from '../../../../research-harness/research-figures-model.mjs'
 import { figureCommand } from './research-figure-commands'
+import { fitFigureInView } from './research-figure-editor-config'
 import { unlockElements } from './research-figure-lock'
 
 const isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform)
@@ -31,7 +35,33 @@ function clearDrawing(api: ExcalidrawImperativeAPI): void {
     ),
     captureUpdate: CaptureUpdateAction.IMMEDIATELY
   })
-  toast.success(`Drawing cleared; the page stays. ${mod}Z brings it back.`)
+  toast.success(
+    translate(
+      'research.figures.menu.cleared',
+      'Drawing cleared; the page stays. {{keys}}Z brings it back.',
+      {
+        keys: mod
+      }
+    )
+  )
+}
+
+/** Fits after the menu has closed, which hands the focus back to the canvas a beat later. */
+function fitIn(api: () => ExcalidrawImperativeAPI | null, only: 'page' | 'selection'): void {
+  window.requestAnimationFrame(() => {
+    const current = api()
+    if (!current) {
+      return
+    }
+    if (
+      only === 'selection' &&
+      !Object.values(current.getAppState().selectedElementIds).some(Boolean)
+    ) {
+      toast(translate('research.figures.menu.selectFirst', 'Select something to zoom to it.'))
+      return
+    }
+    fitFigureInView(current, only)
+  })
 }
 
 /**
@@ -62,10 +92,10 @@ export function ResearchFigureMainMenu({
   return (
     <MainMenu>
       <MainMenu.Item icon={<RectangleHorizontal />} onSelect={() => figureCommand('page-size')}>
-        Page size…
+        {translate('research.figures.menu.pageSize', 'Page size…')}
       </MainMenu.Item>
       <MainMenu.Item icon={<Palette />} onSelect={() => figureCommand('style')}>
-        Paper colors…
+        {translate('research.figures.menu.paperColors', 'Paper colors…')}
       </MainMenu.Item>
       <MainMenu.Separator />
       <MainMenu.Item
@@ -74,7 +104,7 @@ export function ResearchFigureMainMenu({
         shortcut={`${mod}'`}
         onSelect={() => setGrid(!grid)}
       >
-        Grid
+        {translate('research.figures.menu.grid', 'Grid')}
       </MainMenu.Item>
       <MainMenu.Item
         icon={<Magnet />}
@@ -82,26 +112,40 @@ export function ResearchFigureMainMenu({
         shortcut="Alt+S"
         onSelect={() => setSnap(!snap)}
       >
-        Snap to objects
+        {translate('research.figures.menu.snap', 'Snap to objects')}
       </MainMenu.Item>
+      <MainMenu.Separator />
+      <MainMenu.Item icon={<Maximize />} shortcut="Shift+1" onSelect={() => fitIn(api, 'page')}>
+        {translate('research.figures.menu.fitPage', 'Fit the page in view')}
+      </MainMenu.Item>
+      <MainMenu.Item
+        icon={<ScanSearch />}
+        shortcut="Shift+2"
+        onSelect={() => fitIn(api, 'selection')}
+      >
+        {translate('research.figures.menu.fitSelection', 'Zoom to the selection')}
+      </MainMenu.Item>
+      <MainMenu.Separator />
       <MainMenu.Item
         icon={<LockOpen />}
         onSelect={() => {
           const current = api()
           const count = current ? unlockElements(current) : 0
           if (!count) {
-            toast('Nothing on the figure is locked.')
+            toast(
+              translate('research.figures.menu.nothingLocked', 'Nothing on the figure is locked.')
+            )
           }
         }}
       >
-        Unlock all
+        {translate('research.figures.menu.unlockAll', 'Unlock all')}
       </MainMenu.Item>
       <MainMenu.Separator />
       <MainMenu.Item icon={<Download />} onSelect={() => figureCommand('export')}>
-        Export…
+        {translate('research.figures.menu.export', 'Export…')}
       </MainMenu.Item>
       <MainMenu.Item icon={<History />} onSelect={() => figureCommand('history')}>
-        History
+        {translate('research.figures.menu.history', 'History')}
       </MainMenu.Item>
       <MainMenu.Item
         icon={<LifeBuoy />}
@@ -113,7 +157,7 @@ export function ResearchFigureMainMenu({
           })
         }
       >
-        Help and shortcuts
+        {translate('research.figures.menu.help', 'Help and shortcuts')}
       </MainMenu.Item>
       <MainMenu.Separator />
       <MainMenu.Item
@@ -125,7 +169,7 @@ export function ResearchFigureMainMenu({
           }
         }}
       >
-        Clear drawing (keeps the page)
+        {translate('research.figures.menu.clear', 'Clear drawing (keeps the page)')}
       </MainMenu.Item>
     </MainMenu>
   )

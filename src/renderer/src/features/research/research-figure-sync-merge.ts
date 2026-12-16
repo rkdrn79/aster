@@ -15,6 +15,7 @@ import {
 } from './research-figure-merge'
 import { replaceFigureScene } from './research-figure-scene-replace'
 import { keepWrittenTextSize } from './research-figure-text-fonts'
+import { translate } from '@/i18n/i18n'
 
 export type FigureCaptureMode = 'immediately' | 'never'
 
@@ -48,9 +49,19 @@ function redrawWhenLoaded(api: ExcalidrawImperativeAPI, waiting: Map<string, Set
 /** Says which elements a scene lost because their geometry was not numbers (see repairFigureScene). */
 export function warnFigureRepairs(repairs: readonly string[]): void {
   if (repairs.length) {
-    toast.warning(`Left out ${repairs.length} broken element${repairs.length === 1 ? '' : 's'}`, {
-      description: `${repairs.slice(0, 3).join('; ')}${repairs.length > 3 ? '; …' : ''}. The rest of the figure is shown; rerun the script that drew them.`
-    })
+    toast.warning(
+      translate('research.figures.sync.leftOut', 'Left out {{count}} broken elements', {
+        count: repairs.length,
+        defaultValue_one: 'Left out {{count}} broken element'
+      }),
+      {
+        description: translate(
+          'research.figures.sync.leftOutBody',
+          '{{which}}. The rest of the figure is shown; rerun the script that drew them.',
+          { which: `${repairs.slice(0, 3).join('; ')}${repairs.length > 3 ? '; …' : ''}` }
+        )
+      }
+    )
   }
 }
 

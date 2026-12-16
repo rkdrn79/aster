@@ -16,6 +16,7 @@ import {
   setFiguresLayoutWidth,
   useFiguresLayout
 } from './research-figures-layout-mode'
+import { translate } from '@/i18n/i18n'
 
 const LIST_LIMITS: SidePaneWidthLimits = {
   defaultWidth: 200,
@@ -111,7 +112,7 @@ export function ResearchFiguresLayout({
       {listHidden ? null : listFull ? (
         <ResearchResizableSidePane
           side="start"
-          label="Resize figure list"
+          label={translate('research.figures.layout.resizeList', 'Resize figure list')}
           width={clampToSidePaneBounds(listPreferred, listBounds)}
           bounds={listBounds}
           defaultWidth={LIST_LIMITS.defaultWidth}
@@ -133,7 +134,7 @@ export function ResearchFiguresLayout({
       </div>
       <ResearchResizableSidePane
         side="end"
-        label="Resize side panel"
+        label={translate('research.figures.layout.resizeSide', 'Resize side panel')}
         width={agentWidth}
         bounds={agentBounds}
         defaultWidth={AGENT_LIMITS.defaultWidth}

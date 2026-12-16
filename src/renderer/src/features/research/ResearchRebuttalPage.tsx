@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { MessageSquareReply, Plus } from 'lucide-react'
+import { MessageSquareReply } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
@@ -13,6 +13,7 @@ import { ResearchRebuttalHeaderActions } from './ResearchRebuttalHeaderActions'
 import { ResearchRebuttalLayout, REBUTTAL_OVERLAY_BELOW } from './ResearchRebuttalLayout'
 import { ResearchRebuttalNewDialog } from './ResearchRebuttalNewDialog'
 import { ResearchRebuttalOpenReviewDialog } from './ResearchRebuttalOpenReviewDialog'
+import { ResearchRebuttalPageState } from './ResearchRebuttalPageState'
 import { ResearchRebuttalPicker } from './ResearchRebuttalPicker'
 import { ResearchRebuttalReviewDialog } from './ResearchRebuttalReviewDialog'
 import { ResearchRebuttalReviewerRail, type RebuttalView } from './ResearchRebuttalReviewerRail'
@@ -50,12 +51,13 @@ function readSideOpen(): boolean {
 }
 
 function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Element {
-  const { rebuttals, loaded, loading, error, selectedSlug } = useResearchRebuttal(
+  const { rebuttals, loaded, loading, error, offline, selectedSlug } = useResearchRebuttal(
     useShallow((state) => ({
       rebuttals: state.rebuttals,
       loaded: state.snapshot,
       loading: state.loading,
       error: state.error,
+      offline: state.offline,
       selectedSlug: state.selectedSlug
     }))
   )
@@ -183,7 +185,7 @@ function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Eleme
             ) : null
           }
         />
-        {error || menuError ? (
+        {(snapshot && error) || menuError ? (
           <p role="alert" className="border-b border-border px-6 py-2 text-xs text-destructive">
             {error ?? menuError}
           </p>
@@ -319,26 +321,13 @@ function RebuttalWorkspace({ owner }: { owner: RebuttalOwner }): React.JSX.Eleme
           </>
         ) : (
           <ResearchPageBody>
-            {loading ? (
-              <p role="status" className="text-sm text-muted-foreground">
-                {translate('research.rebuttal.page.loading', 'Loading rebuttals…')}
-              </p>
-            ) : (
-              <ResearchEmptyState
-                icon={MessageSquareReply}
-                title={translate('research.rebuttal.page.emptyTitle', 'No rebuttal yet')}
-                action={
-                  <Button size="sm" onClick={() => setNewOpen(true)}>
-                    <Plus aria-hidden /> {translate('research.rebuttal.new.title', 'New rebuttal')}
-                  </Button>
-                }
-              >
-                {translate(
-                  'research.rebuttal.page.emptyBody',
-                  'Start one for this venue round, then bring in the reviews from OpenReview or by paste. Each reviewer gets a page with their concerns next to your replies.'
-                )}
-              </ResearchEmptyState>
-            )}
+            <ResearchRebuttalPageState
+              loading={loading}
+              offline={offline}
+              error={error}
+              onRetry={() => void openRebuttalProject(owner)}
+              onNew={() => setNewOpen(true)}
+            />
           </ResearchPageBody>
         )}
         <ResearchRebuttalNewDialog

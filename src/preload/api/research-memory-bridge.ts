@@ -23,11 +23,13 @@ export type ResearchMemoryApi = {
     params: Workspace & { id: string; summary?: string; pinned?: boolean; keep?: boolean }
   ) => Promise<{ record: ResearchMemoryRecord }>
   retire: (params: Workspace & { id: string }) => Promise<{ record: ResearchMemoryRecord }>
+  restore: (params: Workspace & { id: string }) => Promise<{ record: ResearchMemoryRecord }>
 }
 
 export const researchMemoryApi: ResearchMemoryApi = {
   list: (params) => ipcRenderer.invoke('researchMemory:list', params),
   decide: (params) => ipcRenderer.invoke('researchMemory:decide', params),
   edit: (params) => ipcRenderer.invoke('researchMemory:edit', params),
-  retire: (params) => ipcRenderer.invoke('researchMemory:retire', params)
+  retire: (params) => ipcRenderer.invoke('researchMemory:retire', params),
+  restore: (params) => ipcRenderer.invoke('researchMemory:restore', params)
 }

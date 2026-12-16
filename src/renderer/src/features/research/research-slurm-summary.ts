@@ -2,6 +2,7 @@ import type {
   ResearchComputeSample,
   ResearchSlurmNode
 } from '../../../../shared/research/research-compute-probe'
+import { translate } from '@/i18n/i18n'
 import { isPendingSlurmState, isRunningSlurmState } from './research-compute-usage'
 
 const SCHEDULABLE_BASE_STATES = new Set(['idle', 'mixed', 'allocated', 'completing', 'planned'])
@@ -189,33 +190,124 @@ export function summarizeSlurmHost(
 
 export type SlurmPendingReasonHint = { text: string; blocking: boolean }
 
-const PENDING_REASON_HINTS: Record<string, SlurmPendingReasonHint> = {
-  Priority: { text: 'Queued behind higher-priority jobs', blocking: false },
-  Resources: { text: 'Waiting for requested resources to free up', blocking: false },
-  Dependency: { text: 'Waiting for a dependency to finish', blocking: false },
-  DependencyNeverSatisfied: {
-    text: 'Its dependency can no longer be met, so it will not start',
-    blocking: true
-  },
-  BeginTime: { text: 'Held until its requested begin time', blocking: false },
-  JobHeldUser: { text: 'Held by its owner', blocking: false },
-  JobHeldAdmin: { text: 'Held by an administrator', blocking: false },
-  ReqNodeNotAvail: { text: 'Requested nodes are down, drained or reserved', blocking: false },
-  PartitionTimeLimit: { text: 'Time limit exceeds the partition maximum', blocking: true },
-  PartitionNodeLimit: { text: 'Node count exceeds the partition limit', blocking: true },
-  BadConstraints: { text: 'Its constraints cannot be satisfied', blocking: true },
-  InvalidAccount: { text: 'Submitted under an invalid account', blocking: true },
-  InvalidQOS: { text: 'Submitted under an invalid QOS', blocking: true }
+/** Hint text is read per call, not at import, so it follows the UI language. */
+function pendingReasonHint(reason: string): SlurmPendingReasonHint | null {
+  switch (reason) {
+    case 'Priority':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.priority',
+          'Queued behind higher-priority jobs'
+        ),
+        blocking: false
+      }
+    case 'Resources':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.resources',
+          'Waiting for requested resources to free up'
+        ),
+        blocking: false
+      }
+    case 'Dependency':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.dependency',
+          'Waiting for a dependency to finish'
+        ),
+        blocking: false
+      }
+    case 'DependencyNeverSatisfied':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.dependencyNeverSatisfied',
+          'Its dependency can no longer be met, so it will not start'
+        ),
+        blocking: true
+      }
+    case 'BeginTime':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.beginTime',
+          'Held until its requested begin time'
+        ),
+        blocking: false
+      }
+    case 'JobHeldUser':
+      return {
+        text: translate('research.computePage.pendingReason.heldUser', 'Held by its owner'),
+        blocking: false
+      }
+    case 'JobHeldAdmin':
+      return {
+        text: translate('research.computePage.pendingReason.heldAdmin', 'Held by an administrator'),
+        blocking: false
+      }
+    case 'ReqNodeNotAvail':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.nodeNotAvailable',
+          'Requested nodes are down, drained or reserved'
+        ),
+        blocking: false
+      }
+    case 'PartitionTimeLimit':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.partitionTimeLimit',
+          'Time limit exceeds the partition maximum'
+        ),
+        blocking: true
+      }
+    case 'PartitionNodeLimit':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.partitionNodeLimit',
+          'Node count exceeds the partition limit'
+        ),
+        blocking: true
+      }
+    case 'BadConstraints':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.badConstraints',
+          'Its constraints cannot be satisfied'
+        ),
+        blocking: true
+      }
+    case 'InvalidAccount':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.invalidAccount',
+          'Submitted under an invalid account'
+        ),
+        blocking: true
+      }
+    case 'InvalidQOS':
+      return {
+        text: translate(
+          'research.computePage.pendingReason.invalidQos',
+          'Submitted under an invalid QOS'
+        ),
+        blocking: true
+      }
+    default:
+      return null
+  }
 }
 
 export function slurmPendingReasonHint(reason: string | null): SlurmPendingReasonHint | null {
   if (!reason) {
     return null
   }
-  if (Object.hasOwn(PENDING_REASON_HINTS, reason)) {
-    return PENDING_REASON_HINTS[reason]
+  const known = pendingReasonHint(reason)
+  if (known) {
+    return known
   }
   return /^(QOS|Assoc)(Max|Grp)/.test(reason)
-    ? { text: 'At a QOS or account limit', blocking: false }
+    ? {
+        text: translate('research.computePage.pendingReason.limit', 'At a QOS or account limit'),
+        blocking: false
+      }
     : null
 }

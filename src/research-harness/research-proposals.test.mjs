@@ -235,7 +235,7 @@ test('decisions are the user’s, rejected proposals never launch, and IDs resol
   })
 })
 
-test('a needs-code proposal is handed to a Workbench chat by the user, only between approval and launch', async () => {
+test('a needs-code proposal is handed to a coding chat by the user, only between approval and launch', async () => {
   await withProject(async (project) => {
     const { ref } = await ok(project, ['new-run', '--experiment', 'main', '--name', 'impl'])
     const needsCode = await ok(project, [...proposeRerun, '--needs-code'], claudeInPane)

@@ -21,7 +21,8 @@ function dock(): { layout: ResearchPanelDockLayout; ids: string[] } {
   )
   const library = openResearchPanelInLayout(manuscript.layout, { kind: 'library' }, createId)
   const figures = openResearchPanelInLayout(library.layout, { kind: 'figures' }, createId, 'side')
-  return { layout: figures.layout, ids: [manuscript.id, library.id, figures.id] }
+  const ids = [manuscript.id, library.id, figures.id].filter((id): id is string => id !== null)
+  return { layout: figures.layout, ids }
 }
 
 describe('researchPanelContextBody', () => {
@@ -37,6 +38,14 @@ describe('researchPanelContextBody', () => {
       'open in background tabs: manuscript panel'
     ])
     expect(body).toContain('context only')
+  })
+
+  it('says the panels are folded away when the dock is collapsed', () => {
+    const { layout } = dock()
+    const body = researchPanelContextBody({ ...layout, collapsed: true }, {})
+    expect(body?.split('\n')[0]).toBe(
+      'open but folded away, not on screen: figures panel; library panel; manuscript panel'
+    )
   })
 
   it('says nothing with no panels open', () => {

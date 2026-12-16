@@ -201,22 +201,25 @@ export async function copyRuntimePath(
   )
 }
 
+/** `keepForUndo` asks this computer to hold a copy of a small item, since its Trash cannot be read back. */
 export async function deleteRuntimePath(
   context: RuntimeFileOperationArgs,
   targetPath: string,
-  recursive?: boolean
-): Promise<void> {
+  recursive?: boolean,
+  options: { keepForUndo?: boolean } = {}
+): Promise<{ undoToken?: string }> {
   const remoteArgs = getRemoteFileArgs(context, targetPath)
   if (!remoteArgs) {
     assertLocalFilesystemFallbackAllowed(context)
-    await window.api.fs.deletePath(
+    const result = await window.api.fs.deletePath(
       withSshMutationExpectation(context, {
         targetPath,
         connectionId: context.connectionId,
-        recursive
+        recursive,
+        ...(options.keepForUndo ? { keepForUndo: true } : {})
       })
     )
-    return
+    return result ?? {}
   }
   await callRuntimeFileMutation(
     remoteArgs.target,
@@ -228,6 +231,7 @@ export async function deleteRuntimePath(
     }),
     15_000
   )
+  return {}
 }
 
 export async function deleteRuntimeRelativePath(

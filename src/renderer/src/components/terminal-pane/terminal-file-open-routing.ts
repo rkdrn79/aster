@@ -59,6 +59,8 @@ type TerminalFileOpenDeps = {
   sourceTabId?: string | null
   /** "Open in this group": pins the source tab's group at activation, or refuses. */
   openInSourceGroup?: boolean
+  /** A changed-file link: show the file's diff where the layout can, else the file itself. */
+  preferDiff?: boolean
 }
 
 export function shouldOpenTerminalFileWithSystemDefault(fileContext: TerminalFileContext): boolean {
@@ -256,6 +258,7 @@ export function openDetectedFilePath(
 
     const opened = openWorkspaceFile({
       kind: 'link',
+      ...(deps.preferDiff === true ? { intent: 'diff' as const } : {}),
       executionHostId: targetExecutionHostId,
       clientLocal,
       file: {

@@ -223,11 +223,16 @@ export function loadLocalImageAbsolutePath(
   const readLeaseVersion = getLocalImageCacheKeyVersion(cacheKey)
   const loadPromise = readLocalImagePreview(absolutePath, connectionId, runtimeContext, access)
     .then((result) => {
-      if (
-        !result.isBinary ||
-        !result.content ||
-        getLocalImageCacheGeneration() !== readGeneration
-      ) {
+      if (getLocalImageCacheGeneration() !== readGeneration) {
+        return null
+      }
+      // Why 0 bytes: a paired server's picture lives in main's cache, not this page's blob budget.
+      if ('mediaUrl' in result && result.mediaUrl) {
+        return cacheLocalImageBlob(cacheKey, result.mediaUrl, 0, readLeaseVersion)
+          ? result.mediaUrl
+          : null
+      }
+      if (!result.isBinary || !result.content) {
         return null
       }
       const { url, byteLength } = base64ToBlobUrl(result.content, result.mimeType ?? 'image/png')

@@ -16,10 +16,10 @@ const DOT: Record<PhoneHostConnection, string> = {
   offline: 'bg-destructive'
 }
 
-const WORD: Record<PhoneHostConnection, string> = {
-  connected: 'Connected',
-  reconnecting: 'Reconnecting',
-  offline: 'Offline'
+const WORD: Record<PhoneHostConnection, () => string> = {
+  connected: () => translate('web.phone.connection.connected', 'Connected'),
+  reconnecting: () => translate('web.phone.connection.reconnecting', 'Reconnecting'),
+  offline: () => translate('web.phone.connection.offline', 'Offline')
 }
 
 /** How many other paired servers cannot be reached; the header says so quietly, never as an error. */
@@ -38,7 +38,7 @@ export function PhoneHostStatusLine(): React.JSX.Element {
     >
       <span aria-hidden className={cn('size-2 shrink-0 rounded-full', DOT[host.connection])} />
       <span className="truncate">
-        {host.name} · {WORD[host.connection]}
+        {host.name} · {WORD[host.connection]()}
         {others > 0
           ? ` · ${translate('web.phoneHosts.othersNotConnected', '{{count}} others not connected', { count: others, defaultValue_one: '{{count}} other not connected' })}`
           : ''}
@@ -72,7 +72,9 @@ function PhoneServerUpdatedBanner({ version }: { version: string }): React.JSX.E
       className="flex shrink-0 items-center gap-2 border-b border-border bg-muted py-2 pr-[max(env(safe-area-inset-right),1rem)] pl-[max(env(safe-area-inset-left),1rem)] text-[13px] text-foreground"
     >
       <CheckCircle2 className="size-4 shrink-0 text-status-success" aria-hidden />
-      <span className="min-w-0 truncate">Server updated to {version}</span>
+      <span className="min-w-0 truncate">
+        {translate('web.phone.connection.updatedTo', 'Server updated to {{version}}', { version })}
+      </span>
     </div>
   )
 }
@@ -117,8 +119,18 @@ export function PhoneConnectionBanner(): React.JSX.Element | null {
       )}
       <span className="min-w-0 truncate">
         {offline
-          ? `Offline · ${host.name} is not answering. Aster keeps trying.`
-          : `${host.state === 'checking' ? 'Connecting to' : 'Reconnecting to'} ${host.name}…`}
+          ? translate(
+              'web.phone.connection.offlineBanner',
+              'Offline · {{name}} is not answering. Aster keeps trying.',
+              { name: host.name }
+            )
+          : host.state === 'checking'
+            ? translate('web.phone.connection.connectingTo', 'Connecting to {{name}}…', {
+                name: host.name
+              })
+            : translate('web.phone.connection.reconnectingTo', 'Reconnecting to {{name}}…', {
+                name: host.name
+              })}
       </span>
     </div>
   )

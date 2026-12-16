@@ -61,6 +61,23 @@ describe('resolveZoomTarget', () => {
     ).toBe('terminal')
   })
 
+  it('gives the hub terminal panel its own text size while it has focus, and only then', () => {
+    expect(
+      resolveZoomTarget({
+        activeView: 'research-hub',
+        activeTabType: 'terminal',
+        activeElement: makeTarget({ hasXtermClass: true })
+      })
+    ).toBe('terminal')
+    expect(
+      resolveZoomTarget({
+        activeView: 'research-hub',
+        activeTabType: 'terminal',
+        activeElement: makeTarget({})
+      })
+    ).toBe('ui')
+  })
+
   it('routes to ui zoom for an active terminal tab after terminal focus is released', () => {
     expect(
       resolveZoomTarget({

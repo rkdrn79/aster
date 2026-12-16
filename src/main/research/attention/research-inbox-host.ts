@@ -2,7 +2,8 @@ import { listGraphs } from '../../../research-harness/research-graph-records.mjs
 import { graphView } from '../../../research-harness/research-graph-state.mjs'
 import {
   researchInboxRefSchemas,
-  type ResearchInboxItem
+  type ResearchInboxItem,
+  type ResearchInboxTitleWords
 } from '../../../shared/research/research-inbox'
 import { heldJobAsListed } from '../../../shared/research/research-gpu-budget'
 import { researchRunManifestSchema } from '../../../shared/research/research-run-manifest'
@@ -11,6 +12,12 @@ import {
   type ResearchWatch,
   type ResearchWatchEvent
 } from '../../../shared/research/research-run-watch'
+import {
+  groupResearchParkedWatches,
+  researchParkedGroupRecord,
+  researchParkedWatchInput,
+  researchWatchProjectPath
+} from '../../../shared/research/research-watch-parked'
 import { isDescendantOrEqual } from '../../ipc/filesystem-path-containment'
 import {
   RESEARCH_PROJECT_JSON_MAX_BYTES,
@@ -102,6 +109,8 @@ export function watchInboxItems(
     const problems = watch.fired.filter(
       (event: ResearchWatchEvent) =>
         WATCH_PROBLEM_STATES.has(event.delivery.state) &&
+        // A closed chat's kept results are their own item, also once they expire.
+        !event.delivery.parked &&
         now.getTime() - Date.parse(event.firedAt) < WATCH_PROBLEM_WINDOW_MS
     )
     const latest = problems.at(-1)
@@ -114,6 +123,7 @@ export function watchInboxItems(
       title: run
         ? `A watch on ${run} could not wake its agent`
         : 'A job watch could not wake its agent',
+      words: run ? { key: 'watch-failure.run', params: { run } } : { key: 'watch-failure.job' },
       at: latest.delivery.lastAttemptAt ?? latest.firedAt,
       record: {
         watch: watch.id,
@@ -129,6 +139,33 @@ export function watchInboxItems(
     }
   }
   return items
+}
+
+/**
+ * Wake-ups kept for chats whose tab was closed: one item per chat, however many jobs, Runs and
+ * sweeps it waited on. `chatName` reads the chat's name from this host's chat records.
+ */
+export function parkedWatchInboxItems(
+  watches: readonly ResearchWatch[],
+  roots: readonly string[],
+  target: ResearchInboxTarget,
+  chatName: (sessionId: string) => string | null
+): ResearchInboxItem[] {
+  const here = watches.filter((watch) => {
+    const project = researchWatchProjectPath(watch)
+    return project !== null && roots.some((root) => isDescendantOrEqual(project, root))
+  })
+  return groupResearchParkedWatches(here.map(researchParkedWatchInput)).flatMap((group) => {
+    const item = buildResearchInboxItem('watch-parked', target, {
+      key: group.owner,
+      ref: { owner: group.owner, chat: chatName(group.owner), jobs: group.jobs, runs: group.runs },
+      title: 'Results waiting for a closed chat',
+      words: { key: 'watch-parked' },
+      at: group.at,
+      record: researchParkedGroupRecord(group)
+    })
+    return item ? [item] : []
+  })
 }
 
 /**
@@ -163,6 +200,7 @@ export async function pausedRemoteRunItems(
         key: run,
         ref: { run, server: remote.server },
         title: `${run} on ${remote.server}: results return when your desktop reconnects`,
+        words: { key: 'remote-run-paused', params: { run, server: remote.server } },
         at: value?.execution?.observedAt ?? '',
         record: { run, server: remote.server }
       })
@@ -172,6 +210,22 @@ export async function pausedRemoteRunItems(
     }
   }
   return items
+}
+
+const ESCALATION_TITLE_KEYS = {
+  'loop-guard': 'escalation.loop-guard',
+  'loop-repeat': 'escalation.loop-repeat',
+  'rule-escalation': 'escalation.rule-escalation'
+} as const
+
+/** The phrase of an escalation's title, by the hook rule that raised it; none for a rule this
+ *  build does not name. */
+function escalationWords(rule: string | null): ResearchInboxTitleWords | undefined {
+  const key =
+    rule === null
+      ? undefined
+      : Object.entries(ESCALATION_TITLE_KEYS).find(([name]) => name === rule)?.[1]
+  return key ? { key } : undefined
 }
 
 function signalItem(
@@ -187,7 +241,11 @@ function signalItem(
   if (signal.kind === 'escalation') {
     const ref = researchInboxRefSchemas.escalation.safeParse(signal.ref)
     return ref.success
-      ? buildResearchInboxItem('escalation', target, { ...common, ref: ref.data })
+      ? buildResearchInboxItem('escalation', target, {
+          ...common,
+          ref: ref.data,
+          words: escalationWords(ref.data.rule)
+        })
       : null
   }
   const ref = researchInboxRefSchemas['held-job'].safeParse(signal.ref)
@@ -197,6 +255,7 @@ function signalItem(
     ? buildResearchInboxItem('held-job', target, {
         ...common,
         ref: ref.data,
+        words: { key: 'held-job', params: { jobId: ref.data.jobId } },
         record: heldJobAsListed({ ...ref.data, project: ref.data.project ?? '' })
       })
     : null

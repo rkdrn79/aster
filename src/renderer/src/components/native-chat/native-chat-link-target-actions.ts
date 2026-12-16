@@ -11,6 +11,8 @@ import {
   type TerminalFileLinkActionDeps
 } from '@/components/terminal-pane/terminal-file-link-actions'
 import { routeNativeChatHref } from '../../../../shared/native-chat-href-routing'
+import { translate } from '@/i18n/i18n'
+import { researchHubOpensFileAsDiff } from '@/features/research/research-file-open'
 import { useAppStore } from '../../store'
 import {
   resolveNativeChatFileLink,
@@ -46,13 +48,15 @@ export function resolveNativeChatHttpLinkRouting(
 /** How a chat file link opens; an underlined link must answer every open, so a miss says why. */
 export function nativeChatFileOpenDeps(
   target: NativeChatResolvedFileLink,
-  context: NativeChatFileLinkContext
+  context: NativeChatFileLinkContext,
+  preferDiff = false
 ): TerminalFileLinkActionDeps {
   return {
     worktreeId: context.worktreeId,
     worktreePath: context.worktreePath,
     runtimeEnvironmentId: context.runtimeEnvironmentId,
     sourceTabId: context.sourceTabId,
+    preferDiff,
     onOpenFailure: (failure) =>
       failure.verdict === 'unverifiable'
         ? showFileLinkUnverifiableToast(target.absolutePath, failure.error)
@@ -63,15 +67,28 @@ export function nativeChatFileOpenDeps(
 /** The rows a chat file link offers, on click and on right-click alike. */
 export function nativeChatFileLinkActions(
   target: NativeChatResolvedFileLink,
-  context: NativeChatFileLinkContext
+  context: NativeChatFileLinkContext,
+  preferDiff = false
 ): FileLinkActions {
-  return buildFileLinkActions(
+  const actions = buildFileLinkActions(
     target.absolutePath,
     target.line,
     target.column,
-    nativeChatFileOpenDeps(target, context),
+    nativeChatFileOpenDeps(target, context, preferDiff),
     resolveNativeChatHttpLinkSourceOwner(useAppStore.getState(), context.worktreeId)
   )
+  // Why: the hub opens a changed file's link as its diff, so the row says what it opens.
+  return preferDiff &&
+    actions.kind === 'file' &&
+    researchHubOpensFileAsDiff(context.worktreeId, target.absolutePath)
+    ? {
+        ...actions,
+        primary: {
+          ...actions.primary,
+          label: translate('components.native-chat.fileLink.openDiff', 'Open diff')
+        }
+      }
+    : actions
 }
 
 /** The rows a right-clicked chat link offers: its click popover's, or null when it opens nothing. */

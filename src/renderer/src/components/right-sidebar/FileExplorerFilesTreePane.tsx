@@ -69,6 +69,7 @@ export function FileExplorerFilesTreePane({
     scrollRef,
     runtimeDownloadContext,
     supportsFolderDownload,
+    folderZipContext,
     canOpenWorkspaceFileBrowserForPath,
     statusByRelativePath,
     folderStatusByRelativePath,
@@ -78,7 +79,8 @@ export function FileExplorerFilesTreePane({
     rowScrolling,
     handlers,
     nodeCommands,
-    fileDropOwnerRef
+    fileDropOwnerRef,
+    uploadFiles
   } = paneState
   const { inlineInput, inlineInputIndex, startNew, dismissInlineInput, handleInlineSubmit } =
     inlineInputState
@@ -212,6 +214,7 @@ export function FileExplorerFilesTreePane({
           dirCache={tree.dirCache}
           runtimeDownloadContext={runtimeDownloadContext}
           supportsFolderDownload={supportsFolderDownload}
+          folderZipContext={folderZipContext}
           canOpenInOrcaBrowser={canOpenWorkspaceFileBrowserForPath}
           onClick={handleRowClick}
           onDoubleClick={handleDoubleClick}
@@ -219,6 +222,7 @@ export function FileExplorerFilesTreePane({
           onContextMenuSelect={preserveSelectionForContextMenu}
           onCopyPaths={copyPathsForNode}
           onStartNew={startNew}
+          onUploadFiles={uploadFiles}
           onStartRename={handleStartRename}
           onDuplicate={handleDuplicate}
           onAddFolderAsProject={handleAddFolderAsProject}

@@ -33,6 +33,8 @@ export function installPreviewTerminalKeyHandler(args: {
   sendInput: (data: string) => void
   /** Everything but optionKeyLocations, which this installer tracks itself. */
   getShortcutContext: () => Omit<PreviewShortcutContext, 'optionKeyLocations'>
+  /** A host that has a find bar or a clear command takes the pane chords the preview would swallow. */
+  onCommand?: (command: 'search' | 'clear') => void
 }): () => void {
   const { terminal } = args
   const platform = getShortcutPlatform()
@@ -210,6 +212,13 @@ export function installPreviewTerminalKeyHandler(args: {
       // `default` so a newly added action has to be classified here, not
       // silently swallowed.
       case 'clearActivePane':
+        args.onCommand?.('clear')
+        return consumeEvent(event)
+      case 'toggleSearch':
+        if (!event.repeat) {
+          args.onCommand?.('search')
+        }
+        return consumeEvent(event)
       case 'clearPaneTitle':
       case 'closeActivePane':
       case 'copySelection':
@@ -218,7 +227,6 @@ export function installPreviewTerminalKeyHandler(args: {
       case 'setTitle':
       case 'splitActivePane':
       case 'toggleExpandActivePane':
-      case 'toggleSearch':
         return consumeEvent(event)
     }
   })

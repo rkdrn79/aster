@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
@@ -25,10 +26,6 @@ export type RenameRequest = {
   manuscript: string | null
 }
 
-function lines(count: number): string {
-  return count === 1 ? '1 \\includegraphics line' : `${count} \\includegraphics lines`
-}
-
 /** Rename: the human title, the file name it gives, and the manuscript lines to update. */
 export function ResearchFigureRenameDialog({
   request,
@@ -52,11 +49,18 @@ export function ResearchFigureRenameDialog({
   const [busy, setBusy] = useState(false)
   const slug = file ?? figureSlug(title)
   const problem = !isFigureSlug(slug)
-    ? 'Use letters, digits and dashes for the file name.'
+    ? translate(
+        'research.figures.rename.badName',
+        'Use letters, digits and dashes for the file name.'
+      )
     : slug !== request.slug && taken.has(slug)
-      ? `A figure named ${slug} already exists.`
+      ? translate('research.figures.rename.taken', 'A figure named {{slug}} already exists.', {
+          slug
+        })
       : null
-  const manuscriptName = request.manuscript?.split('/').pop() ?? 'the manuscript'
+  const manuscriptName =
+    request.manuscript?.split('/').pop() ??
+    translate('research.figures.rename.manuscriptFallback', 'the manuscript')
 
   async function submit(event: React.FormEvent): Promise<void> {
     event.preventDefault()
@@ -77,14 +81,19 @@ export function ResearchFigureRenameDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Rename figure</DialogTitle>
+          <DialogTitle>{translate('research.figures.rename.title', 'Rename figure')}</DialogTitle>
           <DialogDescription>
-            The title is what you see here; the file name is what the paper includes.
+            {translate(
+              'research.figures.rename.body',
+              'The title is what you see here; the file name is what the paper includes.'
+            )}
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-3" onSubmit={(event) => void submit(event)}>
           <div className="space-y-2">
-            <Label htmlFor="figure-rename-title">Title</Label>
+            <Label htmlFor="figure-rename-title">
+              {translate('research.figures.rename.titleLabel', 'Title')}
+            </Label>
             <Input
               id="figure-rename-title"
               autoFocus
@@ -93,7 +102,9 @@ export function ResearchFigureRenameDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="figure-rename-file">File name</Label>
+            <Label htmlFor="figure-rename-file">
+              {translate('research.figures.rename.fileLabel', 'File name')}
+            </Label>
             <Input
               id="figure-rename-file"
               value={slug}
@@ -105,7 +116,11 @@ export function ResearchFigureRenameDialog({
               role={problem ? 'alert' : undefined}
             >
               {problem ??
-                `${slug}.excalidraw, with its .svg, .pdf and script, and the paper's copy`}
+                translate(
+                  'research.figures.rename.files',
+                  '{{slug}}.excalidraw, with its .svg, .pdf and script, and the paper’s copy',
+                  { slug }
+                )}
             </p>
           </div>
           {request.usages.length && slug !== request.slug ? (
@@ -116,8 +131,17 @@ export function ResearchFigureRenameDialog({
                 onCheckedChange={(value) => setUpdate(value === true)}
               />
               <label htmlFor="figure-rename-update" className="text-sm leading-snug">
-                Also update {lines(request.usages.length)} in {manuscriptName} (line{' '}
-                {request.usages.join(', ')})
+                {translate(
+                  'research.figures.rename.updateLines',
+                  'Also update {{count}} \\includegraphics lines in {{file}} (line {{lines}})',
+                  {
+                    count: request.usages.length,
+                    file: manuscriptName,
+                    lines: request.usages.join(', '),
+                    defaultValue_one:
+                      'Also update {{count}} \\includegraphics line in {{file}} (line {{lines}})'
+                  }
+                )}
               </label>
             </div>
           ) : null}
@@ -128,10 +152,12 @@ export function ResearchFigureRenameDialog({
           ) : null}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
-              Cancel
+              {translate('research.figures.rename.cancel', 'Cancel')}
             </Button>
             <Button type="submit" disabled={Boolean(problem) || busy}>
-              {busy ? 'Renaming…' : 'Rename'}
+              {busy
+                ? translate('research.figures.rename.renaming', 'Renaming…')
+                : translate('research.figures.rename.submit', 'Rename')}
             </Button>
           </DialogFooter>
         </form>
@@ -158,17 +184,33 @@ export function ResearchFigureDeleteDialog({
   onDelete: (removePaperCopy: boolean) => void
 }): React.JSX.Element {
   const [removeCopy, setRemoveCopy] = useState(false)
-  const file = manuscript?.split('/').pop() ?? 'The manuscript'
-  const included = usages.length ? `${file} includes it on line ${usages.join(', ')}. ` : ''
+  const file =
+    manuscript?.split('/').pop() ??
+    translate('research.figures.delete.manuscriptFallback', 'The manuscript')
+  const included = usages.length
+    ? `${translate('research.figures.delete.includes', '{{file}} includes it on line {{lines}}.', {
+        file,
+        lines: usages.join(', ')
+      })} `
+    : ''
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete “{title}”?</DialogTitle>
+          <DialogTitle>
+            {translate('research.figures.delete.title', 'Delete “{{title}}”?', { title })}
+          </DialogTitle>
           <DialogDescription>
             {paperCopy
-              ? `${included}Its working files move to the project trash; the paper keeps ${paperCopy}, so it still builds.`
-              : `${included}The paper will not build until you remove those lines. Its files move to the project trash, and you can undo right after.`}
+              ? `${included}${translate(
+                  'research.figures.delete.keepsCopy',
+                  'Its working files move to the project trash; the paper keeps {{path}}, so it still builds.',
+                  { path: paperCopy }
+                )}`
+              : `${included}${translate(
+                  'research.figures.delete.breaksPaper',
+                  'The paper will not build until you remove those lines. Its files move to the project trash, and you can undo right after.'
+                )}`}
           </DialogDescription>
         </DialogHeader>
         {paperCopy ? (
@@ -179,17 +221,24 @@ export function ResearchFigureDeleteDialog({
               onCheckedChange={(value) => setRemoveCopy(value === true)}
             />
             <label htmlFor="figure-delete-paper-copy" className="text-sm leading-snug">
-              Also delete {paperCopy}
-              {usages.length ? ' (the paper will not build until those lines go)' : ''}
+              {translate('research.figures.delete.alsoCopy', 'Also delete {{path}}', {
+                path: paperCopy
+              })}
+              {usages.length
+                ? ` ${translate(
+                    'research.figures.delete.alsoCopyBreaks',
+                    '(the paper will not build until those lines go)'
+                  )}`
+                : ''}
             </label>
           </div>
         ) : null}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {translate('research.figures.rename.cancel', 'Cancel')}
           </Button>
           <Button variant="destructive" autoFocus onClick={() => onDelete(removeCopy)}>
-            Delete
+            {translate('research.figures.delete.submit', 'Delete')}
           </Button>
         </DialogFooter>
       </DialogContent>

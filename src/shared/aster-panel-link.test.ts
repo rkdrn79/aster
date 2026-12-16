@@ -8,6 +8,8 @@ describe('parseAsterPanelLink', () => {
       target: 'encoder overview'
     })
     expect(parseAsterPanelLink(' aster://panel/runs ')).toEqual({ kind: 'runs' })
+    // The panel is named Experiments now; that name opens it as well.
+    expect(parseAsterPanelLink('aster://panel/experiments')).toEqual({ kind: 'runs' })
     expect(parseAsterPanelLink('ASTER://Panel/Manuscript/?target=paper/main.tex')).toEqual({
       kind: 'manuscript',
       target: 'paper/main.tex'

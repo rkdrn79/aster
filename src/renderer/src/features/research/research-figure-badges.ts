@@ -6,17 +6,30 @@ import flameSvg from '../../../../research-harness/vendor/icons/lucide/flame.svg
 import lockSvg from '../../../../research-harness/vendor/icons/lucide/lock.svg?raw'
 import snowflakeSvg from '../../../../research-harness/vendor/icons/lucide/snowflake.svg?raw'
 import { lineIconSvg, svgFileData, type SvgFile } from './research-figure-svg-files'
+import { translate } from '@/i18n/i18n'
 
 /**
  * Badges are the kit's line icons (`variant: 'line'`), never emoji: a colour emoji in a paper
  * figure reads as machine-made. Their SVG is inked in the figure's style, as the kit does.
  */
 export const BADGES = [
-  { kind: 'trainable', icon: 'fire', label: 'Trained', svg: flameSvg },
-  { kind: 'frozen', icon: 'snowflake', label: 'Frozen', svg: snowflakeSvg },
-  { kind: 'locked', icon: 'lock', label: 'Fixed', svg: lockSvg }
+  { kind: 'trainable', icon: 'fire', svg: flameSvg },
+  { kind: 'frozen', icon: 'snowflake', svg: snowflakeSvg },
+  { kind: 'locked', icon: 'lock', svg: lockSvg }
 ] as const
 export type BadgeKind = (typeof BADGES)[number]['kind']
+
+/** A badge's name in the current language. */
+export function badgeLabel(kind: BadgeKind): string {
+  switch (kind) {
+    case 'trainable':
+      return translate('research.figures.badges.trained', 'Trained')
+    case 'frozen':
+      return translate('research.figures.badges.frozen', 'Frozen')
+    case 'locked':
+      return translate('research.figures.badges.fixed', 'Fixed')
+  }
+}
 
 /** The kit's badge: 18 units, centred 2 units in from the owner's top-right corner. */
 const SIZE = 18

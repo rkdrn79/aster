@@ -166,7 +166,12 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
       {newRowsMarker?.place === 'above-turn-bar' ? marker : null}
       {slot.statusAbove ? null : statusRow}
       {turnDiff ? (
-        <NativeChatTurnDiffRollup diff={turnDiff} onReveal={context.onRevealDiff} />
+        <NativeChatTurnDiffRollup
+          diff={turnDiff}
+          onReveal={context.onRevealDiff}
+          agentName={context.agentName}
+          runtimeContext={context.runtimeContext}
+        />
       ) : null}
     </div>
   )

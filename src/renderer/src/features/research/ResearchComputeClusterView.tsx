@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import type {
   ResearchComputeHostInput,
@@ -31,19 +32,33 @@ export function ResearchComputeClusterView({
             aria-hidden
             className="size-4 text-muted-foreground transition-transform duration-(--duration-base) ease-out-quint group-data-[state=open]:rotate-90 motion-reduce:transition-none"
           />
-          Partitions, nodes and GPUs
+          {translate('research.computePage.cluster.title', 'Partitions, nodes and GPUs')}
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="space-y-8 pt-3">
           {readings.map(({ targetId, hostLabel, sample }) => (
-            <section key={targetId} className="space-y-3" aria-label={`${hostLabel} compute`}>
+            <section
+              key={targetId}
+              className="space-y-3"
+              aria-label={translate('research.computePage.cluster.hostLabel', '{{host}} compute', {
+                host: hostLabel
+              })}
+            >
               <header>
                 <h2 className="text-sm font-medium">{hostLabel}</h2>
                 <p className="text-xs text-muted-foreground">
                   {[
                     sample.slurm.version,
-                    sample.remoteUser ? `signed in as ${sample.remoteUser}` : null
+                    sample.remoteUser
+                      ? translate(
+                          'research.computePage.cluster.signedInAs',
+                          'signed in as {{user}}',
+                          {
+                            user: sample.remoteUser
+                          }
+                        )
+                      : null
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -64,7 +79,10 @@ export function ResearchComputeClusterView({
                   className="text-xs text-muted-foreground"
                   title={sample.gpu.message ?? undefined}
                 >
-                  nvidia-smi is not usable on this login node; GPU counts above come from SLURM.
+                  {translate(
+                    'research.computePage.cluster.noNvidiaSmi',
+                    'nvidia-smi is not usable on this login node; GPU counts above come from SLURM.'
+                  )}
                 </p>
               ) : null}
             </section>

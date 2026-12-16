@@ -6,11 +6,11 @@ import { usePhoneNavigation, type PhoneTab } from './phone-navigation-store'
 
 // Why functions: the labels are read when the bar draws, so a language change reaches them.
 const TAB_LABELS: Record<PhoneTab, () => string> = {
-  home: () => 'Home',
+  home: () => translate('web.phone.tab.home', 'Home'),
   inbox: () => translate('web.phoneInbox.tab', 'Inbox'),
-  agents: () => 'Agents',
+  agents: () => translate('web.phone.tab.agents', 'Agents'),
   runs: () => 'Runs',
-  files: () => 'Files'
+  files: () => translate('web.phone.tab.files', 'Files')
 }
 
 const TAB_ITEMS: { tab: PhoneTab; icon: LucideIcon }[] = [
@@ -39,7 +39,7 @@ export function PhoneTabBar({
   const selectTab = usePhoneNavigation((state) => state.selectTab)
   return (
     <nav
-      aria-label="Sections"
+      aria-label={translate('web.phone.tab.sections', 'Sections')}
       className="flex shrink-0 border-t border-border bg-background pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
       data-phone-tab-bar=""
     >
@@ -57,7 +57,14 @@ export function PhoneTabBar({
             key={tab}
             type="button"
             aria-current={active ? 'page' : undefined}
-            aria-label={badge ? `${label}, ${badge} waiting for you` : label}
+            aria-label={
+              badge
+                ? translate('web.phone.tab.waiting', '{{label}}, {{count}} waiting for you', {
+                    label,
+                    count: badge
+                  })
+                : label
+            }
             onClick={() => selectTab(tab)}
             className={cn(
               'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-2xs font-medium active:bg-accent',

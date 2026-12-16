@@ -4,6 +4,7 @@ import type {
 } from '../../shared/runtime-file-contracts'
 import type { JiraQuickFilterState } from '../../shared/jira-quick-filters'
 import type { JiraSavedFilterState, JiraSavedFilterMutation } from '../../shared/jira-saved-filters'
+import type { ChatDeepLink } from '../../shared/chat-share-link'
 import type { MarkdownDocument } from '../../shared/filesystem-entry-types'
 import type { PersistedUIState } from '../../shared/persisted-ui-state-types'
 import type { TuiAgent } from '../../shared/tui-agent'
@@ -80,6 +81,10 @@ export type UiCommandEventApi = {
   consumePendingOpenSettings: () => Promise<boolean>
   onOpenSkillShare: (callback: (shareId: string) => void) => () => void
   consumePendingSkillShare: () => Promise<string | null>
+  /** An `aster://chat/…` link the OS opened; the chat is shown in its project's hub. */
+  onOpenChatLink: (callback: (link: ChatDeepLink) => void) => () => void
+  /** Drains the chat link queued before this renderer's listener attached. */
+  consumePendingChatLink: () => Promise<ChatDeepLink | null>
   /** OS "Open With" Markdown/CSV/TSV documents; the local IPC name is retained. */
   onOpenMarkdownFiles: (callback: (documents: MarkdownDocument[]) => void) => () => void
   /** Drains the "Open With" paths queued before this renderer's listener attached. */

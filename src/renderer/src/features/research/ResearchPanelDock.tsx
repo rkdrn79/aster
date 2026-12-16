@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import {
@@ -9,32 +8,37 @@ import {
 } from './research-panel-dock-layout'
 import {
   activateResearchPanel,
-  closeResearchPanel,
+  evenResearchPanelColumns,
+  moveResearchPanel,
   resizeResearchPanelColumns
 } from './research-panel-dock-store'
-import { RESEARCH_PANEL_ICONS, researchPanelLabel } from './research-panel-kinds'
+import { closeResearchPanelTabs } from './research-panel-close'
+import { focusResearchPanel } from './research-panel-focus'
 import { useResearchPanelChrome } from './research-panel-host'
-import { useResearchRecords } from './research-records-store'
+import {
+  carriesResearchPanelTab,
+  endResearchPanelTabDrag,
+  overResearchPanelTabSlot,
+  startResearchPanelTabDrag,
+  useResearchPanelTabDrag
+} from './research-panel-tab-drag'
+import {
+  COLUMN_HANDLE_PX,
+  ColumnResizeHandle,
+  DOCK_PADDING_PX,
+  MIN_COLUMN_PX
+} from './ResearchPanelColumnHandle'
 import { ResearchPanelContent } from './ResearchPanelContent'
+import { ResearchPanelDropZones } from './ResearchPanelDropZones'
+import { ResearchPanelTab } from './ResearchPanelTab'
 import { ResearchPanelTabBarTools } from './ResearchPanelTabBarTools'
 
-/** The narrowest a panel column gets; below it a panel's own layout stops working. */
-export const MIN_COLUMN_PX = 240
-/** The gap between two columns, which is also the drag handle. */
-const COLUMN_HANDLE_PX = 8
-/** The dock's own inset (`p-1` on both sides). */
-const DOCK_PADDING_PX = 8
-const KEY_STEP = 0.1
+export { MIN_COLUMN_PX }
 
 /** The dock width at which every column gets its minimum; narrower, the dock scrolls sideways. */
 export function researchPanelDockMinWidth(columnCount: number): number {
   const count = Math.max(1, columnCount)
   return count * MIN_COLUMN_PX + (count - 1) * COLUMN_HANDLE_PX + DOCK_PADDING_PX
-}
-
-/** What the columns share: the dock without its inset and the handles between them. */
-function columnsWidthOf(dockWidth: number, columnCount: number): number {
-  return Math.max(1, dockWidth - DOCK_PADDING_PX - Math.max(0, columnCount - 1) * COLUMN_HANDLE_PX)
 }
 
 type ColumnProps = {
@@ -49,6 +53,22 @@ type ColumnProps = {
   focusedPanelId: string | null
 }
 
+/** Which side of a tab a dragged tab would land on, given its slot among the column's others. */
+function dropSide(
+  others: readonly string[],
+  slot: number | null,
+  id: string
+): 'before' | 'after' | null {
+  if (slot === null) {
+    return null
+  }
+  const index = others.indexOf(id)
+  if (index === slot) {
+    return 'before'
+  }
+  return slot === others.length && index === others.length - 1 ? 'after' : null
+}
+
 function ResearchPanelColumnView({
   column,
   layout,
@@ -61,12 +81,61 @@ function ResearchPanelColumnView({
 }: ColumnProps): React.JSX.Element {
   const options = { projectKey }
   const shown = layout.panels[column.activeId]
-  const experiments = useResearchRecords((state) => state.document?.experiments)
   // Why state, not a ref: the shown panel portals its controls into this node once it exists.
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const contexts = useResearchPanelChrome((state) => state.contexts)
+  const draggedId = useResearchPanelTabDrag((state) => state.panelId)
+  const over = useResearchPanelTabDrag((state) => state.over)
   const canSplit = column.panelIds.length > 1 && layout.columns.length < MAX_RESEARCH_PANEL_COLUMNS
   const focused = focusedPanelId !== null && column.panelIds.includes(focusedPanelId)
+  const tabCount = column.panelIds.length
+  const others = column.panelIds.filter((id) => id !== draggedId)
+  // Why none for the tab's own place: a drop there changes nothing, so no bar promises it.
+  const ownSlot = draggedId ? column.panelIds.indexOf(draggedId) : -1
+  const slot = over?.columnId === column.id && over.slot !== ownSlot ? over.slot : null
+
+  function activate(id: string): void {
+    activateResearchPanel(id, options)
+    // Why: the focused column keeps filling the hub with whichever of its tabs is shown.
+    if (focused) {
+      focusResearchPanel(projectKey, id)
+    }
+  }
+
+  function onTabKeyDown(event: React.KeyboardEvent, id: string): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return
+    }
+    const index = column.panelIds.indexOf(id)
+    const target =
+      event.key === 'ArrowRight'
+        ? column.panelIds[(index + 1) % tabCount]
+        : event.key === 'ArrowLeft'
+          ? column.panelIds[(index - 1 + tabCount) % tabCount]
+          : event.key === 'Home'
+            ? column.panelIds[0]
+            : event.key === 'End'
+              ? column.panelIds[tabCount - 1]
+              : null
+    if (target) {
+      event.preventDefault()
+      activate(target)
+      requestAnimationFrame(() =>
+        listRef.current
+          ?.querySelector<HTMLElement>(`[data-research-panel-tab="${target}"] [role="tab"]`)
+          ?.focus()
+      )
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault()
+      closeResearchPanelTabs(id, projectKey)
+      // Why: the focused tab is gone; the keyboard stays in the column on the tab that took its place.
+      requestAnimationFrame(() =>
+        listRef.current?.querySelector<HTMLElement>('[role="tab"][tabindex="0"]')?.focus()
+      )
+    }
+  }
+
   return (
     <section
       data-research-panel-column={column.id}
@@ -87,77 +156,110 @@ function ResearchPanelColumnView({
     >
       <div className="flex h-9 shrink-0 items-center gap-1 pr-1 pl-1.5">
         <div
+          ref={listRef}
           role="tablist"
           aria-label={translate('research.panels.tabsLabel', 'Panels')}
-          className="scrollbar-none flex min-w-16 flex-[1_1_auto] items-center gap-1 overflow-x-auto"
-        >
-          {column.panelIds.map((id) => {
-            const panel = layout.panels[id]
-            if (!panel) {
-              return null
+          // Why basis 0: the strip takes what the actions leave, so its tabs shrink (and truncate) before
+          // they ever reach the actions; only at the 4rem floor does it scroll, as it does for many tabs.
+          className="scrollbar-none flex min-w-16 flex-[1_1_0%] items-center gap-1 overflow-x-auto"
+          onWheel={(event) => {
+            // Why: a plain wheel scrolls the strip sideways, as a mouse has no sideways wheel.
+            if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+              event.currentTarget.scrollLeft += event.deltaY
             }
-            const Icon = RESEARCH_PANEL_ICONS[panel.kind]
-            // Why the Experiment's own name: the tree row it came from says that name.
-            const label =
-              (panel.kind === 'experiment' && panel.target
-                ? experiments?.find((experiment) => experiment.id === panel.target)?.name
-                : undefined) ?? researchPanelLabel(panel.kind)
-            const selected = id === column.activeId
-            return (
-              <div
+          }}
+          onDragOver={(event) => {
+            if (draggedId && carriesResearchPanelTab(event.nativeEvent)) {
+              event.preventDefault()
+              overResearchPanelTabSlot({ columnId: column.id, slot: others.length })
+            }
+          }}
+          onDrop={(event) => {
+            if (draggedId && carriesResearchPanelTab(event.nativeEvent)) {
+              event.preventDefault()
+              moveResearchPanel(draggedId, column.id, others.length, options)
+              endResearchPanelTabDrag()
+            }
+          }}
+        >
+          {column.panelIds.map((id, index) => {
+            const panel = layout.panels[id]
+            return panel ? (
+              <ResearchPanelTab
                 key={id}
-                className={cn(
-                  'group/panel-tab flex h-7 shrink-0 items-center rounded-md transition-colors duration-(--duration-fast)',
-                  selected
-                    ? 'bg-accent text-foreground'
-                    : 'text-muted-foreground hover:bg-accent/60'
-                )}
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={`research-panel-${id}`}
-                  // Why a tooltip: the file or count a header used to show beside the title.
-                  title={contexts[id] ? `${label} · ${contexts[id]}` : undefined}
-                  className="flex h-7 min-w-0 items-center gap-2 rounded-md pr-1 pl-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={() => activateResearchPanel(id, options)}
-                >
-                  <Icon aria-hidden className="size-4" />
-                  <span className="max-w-40 truncate">{label}</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label={translate('research.panels.close', 'Close {{panel}}', {
-                    panel: label
-                  })}
-                  title={translate('research.panels.close', 'Close {{panel}}', { panel: label })}
-                  className={cn(
-                    // Why size-6: 24px is the desktop minimum for a pointer target.
-                    'mr-0.5 flex size-6 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
-                    selected ? 'opacity-100' : 'opacity-0 group-hover/panel-tab:opacity-100'
-                  )}
-                  onClick={() => closeResearchPanel(id, options)}
-                >
-                  <X aria-hidden className="size-3.5" />
-                </button>
-              </div>
-            )
+                panel={panel}
+                selected={id === column.activeId}
+                tabStop={id === column.activeId}
+                context={contexts[id]}
+                projectKey={projectKey}
+                place={{
+                  canSplit,
+                  canMoveLeft: position > 0,
+                  canMoveRight: position < layout.columns.length - 1,
+                  hasSiblings: tabCount > 1,
+                  hasTabsToTheRight: index < tabCount - 1,
+                  focused: focused && id === focusedPanelId,
+                  shown: id === column.activeId
+                }}
+                drop={draggedId === id ? null : dropSide(others, slot, id)}
+                dragging={draggedId === id}
+                onActivate={() => activate(id)}
+                onDragStart={() => startResearchPanelTabDrag(id)}
+                onDragOver={(event) => {
+                  if (!draggedId || !carriesResearchPanelTab(event.nativeEvent)) {
+                    return
+                  }
+                  event.preventDefault()
+                  event.stopPropagation()
+                  event.dataTransfer.dropEffect = 'move'
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  const at = others.indexOf(id)
+                  // Why the dragged tab's own spot when it is over itself: dropping there changes nothing.
+                  overResearchPanelTabSlot({
+                    columnId: column.id,
+                    slot:
+                      at === -1 ? ownSlot : event.clientX > rect.left + rect.width / 2 ? at + 1 : at
+                  })
+                }}
+                onDrop={(event) => {
+                  if (!draggedId || !carriesResearchPanelTab(event.nativeEvent)) {
+                    return
+                  }
+                  event.preventDefault()
+                  event.stopPropagation()
+                  const target = useResearchPanelTabDrag.getState().over
+                  if (target) {
+                    moveResearchPanel(draggedId, target.columnId, target.slot, options)
+                  }
+                  endResearchPanelTabDrag()
+                }}
+                onDragEnd={endResearchPanelTabDrag}
+                onKeyDown={(event) => onTabKeyDown(event, id)}
+              />
+            ) : null
           })}
         </div>
         <div
           ref={setToolbar}
           data-research-panel-toolbar=""
-          className="scrollbar-none flex min-w-0 flex-[0_1_auto] items-center justify-end gap-1 overflow-x-auto"
+          // Why not shrinkable: a panel's own actions (New figure, the list) stay whole and clickable. The
+          // cap leaves the strip its floor (4rem) plus the Focus and "⋯" buttons and the gaps; a panel with
+          // more actions than that scrolls here, from its first one (`safe`), instead of clipping it.
+          className="scrollbar-none flex max-w-[calc(100%-8.5rem)] shrink-0 items-center justify-end-safe gap-1 overflow-x-auto"
         />
         {shown ? (
           <ResearchPanelTabBarTools
             panel={shown}
             projectKey={projectKey}
-            focused={focused}
-            canSplit={canSplit}
-            canMoveLeft={position > 0}
-            canMoveRight={position < layout.columns.length - 1}
+            place={{
+              canSplit,
+              canMoveLeft: position > 0,
+              canMoveRight: position < layout.columns.length - 1,
+              hasSiblings: tabCount > 1,
+              hasTabsToTheRight: false,
+              focused,
+              shown: true
+            }}
           />
         ) : null}
       </div>
@@ -175,93 +277,9 @@ function ResearchPanelColumnView({
             />
           ) : null
         })}
+        <ResearchPanelDropZones columnId={column.id} layout={layout} projectKey={projectKey} />
       </div>
     </section>
-  )
-}
-
-/** The gap between two columns, which drags or arrow-keys their share of the dock's width. */
-function ColumnResizeHandle({
-  index,
-  weights,
-  containerRef,
-  onDraft,
-  onCommit
-}: {
-  index: number
-  weights: readonly number[]
-  containerRef: React.RefObject<HTMLDivElement | null>
-  onDraft: (weights: number[] | null) => void
-  onCommit: (weights: number[]) => void
-}): React.JSX.Element {
-  const [dragging, setDragging] = useState(false)
-
-  function shifted(deltaShare: number): number[] {
-    const next = [...weights]
-    const pair = next[index - 1] + next[index]
-    const total = next.reduce((sum, weight) => sum + weight, 0)
-    const width = containerRef.current?.getBoundingClientRect().width ?? 0
-    const columnsWidth = columnsWidthOf(width, next.length)
-    const minShare =
-      width > 0 ? Math.min(pair / 2, (MIN_COLUMN_PX / columnsWidth) * total) : pair * 0.2
-    const left = Math.min(pair - minShare, Math.max(minShare, next[index - 1] + deltaShare * total))
-    next[index - 1] = left
-    next[index] = pair - left
-    return next
-  }
-
-  return (
-    <div
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={translate('research.panels.resizeColumns', 'Resize panel columns')}
-      tabIndex={0}
-      className="group relative w-2 shrink-0 cursor-col-resize outline-none"
-      onPointerDown={(event) => {
-        if (event.button !== 0) {
-          return
-        }
-        event.preventDefault()
-        const handle = event.currentTarget
-        handle.setPointerCapture?.(event.pointerId)
-        const startX = event.clientX
-        const width = containerRef.current?.getBoundingClientRect().width ?? 0
-        const columnsWidth = columnsWidthOf(width, weights.length)
-        let draft: number[] = [...weights]
-        setDragging(true)
-        const move = (moved: PointerEvent): void => {
-          draft = width > 0 ? shifted((moved.clientX - startX) / columnsWidth) : draft
-          onDraft(draft)
-        }
-        const end = (): void => {
-          handle.removeEventListener('pointermove', move)
-          handle.removeEventListener('pointerup', end)
-          handle.removeEventListener('pointercancel', end)
-          setDragging(false)
-          onDraft(null)
-          onCommit(draft)
-        }
-        handle.addEventListener('pointermove', move)
-        handle.addEventListener('pointerup', end)
-        handle.addEventListener('pointercancel', end)
-      }}
-      onKeyDown={(event) => {
-        const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
-        if (direction === 0) {
-          return
-        }
-        event.preventDefault()
-        onCommit(shifted((direction * KEY_STEP) / Math.max(1, weights.length)))
-      }}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'absolute inset-y-2 left-1/2 w-px -translate-x-1/2 transition-colors duration-(--duration-fast) group-hover:bg-ring group-focus-visible:bg-ring',
-          dragging ? 'bg-ring' : 'bg-transparent'
-        )}
-      />
-    </div>
   )
 }
 
@@ -317,6 +335,7 @@ export function ResearchPanelDock({
               containerRef={containerRef}
               onDraft={setDraft}
               onCommit={(next) => resizeResearchPanelColumns(next, { projectKey })}
+              onReset={() => evenResearchPanelColumns({ projectKey })}
             />
           ) : null}
           <ResearchPanelColumnView

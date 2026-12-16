@@ -20,6 +20,7 @@ import {
 } from './research-figure-reference-library'
 import type { FiguresAgentScope } from './research-figure-chat-slots'
 import { ResearchFigureReferencePicker } from './ResearchFigureReferencePicker'
+import { translate } from '@/i18n/i18n'
 
 /** An inset section of the panel: a title with its switch, and the details under it. */
 function Section({
@@ -68,11 +69,15 @@ function RoundsStepper({
   const step = (by: number): void =>
     onChange(Math.min(FIGURE_CAREFUL_ROUNDS.max, Math.max(FIGURE_CAREFUL_ROUNDS.min, value + by)))
   return (
-    <div className="flex items-center gap-1" role="group" aria-label="Art director rounds">
+    <div
+      className="flex items-center gap-1"
+      role="group"
+      aria-label={translate('research.figures.modes.roundsAria', 'Art director rounds')}
+    >
       <ResearchChip
         tone="quiet"
         className="size-6 px-0"
-        aria-label="Fewer rounds"
+        aria-label={translate('research.figures.modes.fewer', 'Fewer rounds')}
         disabled={value <= FIGURE_CAREFUL_ROUNDS.min}
         onClick={() => step(-1)}
       >
@@ -84,7 +89,7 @@ function RoundsStepper({
       <ResearchChip
         tone="quiet"
         className="size-6 px-0"
-        aria-label="More rounds"
+        aria-label={translate('research.figures.modes.more', 'More rounds')}
         disabled={value >= FIGURE_CAREFUL_ROUNDS.max}
         onClick={() => step(1)}
       >
@@ -94,10 +99,12 @@ function RoundsStepper({
   )
 }
 
-const PICKS: readonly { id: FigureSketchPick; label: string }[] = [
-  { id: 'agent', label: 'Agent' },
-  { id: 'person', label: 'Me' }
-]
+function picks(): readonly { id: FigureSketchPick; label: string }[] {
+  return [
+    { id: 'agent', label: translate('research.figures.modes.pickAgent', 'Agent') },
+    { id: 'person', label: translate('research.figures.modes.pickMe', 'Me') }
+  ]
+}
 
 /** The details of the Figure agent's switches for one project, in the options popover. */
 export function ResearchFigureModesPanel({
@@ -118,22 +125,28 @@ export function ResearchFigureModesPanel({
   return (
     <div className="flex flex-col gap-2" data-figure-modes-panel="">
       <Section
-        title="Careful drawing"
+        title={translate('research.figures.modes.careful', 'Careful drawing')}
         checked={modes.careful}
         onChange={(on) => set({ careful: on })}
       >
         <p className="text-2xs leading-snug text-muted-foreground">
-          3–4 rough compositions first, then a separate art director reviews the print-size render
-          against the references each round and the agent makes its fixes.
+          {translate(
+            'research.figures.modes.carefulBody',
+            '3–4 rough compositions first, then a separate art director reviews the print-size render against the references each round and the agent makes its fixes.'
+          )}
         </p>
         <div className="flex items-center justify-between text-xs">
-          <span>Art director rounds</span>
+          <span>{translate('research.figures.modes.roundsAria', 'Art director rounds')}</span>
           <RoundsStepper value={modes.rounds} onChange={(rounds) => set({ rounds })} />
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span>Who picks the sketch</span>
-          <div className="flex gap-1" role="group" aria-label="Who picks the sketch">
-            {PICKS.map((pick) => (
+          <span>{translate('research.figures.modes.whoPicks', 'Who picks the sketch')}</span>
+          <div
+            className="flex gap-1"
+            role="group"
+            aria-label={translate('research.figures.modes.whoPicks', 'Who picks the sketch')}
+          >
+            {picks().map((pick) => (
               <ResearchChip
                 key={pick.id}
                 tone="quiet"
@@ -147,26 +160,40 @@ export function ResearchFigureModesPanel({
           </div>
         </div>
         <p className="text-2xs text-muted-foreground" data-figure-careful-cost="">
-          Slower: about {carefulSlowdown(modes.rounds)}× time and tokens.
+          {translate(
+            'research.figures.modes.slower',
+            'Slower: about {{factor}}× time and tokens.',
+            { factor: carefulSlowdown(modes.rounds) }
+          )}
         </p>
       </Section>
       <Section
-        title="References"
+        title={translate('research.figures.modes.references', 'References')}
         checked={modes.references}
         onChange={(on) => set({ references: on })}
       >
         <p className="truncate text-2xs text-muted-foreground" title={library.folder ?? undefined}>
           {library.exists
-            ? `${String(library.entries.filter((entry) => entry.image).length)} images in ${library.folder ?? ''}`
-            : 'No reference folder yet: the recipes still apply. Add one in Settings → Research.'}
+            ? translate('research.figures.modes.imagesIn', '{{count}} images in {{folder}}', {
+                count: library.entries.filter((entry) => entry.image).length,
+                folder: library.folder ?? '',
+                defaultValue_one: '{{count}} image in {{folder}}'
+              })
+            : translate(
+                'research.figures.modes.noFolder',
+                'No reference folder yet: the recipes still apply. Add one in Settings → Research.'
+              )}
         </p>
         {modes.pinned.length ? (
-          <ul className="flex flex-wrap gap-1" aria-label="Pinned references">
+          <ul
+            className="flex flex-wrap gap-1"
+            aria-label={translate('research.figures.modes.pinnedAria', 'Pinned references')}
+          >
             {modes.pinned.map((id) => (
               <li key={id}>
                 <ResearchChip
                   className="h-6 gap-1 px-2"
-                  aria-label={`Unpin ${id}`}
+                  aria-label={translate('research.figures.modes.unpin', 'Unpin {{id}}', { id })}
                   title={titles.get(id) ?? id}
                   onClick={() => set({ pinned: modes.pinned.filter((entry) => entry !== id) })}
                 >
@@ -182,7 +209,9 @@ export function ResearchFigureModesPanel({
           aria-expanded={choosing}
           onClick={() => setChoosing(!choosing)}
         >
-          {choosing ? 'Done choosing' : 'Pin references…'}
+          {choosing
+            ? translate('research.figures.modes.doneChoosing', 'Done choosing')
+            : translate('research.figures.modes.pin', 'Pin references…')}
         </ResearchChip>
         {choosing && modes.references ? (
           <ResearchFigureReferencePicker
@@ -192,8 +221,8 @@ export function ResearchFigureModesPanel({
         ) : null}
       </Section>
       <Section
-        title="Concept image"
-        badge="Experimental"
+        title={translate('research.figures.modes.concept', 'Concept image')}
+        badge={translate('research.figures.modes.experimental', 'Experimental')}
         checked={modes.concept}
         disabledReason={conceptReason}
         onChange={(on) => set({ concept: on })}
@@ -205,7 +234,10 @@ export function ResearchFigureModesPanel({
         <div
           className="flex flex-wrap gap-1"
           role="group"
-          aria-label="How the concept image is used"
+          aria-label={translate(
+            'research.figures.modes.conceptUse',
+            'How the concept image is used'
+          )}
         >
           {FIGURE_CONCEPT_STYLES.map((style) => (
             <ResearchChip
@@ -222,7 +254,12 @@ export function ResearchFigureModesPanel({
         </div>
       </Section>
       <div className="flex items-center justify-between gap-2 px-1 pt-1 text-2xs text-muted-foreground">
-        <span>For this project. Defaults are in Settings → Research.</span>
+        <span>
+          {translate(
+            'research.figures.modes.scope',
+            'For this project. Defaults are in Settings → Research.'
+          )}
+        </span>
         <span className="flex gap-1">
           {projectHasOwnFigureModes(saved, scope) ? (
             <ResearchChip
@@ -230,7 +267,7 @@ export function ResearchFigureModesPanel({
               className="h-6 px-2"
               onClick={() => resetProjectFigureModes(scope)}
             >
-              Use defaults
+              {translate('research.figures.modes.useDefaults', 'Use defaults')}
             </ResearchChip>
           ) : null}
           <ResearchChip
@@ -246,7 +283,7 @@ export function ResearchFigureModesPanel({
               state.openSettingsPage()
             }}
           >
-            Settings
+            {translate('research.figures.modes.settings', 'Settings')}
           </ResearchChip>
         </span>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { translate } from '@/i18n/i18n'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
@@ -64,18 +65,26 @@ export function ResearchQualitativeCompare({
     : []
 
   return (
-    <section className="space-y-3" aria-label="Qualitative output comparison">
+    <section
+      className="space-y-3"
+      aria-label={translate('research.qualitative.label', 'Qualitative output comparison')}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="text-xs font-medium text-muted-foreground">Sample outputs</h2>
+        <h2 className="text-xs font-medium text-muted-foreground">
+          {translate('research.qualitative.heading', 'Sample outputs')}
+        </h2>
         {scope ? <SampleJudgeButton onLaunch={session.judge} /> : null}
       </div>
       <SampleRatingToolbar session={session} />
       <details open={!loading && session.sampleIds.length === 0}>
         <summary className="w-fit cursor-pointer select-none rounded-sm text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          Output files
+          {translate('research.qualitative.outputFiles', 'Output files')}
         </summary>
         <p className="mt-2 text-xs text-muted-foreground">
-          One .jsonl per run; lines share a sampleId and have an output, imagePath, or media.
+          {translate(
+            'research.qualitative.outputFilesHint',
+            'One .jsonl per run; lines share a sampleId and have an output, imagePath, or media.'
+          )}
         </p>
         <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
           {runs.map((run) => (
@@ -83,7 +92,11 @@ export function ResearchQualitativeCompare({
           ))}
         </div>
       </details>
-      {loading ? <p className="text-xs text-muted-foreground">Reading samples…</p> : null}
+      {loading ? (
+        <p className="text-xs text-muted-foreground">
+          {translate('research.qualitative.reading', 'Reading samples…')}
+        </p>
+      ) : null}
       {runs.map((run) =>
         reads[run.id]?.error ? (
           <p role="alert" key={run.id} className="text-xs text-destructive">
@@ -95,8 +108,14 @@ export function ResearchQualitativeCompare({
         reads[run.id]?.result &&
         (reads[run.id].result?.errorRows || reads[run.id].result?.truncated) ? (
           <p key={run.id} className="text-xs text-muted-foreground">
-            {run.name}: {reads[run.id].result?.errorRows} unreadable rows
-            {reads[run.id].result?.truncated ? '; first 500 samples shown' : ''}
+            {translate('research.qualitative.unreadable', '{{name}}: {{count}} unreadable rows', {
+              name: run.name,
+              count: reads[run.id].result?.errorRows ?? 0,
+              defaultValue_one: '{{name}}: {{count}} unreadable row'
+            })}
+            {reads[run.id].result?.truncated
+              ? `; ${translate('research.qualitative.first500', 'first 500 samples shown')}`
+              : ''}
           </p>
         ) : null
       )}
@@ -104,12 +123,12 @@ export function ResearchQualitativeCompare({
         <div
           tabIndex={0}
           onKeyDown={session.onKeyDown}
-          aria-label="Sample being compared"
+          aria-label={translate('research.qualitative.sampleLabel', 'Sample being compared')}
           className="space-y-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <div className="flex flex-wrap items-center gap-2">
             <label className="text-xs font-medium" htmlFor="qualitative-sample-id">
-              Sample ID
+              {translate('research.qualitative.sampleId', 'Sample ID')}
             </label>
             <select
               id="qualitative-sample-id"
@@ -127,23 +146,34 @@ export function ResearchQualitativeCompare({
             <Button
               size="icon-sm"
               variant="ghost"
-              aria-label="Previous sample"
+              aria-label={translate('research.qualitative.previous', 'Previous sample')}
               aria-keyshortcuts={scope ? 'ArrowLeft' : undefined}
-              title={scope ? 'Previous sample (←)' : 'Previous sample'}
+              title={
+                scope
+                  ? translate('research.qualitative.previousKey', 'Previous sample (←)')
+                  : translate('research.qualitative.previous', 'Previous sample')
+              }
               disabled={position <= 0}
               onClick={() => session.move(-1)}
             >
               <ChevronLeft />
             </Button>
             <span className="text-xs tabular-nums text-muted-foreground">
-              {position + 1} of {visibleIds.length}
+              {translate('research.qualitative.position', '{{position}} of {{total}}', {
+                position: position + 1,
+                total: visibleIds.length
+              })}
             </span>
             <Button
               size="icon-sm"
               variant="ghost"
-              aria-label="Next sample"
+              aria-label={translate('research.qualitative.next', 'Next sample')}
               aria-keyshortcuts={scope ? 'ArrowRight' : undefined}
-              title={scope ? 'Next sample (→)' : 'Next sample'}
+              title={
+                scope
+                  ? translate('research.qualitative.nextKey', 'Next sample (→)')
+                  : translate('research.qualitative.next', 'Next sample')
+              }
               disabled={position >= visibleIds.length - 1}
               onClick={() => session.move(1)}
             >
@@ -159,7 +189,9 @@ export function ResearchQualitativeCompare({
                     run={entry.run}
                     title={
                       session.blind
-                        ? `Output ${sideIndex + 1}`
+                        ? translate('research.qualitative.outputN', 'Output {{n}}', {
+                            n: sideIndex + 1
+                          })
                         : `${sideIndex === 0 ? 'A' : 'B'} · ${entry.run.name}`
                     }
                     sample={samplesByRun.get(entry.run.id)?.get(activeId) ?? null}
@@ -182,7 +214,10 @@ export function ResearchQualitativeCompare({
                     footer={
                       session.activeMode !== 'single' ? null : !entry ? (
                         <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
-                          Only local research/ catalog Runs can be rated
+                          {translate(
+                            'research.qualitative.onlyLocal',
+                            'Only local research/ catalog Runs can be rated'
+                          )}
                         </p>
                       ) : session.hasSample(entry.ref, activeId) ? (
                         <SingleRatingControls session={session} entry={entry} sampleId={activeId} />
@@ -202,10 +237,10 @@ export function ResearchQualitativeCompare({
       ) : !loading ? (
         <p className="text-sm text-muted-foreground">
           {!session.sampleIds.length
-            ? 'No sample outputs yet.'
+            ? translate('research.qualitative.none', 'No sample outputs yet.')
             : pair && !session.scopedIds.length
-              ? 'These two Runs share no sample IDs.'
-              : 'No samples match this filter.'}
+              ? translate('research.qualitative.noShared', 'These two Runs share no sample IDs.')
+              : translate('research.qualitative.noMatch', 'No samples match this filter.')}
         </p>
       ) : null}
     </section>

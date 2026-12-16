@@ -7,7 +7,14 @@ import {
   type PointerEventHandler,
   type RefObject
 } from 'react'
-import { Clipboard, Copy, GitFork, Image as ImageIcon, SquareTerminal } from 'lucide-react'
+import {
+  Clipboard,
+  Copy,
+  Download,
+  GitFork,
+  Image as ImageIcon,
+  SquareTerminal
+} from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +27,8 @@ import { translate } from '@/i18n/i18n'
 import {
   copyNativeChatImage,
   readNativeChatCopyImage,
+  readNativeChatImageName,
+  saveNativeChatImage,
   type NativeChatCopyImage
 } from './native-chat-image-copy'
 import { isMacPlatform, nativeChatToggleShortcutLabel } from './native-chat-shortcut'
@@ -59,6 +68,7 @@ type NativeChatContextMenuState = {
   canPaste: boolean
   pasteOrigin: HTMLTextAreaElement | HTMLInputElement | null
   image?: NativeChatCopyImage
+  imageName?: string
   target: NativeChatContextMenuTarget
   returnFocusTo: Element | null
 }
@@ -180,7 +190,9 @@ export function useNativeChatContextMenu({
     image !== undefined ||
     hasSelection ||
     state.canPaste ||
-    Boolean(target.quoteText ?? target.link ?? target.codeText ?? target.messageText) ||
+    Boolean(
+      target.quoteText ?? target.link ?? target.codeText ?? target.table ?? target.messageText
+    ) ||
     (target.rewindItemId !== null && rewind !== undefined) ||
     (target.branchItem !== null && branch !== undefined)
   const hasSessionItems = onFind !== undefined || showTerminalPaneActions || branch !== undefined
@@ -216,6 +228,7 @@ export function useNativeChatContextMenu({
           findNativeChatAnswerField(event.target, rootRef.current),
         returnFocusTo: rootRef.current?.ownerDocument.activeElement ?? null,
         image: readNativeChatCopyImage(event.target),
+        imageName: readNativeChatImageName(event.target),
         target: readNativeChatContextMenuTarget(event.target, {
           root: rootRef.current,
           composer: composerRef.current,
@@ -274,6 +287,14 @@ export function useNativeChatContextMenu({
             <DropdownMenuItem onSelect={() => void copyNativeChatImage(image)}>
               <ImageIcon />
               {translate('components.native-chat.composer.copyImage', 'Copy image')}
+            </DropdownMenuItem>
+          ) : null}
+          {image ? (
+            <DropdownMenuItem
+              onSelect={() => void saveNativeChatImage(image, state.imageName ?? 'image')}
+            >
+              <Download />
+              {translate('components.native-chat.composer.saveImageAs', 'Save image as…')}
             </DropdownMenuItem>
           ) : null}
           {hasSelection ? (

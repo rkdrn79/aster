@@ -1,93 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
-import { cn } from '@/lib/utils'
 import { ResearchPanelToolbar } from './ResearchPanelToolbar'
 import { useAppStore } from '@/store'
 import type { GraphView } from '../../../../research-harness/research-graph-state.mjs'
 import { useChatCardPoll } from './chat-cards/use-chat-card-poll'
-import { GraphNodeBox, GraphNodeDetail } from './ResearchGraphNode'
+import { GraphLayers } from './ResearchGraphLayers'
+import {
+  isHostUnreachableCause,
+  researchHostOfflineText,
+  researchRecordsPollMs
+} from './research-host-records'
 import { useResearchPanelHost, usePublishResearchPanelSubject } from './research-panel-host'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
 import { noteResearchGraphWorkers } from './research-graph-workers'
-import {
-  graphStateLabel,
-  graphVerdictLabel,
-  listResearchGraphs,
-  type ResearchGraphScope
-} from './research-graph-client'
+import { listResearchGraphs, type ResearchGraphScope } from './research-graph-client'
 
 const POLL_MS = 10_000
-
-function GraphLayers({
-  graph,
-  scope,
-  onChanged
-}: {
-  graph: GraphView
-  scope: ResearchGraphScope
-  onChanged: () => void
-}): React.JSX.Element {
-  const byId = useMemo(() => new Map(graph.nodes.map((node) => [node.id, node])), [graph.nodes])
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const selected = (selectedId && byId.get(selectedId)) || null
-  const { counts } = graph
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pt-3 pb-2 text-xs">
-        <span className="text-muted-foreground">{graphStateLabel(graph.state)}</span>
-        <span className="font-mono tabular-nums text-muted-foreground">
-          {translate('research.graph.counts', '{{done}}/{{total}} done', {
-            done: counts.done,
-            total: counts.total
-          })}
-        </span>
-        {/* Why only at the end: a running graph is not verified yet by definition. */}
-        {graph.state === 'running' || graph.state === 'needs_repair' ? null : (
-          <span
-            className={cn(
-              graph.verdict === 'verify_failed' ? 'text-destructive' : 'text-muted-foreground'
-            )}
-          >
-            {graphVerdictLabel(graph.verdict)}
-          </span>
-        )}
-        {graph.topology.criticalPath.length > 1 ? (
-          <span className="min-w-0 truncate font-mono text-2xs text-muted-foreground">
-            {translate('research.graph.criticalPath', 'Critical path')}{' '}
-            {graph.topology.criticalPath.join(' → ')}
-          </span>
-        ) : null}
-      </div>
-      <ol
-        aria-label={translate('research.graph.layers', 'Layers')}
-        className="scrollbar-sleek flex min-h-0 flex-1 items-start gap-3 overflow-auto px-4 pb-4"
-      >
-        {graph.topology.layers.map((ids, index) => (
-          <li key={ids.join(',')} className="flex w-44 shrink-0 flex-col gap-2">
-            <p className="px-1 text-2xs text-muted-foreground">
-              {translate('research.graph.layer', 'Layer {{n}}', { n: index + 1 })}
-            </p>
-            {ids.map((id) => {
-              const node = byId.get(id)
-              return node ? (
-                <GraphNodeBox
-                  key={id}
-                  node={node}
-                  selected={selectedId === id}
-                  onSelect={() => setSelectedId(selectedId === id ? null : id)}
-                />
-              ) : null
-            })}
-          </li>
-        ))}
-      </ol>
-      {selected ? (
-        <GraphNodeDetail graph={graph} node={selected} scope={scope} onChanged={onChanged} />
-      ) : null}
-    </div>
-  )
-}
 
 /** The Graph panel: the project's research graphs, nodes by layer with their state and the critical path. */
 export function ResearchGraphPanel(): React.JSX.Element {
@@ -106,7 +36,7 @@ export function ResearchGraphPanel(): React.JSX.Element {
   )
   const host = useResearchPanelHost()
   const [refresh, setRefresh] = useState(0)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ message: string; offline: boolean } | null>(null)
   const read = useCallback(async (): Promise<GraphView[]> => {
     if (!scope) {
       return []
@@ -117,11 +47,18 @@ export function ResearchGraphPanel(): React.JSX.Element {
       setError(null)
       return graphs
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+      setError({
+        message: cause instanceof Error ? cause.message : String(cause),
+        offline: isHostUnreachableCause(cause)
+      })
       throw cause
     }
   }, [scope])
-  const graphs = useChatCardPoll(host?.visible === false ? null : read, POLL_MS, refresh)
+  const graphs = useChatCardPoll(
+    host?.visible === false ? null : read,
+    researchRecordsPollMs(context.hostId ?? 'local', POLL_MS),
+    refresh
+  )
   const [pickedId, setPickedId] = useState<string | null>(host?.target ?? null)
   useEffect(() => {
     if (host?.target) {
@@ -178,15 +115,39 @@ export function ResearchGraphPanel(): React.JSX.Element {
         </header>
       )}
       {error && !graphs ? (
-        <p role="alert" className="p-4 text-xs text-destructive">
-          {translate('research.graph.loadFailed', 'The graphs could not be read. {{reason}}', {
-            reason: error
-          })}
-        </p>
+        error.offline ? (
+          // Why quiet: a server that is not connected is not a failure of the graphs.
+          <p role="status" className="p-4 text-xs text-muted-foreground">
+            {researchHostOfflineText()}
+          </p>
+        ) : (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-2 p-4 text-xs text-destructive"
+          >
+            <span>
+              {translate('research.graph.loadFailed', 'The graphs could not be read. {{reason}}', {
+                reason: error.message
+              })}
+            </span>
+            <Button size="xs" variant="ghost" onClick={() => setRefresh((value) => value + 1)}>
+              {translate('research.graph.retry', 'Retry')}
+            </Button>
+          </div>
+        )
       ) : !graphs ? (
-        <p role="status" className="p-4 text-xs text-muted-foreground">
-          {translate('research.graph.loading', 'Reading graphs…')}
-        </p>
+        <div role="status" aria-busy="true" className="flex gap-3 p-4">
+          <span className="sr-only">{translate('research.graph.loading', 'Reading graphs…')}</span>
+          {[0, 1, 2].map((layer) => (
+            <div key={layer} className="w-44 space-y-2">
+              <div className="h-3 w-12 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+              <div className="h-14 animate-pulse rounded-lg bg-muted/70 motion-reduce:animate-none" />
+              {layer === 1 ? (
+                <div className="h-14 animate-pulse rounded-lg bg-muted/70 motion-reduce:animate-none" />
+              ) : null}
+            </div>
+          ))}
+        </div>
       ) : !graph || !scope ? (
         <div className="space-y-1 p-4 text-xs">
           <p>{translate('research.graph.empty', 'No research graphs in this project yet')}</p>
@@ -202,6 +163,7 @@ export function ResearchGraphPanel(): React.JSX.Element {
           key={graph.id}
           graph={graph}
           scope={scope}
+          stale={error !== null}
           onChanged={() => setRefresh((value) => value + 1)}
         />
       )}

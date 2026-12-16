@@ -27,6 +27,9 @@ export function retireMemory(
   options?: { now?: Date }
 ): Promise<unknown>
 
+/** The person's undo of a retire: the record goes back to memory as it was. */
+export function restoreMemory(projectPath: string, input: { id: string }): Promise<unknown>
+
 /** An agent's proposal; claims and decisions wait for the person, the rest may be remembered at once. */
 export function proposeMemory(
   projectPath: string,

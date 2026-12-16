@@ -5,6 +5,7 @@ import {
   clusterReviewers
 } from '../../../../research-harness/research-rebuttal-assemble.mjs'
 import { predictionIsStale } from '../../../../research-harness/research-rebuttal-records.mjs'
+import { rebuttalCharLimits } from '../../../../research-harness/research-rebuttal-venues.mjs'
 import type { RebuttalPrediction } from '../../../../research-harness/research-rebuttal-records.mjs'
 import {
   reviewerAnswers,
@@ -21,7 +22,9 @@ export type ReviewerProgress = {
   drafted: number
   ready: number
   chars: number
-  limit: number
+  /** Null on a one-page-PDF venue: no character limit. */
+  limit: number | null
+  perComment: boolean
   over: boolean
   waiting: number
   predictionsOpen: number
@@ -40,6 +43,7 @@ export function reviewerProgress(snapshot: RebuttalSnapshot, reviewerId: string)
   const answers = answersOf(bundle, reviewerId)
   const replies = assembleAllReplies(bundle).filter((reply) => reply.reviewer === reviewerId)
   const first = replies.find((reply) => reply.round === 1)
+  const rule = rebuttalCharLimits(bundle.meta).reply
   const slots = new Set(answers.flatMap((answer) => (answer.cluster ? [answer.cluster.id] : [])))
   const open = snapshot.predictions.filter(
     (prediction) => prediction.reviewer === reviewerId && prediction.status === 'open'
@@ -49,7 +53,8 @@ export function reviewerProgress(snapshot: RebuttalSnapshot, reviewerId: string)
     drafted: answers.filter((answer) => answer.cluster?.response.trim()).length,
     ready: answers.filter((answer) => answer.cluster?.status === 'done').length,
     chars: first?.chars ?? 0,
-    limit: first?.limit ?? bundle.meta.limits.replyChars,
+    limit: first ? first.limit : rule.limit,
+    perComment: rule.perComment,
     over: replies.some((reply) => reply.over),
     waiting: snapshot.proposals.filter((proposal) => !proposal.applied && slots.has(proposal.slot))
       .length,

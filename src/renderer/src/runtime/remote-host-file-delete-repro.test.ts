@@ -10,7 +10,13 @@ import { folderWorkspaceKey } from '../../../shared/workspace-scope'
 import { useFileDeletion } from '@/components/right-sidebar/useFileDeletion'
 import { getFileExplorerOperationOwner } from '@/components/right-sidebar/file-explorer-operation-owner'
 import type { TreeNode } from '@/components/right-sidebar/file-explorer-types'
-import { createCompatibleRuntimeStatusResponseIfNeeded } from '@/runtime/runtime-compatibility-test-fixture'
+import {
+  createCompatibleRuntimeStatusResponse,
+  createCompatibleRuntimeStatusResponseIfNeeded
+} from '@/runtime/runtime-compatibility-test-fixture'
+import { clearRuntimeCompatibilityCacheForTests } from '@/runtime/runtime-rpc-client'
+import { RUNTIME_CAPABILITIES } from '../../../shared/protocol-version'
+import { FILE_TRASH_RUNTIME_CAPABILITY } from '../../../shared/file-trash'
 
 const { confirm, toastError } = vi.hoisted(() => ({
   confirm: vi.fn(),
@@ -32,7 +38,7 @@ vi.mock('@/components/right-sidebar/fileExplorerUndoRedo', () => ({
   commitFileExplorerOp: vi.fn()
 }))
 vi.mock('@/i18n/i18n', () => ({ translate: (_key: string, fallback: string) => fallback }))
-vi.mock('sonner', () => ({ toast: { error: toastError } }))
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: toastError }) }))
 
 const initialState = useAppStore.getInitialState()
 const SSH_CONNECTION_ID = 'ssh-target-1'
@@ -120,6 +126,7 @@ function renderDelete(activeWorktreeId: string) {
 }
 
 beforeEach(() => {
+  clearRuntimeCompatibilityCacheForTests()
   confirm.mockReset().mockResolvedValue(true)
   fsReadFile.mockReset().mockResolvedValue({ content: 'remote', isBinary: false })
   fsDeletePath.mockReset().mockResolvedValue(undefined)
@@ -150,6 +157,19 @@ afterEach(() => {
   useAppStore.setState(initialState, true)
   vi.unstubAllGlobals()
 })
+
+/** A server from before the project trash: its status does not list the capability. */
+function useServerWithoutProjectTrash(): void {
+  runtimeEnvironmentCall.mockImplementation((args: { method: string; selector?: string }) => {
+    const runtimeId = args.selector ?? 'env-1'
+    return args.method === 'status.get'
+      ? createCompatibleRuntimeStatusResponse(
+          runtimeId,
+          RUNTIME_CAPABILITIES.filter((capability) => capability !== FILE_TRASH_RUNTIME_CAPABILITY)
+        )
+      : { id: 'rpc-1', ok: true, result: null, _meta: { runtimeId } }
+  })
+}
 
 describe('issue #8135: deleting a remote SSH folder file', () => {
   it('keeps an inferred SSH folder workspace off the focused runtime', async () => {
@@ -258,7 +278,63 @@ describe('issue #8135: deleting a remote SSH folder file', () => {
     expect(fsDeletePath).not.toHaveBeenCalled()
   })
 
+  it('moves a runtime-owned folder workspace file to the server project trash, with no prompt', async () => {
+    useAppStore.setState({
+      settings: { activeRuntimeEnvironmentId: 'focused-env' } as never,
+      folderWorkspaces: [makeFolderWorkspace({ folderPath: '/tmp/project' })],
+      projectGroups: [
+        makeProjectGroup({ parentPath: '/tmp/project', executionHostId: 'runtime:env-1' })
+      ],
+      repos: [],
+      worktreesByRepo: {}
+    })
+    runtimeEnvironmentCall.mockImplementation((args: { method: string; selector?: string }) => {
+      const runtimeId = args.selector ?? 'env-1'
+      return (
+        createCompatibleRuntimeStatusResponseIfNeeded(args, runtimeId) ?? {
+          id: 'rpc-1',
+          ok: true,
+          result: {
+            trashedRelativePath: '.aster/local/trash/2026-12-16T01-31-05-123Z/src/index.ts'
+          },
+          _meta: { runtimeId }
+        }
+      )
+    })
+
+    const { result } = renderDelete(folderWorkspaceKey(FOLDER_WORKSPACE_ID))
+    await act(async () => {
+      result.current.requestDelete({
+        ...localFile,
+        operationOwner: {
+          kind: 'runtime',
+          environmentId: 'env-1',
+          executionHostId: 'runtime:env-1'
+        }
+      })
+    })
+
+    await vi.waitFor(() =>
+      expect(runtimeEnvironmentCall).toHaveBeenCalledWith(
+        expect.objectContaining({
+          selector: 'env-1',
+          method: 'files.trash',
+          params: {
+            worktree: `id:${folderWorkspaceKey(FOLDER_WORKSPACE_ID)}`,
+            relativePath: 'src/index.ts',
+            expectedExecutionHostId: 'local'
+          }
+        })
+      )
+    )
+    expect(confirm).not.toHaveBeenCalled()
+    expect(runtimeEnvironmentCall).not.toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'files.delete' })
+    )
+  })
+
   it('routes a runtime-owned folder workspace with its synthetic worktree path', async () => {
+    useServerWithoutProjectTrash()
     useAppStore.setState({
       settings: { activeRuntimeEnvironmentId: 'focused-env' } as never,
       folderWorkspaces: [makeFolderWorkspace({ folderPath: '/tmp/project' })],

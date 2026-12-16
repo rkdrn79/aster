@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
+import { translate } from '@/i18n/i18n'
 
 /** A section heading in the Inspector: small, quiet, with optional controls on the right. */
 export function InspectorHeading({
@@ -118,7 +119,7 @@ export function InspectorNumber({
         aria-label={name ?? label}
         inputMode="decimal"
         disabled={disabled || (value === null && !mixed)}
-        placeholder={mixed ? 'Mixed' : '—'}
+        placeholder={mixed ? translate('research.figures.inspector.mixed', 'Mixed') : '—'}
         value={shown}
         className="h-6 min-w-0 flex-1 bg-transparent text-right tabular-nums outline-none disabled:opacity-50"
         onChange={(event) => setDraft(event.target.value)}

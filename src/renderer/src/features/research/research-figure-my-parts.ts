@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { figureSlug } from '../../../../research-harness/research-figures-model.mjs'
 import type { InsertItem } from './research-figure-insert-catalog'
@@ -61,7 +62,12 @@ async function removeFile(
   }
   const remove = window.api.researchFigures?.deleteUserPart
   if (!remove) {
-    throw new Error('Update Aster to delete parts saved for every project.')
+    throw new Error(
+      translate(
+        'research.figures.parts.updateDelete',
+        'Update Aster to delete parts saved for every project.'
+      )
+    )
   }
   await remove({ file })
 }
@@ -94,7 +100,12 @@ export async function renameMyPart(
   }
   const save = window.api.researchFigures?.saveUserPart
   if (!save) {
-    throw new Error('Update Aster to rename parts saved for every project.')
+    throw new Error(
+      translate(
+        'research.figures.parts.updateRename',
+        'Update Aster to rename parts saved for every project.'
+      )
+    )
   }
   const written = await save({ name: name.trim(), library: text })
   if (!written.endsWith(saved.file)) {

@@ -2,6 +2,7 @@ import { ChevronLeft, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PhoneHostStatusLine } from './PhoneConnectionStatus'
 import { PhoneHeaderMenu } from './PhoneHeaderMenu'
+import { translate } from '@/i18n/i18n'
 
 /** One screen's title bar: back for nested screens, the title, then screen actions and More. */
 export function PhoneHeader({
@@ -26,7 +27,7 @@ export function PhoneHeader({
       {onBack ? (
         <button
           type="button"
-          aria-label="Back"
+          aria-label={translate('web.phone.back', 'Back')}
           onClick={onBack}
           className="flex size-11 shrink-0 items-center justify-center rounded-md text-foreground active:bg-accent"
         >

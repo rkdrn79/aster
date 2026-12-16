@@ -3,7 +3,11 @@ import { extname } from 'node:path'
 import { protocol, type WebContents } from 'electron'
 import type { Store } from '../persistence'
 import type { LocalFileAccess } from '../../shared/local-file-access'
-import { MEDIA_FILE_MIME_TYPES, MEDIA_PREVIEW_SCHEME } from '../../shared/media-file-extensions'
+import {
+  MEDIA_FILE_MIME_TYPES,
+  MEDIA_PREVIEW_SCHEME,
+  mediaFileType
+} from '../../shared/media-file-extensions'
 import { resolveLocalFileRequestPath } from '../ipc/local-file-access-resolution'
 import { openLocalRegularFile } from '../ipc/filesystem/local-regular-file-read'
 import { abortWhenRendererGone } from '../ipc/renderer-lifetime-abort'
@@ -13,6 +17,10 @@ import {
   type RemoteMediaAddress,
   type RemoteMediaTransport
 } from './remote-media-reader'
+import type { RemoteFileVersion } from './remote-file-cache'
+import { readRemoteFile } from './remote-file-read'
+import { respondWithRemoteFile } from './remote-file-response'
+import { sharedRemoteFileCache } from './remote-file-store'
 
 type MediaTarget = { filePath: string; connectionId?: string; access?: LocalFileAccess }
 type LocalMediaGrant = { kind: 'local'; target: MediaTarget; store: Store; mimeType: string }
@@ -24,7 +32,16 @@ type RemoteMediaGrant = {
   mimeType: string
   openResponses: number
 }
-type MediaGrant = LocalMediaGrant | RemoteMediaGrant
+// Why whole-file: an image decodes only once every byte is here, so main reads it in parallel
+// blocks (and from this Mac's cache when unchanged) instead of streaming one range at a time.
+type RemoteFileGrant = {
+  kind: 'remote-file'
+  address: RemoteMediaAddress
+  transport: RemoteMediaTransport
+  mimeType: string
+  knownVersion?: RemoteFileVersion
+}
+type MediaGrant = LocalMediaGrant | RemoteMediaGrant | RemoteFileGrant
 const grants = new Map<string, MediaGrant>()
 const senders = new Map<number, Map<string, string>>()
 
@@ -129,6 +146,35 @@ export function grantRemoteMediaPreview(
   }
 }
 
+/**
+ * A URL that shows one raster image of a paired runtime. Like video, the type comes from the
+ * path's extension here, so no other file kind can be granted; the image is read whole when the
+ * URL is first loaded, not now, so asking for it costs no round trip.
+ */
+export function grantRemoteImagePreview(
+  event: MediaSender,
+  address: RemoteMediaAddress,
+  transport: RemoteMediaTransport,
+  knownVersion?: RemoteFileVersion
+): { mimeType: string; mediaUrl: string } | null {
+  // Why raster only (mediaFileType's images): an SVG is a document that can carry script.
+  const type = mediaFileType(address.relativePath)
+  if (type?.kind !== 'image') {
+    return null
+  }
+  const { mimeType } = type
+  return {
+    mimeType,
+    mediaUrl: issueMediaUrl(event, JSON.stringify(['remote-file', address, knownVersion ?? null]), {
+      kind: 'remote-file',
+      address,
+      transport,
+      mimeType,
+      ...(knownVersion ? { knownVersion } : {})
+    })
+  }
+}
+
 async function handleRemoteMediaRequest(
   request: Request,
   grant: RemoteMediaGrant
@@ -177,6 +223,9 @@ export async function handleMediaPreviewRequest(request: Request): Promise<Respo
   if (grant.kind === 'remote') {
     return handleRemoteMediaRequest(request, grant)
   }
+  if (grant.kind === 'remote-file') {
+    return respondWithRemoteFile(request, grant)
+  }
   try {
     const { target, store, mimeType } = grant
     // Why: this process serves no SSH filesystem.
@@ -197,6 +246,71 @@ export async function handleMediaPreviewRequest(request: Request): Promise<Respo
   } catch {
     return new Response(null, { status: 404 })
   }
+}
+
+/** The grant behind one of this renderer's media URLs, or null for any other URL. */
+function ownedGrant(event: MediaSender, mediaUrl: string): MediaGrant | null {
+  let url: URL
+  try {
+    url = new URL(mediaUrl)
+  } catch {
+    return null
+  }
+  if (url.protocol !== `${MEDIA_PREVIEW_SCHEME}:` || url.hostname !== 'file') {
+    return null
+  }
+  const token = url.pathname.slice(1)
+  const owned = senders.get(event.sender.id)
+  if (!owned || ![...owned.values()].includes(token)) {
+    return null
+  }
+  return grants.get(token) ?? null
+}
+
+/**
+ * The bytes behind one of this renderer's image URLs, for Copy image and Save image as; a renderer
+ * can only name a URL main issued to it. Video and audio stay streamed and are refused here.
+ */
+export async function readGrantedImage(
+  event: MediaSender,
+  mediaUrl: string,
+  maxBytes: number
+): Promise<{ bytes: Buffer; mimeType: string; relativePath: string } | null> {
+  const grant = ownedGrant(event, mediaUrl)
+  if (!grant || !grant.mimeType.startsWith('image/')) {
+    return null
+  }
+  if (grant.kind === 'remote-file') {
+    const read = await readRemoteFile(grant.address, grant.transport, {
+      cache: sharedRemoteFileCache(),
+      maxBytes,
+      verifyBeforeReturn: true
+    })
+    return { bytes: read.bytes, mimeType: grant.mimeType, relativePath: grant.address.relativePath }
+  }
+  if (grant.kind === 'local' && !grant.target.connectionId) {
+    const filePath = await resolveLocalFileRequestPath(
+      grant.target.filePath,
+      grant.target.access,
+      grant.store
+    )
+    const { handle, stats } = await openLocalRegularFile(filePath)
+    try {
+      if (stats.size > maxBytes) {
+        return null
+      }
+      const bytes = Buffer.alloc(stats.size)
+      const { bytesRead } = await handle.read(bytes, 0, stats.size, 0)
+      return {
+        bytes: bytes.subarray(0, bytesRead),
+        mimeType: grant.mimeType,
+        relativePath: filePath
+      }
+    } finally {
+      await handle.close()
+    }
+  }
+  return null
 }
 
 export function installMediaPreviewProtocolHandler(): void {

@@ -6,12 +6,9 @@ import type {
   LibraryPaperOrigin,
   LibraryScope
 } from '../../../../shared/research/research-library'
-import {
-  findPaperMentionsInText,
-  paperMentionFromUrl,
-  type PaperMention
-} from '../../../../shared/research/research-library-mentions'
+import type { PaperMention } from '../../../../shared/research/research-library-mentions'
 import { findLibraryPaperMatch } from '../../../../shared/research/research-library-paper-match'
+import { paperMentionFromInput } from './research-library-input'
 import {
   libraryDraftFromArxiv,
   libraryDraftFromDoi,
@@ -174,7 +171,7 @@ export async function addLibraryPaperByReference(
   reference: string,
   origin?: LibraryPaperOrigin
 ): Promise<LibraryPaper> {
-  const mention = paperMentionFromUrl(reference) ?? findPaperMentionsInText(reference)[0]
+  const mention = paperMentionFromInput(reference)
   if (!mention) {
     throw new Error(
       translate(

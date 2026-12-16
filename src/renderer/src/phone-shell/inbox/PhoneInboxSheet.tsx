@@ -7,6 +7,7 @@ import { phoneInboxDuration } from './phone-inbox-duration'
 import { PhoneBottomSheet, PhoneSheetDescription, PhoneSheetTitle } from '../PhoneBottomSheet'
 import { useDeadlineClock } from '@/features/research/use-deadline-clock'
 import {
+  phoneInboxItemTitle,
   phoneInboxKindLabel,
   resolvePhoneInboxTarget,
   type PhoneInboxEntry
@@ -122,7 +123,7 @@ function SheetContents({
           <p className="text-[13px] leading-snug text-muted-foreground">
             {phoneInboxKindLabel(item.kind)}
           </p>
-          <PhoneSheetTitle>{item.title}</PhoneSheetTitle>
+          <PhoneSheetTitle>{phoneInboxItemTitle(item)}</PhoneSheetTitle>
           <PhoneSheetDescription className="truncate tabular-nums">
             {[place, phoneInboxWaitingText(item.at, now)].filter(Boolean).join(' · ')}
           </PhoneSheetDescription>

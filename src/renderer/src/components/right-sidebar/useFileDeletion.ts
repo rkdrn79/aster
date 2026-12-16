@@ -12,22 +12,17 @@ import {
   getFileExplorerDeletionEditors,
   type FileExplorerDeletionEditor
 } from './file-explorer-deletion-editors'
-import {
-  getFileDeleteErrorMessage,
-  isLocalDeleteNode,
-  needsRemoteDeleteConfirmation
-} from './file-explorer-delete-classification'
+import { getFileDeleteErrorMessage, isLocalDeleteNode } from './file-explorer-delete-classification'
 import {
   requestEditorFileSave,
   requestEditorSaveQuiesce
 } from '@/components/editor/editor-autosave'
-import { commitFileExplorerOp } from './fileExplorerUndoRedo'
-import { deleteRuntimePath, writeRuntimeFile } from '@/runtime/runtime-file-mutation-client'
+import { showFileDeletedToast } from './file-explorer-delete-toast'
 import {
-  assertFileWriteApplied,
-  missingOrIdenticalPrecondition
-} from '../../../../shared/file-write-disk-precondition'
-import { readRuntimeFileContent } from '@/runtime/runtime-file-read-client'
+  deleteWithUndo,
+  deletesPermanently,
+  hostKeepsProjectTrash
+} from './file-explorer-delete-undo'
 import { translate } from '@/i18n/i18n'
 
 type UseFileDeletionParams = {
@@ -77,10 +72,11 @@ export function useFileDeletion({
           activeWorktreeId,
           node.operationOwner
         )
-        // Why: remote deletes bypass OS Trash, and undo cannot recover
-        // directories or unreadable files. Batch deletes confirm once up
-        // front instead, so they skip the per-node prompt.
-        if (isRemote && !options?.skipConfirmation) {
+        // Why: a server of this version moves the item to its project trash, which Undo reads back,
+        // so only a server without that keeps the "cannot be undone" prompt. Batch deletes confirm
+        // once up front instead, so they skip the per-node prompt.
+        const hostTrash = isRemote && (await hostKeepsProjectTrash(operationGuard.assertCurrent()))
+        if (isRemote && !hostTrash && !options?.skipConfirmation) {
           const confirmed = await confirm({
             title: translate(
               'auto.components.right.sidebar.useFileDeletion.d979a4fbb5',
@@ -140,67 +136,14 @@ export function useFileDeletion({
           expectedSshConnectionGeneration: operationRoute.expectedSshConnectionGeneration
         }
 
-        const parentDir = dirname(node.path)
-        // Why: read file content before deleting so undo can restore it.
-        // We capture content first but only commit the undo entry after the
-        // delete succeeds — otherwise a failed delete would poison the stack.
-        let undoContent: string | undefined
-        if (!node.isDirectory) {
-          try {
-            const rf = await readRuntimeFileContent({
-              target: fileContext.target,
-              filePath: node.path,
-              relativePath: node.relativePath,
-              worktreeId: activeWorktreeId ?? undefined,
-              connectionId: operationRoute.connectionId
-            })
-            if (!rf.isBinary) {
-              undoContent = rf.content
-            }
-          } catch {
-            // If we cannot read the file (race, permission), skip undo recording
-            // so a failed undo cannot restore stale content.
-          }
-        }
-
         operationGuard.assertCurrent()
-        await deleteRuntimePath(fileContext, node.path, node.isDirectory)
-
-        if (undoContent !== undefined) {
-          commitFileExplorerOp({
-            undo: async () => {
-              const currentRoute = operationGuard.assertCurrent()
-              // Why: something may have recreated the path since the delete; undo must not replace it.
-              assertFileWriteApplied(
-                await writeRuntimeFile(
-                  {
-                    ...fileContext,
-                    target: currentRoute.target,
-                    connectionId: currentRoute.connectionId
-                  },
-                  node.path,
-                  undoContent,
-                  undefined,
-                  missingOrIdenticalPrecondition(undoContent)
-                )
-              )
-              await refreshDir(parentDir)
-            },
-            redo: async () => {
-              const currentRoute = operationGuard.assertCurrent()
-              await deleteRuntimePath(
-                {
-                  ...fileContext,
-                  target: currentRoute.target,
-                  connectionId: currentRoute.connectionId
-                },
-                node.path,
-                node.isDirectory
-              )
-              await refreshDir(parentDir)
-            }
-          })
-        }
+        const outcome = await deleteWithUndo({
+          node,
+          context: fileContext,
+          guard: operationGuard,
+          hostTrash,
+          refreshDir
+        })
 
         for (const file of filesToClose) {
           closeFile(file.id)
@@ -232,6 +175,8 @@ export function useFileDeletion({
         // directory is reloaded, preserving scroll position and avoiding redundant
         // full-tree reloads (the watcher will also trigger a targeted refresh).
         await refreshDir(dirname(node.path))
+
+        showFileDeletedToast(node.name, outcome.destination, isWindows, outcome.undoable)
 
         return true
       } catch (error) {
@@ -285,11 +230,12 @@ export function useFileDeletion({
       // than per-node, so no concurrent completion can restore a partial
       // stale set.
       void (async () => {
+        // Why: only a delete nothing can undo confirms: a local one goes to the OS Trash, and a
+        // server of this version keeps it in its project trash.
+        const needsConfirmation = (await Promise.all(roots.map(deletesPermanently))).some(Boolean)
         const deletedRoots = await runBatchDeletion({
           roots,
-          // Why: only remote deletes confirm at all — local deletes go to the
-          // OS Trash and stay prompt-free in batches too.
-          needsConfirmation: roots.some(needsRemoteDeleteConfirmation),
+          needsConfirmation,
           confirmBatch: () =>
             confirm({
               // Why: count the full selection, not the filtered roots —

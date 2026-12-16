@@ -46,12 +46,14 @@ export async function createResearchWatchSweep(
     )
     built.push(...batch)
   }
-  const watches = built.map(({ watch }) => ({ ...watch, sweep }))
-  await saveNewResearchWatches(watches)
-  const members = watches.map(summarizeResearchRunWatch)
+  const saved = await saveNewResearchWatches(built.map(({ watch }) => ({ ...watch, sweep })))
+  const members = saved.watches.map(summarizeResearchRunWatch)
+  const kept = saved.watches[0]?.sweep ?? sweep
   return {
     watch: members[0],
     warnings: [...new Set(built.flatMap(({ warnings }) => warnings))],
-    sweep: { id: sweep.id, until: sweep.until, members }
+    sweep: { id: kept.id, until: kept.until, members },
+    ...(saved.reused ? { reused: true } : {}),
+    ...(saved.replaced.length ? { replaced: saved.replaced } : {})
   }
 }

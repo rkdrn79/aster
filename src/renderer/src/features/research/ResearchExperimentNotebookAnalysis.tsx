@@ -25,6 +25,7 @@ import { requestWritingAgentFocus } from './research-writing-agent-focus'
 import { NotebookSection } from './ResearchExperimentNotebookLayout'
 import { researchRecords } from './research-host-record-routes'
 import { catalogRunReference } from './use-research-harness-experiment'
+import { ResearchAnalysisContextMenu } from './ResearchAnalysisContextMenu'
 
 const TABLE_ROWS = 5
 const NOTE_LINES = 4
@@ -280,35 +281,37 @@ function AnalysisEntry({
     }
   }
   return (
-    <li
-      aria-label={translate('research.notebook.analysis.itemLabel', 'Analysis {{title}}', {
-        title: item.title
-      })}
-      className="space-y-2 py-4 first:pt-0"
-    >
-      <div className="flex min-w-0 items-start gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <h3 className="text-sm font-medium">{item.title}</h3>
-          {item.summary ? <p className="text-sm">{item.summary}</p> : null}
-          <p className="truncate text-xs text-muted-foreground">
-            {[
-              runNames.length ? runNames.join(', ') : null,
-              item.by === 'agent'
-                ? translate('research.notebook.analysis.byAgent', 'Agent')
-                : translate('research.notebook.analysis.byYou', 'You'),
-              researchRelativeTime(item.at)
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
+    <ResearchAnalysisContextMenu experiment={experiment} item={item}>
+      <li
+        aria-label={translate('research.notebook.analysis.itemLabel', 'Analysis {{title}}', {
+          title: item.title
+        })}
+        className="space-y-2 py-4 first:pt-0"
+      >
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="min-w-0 flex-1 space-y-1">
+            <h3 className="text-sm font-medium">{item.title}</h3>
+            {item.summary ? <p className="text-sm">{item.summary}</p> : null}
+            <p className="truncate text-xs text-muted-foreground">
+              {[
+                runNames.length ? runNames.join(', ') : null,
+                item.by === 'agent'
+                  ? translate('research.notebook.analysis.byAgent', 'Agent')
+                  : translate('research.notebook.analysis.byYou', 'You'),
+                researchRelativeTime(item.at)
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
+          <Button size="xs" variant="ghost" disabled={sending} onClick={() => void sendToPaper()}>
+            <FilePenLine aria-hidden />
+            {translate('research.notebook.analysis.useInPaper', 'Use in paper')}
+          </Button>
         </div>
-        <Button size="xs" variant="ghost" disabled={sending} onClick={() => void sendToPaper()}>
-          <FilePenLine aria-hidden />
-          {translate('research.notebook.analysis.useInPaper', 'Use in paper')}
-        </Button>
-      </div>
-      <AnalysisPreview experiment={experiment} item={item} />
-    </li>
+        <AnalysisPreview experiment={experiment} item={item} />
+      </li>
+    </ResearchAnalysisContextMenu>
   )
 }
 

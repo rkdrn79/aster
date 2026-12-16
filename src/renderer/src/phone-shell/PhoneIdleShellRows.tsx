@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { usePhoneNavigation } from './phone-navigation-store'
 import type { PhoneSession } from './phone-sessions'
 import { PhoneRow } from './PhoneListLayout'
+import { translate } from '@/i18n/i18n'
 
 /**
  * Plain shells at a prompt or no longer running, folded behind one row so agents and live work
@@ -26,9 +27,18 @@ export function PhoneIdleShellRows({
       <PhoneRow
         leading={<SquareTerminal className="size-[18px]" aria-hidden />}
         title={
-          shown ? 'Hide idle terminals' : `Show ${count} idle terminal${count === 1 ? '' : 's'}`
+          shown
+            ? translate('web.phone.idleShells.hide', 'Hide idle terminals')
+            : translate('web.phone.idleShells.show', 'Show {{count}} idle terminals', {
+                count,
+                defaultValue_one: 'Show {{count}} idle terminal'
+              })
         }
-        subtitle={shown ? undefined : 'At a prompt or no longer running'}
+        subtitle={
+          shown
+            ? undefined
+            : translate('web.phone.idleShells.hint', 'At a prompt or no longer running')
+        }
         trailing={
           <ChevronDown
             className={cn(

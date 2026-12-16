@@ -3,6 +3,7 @@ import {
   accentFor,
   type DerivedAccent
 } from '../../../../research-harness/research-figures-palette.mjs'
+import { translate } from '@/i18n/i18n'
 
 /** A typed colour as `#rrggbb`, or null: `#abc`, `abc`, `#aabbcc` and `aabbcc` all work. */
 export function parseAccentHex(input: string): string | null {
@@ -32,12 +33,20 @@ export function checkAccent(pick: string, figureHasRedLoss: boolean): AccentChec
     return null
   }
   const notes = [
-    ...(derived.neutral ? ['Nearly gray, so the figure takes no hue.'] : []),
+    ...(derived.neutral
+      ? [translate('research.figures.accent.gray', 'Nearly gray, so the figure takes no hue.')]
+      : []),
     ...(derived.lossClash
       ? [
           figureHasRedLoss
-            ? 'Close to the loss red: this figure’s red loss turns ink.'
-            : 'Close to red: a red loss would be drawn in ink.'
+            ? translate(
+                'research.figures.accent.lossRed',
+                'Close to the loss red: this figure’s red loss turns ink.'
+              )
+            : translate(
+                'research.figures.accent.red',
+                'Close to red: a red loss would be drawn in ink.'
+              )
         ]
       : [])
   ]

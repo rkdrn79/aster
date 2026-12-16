@@ -4,6 +4,7 @@ import { FIGURE_UNITS_PER_POINT } from '../../../../research-harness/research-fi
 import { selectionUnits } from './research-figure-geometry-edit'
 import { isLine, isShape } from './research-figure-line-style'
 import { figureTextTargets, withFigureTextPt } from './research-figure-text-size'
+import { translate } from '@/i18n/i18n'
 
 type Marks = { asterRole?: unknown; asterLine?: unknown }
 
@@ -88,10 +89,12 @@ export function copyFigureStyle(
 /** What a copied style holds, in a few words for the toast. */
 export function describeStyleCopy(copy: FigureStyleCopy): string {
   const parts = [
-    copy.shape ? 'box fill and outline' : null,
-    copy.line ? 'line and ends' : null,
+    copy.shape ? translate('research.figures.painter.holdsBox', 'box fill and outline') : null,
+    copy.line ? translate('research.figures.painter.holdsLine', 'line and ends') : null,
     copy.text
-      ? `label ${Math.round((copy.text.fontSize / FIGURE_UNITS_PER_POINT) * 10) / 10} pt`
+      ? translate('research.figures.painter.holdsLabel', 'label {{pt}} pt', {
+          pt: Math.round((copy.text.fontSize / FIGURE_UNITS_PER_POINT) * 10) / 10
+        })
       : null
   ].filter(Boolean)
   return parts.join(', ')

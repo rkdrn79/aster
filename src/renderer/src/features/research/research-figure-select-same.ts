@@ -6,6 +6,7 @@ import type { FigureStyle } from '../../../../research-harness/research-figures-
 import { badgeOf } from './research-figure-badges'
 import { attachmentOf } from './research-figure-element-meta'
 import { kindOf, roleOf } from './research-figure-roles'
+import { translate } from '@/i18n/i18n'
 
 /** What "select same" matches on, like Figma's Select matching and Illustrator's Select › Same. */
 export type SameKey = 'look' | 'fill' | 'line' | 'badge' | 'text' | 'kind'
@@ -185,6 +186,12 @@ export function runSelectSame(
     },
     captureUpdate: CaptureUpdateAction.NEVER
   })
-  api.setToast({ message: `${next.count} selected`, duration: 1400, closable: false })
+  api.setToast({
+    message: translate('research.figures.inspector.count', '{{count}} selected', {
+      count: next.count
+    }),
+    duration: 1400,
+    closable: false
+  })
   return next.count
 }

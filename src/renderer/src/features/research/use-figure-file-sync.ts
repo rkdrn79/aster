@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { hashElementsVersion } from '@excalidraw/excalidraw'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
@@ -98,7 +99,11 @@ export function useFigureFileSync(
       await writeFigureExports(api, target, base.text)
       setError(null)
     } catch (cause) {
-      setError(`Exports were not written. ${errorText(cause)}`)
+      setError(
+        translate('research.figures.sync.exportsFailed', 'Exports were not written. {{reason}}', {
+          reason: errorText(cause)
+        })
+      )
     } finally {
       setBusy((current) => (current === 'exporting' ? null : current))
     }
@@ -206,7 +211,7 @@ export function useFigureFileSync(
         myEditAtRef.current = Date.now()
         void snapshotFigure(target, {
           kind: 'my-edit',
-          what: 'Saved my edits',
+          what: translate('research.figures.history.savedMine', 'Saved my edits'),
           text,
           compareTo: base.text
         })
@@ -226,7 +231,11 @@ export function useFigureFileSync(
           mergeDisk({ text: disk, signature })
         }
       } else {
-        setError(`Not saved. ${errorText(cause)}`)
+        setError(
+          translate('research.figures.sync.notSaved', 'Not saved. {{reason}}', {
+            reason: errorText(cause)
+          })
+        )
       }
       return false
     } finally {

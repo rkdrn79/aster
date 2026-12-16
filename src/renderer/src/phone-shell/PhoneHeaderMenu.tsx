@@ -31,7 +31,7 @@ export function PhoneHeaderMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="More"
+          aria-label={translate('web.phone.more', 'More')}
           className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground active:bg-accent"
         >
           <Ellipsis className="size-5" aria-hidden />
@@ -64,7 +64,7 @@ export function PhoneHeaderMenu({
           onSelect={() => useCompactDrawer.getState().setOpen(true)}
         >
           <PanelLeft aria-hidden />
-          All pages and workspaces
+          {translate('web.phone.allPages', 'All pages and workspaces')}
         </DropdownMenuItem>
         <DropdownMenuItem className="min-h-11" onSelect={openPhoneServersSheet}>
           <Server aria-hidden />
@@ -72,7 +72,7 @@ export function PhoneHeaderMenu({
         </DropdownMenuItem>
         <DropdownMenuItem className="min-h-11" onSelect={() => setActiveView('settings')}>
           <Settings aria-hidden />
-          Settings
+          {translate('web.phone.settings', 'Settings')}
         </DropdownMenuItem>
         <PhoneNotifyMenuItem />
         {destructiveAction ? (

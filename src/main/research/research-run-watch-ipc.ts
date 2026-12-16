@@ -11,7 +11,9 @@ const listInputSchema = z
     /** Only watches on this SSH target; null for this machine. */
     targetId: z.string().min(1).max(512).nullable().optional(),
     /** Include finished and cancelled watches from the last week. */
-    all: z.boolean().optional()
+    all: z.boolean().optional(),
+    /** Only watches that wake this chat (its session id). */
+    owner: z.string().min(1).max(256).optional()
   })
   .optional()
 
@@ -29,7 +31,10 @@ export type ResearchWatchesListInput = z.infer<typeof listInputSchema>
 export async function listResearchWatchesForWorkspace(
   input: ResearchWatchesListInput
 ): Promise<ResearchRunWatchSummary[]> {
-  const { watches } = await listResearchRunWatches({ all: input?.all ?? false })
+  const { watches } = await listResearchRunWatches({
+    all: input?.all ?? false,
+    owner: input?.owner
+  })
   return watches.filter(
     (watch) =>
       (input?.targetId === undefined || watch.targetId === input.targetId) &&

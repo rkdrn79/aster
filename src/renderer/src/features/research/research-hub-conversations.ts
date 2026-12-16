@@ -21,6 +21,7 @@ import {
   useResearchHubChat,
   type ResearchHubScope
 } from './research-hub-chat'
+import { useResearchHubChatTabList } from './research-hub-chat-tabs'
 
 const NO_TABS: readonly Tab[] = []
 
@@ -111,6 +112,7 @@ export function useResearchHubConversations(
   const saved = useResearchHubChat((state) =>
     scope ? state.sessions[researchHubChatKey(scope)] : undefined
   )
+  const openTabs = useResearchHubChatTabList(scope)
   const graphWorkers = useResearchGraphWorkerSessions(scope, tabs.length)
   useEffect(() => {
     void useResearchRecords.getState().load()
@@ -129,6 +131,6 @@ export function useResearchHubConversations(
   )
   return {
     ...conversations,
-    sessionId: researchHubSessionId(saved, chats, conversations.hubChats)
+    sessionId: researchHubSessionId(saved, chats, conversations.hubChats, openTabs)
   }
 }

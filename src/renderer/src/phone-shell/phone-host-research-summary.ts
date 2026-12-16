@@ -4,6 +4,7 @@ import type {
 } from '../../../shared/research/research-compute-api'
 import type { ResearchDeadlineEntry } from '../../../shared/research/research-deadlines-api'
 import type { PhoneStatusTone } from './PhoneListLayout'
+import { translate } from '@/i18n/i18n'
 
 /** The next milestones the author acts on, soonest first, as the desktop's Home card picks them. */
 export function nextPhoneDeadlines(
@@ -14,7 +15,11 @@ export function nextPhoneDeadlines(
   return upcoming.filter((entry) => entry.actionable && Date.parse(entry.at) >= now).slice(0, count)
 }
 
-const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`
+const gpuCount = (count: number): string =>
+  translate('web.phone.compute.gpus', '{{count}} GPUs', {
+    count,
+    defaultValue_one: '{{count}} GPU'
+  })
 
 const isRunning = (job: ResearchComputeJob): boolean =>
   job.state === 'running' || job.state === 'completing'
@@ -32,11 +37,22 @@ export function computeQueueSummary(
   const runningGpus = running.reduce((total, job) => total + job.gpus, 0)
   const gpus =
     budget?.usedGpus != null
-      ? `${budget.usedGpus} of ${plural(budget.maxGpus, 'GPU')} booked`
-      : `${plural(runningGpus, 'GPU')} running`
+      ? translate('web.phone.compute.booked', '{{used}} of {{count}} GPUs booked', {
+          used: budget.usedGpus,
+          count: budget.maxGpus,
+          defaultValue_one: '{{used}} of {{count}} GPU booked'
+        })
+      : translate('web.phone.compute.gpusRunning', '{{count}} GPUs running', {
+          count: runningGpus,
+          defaultValue_one: '{{count}} GPU running'
+        })
   return [
-    running.length ? `${running.length} running` : null,
-    waiting ? `${waiting} waiting` : null,
+    running.length
+      ? translate('web.phone.compute.running', '{{count}} running', { count: running.length })
+      : null,
+    waiting
+      ? translate('web.phone.compute.waiting', '{{count}} waiting', { count: waiting })
+      : null,
     runningGpus || budget ? gpus : null
   ]
     .filter(Boolean)
@@ -54,13 +70,13 @@ export function computeJobPill(job: ResearchComputeJob): { label: string; tone: 
   switch (job.state) {
     case 'running':
     case 'completing':
-      return { label: 'Running', tone: 'working' }
+      return { label: translate('web.phone.compute.pillRunning', 'Running'), tone: 'working' }
     case 'pending':
-      return { label: 'Waiting', tone: 'neutral' }
+      return { label: translate('web.phone.compute.pillWaiting', 'Waiting'), tone: 'neutral' }
     case 'held':
-      return { label: 'Held', tone: 'neutral' }
+      return { label: translate('web.phone.compute.pillHeld', 'Held'), tone: 'neutral' }
     case 'suspended':
-      return { label: 'Suspended', tone: 'neutral' }
+      return { label: translate('web.phone.compute.pillSuspended', 'Suspended'), tone: 'neutral' }
     case 'other':
       return { label: job.slurmState, tone: 'neutral' }
   }
@@ -68,9 +84,11 @@ export function computeJobPill(job: ResearchComputeJob): { label: string; tone: 
 
 /** The muted line under a job: its GPUs, then how long it ran or why it waits. */
 export function computeJobDetail(job: ResearchComputeJob): string {
-  const waitReason = job.heldByBudget ? 'Held for the GPU budget' : job.reason
+  const waitReason = job.heldByBudget
+    ? translate('web.phone.compute.heldForBudget', 'Held for the GPU budget')
+    : job.reason
   return [
-    job.gpus ? plural(job.gpus, 'GPU') : null,
+    job.gpus ? gpuCount(job.gpus) : null,
     isRunning(job) ? job.elapsed : waitReason,
     job.project?.run ?? null
   ]

@@ -12,7 +12,8 @@ import {
   WRITING_SHAPE_LINE,
   writingSectionName
 } from './research-writing-agent-guide'
-import { checkFindingLines, quickSteps } from './research-writing-agent-steps'
+import { checkFindingLines, compileProblemLines, quickSteps } from './research-writing-agent-steps'
+import type { CompileLogProblem } from './research-writing-compile-log'
 
 export { WRITING_GUIDE_LINE } from './research-writing-agent-guide'
 
@@ -32,6 +33,7 @@ export type WritingQuickRequest =
   | { kind: 'results-from-runs' }
   | { kind: 'tighten'; selection: ManuscriptSelection }
   | { kind: 'check-fix'; findings: readonly WritingFixFinding[]; total: number }
+  | { kind: 'compile-fix'; problems: readonly CompileLogProblem[]; logTail: string }
 
 export type WritingQuickKind = WritingQuickRequest['kind']
 
@@ -63,6 +65,8 @@ function quickVisible(request: WritingQuickRequest): string {
       return `Tighten the selected passage (${request.selection.relativePath}:${request.selection.startLine}–${request.selection.endLine}).`
     case 'check-fix':
       return `Fix the writing check findings (${request.total} listed by the check).`
+    case 'compile-fix':
+      return 'Fix the errors that stop the PDF build.'
   }
 }
 
@@ -76,6 +80,7 @@ function quickSection(request: WritingQuickRequest): string | null {
       return 'experiments'
     case 'tighten':
     case 'check-fix':
+    case 'compile-fix':
       return null
   }
 }
@@ -114,6 +119,9 @@ export function buildWritingQuickPrompt(
     '',
     ...(request.kind === 'tighten' ? selectionBlock(request.selection) : []),
     ...(request.kind === 'check-fix' ? checkFindingLines(request.findings, request.total) : []),
+    ...(request.kind === 'compile-fix'
+      ? compileProblemLines(request.problems, request.logTail)
+      : []),
     ...quickSteps(context, request),
     '',
     checkLoopLine(texPath, section)

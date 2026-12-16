@@ -1,12 +1,7 @@
-import type {
-  RuntimeFilePreviewResult,
-  RuntimeFileReadChunkResult,
-  RuntimeFileReadResult
-} from '../../../shared/runtime-types'
+import type { RuntimeFilePreviewResult, RuntimeFileReadResult } from '../../../shared/runtime-types'
 import { callRuntimeRpc } from './runtime-rpc-client'
 import { RuntimeRpcCallError } from './runtime-rpc-result'
 import type {
-  RuntimeFileDownloadResult,
   RuntimeFileOperationArgs,
   RuntimeFileReadArgs,
   RuntimeReadableFileContent
@@ -25,16 +20,14 @@ import { readRuntimeTerminalArtifactContent } from './runtime-terminal-artifact-
 import {
   pagedTextFileResult,
   pinRemoteFileAddress,
+  previewableBinaryMimeType,
   readRemoteFileInChunks,
   readRemoteFilePreview
 } from './runtime-paged-file-read'
 import { PRODUCT_NAME } from '../../../shared/product-brand'
-import { requestRemoteMediaUrl } from './runtime-media-url'
-
-const REMOTE_DOWNLOAD_CHUNK_BYTES = 384 * 1024
-const REMOTE_DOWNLOAD_UPDATE_REQUIRED_MESSAGE = `Remote file download requires a newer ${PRODUCT_NAME} server. Update the headless server and try again.`
-
-type RemoteFileDownloadArgs = NonNullable<ReturnType<typeof getRemoteFileArgs>>
+import { remoteMediaFileContent } from './runtime-media-url'
+import { largeFileInfo } from '../../../shared/large-file-guard'
+import { statRemoteRuntimeFile } from './runtime-file-range-client'
 
 // Why local only: an SSH read is the remote host's to check, and its relay never sees this field.
 export function localAccess(
@@ -55,16 +48,35 @@ export async function readRuntimeFileContent({
   access,
   terminalArtifactGrantId,
   pageOversizedBinary,
-  streamMedia
+  streamMedia,
+  largeFileGate
 }: RuntimeFileReadArgs): Promise<RuntimeReadableFileContent> {
   assertExternalSshReadOwnership(target, connectionId, expectedExternalSshTargetId)
   if (target.kind !== 'environment' || !worktreeId) {
-    return window.api.fs.readFile({
+    // Why a stat first: a read brings the whole file into the window, which is what the guard avoids.
+    const held =
+      largeFileGate && !previewableBinaryMimeType(filePath)
+        ? largeFileInfo(
+            (
+              await window.api.fs.stat({
+                filePath,
+                connectionId,
+                ...localAccess(connectionId, access)
+              })
+            ).size,
+            largeFileGate === 'allowed'
+          )
+        : null
+    if (held && held.state !== 'allowed') {
+      return { content: '', isBinary: false, largeFile: held }
+    }
+    const content = await window.api.fs.readFile({
       filePath,
       connectionId,
       includeLocalLogMetadata,
       ...localAccess(connectionId, access)
     })
+    return held ? { ...content, largeFile: held } : content
   }
   if (terminalArtifactGrantId) {
     return readRuntimeTerminalArtifactContent({
@@ -86,11 +98,15 @@ export async function readRuntimeFileContent({
     worktree: scratch?.worktreeSelector ?? toRuntimeWorktreeSelector(worktreeId),
     relativePath: readPath
   })
-  if (streamMedia) {
-    const media = await requestRemoteMediaUrl(remote).catch(() => null)
-    if (media) {
-      return { content: '', isBinary: true, mimeType: media.mimeType, mediaUrl: media.url }
-    }
+  const streamed = streamMedia ? await remoteMediaFileContent(remote) : null
+  if (streamed) {
+    return streamed
+  }
+  // Why: files.read refuses every raster image and PDF with 'binary_file', so asking it first only
+  // cost a round trip before the preview read that follows. An SVG is text and keeps files.read.
+  const binaryType = previewableBinaryMimeType(readPath)
+  if (binaryType && binaryType !== 'image/svg+xml') {
+    return readRemoteFilePreview(remote, { pageOversized: pageOversizedBinary === true })
   }
   let result: RuntimeFileReadResult
   try {
@@ -114,11 +130,20 @@ export async function readRuntimeFileContent({
     throw err
   }
   if (result.truncated) {
+    // Why here: a file under 512 KiB needs no extra call; a bigger one is sized before it is paged in.
+    const held = largeFileGate
+      ? largeFileInfo((await statRemoteRuntimeFile(remote)).size, largeFileGate === 'allowed')
+      : null
+    if (held && held.state !== 'allowed') {
+      return { content: '', isBinary: false, largeFile: held }
+    }
     // Why: files.read stops at 512 KiB to fit one reply; a truncated payload saved as
     // editable content would drop the rest of the file, so read the whole file in chunks.
     const paged = await readRemoteFileInChunks(remote)
     if (paged.kind === 'ok') {
-      return pagedTextFileResult(paged.bytes)
+      return held
+        ? { ...pagedTextFileResult(paged.bytes), largeFile: held }
+        : pagedTextFileResult(paged.bytes)
     }
     throw new Error(
       paged.kind === 'unsupported'
@@ -175,149 +200,4 @@ export async function readRuntimeFilePreview(
   )
 }
 
-export async function downloadRuntimeFile(
-  context: RuntimeFileOperationArgs,
-  filePath: string,
-  suggestedName: string
-): Promise<RuntimeFileDownloadResult> {
-  assertExternalSshReadOwnership(
-    context.target,
-    context.connectionId,
-    context.expectedExternalSshTargetId
-  )
-  const remoteArgs = getRemoteFileArgs(context, filePath)
-  if (!remoteArgs) {
-    if (hasRemoteRuntimeOwner(context)) {
-      throw new Error('Remote file is outside the owning runtime worktree')
-    }
-    if (context.connectionId) {
-      return window.api.fs.downloadFile({ filePath, connectionId: context.connectionId })
-    }
-    const result = await readRuntimeFilePreview(context, filePath)
-    return window.api.fs.saveDownloadedFile({
-      suggestedName,
-      content: result.content,
-      encoding: result.isBinary ? 'base64' : 'utf8'
-    })
-  }
-
-  if (!(await remoteChunkedDownloadAvailable(remoteArgs))) {
-    return downloadRemoteFileViaPreview(remoteArgs, suggestedName)
-  }
-
-  const download = await window.api.fs.startDownloadedFile({ suggestedName })
-  if (download.canceled) {
-    return download
-  }
-
-  let finished = false
-  try {
-    let offset = 0
-    for (;;) {
-      const chunk = await readRemoteDownloadChunk(remoteArgs, offset)
-      if (chunk.bytesRead > 0) {
-        await window.api.fs.appendDownloadedFileChunk({
-          transferId: download.transferId,
-          contentBase64: chunk.contentBase64
-        })
-      }
-      offset += chunk.bytesRead
-      if (chunk.eof) {
-        break
-      }
-      if (chunk.bytesRead <= 0) {
-        throw new Error('Remote download stalled before reaching EOF')
-      }
-    }
-    const result = await window.api.fs.finishDownloadedFile({ transferId: download.transferId })
-    finished = true
-    return result
-  } finally {
-    if (!finished) {
-      await window.api.fs.cancelDownloadedFile({ transferId: download.transferId }).catch(() => {})
-    }
-  }
-}
-
-async function remoteChunkedDownloadAvailable(
-  remoteArgs: RemoteFileDownloadArgs
-): Promise<boolean> {
-  try {
-    await callRuntimeRpc<RuntimeFileReadChunkResult>(
-      remoteArgs.target,
-      'files.readChunk',
-      {
-        worktree: remoteArgs.worktreeSelector,
-        relativePath: remoteArgs.relativePath,
-        offset: 0,
-        length: 1
-      },
-      { timeoutMs: 60_000 }
-    )
-    return true
-  } catch (error) {
-    // Why: compatible older headless servers may lack chunked downloads while
-    // still supporting preview-sized file reads that can complete the request.
-    if (error instanceof RuntimeRpcCallError && error.code === 'method_not_found') {
-      return false
-    }
-    throw error
-  }
-}
-
-async function readRemoteDownloadChunk(
-  remoteArgs: RemoteFileDownloadArgs,
-  offset: number
-): Promise<RuntimeFileReadChunkResult> {
-  return callRuntimeRpc<RuntimeFileReadChunkResult>(
-    remoteArgs.target,
-    'files.readChunk',
-    {
-      worktree: remoteArgs.worktreeSelector,
-      relativePath: remoteArgs.relativePath,
-      offset,
-      length: REMOTE_DOWNLOAD_CHUNK_BYTES
-    },
-    { timeoutMs: 60_000 }
-  )
-}
-
-async function downloadRemoteFileViaPreview(
-  remoteArgs: RemoteFileDownloadArgs,
-  suggestedName: string
-): Promise<RuntimeFileDownloadResult> {
-  try {
-    const result = await callRuntimeRpc<RuntimeFilePreviewResult>(
-      remoteArgs.target,
-      'files.readPreview',
-      { worktree: remoteArgs.worktreeSelector, relativePath: remoteArgs.relativePath },
-      { timeoutMs: 15_000 }
-    )
-    // Why: old servers use an empty, metadata-free binary result to signal an
-    // unsupported binary; recognized zero-byte previews are still complete.
-    if (result.isBinary && !result.content && !result.isImage && !result.mimeType) {
-      throw new Error(REMOTE_DOWNLOAD_UPDATE_REQUIRED_MESSAGE)
-    }
-    return window.api.fs.saveDownloadedFile({
-      suggestedName,
-      content: result.content,
-      encoding: result.isBinary ? 'base64' : 'utf8'
-    })
-  } catch (error) {
-    if (isUnsupportedRemotePreviewDownload(error)) {
-      throw new Error(REMOTE_DOWNLOAD_UPDATE_REQUIRED_MESSAGE)
-    }
-    throw error
-  }
-}
-
-function isUnsupportedRemotePreviewDownload(error: unknown): boolean {
-  if (!(error instanceof RuntimeRpcCallError)) {
-    return false
-  }
-  return (
-    error.code === 'method_not_found' ||
-    (error.code === 'runtime_error' &&
-      (error.message === 'file_too_large' || error.message === 'binary_file'))
-  )
-}
+export { downloadRuntimeFile } from './runtime-file-download-client'

@@ -82,5 +82,19 @@
     "text": "Switch language",
     "dynamic": false,
     "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/features/research/ResearchFigureItemMenuItems.tsx",
+    "kind": "jsx-text",
+    "text": "F2",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/features/research/ResearchWritingPdfBar.tsx",
+    "kind": "jsx-text",
+    "text": "PDF",
+    "dynamic": false,
+    "count": 1
   }
 ]

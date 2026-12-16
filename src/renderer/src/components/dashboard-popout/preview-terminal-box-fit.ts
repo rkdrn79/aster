@@ -14,6 +14,8 @@ type PreviewBoxFitTerminal = Pick<Terminal, 'rows' | 'buffer'>
 export function createPreviewBoxFit(args: {
   container: HTMLElement
   getTerminal: () => PreviewBoxFitTerminal | null
+  /** Told the scale after each fit (1 = shown at full size), e.g. to offer "fit to this panel". */
+  onScale?: (scale: number) => void
 }): { fit: () => void; schedule: () => void; dispose: () => void } {
   let disposed = false
   const frames = new PaneReparentFrameTracker(() => disposed)
@@ -26,6 +28,7 @@ export function createPreviewBoxFit(args: {
     }
     const scale = Math.min(1, box.clientWidth / Math.max(1, screen.offsetWidth))
     args.container.style.transform = scale < 1 ? `scale(${scale})` : ''
+    args.onScale?.(scale)
     const cellHeight = screen.offsetHeight / Math.max(1, terminal.rows)
     const cursorBottom = (terminal.buffer.active.cursorY + 1) * cellHeight * scale
     const anchorTop = cursorBottom <= box.clientHeight

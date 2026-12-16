@@ -28,6 +28,7 @@ import {
   type AgentTabLaunchContext
 } from './agent-tab-launch-context'
 import { handleTerminalWorkspaceEditorShortcut } from './terminal-workspace-editor-shortcuts'
+import { foregroundOwnsShortcut } from '@/lib/foreground-shortcut-owner'
 import type { TerminalActivationController } from './use-terminal-activation-actions'
 
 export function handleTerminalWorkspaceKeyDown(
@@ -47,7 +48,8 @@ export function handleTerminalWorkspaceKeyDown(
     mobileEmulatorEnabled,
     terminalShortcutPolicy
   } = controller
-  if (!activeWorktreeId) {
+  // Why: a page in front of the Workbench (the research hub) answers these chords for its own tabs.
+  if (!activeWorktreeId || foregroundOwnsShortcut(event)) {
     return
   }
   const context = getKeybindingContext(event.target)

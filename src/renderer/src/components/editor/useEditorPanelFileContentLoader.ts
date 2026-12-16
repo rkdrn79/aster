@@ -28,6 +28,11 @@ import { isFloatingWorkspaceId } from '../../../../shared/floating-workspace-wor
 import { chatScratchFileAddress } from '@/runtime/runtime-chat-scratch-file-address'
 import { stampCleanTabDiskBaseline } from './editor-clean-tab-disk-baseline'
 import { applyEditorFileLoadFailure } from './editor-deleted-file-reload'
+import {
+  forgetLargeEditorFile,
+  isLargeEditorFileAllowed,
+  noteLargeEditorFileLoaded
+} from './editor-soft-lock'
 
 const inFlightFileReads = new Map<string, InFlightContentRead<FileContent>>()
 
@@ -190,8 +195,16 @@ export function useEditorPanelFileContentLoader({
         const allowPagedPreview =
           !restoredOpenFile?.isDirty &&
           (!/\.(csv|tsv)$/i.test(filePath) || useAppStore.getState().editorDrafts[id] === undefined)
+        // Why: a read-only tab (a log, an artifact) or one with unsaved edits is never held back.
+        const largeFileAllowed = isLargeEditorFileAllowed(id)
+        const largeFileGate =
+          restoredOpenFile?.readOnly === true || restoredOpenFile?.isDirty
+            ? undefined
+            : largeFileAllowed
+              ? 'allowed'
+              : 'ask'
         // Keep file authorization and editable drafts isolated between concurrent reads.
-        const key = `${inFlightReadKey(readScope, filePath)}::${access?.kind ?? ''}${allowPagedPreview ? '' : '::editable'}`
+        const key = `${inFlightReadKey(readScope, filePath)}::${access?.kind ?? ''}${allowPagedPreview ? '' : '::editable'}${largeFileGate ? `::large-${largeFileGate}` : ''}`
         const registeredRead = inFlightFileReads.get(key)
         if (
           options?.force &&
@@ -216,7 +229,8 @@ export function useEditorPanelFileContentLoader({
               access,
               terminalArtifactGrantId: restoredOpenFile?.terminalArtifactGrantId,
               pageOversizedBinary: true,
-              streamMedia: true
+              streamMedia: true,
+              ...(largeFileGate ? { largeFileGate } : {})
             },
             allowPagedPreview
           )
@@ -241,6 +255,11 @@ export function useEditorPanelFileContentLoader({
           useAppStore.getState().setCsvPreviewOnly(id, Boolean(result.csvPreview))
         }
         delete fileLoadRetryAttemptsRef.current[id]
+        if (result.largeFile?.state === 'allowed') {
+          noteLargeEditorFileLoaded(id, result.largeFile.size)
+        } else {
+          forgetLargeEditorFile(id)
+        }
         setFileContents((prev) => ({ ...prev, [id]: result }))
         stampCleanTabDiskBaseline(id, result)
       } catch (err) {

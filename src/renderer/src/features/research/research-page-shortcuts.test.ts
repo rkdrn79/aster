@@ -146,7 +146,8 @@ describe('⌘1 to ⌘7 inside a project', () => {
     calls.project = null
     openResearchPageByIndex(2)
     openResearchPageByIndex(6)
-    expect(calls.order).toEqual(['view:research-writing', 'view:terminal'])
+    // Why the hub for Terminal: it has no page; it opens as a panel of the folder's own hub.
+    expect(calls.order).toEqual(['view:research-writing', 'view:research-hub'])
   })
 })
 

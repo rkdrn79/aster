@@ -6,6 +6,7 @@ import type {
 } from '../../../../shared/native-chat-types'
 import {
   buildDiffSummaries,
+  buildEditToolSummaries,
   normalizedToolEditFiles
 } from '../../../../shared/native-chat-edit-cards'
 
@@ -21,7 +22,7 @@ export type NativeChatDiffReveal = NativeChatDiffTarget & { requestId: number }
 
 export type NativeChatTurnDiffEdit = {
   call: NativeChatToolCallBlock
-  result: NativeChatToolResultBlock
+  result: NativeChatToolResultBlock | undefined
   fileIndex: number
   target: NativeChatDiffTarget
   order: number
@@ -56,7 +57,9 @@ export function nativeChatTurnDiffs(
   turnKeys: readonly (string | undefined)[],
   subagentSectionsOf?: ReadonlyMap<string, readonly string[]>,
   /** A turn only partly loaded, whose totals would read as the whole turn's. */
-  partialTurnKey?: string
+  partialTurnKey?: string,
+  /** Count the files the agent's own edit tools changed, not only the journal's Diff envelopes. */
+  includeEditTools = false
 ): Map<string, NativeChatTurnDiff> {
   const turns = new Map<string, Map<string, NativeChatTurnDiffFile>>()
   let editOrder = 0
@@ -66,7 +69,11 @@ export function nativeChatTurnDiffs(
       continue
     }
     const sections = subagentSectionsOf?.get(message.id)
-    for (const [call, edit] of buildDiffSummaries(message.blocks)) {
+    const sources = [
+      ...buildDiffSummaries(message.blocks),
+      ...(includeEditTools ? buildEditToolSummaries(message.blocks) : [])
+    ]
+    for (const [call, edit] of sources) {
       let files = turns.get(turnKey)
       if (!files) {
         files = new Map()

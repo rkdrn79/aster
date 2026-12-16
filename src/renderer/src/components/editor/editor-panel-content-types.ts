@@ -1,5 +1,6 @@
 import type { GitDiffResult } from '../../../../shared/git-diff-compare-types'
 import type { CsvFilePreview } from './csv/csv-file-content'
+import type { LargeFileInfo } from '../../../../shared/large-file-guard'
 
 /**
  * Thrown when a worktree's host owner is not yet known (the backing repo has
@@ -55,6 +56,8 @@ export type FileContent = {
   isImage?: boolean
   mimeType?: string
   fileIdentity?: string
+  /** Past the Editor's size guard: not read yet (`ask`), refused, or read after "Load anyway". */
+  largeFile?: LargeFileInfo
   loadError?: string
   /** Machine code from a runtime RPC failure; `loadError` alone may be prose (#21041). */
   loadErrorCode?: string

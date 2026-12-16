@@ -12,6 +12,7 @@ import {
   usePhoneProjects,
   type PhoneWorkspaceEntry
 } from './use-phone-projects'
+import { translate } from '@/i18n/i18n'
 
 type FamilyGroup = { key: string; label?: string; families: PhoneSessionFamily[] }
 
@@ -34,14 +35,22 @@ function groupFamilies(
       if (group) {
         group.families.push(family)
       } else {
-        groups.push({ key, label: project?.name ?? 'Other', families: [family] })
+        groups.push({
+          key,
+          label: project?.name ?? translate('web.phone.agents.other', 'Other'),
+          families: [family]
+        })
       }
     }
   } else if (live.length > 0) {
     groups.push({ key: 'live', families: live })
   }
   if (ended.length > 0) {
-    groups.push({ key: 'ended', label: 'Not running', families: ended })
+    groups.push({
+      key: 'ended',
+      label: translate('web.phone.agents.notRunning', 'Not running'),
+      families: ended
+    })
   }
   return groups
 }
@@ -56,8 +65,14 @@ export function PhoneAgentsScreen({ sessions }: { sessions: PhoneSession[] }): R
   const groups = groupFamilies(families, byWorkspaceId)
   if (groups.length === 0 && idleShells.length === 0) {
     return (
-      <PhoneEmptyState icon={Bot} title="No agents or terminals">
-        Open a project on Home and start a terminal there.
+      <PhoneEmptyState
+        icon={Bot}
+        title={translate('web.phone.agents.emptyTitle', 'No agents or terminals')}
+      >
+        {translate(
+          'web.phone.agents.emptyHint',
+          'Open a project on Home and start a terminal there.'
+        )}
       </PhoneEmptyState>
     )
   }
@@ -80,7 +95,9 @@ export function PhoneAgentsScreen({ sessions }: { sessions: PhoneSession[] }): R
     <PhoneScrollBody>
       {groups.length === 0 ? (
         <PhoneSection>
-          <PhoneSectionNote>No agents or busy terminals right now</PhoneSectionNote>
+          <PhoneSectionNote>
+            {translate('web.phone.agents.none', 'No agents or busy terminals right now')}
+          </PhoneSectionNote>
         </PhoneSection>
       ) : null}
       {groups.map((group) => (

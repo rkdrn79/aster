@@ -214,9 +214,7 @@ function proposalText(plan, cell, stage, experiment) {
       question ? `Answers ${question.id}: ${question.text ?? ''}` : null,
       hasText(cell.expect) ? `Expect: ${cell.expect.replace(/[.\s]+$/u, '')}.` : null,
       cell.compareTo?.length ? `Compared with ${cell.compareTo.join(', ')}.` : null,
-      cell.command
-        ? null
-        : 'No command yet: the agent writes it, or a Workbench chat implements it.'
+      cell.command ? null : 'No command yet: the agent writes it, or a coding chat implements it.'
     ]
       .filter(Boolean)
       .join(' ')

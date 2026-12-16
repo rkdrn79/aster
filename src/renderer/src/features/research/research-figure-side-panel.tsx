@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { ResearchSegmentedTrack, researchSegmentClass } from './research-segmented-track'
 import type { FiguresAgentScope } from './research-figures-agent-session'
 import type { ProjectFileOwner } from './research-project-files'
+import { translate } from '@/i18n/i18n'
 
 /** What a side-panel tab gets to work with: the project and the figure on the canvas. */
 export type FigureSidePanelContext = {
@@ -37,14 +38,43 @@ const BUILT_IN: readonly TabEntry[] = [
   { id: 'parts', label: 'Parts', order: 10, render: null },
   { id: 'history', label: 'History', order: 20, render: null }
 ]
-const PLACEHOLDERS: Record<string, { icon: typeof Shapes; text: string }> = {
-  parts: {
-    icon: Shapes,
-    text: 'Blocks, icons and templates to drop on the canvas will be listed here.'
-  },
-  history: {
-    icon: History,
-    text: 'No history yet. Ask the agent or save, and versions of this figure collect here.'
+function placeholderFor(id: string): { icon: typeof Shapes; text: string } {
+  switch (id) {
+    case 'parts':
+      return {
+        icon: Shapes,
+        text: translate(
+          'research.figures.side.partsPlaceholder',
+          'Blocks, icons and templates to drop on the canvas will be listed here.'
+        )
+      }
+    case 'history':
+      return {
+        icon: History,
+        text: translate(
+          'research.figures.side.historyPlaceholder',
+          'No history yet. Ask the agent or save, and versions of this figure collect here.'
+        )
+      }
+    default:
+      return {
+        icon: MessageSquareText,
+        text: translate('research.figures.side.nothing', 'Nothing here yet.')
+      }
+  }
+}
+
+/** A tab's name in the current language; a tab another module registers keeps its own label. */
+function tabLabel(tab: Pick<TabEntry, 'id' | 'label'>): string {
+  switch (tab.id) {
+    case AGENT_TAB_ID:
+      return translate('research.figures.side.agent', 'Agent')
+    case 'parts':
+      return translate('research.figures.side.parts', 'Parts')
+    case 'history':
+      return translate('research.figures.side.history', 'History')
+    default:
+      return tab.label
   }
 }
 const ACTIVE_KEY = 'aster.research-figures-side-tab.v1'
@@ -105,7 +135,7 @@ export function useActiveFigureSidePanelTab(): string {
 }
 
 function Placeholder({ id }: { id: string }): React.JSX.Element {
-  const entry = PLACEHOLDERS[id] ?? { icon: MessageSquareText, text: 'Nothing here yet.' }
+  const entry = placeholderFor(id)
   const Icon = entry.icon
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
@@ -147,7 +177,7 @@ export function ResearchFigureSidePanel({
         <ResearchSegmentedTrack
           ref={listRef}
           role="tablist"
-          aria-label="Figure side panel"
+          aria-label={translate('research.figures.side.region', 'Figure side panel')}
           className="w-full"
           onKeyDown={onKeyDown}
         >
@@ -161,14 +191,14 @@ export function ResearchFigureSidePanel({
                 data-tab-id={tab.id}
                 data-state={selected ? 'active' : 'inactive'}
                 id={`figure-side-tab-${tab.id}`}
-                aria-label={tab.label}
+                aria-label={tabLabel(tab)}
                 aria-selected={selected}
                 aria-controls={`figure-side-panel-${tab.id}`}
                 tabIndex={selected ? 0 : -1}
                 className={researchSegmentClass(selected, 'flex-1')}
                 onClick={() => openFigureSidePanelTab(tab.id)}
               >
-                {tab.label}
+                {tabLabel(tab)}
               </button>
             )
           })}

@@ -40,7 +40,9 @@ it('keeps a reset run in separate segments and turns log scale off for non-posit
       ]}
     />
   )
-  expect(container.querySelector('path')?.getAttribute('d')?.match(/M/g)).toHaveLength(2)
+  expect(
+    container.querySelector('svg[role="img"] path')?.getAttribute('d')?.match(/M/g)
+  ).toHaveLength(2)
   expect(screen.getByRole('switch', { name: 'Log scale' }).hasAttribute('disabled')).toBe(true)
   expect(screen.getByText(/Repeated x-axis values show the last recorded value/)).toBeTruthy()
 })

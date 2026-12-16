@@ -550,7 +550,7 @@ describe('watch card', () => {
       watch: testWatch('failed'),
       firedAt: '2026-12-14T08:30:00.000Z',
       condition: 'failed',
-      reason: 'The chat was closed'
+      reason: 'The chat refused it'
     }
   }
 
@@ -561,7 +561,7 @@ describe('watch card', () => {
         'The watch on lora-r16/seed-42 fired (if it fails), but the agent was not woken'
       )
     ).toBeInTheDocument()
-    expect(screen.getByText('The chat was closed')).toBeInTheDocument()
+    expect(screen.getByText('The chat refused it')).toBeInTheDocument()
   })
 
   it('asks this chat’s agent to check the Run once', async () => {

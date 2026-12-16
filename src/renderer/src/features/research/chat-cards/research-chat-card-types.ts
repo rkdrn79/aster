@@ -57,6 +57,15 @@ export type ResearchChatCardData = {
     condition: string
     reason: string | null
   }
+  /** Results kept for a chat whose tab was closed: one card per closed chat. */
+  'watch-parked': {
+    /** The closed chat's session id. */
+    owner: string
+    /** Its name as its host recorded it; null while unnamed or from an older host. */
+    ownerName: string | null
+    jobs: number
+    runs: number
+  }
   /** A research graph this chat defined: where it stands, while it runs and once it ends. */
   graph: { graph: GraphView }
   /** A human node of a graph, waiting on the person's Approve or Decline. */
@@ -77,6 +86,7 @@ export const RESEARCH_CHAT_CARD_KINDS = [
   'skeleton',
   'memory',
   'watch',
+  'watch-parked',
   'graph',
   'graph-node'
 ] as const satisfies readonly ResearchChatCardKind[]

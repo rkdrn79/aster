@@ -61,6 +61,9 @@ vi.mock(import('@/lib/reveal-in-file-manager'), async (importOriginal) => ({
   revealInFileManager
 }))
 
+const downloadFolderAsZip = vi.hoisted(() => vi.fn())
+vi.mock('./file-explorer-folder-zip', () => ({ downloadFolderAsZip }))
+
 vi.mock('./file-explorer-row-file-transfer', () => ({
   copyFileToOsClipboard: vi.fn(),
   downloadRemoteFile: vi.fn()
@@ -76,7 +79,10 @@ const fileNode: TreeNode = {
 
 function renderRevealItem(
   owner: Partial<
-    Pick<React.ComponentProps<typeof FileExplorerRowContextMenu>, 'connectionId' | 'node'>
+    Pick<
+      React.ComponentProps<typeof FileExplorerRowContextMenu>,
+      'connectionId' | 'node' | 'folderZipContext'
+    >
   > = {}
 ): ItemProps | undefined {
   renderToStaticMarkup(
@@ -113,6 +119,39 @@ function showsLocalOnlyHint(item: ItemProps | undefined): boolean {
 }
 
 describe('FileExplorerRowContextMenu host capabilities', () => {
+  const folderNode: TreeNode = {
+    name: 'src',
+    path: '/repo/src',
+    relativePath: 'src',
+    isDirectory: true,
+    depth: 0
+  }
+  const zipContext = {
+    target: { kind: 'environment' as const, environmentId: 'env-1' },
+    worktreeId: 'wt-1',
+    worktreePath: '/repo'
+  }
+  const zipItem = (): ItemProps | undefined =>
+    items.list.find((item) => React.Children.toArray(item.children).includes('Download as zip'))
+
+  it('offers Download as zip on a folder when the project can zip, and runs it for that folder', () => {
+    renderRevealItem({ node: folderNode, folderZipContext: zipContext })
+    zipItem()?.onSelect?.()
+    expect(downloadFolderAsZip).toHaveBeenCalledWith({
+      context: zipContext,
+      folderPath: '/repo/src',
+      folderName: 'src'
+    })
+  })
+
+  it('leaves Download as zip off files, and off projects that cannot zip', () => {
+    renderRevealItem({ node: fileNode, folderZipContext: zipContext })
+    expect(zipItem()).toBeUndefined()
+    items.list = []
+    renderRevealItem({ node: folderNode, folderZipContext: null })
+    expect(zipItem()).toBeUndefined()
+  })
+
   beforeEach(() => {
     items.list = []
     storeState.activeWorktreeId = 'wt-1'

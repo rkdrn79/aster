@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ResearchProjectRunLogTailResult } from '../../../shared/research/research-project-api'
 import { PhoneSectionNote } from './PhoneListLayout'
+import { translate } from '@/i18n/i18n'
 
 const LOG_LINES_COLLAPSED = 20
 // Why hidden by default: these are the harness's own records, already shown as metrics and media.
@@ -43,7 +44,9 @@ export function PhoneRunLog({
     showRecords
   )
   if (lines.length === 0 && records === 0) {
-    return <PhoneSectionNote>No log written yet</PhoneSectionNote>
+    return (
+      <PhoneSectionNote>{translate('web.phone.run.noLog', 'No log written yet')}</PhoneSectionNote>
+    )
   }
   const hidden = expanded ? 0 : Math.max(0, lines.length - LOG_LINES_COLLAPSED)
   return (
@@ -54,11 +57,15 @@ export function PhoneRunLog({
           onClick={() => setExpanded((value) => !value)}
           className={`${TOGGLE} border-b border-border`}
         >
-          {expanded ? 'Show only the newest lines' : `Show ${hidden} earlier lines`}
+          {expanded
+            ? translate('web.phone.run.newestOnly', 'Show only the newest lines')
+            : translate('web.phone.run.earlier', 'Show {{count}} earlier lines', { count: hidden })}
         </button>
       ) : null}
       <pre className="px-4 py-3 font-mono text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-        {lines.length ? lines.slice(hidden).join('\n') : 'Only metric and media records so far.'}
+        {lines.length
+          ? lines.slice(hidden).join('\n')
+          : translate('web.phone.run.onlyRecords', 'Only metric and media records so far.')}
       </pre>
       {records > 0 ? (
         <button
@@ -67,8 +74,10 @@ export function PhoneRunLog({
           className={`${TOGGLE} border-t border-border text-muted-foreground`}
         >
           {showRecords
-            ? 'Hide metric and media records'
-            : `Show ${records} metric and media records`}
+            ? translate('web.phone.run.hideRecords', 'Hide metric and media records')
+            : translate('web.phone.run.showRecords', 'Show {{count}} metric and media records', {
+                count: records
+              })}
         </button>
       ) : null}
     </div>

@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchProposal } from '../../../../../shared/research/research-proposals'
@@ -10,6 +10,7 @@ import { ResearchProposalRow } from '../research-proposal-row'
 import { useResearchRecords } from '../research-records-store'
 import { RAISED_CARD } from '../research-surface-classes'
 import { ResearchChatCardFrame } from './research-chat-card-frame'
+import { proposalAwaitsImplementation } from './research-chat-card-sources'
 import type { ResearchChatCardProps } from './research-chat-card-types'
 
 /** "Approved “Rerun with seed 2”", from the decision the page's own function recorded. */
@@ -32,7 +33,13 @@ export function ResearchChatProposalCard({
   chat,
   decided
 }: ResearchChatCardProps<'proposal'>): React.JSX.Element {
-  const { proposal, experiment } = card.data
+  const { experiment } = card.data
+  // Why: the card's list refreshes on a poll; an approval shows its Implement step at once.
+  const [approved, setApproved] = useState<ResearchProposal | null>(null)
+  const proposal =
+    approved?.id === card.data.proposal.id && card.data.proposal.state === 'pending'
+      ? approved
+      : card.data.proposal
   const runs = useResearchRecords((state) => state.document?.runs)
   const runName = useCallback(
     (reference: string) =>
@@ -42,7 +49,14 @@ export function ResearchChatProposalCard({
   // Why this chat: the person approved it here, so the Run starts here, not in another chat.
   const decisions = useResearchProposalDecisions(
     experiment,
-    (next) => decided(proposalReceiptText(next)),
+    (next) => {
+      // Why: an approved code change stays a card until it is implemented, Implement in reach.
+      if (proposalAwaitsImplementation(next)) {
+        setApproved(next)
+      } else {
+        decided(proposalReceiptText(next))
+      }
+    },
     {
       label: translate('research.chatCards.proposal.sendHere', 'Start it in this chat'),
       send: async (proposal) => {

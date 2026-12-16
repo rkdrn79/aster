@@ -141,7 +141,7 @@ export async function approveResearchProjectPlan(
   return approveResearchPlan(bundledHarness, root.path, plan, input)
 }
 
-/** The person's "Implement in Workbench": records which chat the approved proposal went to. */
+/** The person's "Implement": records which coding chat the approved proposal went to. */
 export async function handoffResearchProjectProposal(
   root: ResearchProjectRoot,
   input: { experiment: string; id: string; sessionId: string | null }

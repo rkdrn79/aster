@@ -32,7 +32,9 @@ import {
   type ProjectFileOwner
 } from './research-project-files'
 import { researchWindowSurfaceTarget } from './research-window-surface'
+import { openFileInResearchHub } from './research-file-open'
 import { openInMainWindowEditor } from './research-window-tab-actions'
+import { figureFileNameHintText } from './research-figure-texts'
 
 export type FigureFiles = { folder: string; slug: string }
 type Move = { from: string; to: string }
@@ -92,7 +94,7 @@ export async function renameFigure(
   }
 ): Promise<number> {
   if (!isFigureSlug(next.slug)) {
-    throw new Error('Use letters, digits and dashes for the file name.')
+    throw new Error(figureFileNameHintText())
   }
   const target = figureFilePaths(files.folder, next.slug).scene
   if (next.slug !== files.slug) {
@@ -293,15 +295,18 @@ export function revealFigure(owner: ProjectFileOwner, files: FigureFiles): Promi
   )
 }
 
-/** Opens a project file in the Workbench editor, as Writing's "Open in editor" does. */
+/** Opens a project file as an editor panel beside the chat, as Writing's "Open in editor" does. */
 export function openProjectFileInEditor(owner: ProjectFileOwner, relativePath: string): void {
   const filePath = projectAbsolutePath(owner, relativePath)
   if (researchWindowSurfaceTarget()) {
-    // Why: the Workbench editor is the main window's; this window asks it to open the file there.
+    // Why: the editor is the main window's; this window asks it to open the file there.
     openInMainWindowEditor(
       { workspaceId: owner.workspaceId, hostId: owner.hostId },
       { absolutePath: filePath, relativePath }
     )
+    return
+  }
+  if (openFileInResearchHub(owner.workspaceId, [{ absolutePath: filePath, relativePath }])) {
     return
   }
   const state = useAppStore.getState()

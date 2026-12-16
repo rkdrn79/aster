@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useShortcutKeyDetails } from '@/hooks/useShortcutLabel'
 import { translate } from '@/i18n/i18n'
 import { EXPERIMENT_PAGES, experimentPage, type ExperimentPage } from './research-experiment-page'
+import { ResearchPanelExperimentItems } from './ResearchPanelExperimentPicker'
 
 function experimentPageLabel(page: ExperimentPage): string {
   switch (page) {
@@ -66,14 +67,18 @@ export function ResearchExperimentPageTabs(): React.JSX.Element {
 
 /**
  * In a hub panel the four pages sit behind one small button in the dock tab bar, instead of a
- * block of tabs above the content.
+ * block of tabs above the content. In a column too narrow for the bar's other controls, the same
+ * button also lists the project's Experiments (`switchExperiment`), so one control holds both.
  */
 export function ResearchExperimentPageMenu({
   page,
-  onPageChange
+  onPageChange,
+  switchExperiment
 }: {
   page: ExperimentPage
   onPageChange: (page: ExperimentPage) => void
+  /** Also lists the Experiments the panel can show, marking this one. */
+  switchExperiment?: { selectedId: string | null }
 }): React.JSX.Element {
   return (
     <DropdownMenu>
@@ -93,7 +98,7 @@ export function ResearchExperimentPageMenu({
           <ChevronDown aria-hidden className="size-3.5 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40">
+      <DropdownMenuContent align="end" className={switchExperiment ? 'w-56' : 'w-40'}>
         <DropdownMenuRadioGroup
           value={page}
           onValueChange={(value) => {
@@ -109,6 +114,9 @@ export function ResearchExperimentPageMenu({
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        {switchExperiment ? (
+          <ResearchPanelExperimentItems selectedId={switchExperiment.selectedId} separated />
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

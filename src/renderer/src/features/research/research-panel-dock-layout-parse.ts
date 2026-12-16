@@ -36,6 +36,7 @@ export function parseResearchPanelDockLayout(value: unknown): ResearchPanelDockL
   const rawColumns: unknown = Reflect.get(value, 'columns')
   const rawFocused: unknown = Reflect.get(value, 'focusedColumnId')
   const rawWidth: unknown = Reflect.get(value, 'width')
+  const rawCollapsed: unknown = Reflect.get(value, 'collapsed')
   const known: Record<string, ResearchPanel> = {}
   if (rawPanels && typeof rawPanels === 'object') {
     for (const entry of Object.values(rawPanels)) {
@@ -95,6 +96,7 @@ export function parseResearchPanelDockLayout(value: unknown): ResearchPanelDockL
       typeof rawFocused === 'string' && columns.some((column) => column.id === rawFocused)
         ? rawFocused
         : (columns.at(-1)?.id ?? null),
-    width
+    width,
+    collapsed: rawCollapsed === true && columns.length > 0
   }
 }

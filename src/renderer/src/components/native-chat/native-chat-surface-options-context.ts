@@ -8,6 +8,8 @@ export type NativeChatSurfaceOptions = {
   contextPercent: boolean
   /** The empty composer rests at one line (it still grows as the person types). */
   oneLineComposer?: boolean
+  /** A turn that edited files ends with a "changed N files" row, counting the agent's own edit tools. */
+  turnFiles?: boolean
 }
 
 /** Fewer user messages than this keep the tick rail even where the outline is on. */

@@ -13,6 +13,7 @@ import {
   sendSubscriptionToHost,
   subscribeInGesture
 } from './phone-notify-push'
+import { translate } from '@/i18n/i18n'
 
 /**
  * The "Notify me" switch. `hidden` covers a browser without Web Push and a host without the
@@ -42,15 +43,27 @@ function refusalMessage(
 ): string {
   switch (reason) {
     case 'unsupported_endpoint':
-      return 'The server does not accept this browser’s push service.'
+      return translate(
+        'web.phoneNotify.unsupportedEndpoint',
+        'The server does not accept this browser’s push service.'
+      )
     case 'stale_key':
-      return 'The server changed its notification key. Try again.'
+      return translate(
+        'web.phoneNotify.staleKey',
+        'The server changed its notification key. Try again.'
+      )
     case 'not_paired':
-      return 'This phone is no longer paired with the server.'
+      return translate(
+        'web.phoneNotify.notPaired',
+        'This phone is no longer paired with the server.'
+      )
     case 'invalid_keys':
     case 'unavailable':
     case 'storage_failed':
-      return 'The server could not turn on notifications. Try again.'
+      return translate(
+        'web.phoneNotify.serverFailed',
+        'The server could not turn on notifications. Try again.'
+      )
   }
 }
 
@@ -112,7 +125,11 @@ export function togglePhoneNotify(): void {
     setSetting({ ...setting, busy: true, error: null })
     removeSubscription(registration).then(
       () => settle(false, null),
-      () => settle(true, 'Could not turn off notifications. Try again.')
+      () =>
+        settle(
+          true,
+          translate('web.phoneNotify.offFailed', 'Could not turn off notifications. Try again.')
+        )
     )
     return
   }
@@ -133,7 +150,13 @@ export function togglePhoneNotify(): void {
         setSetting({ status: 'blocked' })
         return
       }
-      settle(false, 'Could not turn on notifications. Check that the server is connected.')
+      settle(
+        false,
+        translate(
+          'web.phoneNotify.onFailed',
+          'Could not turn on notifications. Check that the server is connected.'
+        )
+      )
     })
 }
 

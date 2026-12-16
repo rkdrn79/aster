@@ -4,6 +4,7 @@ import { diffFigureElements, figureDiffCount } from './research-figure-diff'
 import type { FigureTarget } from './research-figures-export'
 import { readFigurePreviewHash } from './research-figure-preview'
 import { projectFileSignature, readProjectText } from './research-project-files'
+import { readProjectLargeText } from './research-project-images'
 
 async function signatureOrNull(target: FigureTarget, path: string) {
   return projectFileSignature(target.owner, path).catch(() => null)
@@ -17,7 +18,8 @@ export async function loadFigureFile(
   target: FigureTarget
 ): Promise<{ text: string; signature: string; stale: boolean }> {
   const files = figureFilePaths(target.folder, target.slug)
-  const text = await readProjectText(target.owner, files.scene)
+  // Why the large read: a scene with photos runs to megabytes, and it is kept on this Mac.
+  const text = await readProjectLargeText(target.owner, files.scene)
   const [scene, svg, pdf, previewHash, hash] = await Promise.all([
     projectFileSignature(target.owner, files.scene),
     signatureOrNull(target, files.svg),

@@ -6,6 +6,7 @@ import { snapshotPlot } from './research-plot-history'
 import type { FiguresAgentScope } from './research-figures-agent-session'
 import type { FigureTarget } from './research-figures-export'
 import { projectOwnerKey } from './research-project-files'
+import { translate } from '@/i18n/i18n'
 
 /** Where the Figure agent is in one request, as the canvas shows it. */
 export type FigureTurnPhase =
@@ -310,23 +311,39 @@ export function useFigureAgentEditing(
 export function figureTurnPhaseText(turn: FigureTurn): string {
   switch (turn.phase) {
     case 'sending':
-      return 'Sending…'
+      return translate('research.figures.turnPhase.sending', 'Sending…')
     case 'reading':
-      return 'Reading…'
+      return translate('research.figures.turnPhase.reading', 'Reading…')
     case 'drawing':
-      return `Drawing · round ${Math.max(1, turn.round)}`
+      return translate('research.figures.turnPhase.drawing', 'Drawing · round {{round}}', {
+        round: Math.max(1, turn.round)
+      })
     case 'checking':
       // Why no "of 3" past three: careful drawing's art director rounds check the preview more.
       return turn.checks > FIGURE_TURN_MAX_CHECKS
-        ? `Checking the preview · round ${turn.checks}`
-        : `Checking the preview · round ${Math.max(1, turn.checks)}/${FIGURE_TURN_MAX_CHECKS}`
+        ? translate(
+            'research.figures.turnPhase.checkingMore',
+            'Checking the preview · round {{round}}',
+            {
+              round: turn.checks
+            }
+          )
+        : translate(
+            'research.figures.turnPhase.checking',
+            'Checking the preview · round {{round}}/{{max}}',
+            { round: Math.max(1, turn.checks), max: FIGURE_TURN_MAX_CHECKS }
+          )
     case 'waiting':
-      return 'Waiting for you in the chat'
+      return translate('research.figures.turnPhase.waiting', 'Waiting for you in the chat')
     case 'done':
-      return 'Done'
+      return translate('research.figures.turnPhase.done', 'Done')
     case 'stopped':
-      return 'Stopped'
+      return translate('research.figures.turnPhase.stopped', 'Stopped')
     case 'failed':
-      return turn.error ? `Not sent · ${turn.error}` : 'Not sent'
+      return turn.error
+        ? translate('research.figures.turnPhase.failedWhy', 'Not sent · {{reason}}', {
+            reason: turn.error
+          })
+        : translate('research.figures.turnPhase.failed', 'Not sent')
   }
 }

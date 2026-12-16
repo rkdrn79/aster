@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useTranslation } from 'react-i18next'
 import { Activity, Repeat, Send } from 'lucide-react'
@@ -12,9 +11,8 @@ import { selectResearchWorkspaceContext } from './research-workspace-context'
 import { useResearchRecords } from './research-records-store'
 import { parseExecutionHostId } from '../../../../shared/execution-host'
 import { ResearchPageHeader } from './ResearchPageLayout'
-import { ResearchDelegateDialog, useDelegateDestinations } from './ResearchDelegateDialog'
-import { ResearchLoopStartDialog } from './ResearchLoopStartDialog'
-import { ResearchBackgroundTasksDialog } from './ResearchBackgroundTasksDialog'
+import { useDelegateDestinations } from './ResearchDelegateDialog'
+import { openResearchAgentDialog } from './research-agent-dialogs'
 import { openResearchExperimentPage } from './research-experiment-page'
 import { researchRunStatusLabel } from './research-run-status-label'
 import { researchActiveAgentTaskCount } from './research-live-agent-tasks'
@@ -44,9 +42,6 @@ function useActiveBackgroundTaskCount(): number {
 
 export function ResearchWorkbench(): React.JSX.Element {
   useTranslation()
-  const [delegateOpen, setDelegateOpen] = useState(false)
-  const [loopOpen, setLoopOpen] = useState(false)
-  const [backgroundTasksOpen, setBackgroundTasksOpen] = useState(false)
   const activeTasks = useActiveBackgroundTaskCount()
   const context = useAppStore(useShallow(selectResearchWorkspaceContext))
   const delegateDestinations = useDelegateDestinations(context.hostId)
@@ -62,7 +57,7 @@ export function ResearchWorkbench(): React.JSX.Element {
   return (
     <div className="shrink-0 text-foreground" data-research-workbench="">
       <ResearchPageHeader
-        title={translate('research.navigation.workbench', 'Workbench')}
+        title={translate('research.navigation.code', 'Code')}
         actions={
           <>
             <Button
@@ -79,7 +74,7 @@ export function ResearchWorkbench(): React.JSX.Element {
                     )
                   : translate('research.workbench.backgroundTasks', 'Background tasks')
               }
-              onClick={() => setBackgroundTasksOpen(true)}
+              onClick={() => openResearchAgentDialog('background-tasks')}
             >
               <Activity aria-hidden />
               {translate('research.workbench.backgroundTasks', 'Background tasks')}
@@ -89,7 +84,7 @@ export function ResearchWorkbench(): React.JSX.Element {
               size="sm"
               variant="ghost"
               disabled={!context.workspaceId || !context.hostId}
-              onClick={() => setLoopOpen(true)}
+              onClick={() => openResearchAgentDialog('loop')}
             >
               <Repeat aria-hidden />
               {translate('research.workbench.startLoop', 'Start research loop')}
@@ -100,7 +95,7 @@ export function ResearchWorkbench(): React.JSX.Element {
                   size="sm"
                   variant="ghost"
                   disabled={!context.workspaceId || !context.hostId}
-                  onClick={() => setDelegateOpen(true)}
+                  onClick={() => openResearchAgentDialog('delegate')}
                 >
                   <Send aria-hidden />
                   {translate('research.workbench.delegate', 'Delegate')}
@@ -149,20 +144,6 @@ export function ResearchWorkbench(): React.JSX.Element {
           </Button>
         </div>
       ) : null}
-      <ResearchLoopStartDialog open={loopOpen} onClose={() => setLoopOpen(false)} />
-      {backgroundTasksOpen ? (
-        <ResearchBackgroundTasksDialog
-          open={backgroundTasksOpen}
-          onClose={() => setBackgroundTasksOpen(false)}
-        />
-      ) : null}
-      <ResearchDelegateDialog
-        open={delegateOpen}
-        onClose={() => setDelegateOpen(false)}
-        sourceWorkspaceId={context.workspaceId}
-        sourceHostId={context.hostId}
-        sourceExperimentId={!workspaceMismatch ? (experiment?.id ?? null) : null}
-      />
     </div>
   )
 }

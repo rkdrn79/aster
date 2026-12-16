@@ -1,4 +1,5 @@
 import { app, clipboard, dialog, type BrowserWindow } from 'electron'
+import { parseChatDeepLink } from '../shared/chat-share-link'
 import { parseSkillShareId } from '../shared/skill-share-link'
 import { CLI_NAME, PRODUCT_NAME } from '../shared/product-brand'
 import { createMacAppActivationHandler } from './window/macos-app-activation'
@@ -50,6 +51,9 @@ const requestDesktopHandoff = createDesktopHandoff({
 function requestDesktopActivation(argv: readonly string[] = []): void {
   state.skillShareDeepLinks.capture(argv, (shareId) => {
     state.mainWindow?.webContents.send('ui:openSkillShare', shareId)
+  })
+  state.chatDeepLinks.capture(argv, (link) => {
+    state.mainWindow?.webContents.send('ui:openChatLink', link)
   })
   state.osOpenedDocuments.capture(argv, publishOsOpenedDocuments)
   // Why: a duplicate `orca serve` must not drag a headless server into opening a desktop window (#11935).
@@ -111,7 +115,7 @@ const preflightReady = runMainProcessPreflight({
 if (preflightReady) {
   void leaseAppImageGenerationForCurrentProcess()
   app.on('open-url', (event, url) => {
-    if (!parseSkillShareId(url)) {
+    if (!parseSkillShareId(url) && !parseChatDeepLink(url)) {
       return
     }
     event.preventDefault()
@@ -131,6 +135,7 @@ if (preflightReady) {
     }
   })
   state.skillShareDeepLinks.capture(process.argv)
+  state.chatDeepLinks.capture(process.argv)
   // Why no publish: nothing is listening this early, so the first renderer pulls these on mount.
   state.osOpenedDocuments.capture(process.argv)
   registerMainProcessIpcHandlers()

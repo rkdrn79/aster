@@ -1,9 +1,11 @@
 import { Suspense, lazy, useState } from 'react'
-import { FileText, Loader2 } from 'lucide-react'
+import { Download, FileText, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
+import { downloadProjectFile, runDownloadWithToast } from './research-figure-download'
 import { buildRebuttalPdf, type RebuttalPdfBuild } from './research-rebuttal-pdf'
+import { safeDownloadName } from './research-save-to-computer'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 
 const PdfViewer = lazy(() => import('@/components/editor/PdfViewer'))
@@ -48,6 +50,23 @@ export function ResearchRebuttalPdfPanel({
               ? translate('research.rebuttal.pdf.rebuild', 'Rebuild PDF')
               : translate('research.rebuttal.pdf.build', 'Build PDF')}
         </Button>
+        {build?.status === 'ok' ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void runDownloadWithToast(() =>
+                downloadProjectFile(
+                  snapshot.owner,
+                  build.pdfPath,
+                  `${safeDownloadName(snapshot.bundle.meta.name, 'rebuttal')}.pdf`
+                )
+              )
+            }
+          >
+            <Download aria-hidden /> {translate('research.rebuttal.pdf.save', 'Save PDF…')}
+          </Button>
+        ) : null}
         {build?.status === 'ok' ? (
           <span
             className={cn(

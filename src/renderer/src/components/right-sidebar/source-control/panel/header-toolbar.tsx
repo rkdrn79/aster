@@ -1,5 +1,6 @@
 import { ImeInput } from '@/lib/ime-text-field'
 import React, { useCallback, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { GitPullRequestArrow, Loader2, Search, X } from 'lucide-react'
 import type { GitBranchCompareSummary } from '../../../../../../shared/git-diff-compare-types'
 import type { GitBranchLineTotal } from '../../../../../../shared/git-status-types'
@@ -15,6 +16,7 @@ import { HostedReviewHeaderLink, HostedReviewIcon } from '../review/hosted-revie
 import { SourceControlBranchContextRow } from './branch-context-row'
 import { shouldShowSourceControlBranchContextChrome } from './branch-context-stats'
 import { SourceControlHeaderOverflowMenu } from './header-overflow-menu'
+import { useSidebarPanelHost } from '../../sidebar-panel-host'
 
 type SourceControlHeaderToolbarProps = {
   filterQuery: string
@@ -166,6 +168,7 @@ export function SourceControlHeaderToolbar({
   branchLineTotal
 }: SourceControlHeaderToolbarProps): React.JSX.Element {
   const filterInputRef = useRef<HTMLInputElement>(null)
+  const panelHost = useSidebarPanelHost()
   const normalizedFilter = filterQuery.trim()
   const showCollapsedToolbar = !filterExpanded
   const overflowProps = {
@@ -206,121 +209,136 @@ export function SourceControlHeaderToolbar({
       })
     : translate('auto.components.right.sidebar.SourceControl.b3c8f1a902', 'Filter files by name')
 
-  return (
-    <div className="border-b border-border px-3 pt-1.5 pb-1">
-      <div
-        className={cn('flex min-w-0 items-center gap-1', filterExpanded && 'w-full gap-1.5')}
-        data-filter-expanded={filterExpanded ? 'true' : 'false'}
-      >
-        {showCollapsedToolbar ? (
-          <>
-            {hostedReview ? (
-              <HostedReviewToolbarLink
-                review={hostedReview}
-                onOpenHostedReviewInChecks={onOpenHostedReviewInChecks}
-              />
-            ) : suppressedGitHubPRNumber !== null ? (
-              <SuppressedGitHubPRToolbar
-                number={suppressedGitHubPRNumber}
-                onRelink={onRelinkSuppressedGitHubPR}
-              />
-            ) : visibleCreatePrHeaderAction ? (
-              <CreatePrHeaderButton
-                action={visibleCreatePrHeaderAction}
-                isCreatePrIntentInFlight={isCreatePrIntentInFlight}
-                isCreatingPr={isCreatingPr}
-                onClick={onCreatePrHeaderClick}
-              />
-            ) : (
-              <span className="min-w-0 flex-1" aria-hidden="true" />
+  const hostedSlot = panelHost?.toolbarSlot && !filterExpanded ? panelHost.toolbarSlot : null
+  const showBranchContext = shouldShowSourceControlBranchContextChrome(
+    branchSummary,
+    compareBaseRef,
+    headDisplay
+  )
+  const row = (
+    <div
+      className={cn('flex min-w-0 items-center gap-1', filterExpanded && 'w-full gap-1.5')}
+      data-filter-expanded={filterExpanded ? 'true' : 'false'}
+    >
+      {showCollapsedToolbar ? (
+        <>
+          {hostedReview ? (
+            <HostedReviewToolbarLink
+              review={hostedReview}
+              onOpenHostedReviewInChecks={onOpenHostedReviewInChecks}
+            />
+          ) : suppressedGitHubPRNumber !== null ? (
+            <SuppressedGitHubPRToolbar
+              number={suppressedGitHubPRNumber}
+              onRelink={onRelinkSuppressedGitHubPR}
+            />
+          ) : visibleCreatePrHeaderAction ? (
+            <CreatePrHeaderButton
+              action={visibleCreatePrHeaderAction}
+              isCreatePrIntentInFlight={isCreatePrIntentInFlight}
+              isCreatingPr={isCreatingPr}
+              onClick={onCreatePrHeaderClick}
+            />
+          ) : (
+            <span className="min-w-0 flex-1" aria-hidden="true" />
+          )}
+          {(visibleCreatePrHeaderAction || suppressedGitHubPRNumber !== null) && !hostedReview ? (
+            // Why: keep filter/overflow pinned right without stretching Create PR.
+            <span className="min-w-0 flex-1" aria-hidden="true" />
+          ) : null}
+          <button
+            type="button"
+            data-testid="source-control-filter-toggle"
+            className={cn(
+              'relative inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
+              normalizedFilter && 'bg-muted text-foreground'
             )}
-            {(visibleCreatePrHeaderAction || suppressedGitHubPRNumber !== null) && !hostedReview ? (
-              // Why: keep filter/overflow pinned right without stretching Create PR.
-              <span className="min-w-0 flex-1" aria-hidden="true" />
+            onClick={expandFilter}
+            aria-label={filterToggleTitle}
+            title={filterToggleTitle}
+            aria-expanded={false}
+          >
+            <Search className="size-3.5" />
+            {normalizedFilter ? (
+              <span className="absolute right-1 top-1 size-1.5 rounded-full bg-foreground" />
             ) : null}
-            <button
-              type="button"
-              data-testid="source-control-filter-toggle"
-              className={cn(
-                'relative inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
-                normalizedFilter && 'bg-muted text-foreground'
+          </button>
+          {renderOverflowMenu(overflowProps)}
+        </>
+      ) : (
+        <>
+          {/* Why: expanded filter owns the toolbar row so typing isn't squeezed
+                  beside PR links or overflow actions — collapse to reach those. */}
+          <div className="flex min-w-0 w-full flex-1 items-center gap-1.5">
+            <Search className="size-3.5 shrink-0 text-muted-foreground" />
+            <ImeInput
+              ref={filterInputRef}
+              data-testid="source-control-filter-input"
+              type="text"
+              value={filterQuery}
+              onChange={(event) => onFilterQueryChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  collapseFilter()
+                }
+              }}
+              placeholder={translate(
+                'auto.components.right.sidebar.SourceControl.c35baf2f1e',
+                'Filter files'
               )}
-              onClick={expandFilter}
-              aria-label={filterToggleTitle}
-              title={filterToggleTitle}
-              aria-expanded={false}
-            >
-              <Search className="size-3.5" />
-              {normalizedFilter ? (
-                <span className="absolute right-1 top-1 size-1.5 rounded-full bg-foreground" />
-              ) : null}
-            </button>
-            {renderOverflowMenu(overflowProps)}
-          </>
-        ) : (
-          <>
-            {/* Why: expanded filter owns the toolbar row so typing isn't squeezed
-                beside PR links or overflow actions — collapse to reach those. */}
-            <div className="flex min-w-0 w-full flex-1 items-center gap-1.5">
-              <Search className="size-3.5 shrink-0 text-muted-foreground" />
-              <ImeInput
-                ref={filterInputRef}
-                data-testid="source-control-filter-input"
-                type="text"
-                value={filterQuery}
-                onChange={(event) => onFilterQueryChange(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') {
-                    event.preventDefault()
-                    collapseFilter()
-                  }
-                }}
-                placeholder={translate(
-                  'auto.components.right.sidebar.SourceControl.c35baf2f1e',
-                  'Filter files'
-                )}
-                className="min-w-0 w-full flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground/60"
-                aria-label={translate(
-                  'auto.components.right.sidebar.SourceControl.c35baf2f1e',
-                  'Filter files'
-                )}
-              />
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+              className="min-w-0 w-full flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground/60"
               aria-label={translate(
-                'auto.components.right.sidebar.SourceControl.d4f8c2a901',
-                'Clear and close filter'
+                'auto.components.right.sidebar.SourceControl.c35baf2f1e',
+                'Filter files'
               )}
-              title={translate(
-                'auto.components.right.sidebar.SourceControl.d4f8c2a901',
-                'Clear and close filter'
-              )}
-              onClick={clearAndCollapseFilter}
-            >
-              <X className="size-3.5" />
-            </Button>
-          </>
-        )}
-      </div>
-
-      {shouldShowSourceControlBranchContextChrome(branchSummary, compareBaseRef, headDisplay) ? (
-        <div className="mt-1">
-          <SourceControlBranchContextRow
-            summary={branchSummary}
-            compareBaseRef={compareBaseRef}
-            headDisplay={headDisplay}
-            manualReviewUrl={manualReviewUrl}
-            branchLineTotal={branchLineTotal}
-            onChangeBaseRef={onChangeBaseRef}
-            onRetry={onRefreshBranchCompare}
-          />
-        </div>
-      ) : null}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+            aria-label={translate(
+              'auto.components.right.sidebar.SourceControl.d4f8c2a901',
+              'Clear and close filter'
+            )}
+            title={translate(
+              'auto.components.right.sidebar.SourceControl.d4f8c2a901',
+              'Clear and close filter'
+            )}
+            onClick={clearAndCollapseFilter}
+          >
+            <X className="size-3.5" />
+          </Button>
+        </>
+      )}
     </div>
+  )
+  if (hostedSlot && !showBranchContext) {
+    return createPortal(row, hostedSlot)
+  }
+  return (
+    <>
+      {/* Why: hosted in a panel, the actions join its tab bar and the content starts below. */}
+      {hostedSlot ? createPortal(row, hostedSlot) : null}
+      <div className="border-b border-border px-3 pt-1.5 pb-1">
+        {hostedSlot ? null : row}
+        {showBranchContext ? (
+          <div className={hostedSlot ? undefined : 'mt-1'}>
+            <SourceControlBranchContextRow
+              summary={branchSummary}
+              compareBaseRef={compareBaseRef}
+              headDisplay={headDisplay}
+              manualReviewUrl={manualReviewUrl}
+              branchLineTotal={branchLineTotal}
+              onChangeBaseRef={onChangeBaseRef}
+              onRetry={onRefreshBranchCompare}
+            />
+          </div>
+        ) : null}
+      </div>
+    </>
   )
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import {
   figurePaperState,
   paperCopyPath,
@@ -21,6 +22,7 @@ import {
   type FigurePublishResult
 } from './research-figure-publish'
 import { refreshFigureList } from './research-figures-store'
+import { projectImageSrc } from './research-project-images'
 import {
   base64ToBytes,
   readProjectFile,
@@ -51,11 +53,11 @@ export function plotRunState(input: {
 export function plotRunHint(state: PlotRunState): string | null {
   switch (state) {
     case 'not-run':
-      return 'Not run yet'
+      return translate('research.figures.plot.hint.notRun', 'Not run yet')
     case 'stale':
-      return 'Script changed'
+      return translate('research.figures.plot.hint.stale', 'Script changed')
     case 'no-script':
-      return 'No script'
+      return translate('research.figures.plot.hint.noScript', 'No script')
     case 'current':
       return null
   }
@@ -76,8 +78,18 @@ export function plotFindingCounts(manifest: Pick<PlotManifest, 'findings'> | nul
 /** "2 errors · 1 warning", or null when the checks found nothing to fix. */
 export function plotFindingText(counts: { errors: number; warnings: number }): string | null {
   const parts = [
-    counts.errors ? `${counts.errors} error${counts.errors === 1 ? '' : 's'}` : null,
-    counts.warnings ? `${counts.warnings} warning${counts.warnings === 1 ? '' : 's'}` : null
+    counts.errors
+      ? translate('research.figures.plot.errors', '{{count}} errors', {
+          count: counts.errors,
+          defaultValue_one: '{{count}} error'
+        })
+      : null,
+    counts.warnings
+      ? translate('research.figures.plot.warnings', '{{count}} warnings', {
+          count: counts.warnings,
+          defaultValue_one: '{{count}} warning'
+        })
+      : null
   ].filter((part) => part !== null)
   return parts.length ? parts.join(' · ') : null
 }
@@ -94,13 +106,22 @@ export function plotPublishBlocked(input: {
   manuscript: string | null
 }): string | null {
   if (!input.manuscript) {
-    return 'The manuscript is not known yet.'
+    return translate(
+      'research.figures.plot.blocked.noManuscript',
+      'The manuscript is not known yet.'
+    )
   }
   if (input.run === 'stale') {
-    return 'The script changed since its last run. Ask the agent to run it first.'
+    return translate(
+      'research.figures.plot.blocked.stale',
+      'The script changed since its last run. Ask the agent to run it first.'
+    )
   }
   if (!input.hasPdf || input.run === 'not-run') {
-    return 'The plot has no PDF yet. Ask the agent to run it.'
+    return translate(
+      'research.figures.plot.blocked.noPdf',
+      'The plot has no PDF yet. Ask the agent to run it.'
+    )
   }
   return null
 }
@@ -110,7 +131,7 @@ export type PlotState = {
   script: string | null
   scriptSha256: string | null
   run: PlotRunState
-  /** The 216 dpi preview as a data URL; null before the first run. */
+  /** The 216 dpi preview as a URL to show (main's for a paired server); null before the first run. */
   png: string | null
 }
 
@@ -125,13 +146,14 @@ async function fileBytes(owner: ProjectFileOwner, path: string): Promise<Uint8Ar
 /** Reads what the page shows of a plot: its manifest, its script and hash, and its preview. */
 export async function readPlotState(
   owner: ProjectFileOwner,
-  plot: Pick<ListedPlot, 'folder' | 'slug' | 'script' | 'manifest' | 'png'>
+  plot: Pick<ListedPlot, 'folder' | 'slug' | 'script' | 'manifest' | 'png'>,
+  pngSignature?: string
 ): Promise<PlotState> {
   const files = plotFilePaths(plot.folder, plot.slug)
-  const [scriptBytes, manifestText, pngFile] = await Promise.all([
+  const [scriptBytes, manifestText, png] = await Promise.all([
     plot.script ? fileBytes(owner, files.script) : null,
     plot.manifest ? readProjectText(owner, files.manifest).catch(() => null) : null,
-    plot.png ? readProjectFile(owner, files.png).catch(() => null) : null
+    plot.png ? projectImageSrc(owner, files.png, pngSignature).catch(() => null) : null
   ])
   const manifest = manifestText === null ? null : parsePlotManifest(manifestText)
   const scriptSha256 = scriptBytes ? await bytesSha256(scriptBytes) : null
@@ -140,10 +162,7 @@ export async function readPlotState(
     script: scriptBytes ? new TextDecoder().decode(scriptBytes) : null,
     scriptSha256,
     run: plotRunState({ scriptSha256, manifest }),
-    png:
-      pngFile?.isBinary && pngFile.content
-        ? `data:${pngFile.mimeType ?? 'image/png'};base64,${pngFile.content}`
-        : null
+    png
   }
 }
 
@@ -251,7 +270,8 @@ export function useCachedPlotState<T>(
 }
 
 const states = new Map<string, PlotStateSlot<PlotState>>()
-const readOpenedPlotState: PlotStateReader<PlotState> = (owner, plot) => readPlotState(owner, plot)
+const readOpenedPlotState: PlotStateReader<PlotState> = (owner, plot, pngSignature) =>
+  readPlotState(owner, plot, pngSignature)
 
 /** A plot's state with its full preview, for the opened plot. */
 export function usePlotState(
@@ -277,13 +297,17 @@ export function usePlotPublish(
     }
     setPublishing(plot.slug)
     try {
-      toastPublished(await publishPlot({ owner, plot, manuscript, replace }), 'Copied to')
+      toastPublished(await publishPlot({ owner, plot, manuscript, replace }), 'copied')
       void refreshFigureList(owner).catch(() => undefined)
     } catch (cause) {
       if (cause instanceof FigurePublishConflict) {
         toastPublishConflict(cause, () => publish(plot, true))
       } else {
-        toast.error(`Not copied. ${cause instanceof Error ? cause.message : String(cause)}`)
+        toast.error(
+          translate('research.figures.plot.notCopied', 'Not copied. {{reason}}', {
+            reason: cause instanceof Error ? cause.message : String(cause)
+          })
+        )
       }
     } finally {
       setPublishing(null)

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { Download, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -16,7 +16,8 @@ export function ResearchLogPanel({
   error,
   failed = false,
   absentNote = null,
-  onOpenFull
+  onOpenFull,
+  onSave
 }: {
   path: string
   log: ResearchTextTail | null
@@ -27,6 +28,8 @@ export function ResearchLogPanel({
   failed?: boolean
   /** Opens the whole file in the editor; absent where no editor can reach it. */
   onOpenFull?: () => void
+  /** Saves the whole log file to this Mac, not only the tail loaded here. */
+  onSave?: () => void
 }): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [showMetricLines, setShowMetricLines] = useState(false)
@@ -129,9 +132,35 @@ export function ResearchLogPanel({
               />
               {translate('research.runInspector.log.showMetricLines', 'Show metric lines')}
             </label>
-            <Button size="xs" variant="outline" onClick={() => void copyLoadedTail()}>
+            <Button
+              size="xs"
+              variant="outline"
+              title={
+                log.truncated
+                  ? translate(
+                      'research.runInspector.log.copyTailTitle',
+                      'Copies the last 256 KiB. Save the log to get all of it.'
+                    )
+                  : undefined
+              }
+              onClick={() => void copyLoadedTail()}
+            >
               {translate('research.runInspector.log.copy', 'Copy log')}
             </Button>
+            {onSave ? (
+              <Button
+                size="xs"
+                variant="outline"
+                title={translate(
+                  'research.runInspector.log.saveTitle',
+                  'Save the whole log file to this computer'
+                )}
+                onClick={onSave}
+              >
+                <Download aria-hidden />
+                {translate('research.runInspector.log.save', 'Save')}
+              </Button>
+            ) : null}
           </div>
           {search || visibleLines.length < matchingLines.length || hiddenMetricLines ? (
             <p className="mt-1 text-2xs text-muted-foreground">

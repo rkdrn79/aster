@@ -1,3 +1,4 @@
+import type { ChatDeepLink } from '../../shared/chat-share-link'
 import type { MarkdownDocument } from '../../shared/filesystem-entry-types'
 import { ipcRenderer } from 'electron'
 import type { PersistedUIState } from '../../shared/persisted-ui-state-types'
@@ -36,6 +37,13 @@ export const uiStateAndMenuCommandsApi = {
   },
   consumePendingSkillShare: (): Promise<string | null> =>
     ipcRenderer.invoke('ui:consumePendingSkillShare'),
+  onOpenChatLink: (callback: (link: ChatDeepLink) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, link: ChatDeepLink): void => callback(link)
+    ipcRenderer.on('ui:openChatLink', listener)
+    return () => ipcRenderer.removeListener('ui:openChatLink', listener)
+  },
+  consumePendingChatLink: (): Promise<ChatDeepLink | null> =>
+    ipcRenderer.invoke('ui:consumePendingChatLink'),
   onOpenMarkdownFiles: (callback: (documents: MarkdownDocument[]) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, documents: MarkdownDocument[]): void =>
       callback(documents)

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { resolveDeadlineInstant } from '../../../../shared/research/conference-deadline-time'
 import type {
   ConferenceCatalog,
@@ -99,7 +100,7 @@ function editionEntries(edition: ConferenceEdition, status: EditionStatus): Dead
   const event: DeadlineEntry = {
     ...base,
     key: `${edition.id}:event`,
-    label: 'Conference',
+    label: translate('research.deadlinesPage.timeline.conference', 'Conference'),
     type: 'event',
     stage: 'event',
     wallClock: edition.start ?? '',

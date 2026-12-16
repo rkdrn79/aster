@@ -79,6 +79,7 @@ export function ResearchRebuttalHeaderActions({
         agentEdits={snapshot.bundle.meta.agentEdits}
         readOnly={readOnly}
         onAgentEditsChange={(mode) => void actions.setAgentEdits(mode).then(onError)}
+        snapshot={snapshot}
       />
     </>
   )

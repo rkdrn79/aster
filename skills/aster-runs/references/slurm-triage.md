@@ -17,7 +17,7 @@ Read the actual state and reason, match them below, apply the fix. Symptoms alon
    - **`Resources`.** Meaning: the GPUs, CPUs or memory are in use. Do: `squeue --start -j <id>`; ask for less.
    - **`QOSMax...`, `QOSGrp...`, `AssocGrp...`, `AssocMax...` (GRES, jobs, CPUs).** Meaning: your account or QOS cap is reached, not the cluster. Do: `squeue --me`, `sacctmgr show qos format=Name,MaxTRESPerUser,MaxJobsPerUser,MaxWall`; wait for your own job or request fewer GPUs.
    - **`PartitionTimeLimit`, `PartitionNodeLimit`.** Meaning: the request exceeds the partition limit; it never runs. Do: `scontrol show partition <p>`; cancel, fix `--time` or `--nodes`, resubmit.
-   - **`ReqNodeNotAvail` (UnavailableNodes).** Meaning: requested nodes are down, drained or reserved. Do: `sinfo -R`, `scontrol show reservation`; drop `--nodelist` or wait.
+   - **`ReqNodeNotAvail` (UnavailableNodes).** Meaning: requested nodes are down, drained or reserved. Do: `sinfo -R`, `scontrol show reservation`; drop `--nodelist` or wait. A job you pinned (`NodeList=`) to a full node shows this or `Resources`: move it to an idle node, `scontrol update JobId=<id> NodeList=<node>`.
    - **`Dependency`, `DependencyNeverSatisfied`.** Meaning: waits on another job; "never" = that job failed. Do: cancel and resubmit the chain.
    - **`JobHeldUser`, `JobHeldAdmin`.** Meaning: held. Do: under Aster's budget the hold is Aster's: report it, do not release (`aster gpu status`).
    - **`BeginTime`.** Meaning: deferred start. Do: wait.

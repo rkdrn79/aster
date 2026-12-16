@@ -27,6 +27,7 @@ import {
   NativeChatMarkdownImageLinkContext
 } from './NativeChatMarkdownImage'
 import { NativeChatMarkdownVideo } from './NativeChatMarkdownVideo'
+import { NativeChatMarkdownTable } from './NativeChatMarkdownTable'
 import { isPlayableVideoPath } from '../../../../shared/media-file-extensions'
 import './native-chat-markdown.css'
 
@@ -79,6 +80,7 @@ function createNativeChatImageExtension(
       img: ({ src, alt }) => (
         <NativeChatMarkdownImage src={src} alt={alt} onLinkClick={onLinkClick} />
       ),
+      table: ({ children }) => <NativeChatMarkdownTable>{children}</NativeChatMarkdownTable>,
       a: (props) => {
         const panelLink = parseAsterPanelLink(props.href)
         if (panelLink) {

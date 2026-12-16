@@ -1,3 +1,5 @@
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import type {
   ResearchMemoryList,
   ResearchMemoryReason,
@@ -57,6 +59,26 @@ export function retireResearchMemory(
   return call(() =>
     researchRecords.memory.retire(owner, { workspacePath: owner.workspacePath, id })
   )
+}
+
+/**
+ * The Undo on the retire toast: the record goes back to Remembered as it was. A record that left
+ * History since, or that came back already, says so instead of failing silently.
+ */
+export async function undoResearchMemoryRetire(
+  owner: ResearchRecordsOwner,
+  id: string,
+  summary: string
+): Promise<void> {
+  const failure = await call(() =>
+    researchRecords.memory.restore(owner, { workspacePath: owner.workspacePath, id })
+  )
+  if (failure) {
+    toast.error(
+      translate('research.memory.restoreFailed', 'Couldn’t bring back “{{summary}}”', { summary }),
+      { description: failure }
+    )
+  }
 }
 
 export function listResearchMemory(

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { restore, restoreElements } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { BinaryFileData } from '@excalidraw/excalidraw/types'
@@ -124,7 +125,7 @@ async function buildIcon(name: string, style: FigureStyle, unique: string): Prom
     ? ICON_SVGS[`../../../../research-harness/vendor/icons/lucide/${entry[1]}.svg`]
     : undefined
   if (!load) {
-    throw new Error(`No icon "${name}".`)
+    throw new Error(translate('research.figures.insert.noIcon', 'No icon “{{name}}”.', { name }))
   }
   const file = await svgFileData('aster-icon', lineIconSvg(await load(), style))
   const elements = restored([
@@ -165,7 +166,11 @@ function buildTemplate(name: string, style: FigureStyle): Promise<BuiltItem> {
             files: Object.values(scene.files)
           }
         })
-      : Promise.reject(new Error('Update Aster to insert templates.'))
+      : Promise.reject(
+          new Error(
+            translate('research.figures.insert.updateAster', 'Update Aster to insert templates.')
+          )
+        )
     built.catch(() => templateCache.delete(key))
     templateCache.set(key, built)
   }

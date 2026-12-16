@@ -82,6 +82,10 @@ const WORDS: Record<PhoneNotifyResearchKind, { one: string; noun: [string, strin
     one: 'A watch could not wake its agent.',
     noun: ['undelivered watch', 'undelivered watches']
   },
+  'watch-parked': {
+    one: 'Job results are waiting for a chat you closed.',
+    noun: ['closed chat waiting', 'closed chats waiting']
+  },
   escalation: {
     one: 'An agent stopped and is asking how to go on.',
     noun: ['stuck agent', 'stuck agents']
@@ -100,6 +104,7 @@ const WORDS: Record<PhoneNotifyResearchKind, { one: string; noun: [string, strin
 const NOTICE_HEADLINES: Partial<Record<PhoneNotifyResearchKind, string>> = {
   escalation: 'An agent needs you',
   'watch-failure': 'A watch needs you',
+  'watch-parked': 'A watch needs you',
   graph: 'Research graph',
   'graph-stuck': 'Research graph'
 }

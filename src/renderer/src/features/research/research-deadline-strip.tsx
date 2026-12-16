@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import {
@@ -52,7 +53,11 @@ export function ResearchDeadlineStrip({
   const visible = entries.filter((entry) => entry.epochMs >= rangeStart && entry.epochMs < rangeEnd)
 
   return (
-    <div className="px-6 pt-4" aria-label="Twelve-month deadline overview" role="group">
+    <div
+      className="px-6 pt-4"
+      aria-label={translate('research.deadlinesPage.strip.label', 'Twelve-month deadline overview')}
+      role="group"
+    >
       <div className="relative h-10 rounded-xl bg-muted/70 dark:bg-muted/55">
         {starts.slice(1, MONTHS_SHOWN).map((start) => (
           <span
@@ -112,11 +117,11 @@ export function ResearchDeadlineStrip({
       <div className="mt-1 flex justify-end gap-3 text-2xs text-muted-foreground" aria-hidden>
         <span className="flex items-center gap-1">
           <span className="h-3 w-1 rounded-full bg-foreground" />
-          Deadline
+          {translate('research.deadlinesPage.strip.deadline', 'Deadline')}
         </span>
         <span className="flex items-center gap-1">
           <span className="size-2.5 rounded-full border-2 border-foreground" />
-          After submission
+          {translate('research.deadlinesPage.afterSubmission', 'After submission')}
         </span>
       </div>
     </div>

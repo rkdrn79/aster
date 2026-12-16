@@ -108,6 +108,7 @@ describe('plot view', () => {
       <ResearchPlotListItem
         owner={owner}
         slug="flow"
+        folder=".aster/figures"
         state={state('stale')}
         active={false}
         usages={[12]}

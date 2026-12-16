@@ -57,7 +57,8 @@ export const researchRecords = {
     list: hostRecord('researchMemory.list', (api) => api.researchMemory?.list),
     decide: hostRecord('researchMemory.decide', (api) => api.researchMemory?.decide),
     edit: hostRecord('researchMemory.edit', (api) => api.researchMemory?.edit),
-    retire: hostRecord('researchMemory.retire', (api) => api.researchMemory?.retire)
+    retire: hostRecord('researchMemory.retire', (api) => api.researchMemory?.retire),
+    restore: hostRecord('researchMemory.restore', (api) => api.researchMemory?.restore)
   },
   writing: {
     check: hostRecord('researchWriting.check', (api) => api.researchHarness?.writingCheck),

@@ -288,6 +288,53 @@ describe('runtime file client', () => {
       )
     })
 
+    it('returns the image URL from main, not base64, when the editor opens a remote picture', async () => {
+      const remoteImageUrl = vi.fn().mockResolvedValue({
+        mediaUrl: 'orca-media://file/image?revision=2',
+        mimeType: 'image/png',
+        dimensions: null
+      })
+      Reflect.set(window.api, 'mediaPreview', { remoteUrl, remoteImageUrl })
+      await expect(
+        readRuntimeFileContent({
+          ...mediaFile,
+          filePath: '/remote/repo/figs/plot.png',
+          relativePath: 'figs/plot.png',
+          streamMedia: true
+        })
+      ).resolves.toEqual({
+        content: '',
+        isBinary: true,
+        isImage: true,
+        mimeType: 'image/png',
+        mediaUrl: 'orca-media://file/image?revision=2'
+      })
+      expect(remoteImageUrl).toHaveBeenCalledWith(
+        expect.objectContaining({ environmentId: 'env-1', relativePath: 'figs/plot.png' })
+      )
+      expect(runtimeEnvironmentCall).not.toHaveBeenCalled()
+    })
+
+    it('keeps an SVG on files.read: it is text, and no image URL serves it', async () => {
+      const remoteImageUrl = vi.fn()
+      Reflect.set(window.api, 'mediaPreview', { remoteUrl, remoteImageUrl })
+      runtimeEnvironmentCall.mockResolvedValue({
+        id: 'rpc-read',
+        ok: true,
+        result: { content: '<svg/>', truncated: false, byteLength: 6 },
+        _meta: { runtimeId: 'remote-runtime' }
+      })
+      await expect(
+        readRuntimeFileContent({
+          ...mediaFile,
+          filePath: '/remote/repo/figs/a.svg',
+          relativePath: 'figs/a.svg',
+          streamMedia: true
+        })
+      ).resolves.toEqual({ content: '<svg/>', isBinary: false })
+      expect(remoteImageUrl).not.toHaveBeenCalled()
+    })
+
     it('falls back to the old read when the grant fails or the file is not media', async () => {
       remoteUrl.mockRejectedValue(new Error('older server'))
       runtimeEnvironmentCall.mockResolvedValue({
@@ -311,7 +358,7 @@ describe('runtime file client', () => {
     })
   })
 
-  it('falls back to files.readPreview when a remote binary file is opened', async () => {
+  it('reads a remote PDF or picture with files.readPreview straight away', async () => {
     runtimeEnvironmentCall.mockImplementation((args: { method: string }) => {
       if (args.method === 'files.read') {
         return Promise.resolve({
@@ -348,12 +395,10 @@ describe('runtime file client', () => {
       mimeType: 'application/pdf'
     })
 
-    expect(runtimeEnvironmentCall).toHaveBeenCalledWith({
-      selector: 'env-1',
-      method: 'files.read',
-      params: { worktree: 'id:wt-1', relativePath: 'doc.pdf' },
-      timeoutMs: 15_000
-    })
+    // Why no files.read first: it refuses every PDF and raster image, so asking cost a round trip.
+    expect(runtimeEnvironmentCall).not.toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'files.read' })
+    )
     expect(runtimeEnvironmentCall).toHaveBeenCalledWith({
       selector: 'env-1',
       method: 'files.readPreview',
@@ -435,8 +480,8 @@ describe('runtime file client', () => {
     await expect(
       readRuntimeFileContent({
         target: { kind: 'environment' as const, environmentId: 'env-1' },
-        filePath: '/remote/repo/doc.pdf',
-        relativePath: 'doc.pdf',
+        filePath: '/remote/repo/weights.bin',
+        relativePath: 'weights.bin',
         worktreeId: 'wt-1'
       })
     ).rejects.toThrow('binary_file')

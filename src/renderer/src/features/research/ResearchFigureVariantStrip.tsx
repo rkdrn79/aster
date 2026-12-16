@@ -10,6 +10,7 @@ import {
   readFigureVariants,
   type FigureVariant
 } from './research-figure-variants'
+import { translate } from '@/i18n/i18n'
 
 const POLL_MS = 2500
 const THUMB_PX = 360
@@ -79,9 +80,17 @@ export function ResearchFigureVariantStrip({
       toast.error(failure)
       return
     }
-    toast.success(`Adopted variant ${variant.name.slice(1)}.`, {
-      description: 'The version it replaced is in History.'
-    })
+    toast.success(
+      translate('research.figures.variants.adopted', 'Adopted variant {{n}}.', {
+        n: variant.name.slice(1)
+      }),
+      {
+        description: translate(
+          'research.figures.variants.adoptedBody',
+          'The version it replaced is in History.'
+        )
+      }
+    )
     signatureRef.current = ''
     setVariants([])
     setPreviewing(null)
@@ -94,14 +103,14 @@ export function ResearchFigureVariantStrip({
     signatureRef.current = ''
     setVariants([])
     setPreviewing(null)
-    toast.message('Discarded the variants')
+    toast.message(translate('research.figures.variants.discarded', 'Discarded the variants'))
   }
 
   return (
     <div
       ref={stripRef}
       role="region"
-      aria-label="Figure variants"
+      aria-label={translate('research.figures.variants.region', 'Figure variants')}
       tabIndex={0}
       className="research-pane-in shrink-0 border-b border-border px-3 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
       onKeyDown={(event) => {
@@ -120,18 +129,22 @@ export function ResearchFigureVariantStrip({
     >
       <div className="flex items-center gap-2">
         <Layers className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="shrink-0 font-medium">Variants</span>
+        <span className="shrink-0 font-medium">
+          {translate('research.figures.variants.title', 'Variants')}
+        </span>
         <div
           className="flex min-w-0 items-center gap-2"
           role="group"
-          aria-label="Preview a variant"
+          aria-label={translate('research.figures.variants.preview', 'Preview a variant')}
         >
           {variants.map((variant, index) => (
             <button
               key={variant.name}
               type="button"
               aria-pressed={previewing === index}
-              aria-label={`Preview variant ${index + 1}`}
+              aria-label={translate('research.figures.variants.previewN', 'Preview variant {{n}}', {
+                n: index + 1
+              })}
               className={cn(
                 'flex h-12 w-20 items-center justify-center overflow-hidden rounded-lg border bg-white transition-[border-color,box-shadow] duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-ring',
                 previewing === index
@@ -149,7 +162,10 @@ export function ResearchFigureVariantStrip({
           ))}
         </div>
         <span className="min-w-0 truncate text-muted-foreground">
-          1/2/3 preview · Enter adopt · Esc discard all
+          {translate(
+            'research.figures.variants.keys',
+            '1/2/3 preview · Enter adopt · Esc discard all'
+          )}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-1">
           <Button
@@ -158,7 +174,12 @@ export function ResearchFigureVariantStrip({
             disabled={!current || busy}
             onClick={() => current && void adopt(current)}
           >
-            <Check aria-hidden /> Adopt{current ? ` ${(previewing ?? 0) + 1}` : ''}
+            <Check aria-hidden />{' '}
+            {current
+              ? translate('research.figures.variants.adoptN', 'Adopt {{n}}', {
+                  n: (previewing ?? 0) + 1
+                })
+              : translate('research.figures.variants.adopt', 'Adopt')}
           </Button>
           <Button
             size="xs"
@@ -167,7 +188,7 @@ export function ResearchFigureVariantStrip({
             disabled={busy}
             onClick={() => void discard()}
           >
-            <Trash2 aria-hidden /> Discard all
+            <Trash2 aria-hidden /> {translate('research.figures.variants.discard', 'Discard all')}
           </Button>
         </span>
       </div>
@@ -175,7 +196,9 @@ export function ResearchFigureVariantStrip({
         <div className="research-pane-in mt-2 flex h-64 items-center justify-center rounded-xl border border-border bg-white p-2">
           <img
             src={current.url}
-            alt={`Variant ${(previewing ?? 0) + 1}`}
+            alt={translate('research.figures.variants.alt', 'Variant {{n}}', {
+              n: (previewing ?? 0) + 1
+            })}
             className="max-h-full max-w-full object-contain"
           />
         </div>

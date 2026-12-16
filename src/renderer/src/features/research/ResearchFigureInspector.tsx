@@ -27,6 +27,7 @@ import {
 import { InspectorSelectSection } from './ResearchFigureInspectorSelect'
 import { ResearchFigureLayersPanel } from './ResearchFigureLayersPanel'
 import { hasFigureText, InspectorTextSection } from './ResearchFigureInspectorText'
+import { translate } from '@/i18n/i18n'
 
 const has = (
   context: InspectorContext,
@@ -104,11 +105,11 @@ function LockedChip({ context }: { context: InspectorContext }): React.JSX.Eleme
   return (
     <span className="flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
       <Lock className="size-3" aria-hidden />
-      Locked ·
+      {translate('research.figures.inspector.lockedDot', 'Locked ·')}
       <button
         type="button"
         className="rounded text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-        title="Unlock (⌥⌘L)"
+        title={translate('research.figures.inspector.unlockTip', 'Unlock (⌥⌘L)')}
         onClick={() => {
           const api = context.api()
           if (api) {
@@ -116,7 +117,7 @@ function LockedChip({ context }: { context: InspectorContext }): React.JSX.Eleme
           }
         }}
       >
-        Unlock
+        {translate('research.figures.inspector.unlock', 'Unlock')}
       </button>
     </span>
   )
@@ -125,32 +126,34 @@ function LockedChip({ context }: { context: InspectorContext }): React.JSX.Eleme
 function summary(context: InspectorContext): string {
   const units = selectionUnits(context.selected, context.elements)
   if (!units.length) {
-    return 'Nothing selected'
+    return translate('research.figures.inspector.none', 'Nothing selected')
   }
   if (units.length > 1) {
-    return `${units.length} selected`
+    return translate('research.figures.inspector.count', '{{count}} selected', {
+      count: units.length
+    })
   }
   const main = units[0].primary
   if (isAsterMathImage(main)) {
-    return 'Math'
+    return translate('research.figures.inspector.math', 'Math')
   }
   if (isPhoto(main)) {
-    return 'Photo'
+    return translate('research.figures.inspector.photo', 'Photo')
   }
   if (isIllustration(main)) {
-    return 'Illustration'
+    return translate('research.figures.inspector.illustration', 'Illustration')
   }
   const kind = kindOf(main)
   if (isPanelElement(main)) {
-    return 'Panel'
+    return translate('research.figures.inspector.panel', 'Panel')
   }
   return kind === 'shape'
-    ? 'Box'
+    ? translate('research.figures.inspector.box', 'Box')
     : kind === 'arrow'
-      ? 'Arrow'
+      ? translate('research.figures.inspector.arrow', 'Arrow')
       : kind === 'text'
-        ? 'Text'
-        : 'Element'
+        ? translate('research.figures.inspector.text', 'Text')
+        : translate('research.figures.inspector.element', 'Element')
 }
 
 /**
@@ -173,7 +176,7 @@ export function ResearchFigureInspector({
   const [layers, setLayers] = useState(false)
   return (
     <aside
-      aria-label="Inspector"
+      aria-label={translate('research.figures.inspector.title', 'Inspector')}
       className="research-panel-in-right surface-floating absolute top-2 right-2 bottom-2 z-10 flex w-[248px] flex-col overflow-hidden rounded-2xl"
       onKeyDown={(event) => {
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
@@ -184,15 +187,22 @@ export function ResearchFigureInspector({
     >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border pr-2 pl-3">
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
-          {layers ? 'Layers' : summary(context)}
+          {layers ? translate('research.figures.inspector.layers', 'Layers') : summary(context)}
         </span>
         {layers ? null : <LockedChip context={context} />}
         <Button
           size="icon-xs"
           variant={layers ? 'secondary' : 'ghost'}
-          aria-label="Layers"
+          aria-label={translate('research.figures.inspector.layers', 'Layers')}
           aria-pressed={layers}
-          title={layers ? 'Back to the Inspector' : 'Layers: every thing on the figure, top first'}
+          title={
+            layers
+              ? translate('research.figures.inspector.back', 'Back to the Inspector')
+              : translate(
+                  'research.figures.inspector.layersTip',
+                  'Layers: every thing on the figure, top first'
+                )
+          }
           onClick={() => setLayers(!layers)}
         >
           <Layers aria-hidden />
@@ -200,8 +210,8 @@ export function ResearchFigureInspector({
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label="Close the Inspector (⌘I)"
-          title="Close (⌘I)"
+          aria-label={translate('research.figures.inspector.closeAria', 'Close the Inspector (⌘I)')}
+          title={translate('research.figures.inspector.close', 'Close (⌘I)')}
           onClick={onClose}
         >
           <X aria-hidden />
@@ -216,7 +226,10 @@ export function ResearchFigureInspector({
           sections.map((section) => <section key={section.id}>{section.render(context)}</section>)
         ) : (
           <p className="px-3 py-3 text-xs text-muted-foreground">
-            Select something on the canvas to edit its role, place and size
+            {translate(
+              'research.figures.inspector.empty',
+              'Select something on the canvas to edit its role, place and size'
+            )}
           </p>
         )}
       </div>

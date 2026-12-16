@@ -77,8 +77,9 @@ it('retries errored root and selected nested folder once when workspace owner be
     />
   )
   await waitFor(() =>
-    expect(screen.getByRole('alert').textContent).toContain('host is unavailable')
+    expect(screen.getByRole('status').getAttribute('title')).toContain('host is unavailable')
   )
+  expect(screen.getByRole('status').textContent).toBe('Waiting for the workspace…')
   expect(readRuntimeDirectory).not.toHaveBeenCalled()
 
   act(() => {

@@ -10,6 +10,8 @@ export type ResearchWatchesApi = {
     workspacePath?: string
     targetId?: string | null
     all?: boolean
+    /** Only watches that wake this chat (its session id). */
+    owner?: string
   }) => Promise<ResearchRunWatchSummary[]>
   /**
    * Wakes the agent for events held after downtime: one watch or sweep by id, or `all`. A watch

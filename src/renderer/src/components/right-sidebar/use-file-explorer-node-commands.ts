@@ -3,6 +3,7 @@ import type { RefObject } from 'react'
 import { useCallback, useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { createNewTerminalTab } from '@/components/terminal/terminal-tab-create'
+import { useFileExplorerChrome } from './file-explorer-chrome-context'
 import type { Repo } from '../../../../shared/repo-types'
 import {
   buildAddProjectFromFolderModalData,
@@ -172,14 +173,19 @@ export function useFileExplorerNodeCommands({
     },
     [activeRepo, openModal]
   )
+  const openTerminalAt = useFileExplorerChrome()?.openTerminalAt
   const handleOpenInTerminal = useCallback(
     (node: TreeNode) => {
       if (!activeWorktreeId || !node.isDirectory) {
         return
       }
+      if (openTerminalAt) {
+        openTerminalAt(node.path)
+        return
+      }
       createNewTerminalTab(activeWorktreeId, undefined, { startupCwd: node.path })
     },
-    [activeWorktreeId]
+    [activeWorktreeId, openTerminalAt]
   )
 
   return {

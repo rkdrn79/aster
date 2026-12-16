@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { ResearchPanel } from './research-panel-dock-layout'
+import type * as PanelKinds from './research-panel-kinds'
 
 vi.mock('@/store', () => ({
   useAppStore: {
@@ -14,6 +15,15 @@ vi.mock('./research-home-projects', () => ({
   buildResearchHomeProjects: () => [],
   findResearchActiveProject: () => ({ project: null, workspace: null })
 }))
+vi.mock('./research-panel-tab-label', async () => {
+  const kinds = await vi.importActual<typeof PanelKinds>('./research-panel-kinds')
+  return {
+    useResearchPanelTabLabel: (panel: ResearchPanel) => kinds.researchPanelLabel(panel.kind),
+    useResearchPanelUnsaved: () => false,
+    useResearchPanelCount: () => null,
+    useResearchPanelShortcut: () => null
+  }
+})
 const navigation = vi.hoisted(() => ({ openResearchView: vi.fn() }))
 vi.mock('./research-navigation', () => navigation)
 // Why: the pages behind panels need the whole app; the dock only decides what mounts and shows.
@@ -205,4 +215,135 @@ it('fills the hub with one panel on focus and brings the other columns back', ()
   fireEvent.click(within(columns()[1]).getByRole('button', { name: 'Back to the chat' }))
   expect(columns().some((column) => column.classList.contains('hidden'))).toBe(false)
   expect(screen.getAllByRole('separator', { name: 'Resize panel columns' })).toHaveLength(2)
+})
+
+function tabNamed(name: string): HTMLElement {
+  return screen.getByRole('tab', { name })
+}
+
+it('closes a tab on a middle click', () => {
+  act(() => {
+    openResearchPanel({ kind: 'manuscript' }, { projectKey: PROJECT })
+    openResearchPanel({ kind: 'figures' }, { projectKey: PROJECT })
+  })
+  render(<Dock />)
+  fireEvent(
+    tabNamed('Writing').parentElement!,
+    new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })
+  )
+  const layout = useResearchPanelDock.getState().layouts[PROJECT]
+  expect(Object.values(layout.panels).map((panel) => panel.kind)).toEqual(['figures'])
+})
+
+it('moves between tabs with the arrow keys and closes the focused one with Delete', () => {
+  act(() => {
+    openResearchPanel({ kind: 'manuscript' }, { projectKey: PROJECT })
+    openResearchPanel({ kind: 'figures' }, { projectKey: PROJECT })
+    openResearchPanel({ kind: 'library' }, { projectKey: PROJECT })
+  })
+  render(<Dock />)
+  // Only the shown tab is a tab stop; the arrows walk the rest.
+  expect(tabNamed('Library').tabIndex).toBe(0)
+  expect(tabNamed('Writing').tabIndex).toBe(-1)
+  fireEvent.keyDown(tabNamed('Library'), { key: 'ArrowRight' })
+  expect(tabNamed('Writing').getAttribute('aria-selected')).toBe('true')
+  fireEvent.keyDown(tabNamed('Writing'), { key: 'End' })
+  expect(tabNamed('Library').getAttribute('aria-selected')).toBe('true')
+  fireEvent.keyDown(tabNamed('Library'), { key: 'Delete' })
+  expect(screen.queryByRole('tab', { name: 'Library' })).toBeNull()
+})
+
+it('lists the same actions on a tab as its options menu, plus closing the other tabs', () => {
+  act(() => {
+    openResearchPanel({ kind: 'manuscript' }, { projectKey: PROJECT })
+    openResearchPanel({ kind: 'figures' }, { projectKey: PROJECT })
+  })
+  render(<Dock />)
+  fireEvent.contextMenu(tabNamed('Writing'))
+  expect(screen.getByRole('menuitem', { name: 'Open full page' })).toBeTruthy()
+  expect(screen.getByRole('menuitem', { name: 'Close other tabs' })).toBeTruthy()
+  expect(screen.getByRole('menuitem', { name: 'Close tabs to the right' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Close other tabs' }))
+  const layout = useResearchPanelDock.getState().layouts[PROJECT]
+  expect(Object.values(layout.panels).map((panel) => panel.kind)).toEqual(['manuscript'])
+})
+
+function dragData(): DataTransfer {
+  return new DataTransfer()
+}
+
+it('reorders tabs by dragging one onto the half of another', () => {
+  act(() => {
+    openResearchPanel({ kind: 'manuscript' }, { projectKey: PROJECT })
+    openResearchPanel({ kind: 'figures' }, { projectKey: PROJECT })
+    openResearchPanel({ kind: 'library' }, { projectKey: PROJECT })
+  })
+  render(<Dock />)
+  const dataTransfer = dragData()
+  const library = tabNamed('Library').parentElement!
+  const writing = tabNamed('Writing').parentElement!
+  fireEvent.dragStart(library, { dataTransfer })
+  writing.getBoundingClientRect = () => new DOMRect(0, 0, 100, 28)
+  fireEvent.dragOver(writing, { dataTransfer, clientX: 10 })
+  expect(document.querySelector('[data-research-panel-tab-drop="before"]')).not.toBeNull()
+  fireEvent.drop(writing, { dataTransfer, clientX: 10 })
+  const layout = useResearchPanelDock.getState().layouts[PROJECT]
+  const kinds = layout.columns[0].panelIds.map((id) => layout.panels[id].kind)
+  expect(kinds).toEqual(['library', 'manuscript', 'figures'])
+  expect(document.querySelector('[data-research-panel-drop-zones]')).toBeNull()
+})
+
+it('offers the column edges while a tab is dragged and opens a column from a drop on one', () => {
+  act(() => {
+    openResearchPanel({ kind: 'manuscript' }, { projectKey: PROJECT })
+    openResearchPanel({ kind: 'figures' }, { projectKey: PROJECT })
+  })
+  render(<Dock />)
+  const dataTransfer = dragData()
+  fireEvent.dragStart(tabNamed('Figures').parentElement!, { dataTransfer })
+  const right = document.querySelector<HTMLElement>('[data-research-panel-drop-zone="after"]')
+  expect(right).not.toBeNull()
+  fireEvent.dragOver(right!, { dataTransfer })
+  fireEvent.drop(right!, { dataTransfer })
+  const layout = useResearchPanelDock.getState().layouts[PROJECT]
+  expect(
+    layout.columns.map((column) => column.panelIds.map((id) => layout.panels[id].kind))
+  ).toEqual([['manuscript'], ['figures']])
+})
+
+it('puts the columns back to an even share on a double click of their gap', () => {
+  act(() => {
+    openResearchPanel({ kind: 'manuscript' }, { projectKey: PROJECT })
+    openResearchPanel({ kind: 'runs' }, { projectKey: PROJECT, placement: 'side' })
+  })
+  render(<Dock />)
+  const separator = screen.getByRole('separator', { name: 'Resize panel columns' })
+  fireEvent.keyDown(separator, { key: 'ArrowRight' })
+  expect(useResearchPanelDock.getState().layouts[PROJECT].columns[0].weight).toBeGreaterThan(1)
+  fireEvent.doubleClick(separator)
+  expect(
+    useResearchPanelDock.getState().layouts[PROJECT].columns.map((column) => column.weight)
+  ).toEqual([1, 1])
+})
+
+it('lets tabs shrink and truncate before the actions at the end of the bar give way', () => {
+  act(() => {
+    openResearchPanel({ kind: 'manuscript' }, { projectKey: PROJECT })
+    openResearchPanel({ kind: 'figures' }, { projectKey: PROJECT })
+  })
+  const { container } = render(<Dock />)
+  // Why classes: happy-dom has no layout, so this guards the rule the e2e measures at 305 px.
+  for (const tab of container.querySelectorAll<HTMLElement>('[data-research-panel-tab]')) {
+    expect(tab.classList.contains('shrink-0')).toBe(false)
+    expect(tab.classList.contains('min-w-0') || /min-w-/.test(tab.className)).toBe(true)
+    const name = tab.querySelector('[role="tab"] span')
+    expect(name?.classList.contains('truncate')).toBe(true)
+    // Why the title: a cut name is still readable on hover.
+    expect(tab.querySelector('[role="tab"]')?.getAttribute('title')).toContain(
+      name?.textContent ?? 'missing'
+    )
+  }
+  const actions = container.querySelector<HTMLElement>('[data-research-panel-toolbar]')
+  expect(actions?.classList.contains('shrink-0')).toBe(true)
+  expect(container.querySelector('[role="tablist"]')?.className).toContain('flex-[1_1_0%]')
 })

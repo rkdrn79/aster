@@ -8,6 +8,7 @@ import type { ResearchDelegationRecord } from '../../../../shared/research/resea
 import type { Tab } from '../../../../shared/tab-types'
 import { formatAgentTypeLabel } from '../../../../shared/agent-type-label'
 import { enterResearchWorkspace } from './research-navigation'
+import { showResearchTabInHub } from './research-hub-chat-open'
 import { useResearchRecords } from './research-records-store'
 import { updateResearchDelegation } from './research-delegation-launch'
 import { researchDelegationDismissible } from './research-delegation-lifecycle'
@@ -27,6 +28,9 @@ async function openDelegationTab(
   }
   if (delegation.workbenchVisible !== true) {
     await updateResearchDelegation(delegation.id, { workbenchVisible: true })
+  }
+  if (showResearchTabInHub(delegation.targetWorkspaceId, tab.entityId, host.id)) {
+    return
   }
   enterResearchWorkspace({ id: delegation.targetWorkspaceId, executionHostId: host.id })
   const state = useAppStore.getState()
@@ -87,7 +91,7 @@ function DelegationRow({
             size="icon-xs"
             variant="ghost"
             aria-label={`Return ${delegation.task} to Background tasks`}
-            title="Hide from Workbench"
+            title="Hide from chats"
             onClick={() =>
               void updateResearchDelegation(delegation.id, { workbenchVisible: false }).catch(
                 (cause) => toast.error(`Task placement was not saved: ${String(cause)}`)
@@ -100,8 +104,8 @@ function DelegationRow({
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label={`Open ${delegation.task} in Workbench`}
-          title={tab ? 'Open in Workbench' : 'Agent tab unavailable'}
+          aria-label={`Open ${delegation.task}`}
+          title={tab ? 'Open' : 'Agent tab unavailable'}
           disabled={!tab}
           onClick={() =>
             void openDelegationTab(delegation, tab).catch((cause) =>

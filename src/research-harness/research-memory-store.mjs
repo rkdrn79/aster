@@ -192,23 +192,30 @@ async function resolveSource(project, input, type, env) {
   return { kind, ref }
 }
 
-function conflicts(folders, summary, { skipId = null, skipOverlapOf = null } = {}) {
+/** The approved or waiting record that says the same as `summary`, if any. */
+function liveTwin(folders, summary, { skipId = null, skipOverlapOf = null } = {}) {
   const key = normalizedSummaryKey(summary)
-  for (const record of [...folders.records, ...folders.candidates]) {
+  return [...folders.records, ...folders.candidates].find((record) => {
     if (record.id === skipId) {
-      continue
+      return false
     }
     const other = normalizedSummaryKey(record.summary)
-    if (
+    return (
       other === key ||
       (record.id !== skipOverlapOf && summaryOverlap(key, other) >= DUPLICATE_OVERLAP)
-    ) {
-      return new HarnessError(
-        'refused_duplicate',
-        `Already remembered as ${record.id} (${record.state}). Propose a correction with --replaces ${record.id} if it changed.`
-      )
-    }
+    )
+  })
+}
+
+function conflicts(folders, summary, { skipId = null, skipOverlapOf = null } = {}) {
+  const twin = liveTwin(folders, summary, { skipId, skipOverlapOf })
+  if (twin) {
+    return new HarnessError(
+      'refused_duplicate',
+      `Already remembered as ${twin.id} (${twin.state}). Propose a correction with --replaces ${twin.id} if it changed.`
+    )
   }
+  const key = normalizedSummaryKey(summary)
   const rejected = folders.history.find(
     (record) => record.state === 'rejected' && normalizedSummaryKey(record.summary) === key
   )
@@ -476,5 +483,44 @@ export async function retireMemory(
     const filed = await archive(paths, record, { reason: 'retired', code: reason, by: 'user' }, now)
     await remove(paths.records, id)
     return { record: filed }
+  })
+}
+
+/**
+ * The person's undo of a retire: the retired revision goes back to the approved records as it was
+ * (kind, scope, pin and clock unchanged). Only a record whose latest revision the person retired.
+ */
+export async function restoreMemory(projectPath, { id }) {
+  const project = await realpath(projectPath)
+  await readCatalog(project)
+  memoryId(id)
+  return withMemoryLock(project, async (paths) => {
+    const folders = await readMemoryFolders(project)
+    if (findIn(folders, id)) {
+      throw new HarnessError(
+        'already_live',
+        `${id} is already back in memory, so there is nothing to restore`
+      )
+    }
+    const latest = folders.history
+      .filter((record) => record.id === id)
+      .sort((left, right) => right.revision - left.revision)[0]
+    if (latest?.retired?.reason !== 'retired' || latest.state !== 'approved') {
+      throw new HarnessError(
+        'not_found',
+        `${id} is no longer a retired record in History, so it cannot be restored`
+      )
+    }
+    const twin = liveTwin(folders, latest.summary, { skipId: id })
+    if (twin) {
+      throw new HarnessError(
+        'refused_duplicate',
+        `${twin.id} now says the same thing, so ${id} was not restored`
+      )
+    }
+    const restored = { ...latest, retired: null }
+    await save(paths.records, restored)
+    await remove(paths.history, `${id}.r${latest.revision}`)
+    return { record: restored }
   })
 }

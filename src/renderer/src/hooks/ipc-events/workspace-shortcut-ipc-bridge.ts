@@ -7,6 +7,7 @@ import { activateAndRevealWorkspace } from '@/lib/worktree-activation'
 import { shouldShowWorktreeHistoryControls } from '@/lib/titlebar-worktree-history-controls'
 import { openResearchPageByIndex } from '@/features/research/research-page-shortcuts'
 import { goResearchHistory } from '@/features/research/research-history-store'
+import { cycleResearchPanelTabOnHistoryChord } from '@/features/research/research-panel-tab-cycle'
 import { deleteHoveredWorkspaceImmediately } from '@/components/sidebar/hovered-workspace-delete'
 import { isFloatingWorkspacePanelFocused } from '@/lib/floating-workspace-terminal-actions'
 import { isGitRepoKind } from '../../../../shared/repo-kind'
@@ -125,7 +126,10 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
     window.api.ui.onWorktreeHistoryNavigate((direction) => {
       const store = useAppStore.getState()
       if (store.settings?.researchUiEnabled === true) {
-        if (shouldShowWorktreeHistoryControls(store.activeView)) {
+        if (
+          shouldShowWorktreeHistoryControls(store.activeView) &&
+          !cycleResearchPanelTabOnHistoryChord(direction)
+        ) {
           goResearchHistory(direction)
         }
         return

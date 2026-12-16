@@ -18618,7 +18618,7 @@
         "send": "Envoyer",
         "noPty": "Aucun terminal actif — rebasculez pour vous reconnecter.",
         "locked": "La saisie est détenue par un autre appareil.",
-        "placeholder": "Posez votre question, @ pour référencer des fichiers, / pour les commandes",
+        "placeholder": "Posez votre question, @ pour référencer des fichiers et des expériences, / pour les commandes",
         "loadingFiles": "Chargement des fichiers...",
         "noFiles": "Aucun fichier correspondant",
         "filesLoadFailed": "Impossible de charger les fichiers",
@@ -20655,6 +20655,12 @@
       "loadingSettings": "Chargement des paramètres…",
       "loading": "Chargement de la langue…",
       "saving": "Enregistrement de la langue…"
+    }
+  },
+  "research": {
+    "relativeTime": {
+      "justNow": "à l’instant",
+      "recently": "récemment"
     }
   }
 }

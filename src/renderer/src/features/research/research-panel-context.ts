@@ -10,14 +10,16 @@ import {
 const KIND_NOUNS: Record<ResearchPanelKind, string> = {
   manuscript: 'manuscript',
   figures: 'figures',
-  runs: 'runs',
+  runs: 'experiments',
   graph: 'research graph',
   experiment: 'experiment notebook',
   library: 'library',
   rebuttal: 'rebuttal',
   memory: 'project memory',
   files: 'file explorer',
-  terminal: 'terminal'
+  terminal: 'terminal',
+  changes: 'source control',
+  editor: 'editor'
 }
 
 export const RESEARCH_PANEL_CONTEXT_LABEL = 'open panels'
@@ -53,13 +55,21 @@ export function researchPanelContextBody(
     .map((id) => layout.panels[id])
     .filter((panel): panel is ResearchPanel => Boolean(panel))
   const lines: string[] = []
-  if (viewing) {
+  if (layout.collapsed) {
+    // Why: a folded dock is not on screen, so the person is looking at the chat alone.
+    const open = [viewing, ...shown, ...background].filter((panel): panel is ResearchPanel =>
+      Boolean(panel)
+    )
+    lines.push(
+      `open but folded away, not on screen: ${open.map((panel) => describe(panel, subjects)).join('; ')}`
+    )
+  } else if (viewing) {
     lines.push(`viewing: ${describe(viewing, subjects)}`)
   }
-  if (shown.length > 0) {
+  if (!layout.collapsed && shown.length > 0) {
     lines.push(`also on screen: ${shown.map((panel) => describe(panel, subjects)).join('; ')}`)
   }
-  if (background.length > 0) {
+  if (!layout.collapsed && background.length > 0) {
     lines.push(
       `open in background tabs: ${background.map((panel) => describe(panel, subjects)).join('; ')}`
     )

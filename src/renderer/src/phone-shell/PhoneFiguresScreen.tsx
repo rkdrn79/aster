@@ -1,15 +1,21 @@
 import { useState } from 'react'
 import { Image, RefreshCw } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
 import type { PhoneFigure } from './phone-figures'
 import { usePhoneNavigation } from './phone-navigation-store'
 import { PhoneHostThumbnail } from './PhoneHostImage'
 import { PhoneEmptyState, PhoneScrollBody, PhoneSection } from './PhoneListLayout'
 import { usePhoneFigures } from './use-phone-figures'
 
-const KIND_LABELS: Record<PhoneFigure['kind'], string> = {
-  diagram: 'Diagram',
-  plot: 'Plot from Runs',
-  image: 'Image'
+function kindLabel(kind: PhoneFigure['kind']): string {
+  switch (kind) {
+    case 'diagram':
+      return translate('web.phone.figures.kindDiagram', 'Diagram')
+    case 'plot':
+      return translate('web.phone.figures.kindPlot', 'Plot from Runs')
+    case 'image':
+      return translate('web.phone.figures.kindImage', 'Image')
+  }
 }
 
 /** The project's figures and plots with thumbnails; a tap opens one full screen. */
@@ -27,7 +33,11 @@ export function PhoneFiguresScreen({
     return (
       <PhoneEmptyState
         icon={Image}
-        title={read.status === 'error' ? 'Couldn’t read the figures' : 'Reading figures…'}
+        title={
+          read.status === 'error'
+            ? translate('web.phone.figures.readFailed', 'Couldn’t read the figures')
+            : translate('web.phone.figures.reading', 'Reading figures…')
+        }
       >
         {read.status === 'error' ? read.message : null}
       </PhoneEmptyState>
@@ -36,15 +46,22 @@ export function PhoneFiguresScreen({
   const { figures, workFolder } = read.project
   if (figures.length === 0) {
     return (
-      <PhoneEmptyState icon={Image} title="No figures yet">
-        {`Figures and plots the Figure agent makes appear here from ${workFolder}/.`}
+      <PhoneEmptyState icon={Image} title={translate('web.phone.figures.none', 'No figures yet')}>
+        {translate(
+          'web.phone.figures.noneHint',
+          'Figures and plots the Figure agent makes appear here from {{folder}}/.',
+          { folder: workFolder }
+        )}
       </PhoneEmptyState>
     )
   }
   return (
     <PhoneScrollBody>
       <PhoneSection
-        label={`${figures.length} in ${workFolder}`}
+        label={translate('web.phone.figures.count', '{{count}} in {{folder}}', {
+          count: figures.length,
+          folder: workFolder
+        })}
         trailing={
           <button
             type="button"
@@ -52,7 +69,7 @@ export function PhoneFiguresScreen({
             className="-my-3 -mr-2 flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-foreground active:bg-accent"
           >
             <RefreshCw className="size-3.5" aria-hidden />
-            Refresh
+            {translate('web.phone.refresh', 'Refresh')}
           </button>
         }
       >
@@ -91,7 +108,7 @@ export function PhoneFiguresScreen({
                 {figure.slug}
               </span>
               <span className="mt-0.5 block truncate text-[13px] leading-snug text-muted-foreground">
-                {[KIND_LABELS[figure.kind], figure.folder].join(' · ')}
+                {[kindLabel(figure.kind), figure.folder].join(' · ')}
               </span>
             </span>
           </button>

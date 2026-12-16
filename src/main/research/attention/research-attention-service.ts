@@ -17,6 +17,7 @@ import type { ResearchAttentionStateStore } from './research-attention-state'
 import { ResearchRecordChangedError } from './research-decision-binding'
 import {
   graphInboxItems,
+  parkedWatchInboxItems,
   pausedRemoteRunItems,
   signalInboxItems,
   watchInboxItems
@@ -40,6 +41,8 @@ export type ResearchAttentionDeps = {
   /** Null where no desktop carries Runs (the desktop itself); else whether one is attached now. */
   desktopAttached: (runtime: ResearchAttentionRuntime) => boolean | null
   claims: (root: ResearchProjectRoot) => Promise<ResearchClaimsReading | null>
+  /** A chat's name from this host's chat records, for a closed chat's waiting results. */
+  chatName?: (sessionId: string) => string | null
   now: () => Date
 }
 
@@ -55,7 +58,8 @@ export const RESEARCH_PUSHED_INBOX_KINDS: ReadonlySet<ResearchInboxItemKind> = n
   'claim-mismatch',
   'skeleton',
   'held-job',
-  'remote-run-paused'
+  'remote-run-paused',
+  'watch-parked'
 ])
 
 const SIGNAL_LIFETIME_MS: Record<'escalation' | 'held-job', number> = {
@@ -149,6 +153,14 @@ export class ResearchAttentionService {
         const project = await researchGraphProject(runtime, { worktree: selector })
         items.push(...(await graphInboxItems(project, target, now)))
         items.push(...watchInboxItems(watches, [root.path, project], target, now))
+        items.push(
+          ...parkedWatchInboxItems(
+            watches,
+            [root.path, project],
+            target,
+            this.deps.chatName ?? (() => null)
+          )
+        )
         if (desktop === false) {
           items.push(...(await pausedRemoteRunItems(root, target)))
         }

@@ -8,6 +8,7 @@ import { joinPath } from '@/lib/path'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/worktree-runtime-owner'
 import type { ResearchProjectLibraryReadResult } from '../../../shared/research/research-project-library-api'
 import { PhoneEmptyState, PhoneRow, PhoneScrollBody, PhoneSection } from './PhoneListLayout'
+import { translate } from '@/i18n/i18n'
 
 type PaperRow = { path: string; title: string; detail: string }
 
@@ -24,7 +25,9 @@ function paperRows(result: ResearchProjectLibraryReadResult): PaperRow[] {
       title: entry?.title ?? name,
       detail: entry
         ? [entry.authors, entry.year, entry.venue].filter(Boolean).join(' · ')
-        : `${Math.max(1, Math.round(pdf.bytes / 1024))} KB · no bibliography entry`
+        : translate('web.phone.papers.noEntry', '{{size}} KB · no bibliography entry', {
+            size: Math.max(1, Math.round(pdf.bytes / 1024))
+          })
     }
   })
 }
@@ -88,7 +91,11 @@ export function PhonePapersList({
     return (
       <PhoneEmptyState
         icon={BookOpen}
-        title={state.status === 'loading' ? 'Reading the Library…' : 'Library unavailable'}
+        title={
+          state.status === 'loading'
+            ? translate('web.phone.papers.reading', 'Reading the Library…')
+            : translate('web.phone.papers.unavailable', 'Library unavailable')
+        }
       >
         {state.status === 'error' ? state.message : null}
       </PhoneEmptyState>
@@ -96,8 +103,10 @@ export function PhonePapersList({
   }
   if (state.rows.length === 0) {
     return (
-      <PhoneEmptyState icon={BookOpen} title="No papers yet">
-        PDFs saved in {state.papersPath} show up here.
+      <PhoneEmptyState icon={BookOpen} title={translate('web.phone.papers.none', 'No papers yet')}>
+        {translate('web.phone.papers.noneHint', 'PDFs saved in {{path}} show up here.', {
+          path: state.papersPath
+        })}
       </PhoneEmptyState>
     )
   }

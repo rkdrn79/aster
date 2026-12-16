@@ -174,7 +174,7 @@ function RejectAction({
 
 /**
  * A proposal that waits for the user in Needs you: a pending one to approve or reject, or an
- * approved one whose code change goes to Workbench. Shows the exact command and why.
+ * approved one whose code change goes to a coding chat. Shows the exact command and why.
  */
 export function ResearchProposalRow({
   proposal,
@@ -186,7 +186,7 @@ export function ResearchProposalRow({
   decisions: ResearchProposalDecisions
   /** A Run's name for its `<experiment>/<run>` reference. */
   runName: (reference: string) => string
-  /** "Implement in Workbench" for an approved `needsCode` proposal. */
+  /** "Implement" for an approved `needsCode` proposal: a coding chat takes it. */
   onImplement: () => void
 }): React.JSX.Element {
   const busy = decisions.busyId !== null
@@ -265,7 +265,7 @@ export function ResearchProposalRow({
           ) : (
             <Button size="xs" disabled={busy} onClick={onImplement}>
               <Code aria-hidden />
-              {translate('research.proposalRow.implement', 'Implement in Workbench')}
+              {translate('research.proposalRow.implement', 'Implement')}
             </Button>
           )
         }

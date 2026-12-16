@@ -3,10 +3,12 @@ import { toast } from 'sonner'
 import { ArrowLeft, Columns2, Copy, History, RotateCcw, Shapes } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { getIntlLocale, translate } from '@/i18n/i18n'
+import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { cn } from '@/lib/utils'
 import { useFigureEditorHandle } from './research-figure-editor-handle'
 import {
-  FIGURE_CHECKPOINT_LABELS,
+  figureCheckpointLabel,
   figureSnapshotThumbnail,
   listFigureHistory,
   readFigureSnapshot,
@@ -47,15 +49,16 @@ export function historyTimeText(at: string, now = Date.now()): string {
   const when = new Date(at)
   const minutes = Math.round((now - when.getTime()) / 60_000)
   if (minutes < 1) {
-    return 'just now'
+    return translate('research.relativeTime.justNow', 'just now')
   }
   if (minutes < 60) {
-    return `${minutes} min ago`
+    return formatUiRelativeTime(-minutes * 60_000)
   }
-  const time = when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const locale = getIntlLocale()
+  const time = when.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
   return new Date(now).toDateString() === when.toDateString()
     ? time
-    : `${when.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
+    : `${when.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}, ${time}`
 }
 
 /** A version's picture, small in the list and large in its preview. */
@@ -93,7 +96,11 @@ function Deltas({ entry }: { entry: FigureHistoryEntry }): React.JSX.Element | n
   return (
     <span
       className="tabular-nums"
-      aria-label={`${deltas.added} added, ${deltas.changed} changed, ${deltas.removed} removed`}
+      aria-label={translate(
+        'research.figures.history.deltasAria',
+        '{{added}} added, {{changed}} changed, {{removed}} removed',
+        { added: deltas.added, changed: deltas.changed, removed: deltas.removed }
+      )}
     >
       {deltas.added ? `+${deltas.added} ` : ''}
       {deltas.changed ? `~${deltas.changed} ` : ''}
@@ -125,7 +132,11 @@ export function ResearchFigureHistoryPanel(): React.JSX.Element {
     }
   }, [target, key, revision])
   if (!target) {
-    return <p className="p-4 text-xs text-muted-foreground">Open a figure to see its history</p>
+    return (
+      <p className="p-4 text-xs text-muted-foreground">
+        {translate('research.figures.history.openFirst', 'Open a figure to see its history')}
+      </p>
+    )
   }
   const entries = loaded?.key === key ? loaded.entries : []
   const open = entries.find((entry) => entry.id === openId) ?? null
@@ -141,9 +152,17 @@ export function ResearchFigureHistoryPanel(): React.JSX.Element {
     if (failure) {
       toast.error(failure)
     } else {
-      toast.success(`Restored the version from ${historyTimeText(entry.at)}.`, {
-        description: 'The version it replaced is kept in History too.'
-      })
+      toast.success(
+        translate('research.figures.history.restored', 'Restored the version from {{when}}.', {
+          when: historyTimeText(entry.at)
+        }),
+        {
+          description: translate(
+            'research.figures.history.restoredBody',
+            'The version it replaced is kept in History too.'
+          )
+        }
+      )
       setOpenId(null)
     }
   }
@@ -156,9 +175,15 @@ export function ResearchFigureHistoryPanel(): React.JSX.Element {
     try {
       const text = await readFigureSnapshot(target.owner, target.slug, entry.id)
       const slug = await createFigureFromText(target.owner, target.slug, text)
-      toast.success(`Opened the version as ${slug}.`)
+      toast.success(
+        translate('research.figures.history.openedAs', 'Opened the version as {{slug}}.', { slug })
+      )
     } catch (cause) {
-      toast.error(`Not duplicated. ${cause instanceof Error ? cause.message : String(cause)}`)
+      toast.error(
+        translate('research.figures.history.notDuplicated', 'Not duplicated. {{reason}}', {
+          reason: cause instanceof Error ? cause.message : String(cause)
+        })
+      )
     } finally {
       setWorking(false)
     }
@@ -167,7 +192,7 @@ export function ResearchFigureHistoryPanel(): React.JSX.Element {
   if (open) {
     return (
       <section
-        aria-label="Version preview"
+        aria-label={translate('research.figures.history.previewAria', 'Version preview')}
         className="research-pane-in scrollbar-sleek flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3 text-xs"
       >
         <Button
@@ -176,22 +201,25 @@ export function ResearchFigureHistoryPanel(): React.JSX.Element {
           className="h-7 self-start"
           onClick={() => setOpenId(null)}
         >
-          <ArrowLeft aria-hidden /> All versions
+          <ArrowLeft aria-hidden /> {translate('research.figures.history.all', 'All versions')}
         </Button>
         <FigureHistoryThumbnail target={target} entry={open} large />
         <p className="pt-1 text-[13px] font-medium">
-          {FIGURE_CHECKPOINT_LABELS[open.kind]} · {historyTimeText(open.at)}
+          {figureCheckpointLabel(open.kind)} · {historyTimeText(open.at)}
         </p>
         <p className="text-muted-foreground">{open.what}</p>
         <p className="text-muted-foreground">
           <Deltas entry={open} />
         </p>
         <p className="text-2xs text-muted-foreground">
-          Read-only preview. Restoring keeps the current version in History.
+          {translate(
+            'research.figures.history.readOnly',
+            'Read-only preview. Restoring keeps the current version in History.'
+          )}
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <Button size="xs" className="h-7" disabled={working} onClick={() => void restore(open)}>
-            <RotateCcw aria-hidden /> Restore
+            <RotateCcw aria-hidden /> {translate('research.figures.history.restore', 'Restore')}
           </Button>
           <Button
             size="xs"
@@ -200,7 +228,8 @@ export function ResearchFigureHistoryPanel(): React.JSX.Element {
             disabled={working}
             onClick={() => void duplicate(open)}
           >
-            <Copy aria-hidden /> Duplicate as new figure
+            <Copy aria-hidden />{' '}
+            {translate('research.figures.history.duplicate', 'Duplicate as new figure')}
           </Button>
         </div>
       </section>
@@ -208,7 +237,10 @@ export function ResearchFigureHistoryPanel(): React.JSX.Element {
   }
 
   return (
-    <section aria-label="Figure history" className="flex min-h-0 flex-1 flex-col">
+    <section
+      aria-label={translate('research.figures.history.region', 'Figure history')}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3 text-xs">
         <History className="size-4 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{target.slug}</span>
@@ -219,23 +251,26 @@ export function ResearchFigureHistoryPanel(): React.JSX.Element {
           disabled={pickedEntries.length !== 2}
           title={
             pickedEntries.length === 2
-              ? 'Compare the two picked versions'
-              : 'Pick two versions to compare'
+              ? translate('research.figures.history.compareTip', 'Compare the two picked versions')
+              : translate('research.figures.history.pickTwo', 'Pick two versions to compare')
           }
           onClick={() => setComparing(true)}
         >
-          <Columns2 aria-hidden /> Compare
+          <Columns2 aria-hidden /> {translate('research.figures.history.compare', 'Compare')}
           {pickedEntries.length ? ` (${pickedEntries.length}/2)` : ''}
         </Button>
       </div>
       {entries.length === 0 ? (
         <p className="p-4 text-xs text-muted-foreground">
-          No history yet — ask the agent or save to start one
+          {translate(
+            'research.figures.history.empty',
+            'No history yet — ask the agent or save to start one'
+          )}
         </p>
       ) : (
         <ul
           className="research-pane-in scrollbar-sleek min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2"
-          aria-label="Versions"
+          aria-label={translate('research.figures.history.versions', 'Versions')}
         >
           {entries.map((entry) => (
             <li
@@ -243,7 +278,11 @@ export function ResearchFigureHistoryPanel(): React.JSX.Element {
               className="flex items-center gap-2 rounded-lg p-2 pl-2 transition-colors duration-(--duration-fast) hover:bg-accent/70 has-[[data-state=checked]]:bg-accent"
             >
               <Checkbox
-                aria-label={`Pick the version from ${historyTimeText(entry.at)} to compare`}
+                aria-label={translate(
+                  'research.figures.history.pickAria',
+                  'Pick the version from {{when}} to compare',
+                  { when: historyTimeText(entry.at) }
+                )}
                 checked={picked.includes(entry.id)}
                 onCheckedChange={(checked) =>
                   setPicked((current) =>
@@ -256,13 +295,21 @@ export function ResearchFigureHistoryPanel(): React.JSX.Element {
               <button
                 type="button"
                 className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring"
-                aria-label={`Preview: ${FIGURE_CHECKPOINT_LABELS[entry.kind]}, ${entry.what}, ${historyTimeText(entry.at)}`}
+                aria-label={translate(
+                  'research.figures.history.previewItemAria',
+                  'Preview: {{kind}}, {{what}}, {{when}}',
+                  {
+                    kind: figureCheckpointLabel(entry.kind),
+                    what: entry.what,
+                    when: historyTimeText(entry.at)
+                  }
+                )}
                 onClick={() => setOpenId(entry.id)}
               >
                 <FigureHistoryThumbnail target={target} entry={entry} />
                 <span className="min-w-0 flex-1 text-xs">
                   <span className="block truncate text-[13px] leading-snug font-medium">
-                    {FIGURE_CHECKPOINT_LABELS[entry.kind]}
+                    {figureCheckpointLabel(entry.kind)}
                   </span>
                   <span className="block truncate text-muted-foreground" title={entry.what}>
                     {entry.what}

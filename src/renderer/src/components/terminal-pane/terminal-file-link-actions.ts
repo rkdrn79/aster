@@ -30,6 +30,8 @@ export type TerminalFileLinkActionDeps = {
   onOpenFailure?: (failure: FileOpenFailure) => void
   /** The tab that owns the link; editor opens place themselves relative to its group. */
   sourceTabId?: string | null
+  /** A changed file's link: "Open file" shows its diff where the layout can, else the file. */
+  preferDiff?: boolean
 }
 
 export type FileLinkActions = Pick<

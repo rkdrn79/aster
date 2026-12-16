@@ -26,12 +26,18 @@ export function PhoneNotifyMenuItem(): React.JSX.Element | null {
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled className="min-h-11">
           <BellOff aria-hidden />
-          Notifications unavailable
+          {translate('web.phoneNotify.unavailable', 'Notifications unavailable')}
         </DropdownMenuItem>
         <PhoneNotifyNote>
           {setting.status === 'home-screen'
-            ? 'Add Aster to your Home Screen from Safari, then open it there to get notifications.'
-            : 'Notifications are blocked. Allow them for Aster in Settings → Notifications.'}
+            ? translate(
+                'web.phoneNotify.homeScreenFirst',
+                'Add Aster to your Home Screen from Safari, then open it there to get notifications.'
+              )
+            : translate(
+                'web.phoneNotify.blocked',
+                'Notifications are blocked. Allow them for Aster in Settings → Notifications.'
+              )}
         </PhoneNotifyNote>
       </>
     )
@@ -52,12 +58,15 @@ export function PhoneNotifyMenuItem(): React.JSX.Element | null {
         }}
       >
         <Bell aria-hidden />
-        <span className="flex-1">Notify me</span>
+        <span className="flex-1">{translate('web.phoneNotify.notifyMe', 'Notify me')}</span>
         <SwitchIndicator checked={setting.enabled} />
       </DropdownMenuItem>
       <PhoneNotifyNote>
         {setting.error ??
-          'When an agent needs you or a Run ends, even with Aster closed. Sends names only.'}
+          translate(
+            'web.phoneNotify.hint',
+            'When an agent needs you or a Run ends, even with Aster closed. Sends names only.'
+          )}
         {/* Why said: with several servers paired, each has its own switch, and this one is the active one's. */}
         {setting.error === null && listPairedHosts().length > 1
           ? ` ${translate('web.phoneNotify.thisServerOnly', 'For {{server}} only. Each server has its own switch.', { server: host.name })}`

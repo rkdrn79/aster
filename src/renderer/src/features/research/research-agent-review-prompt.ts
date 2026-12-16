@@ -137,7 +137,7 @@ function rerunStep(setup: AgentReviewSetup, harness: string): string[] {
   const slug = setup.experiment
   const propose = `   ${harness} proposal add --experiment ${slug} --title "<what changes>" --rationale "<why, citing finding IDs>" --command '${harness} run exec --experiment ${slug} --name "<what changes>" -- <command>' [--config-changes '{"<key>":"<value>"}'] --finding <finding ID> --run <ref> [--needs-code]`
   const needsCode =
-    '   Add --needs-code when the rerun needs a code change: never edit code yourself; the user hands it to a Workbench chat.'
+    '   Add --needs-code when the rerun needs a code change: never edit code yourself; the user hands it to a coding chat.'
   const launched = `\`${harness} proposal launched --id <proposal ID> --run <experiment>/<new run>\``
   switch (policyOf(setup).proposals) {
     case 'off':
@@ -260,7 +260,7 @@ export function buildProposalDecisionMessage(input: {
     return [
       `[Aster] The user approved proposal ${about}.`,
       ...(note ? [`Note from the user: ${JSON.stringify(note)}`] : []),
-      'It needs a code change, so the user hands it to a Workbench chat that implements it, launches it with run exec, and records proposal launched. Do not launch it or edit code yourself.'
+      'It needs a code change, so the user hands it to a coding chat that implements it, launches it with run exec, and records proposal launched. Do not launch it or edit code yourself.'
     ].join('\n')
   }
   return [

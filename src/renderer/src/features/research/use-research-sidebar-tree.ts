@@ -19,6 +19,7 @@ import {
   researchHubPageLabel
 } from './research-hub-conversations'
 import { researchHubChatKey, researchHubSessionId, useResearchHubChat } from './research-hub-chat'
+import { useResearchHubChatTabs } from './research-hub-chat-tabs'
 import { selectResearchInsideProject } from './research-navigation'
 import { useResearchLibrary } from './research-library-store'
 import { useResearchRecords } from './research-records-store'
@@ -74,6 +75,7 @@ export function useResearchSidebarTreeRows(options: {
   const records = useResearchRecords((state) => state.document)
   const library = useResearchLibrary((state) => state.document)
   const savedSessions = useResearchHubChat((state) => state.sessions)
+  const openHubTabs = useResearchHubChatTabs((state) => state.tabs)
   const web = isWebClientLocation()
   const overviews = usePhoneResearchOverviews((state) => state.byWorktreeId)
   const active = useMemo(
@@ -206,7 +208,8 @@ export function useResearchSidebarTreeRows(options: {
     ? researchHubSessionId(
         savedSessions[researchHubChatKey(activeSets.scope)],
         activeSets.chats,
-        activeSets.hubChats
+        activeSets.hubChats,
+        openHubTabs[researchHubChatKey(activeSets.scope)]
       )
     : undefined
   return { rows, projects, activeProject: active, activeWorkspaceId, hubSessionId }

@@ -3,6 +3,7 @@ import { Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ResearchChip } from './research-chip'
+import { translate } from '@/i18n/i18n'
 
 export type CanvasViewport = { scrollX: number; scrollY: number; zoom: number }
 export type SceneBox = { x: number; y: number; width: number; height: number }
@@ -18,12 +19,38 @@ export function viewportBox(box: SceneBox, viewport: CanvasViewport): SceneBox {
 }
 
 /** Ready-made requests for a selection; a chip fills the prompt, it does not send it. */
-export const ASK_CHIPS: readonly { label: string; prompt: string }[] = [
-  { label: 'Align', prompt: 'Align these and space them evenly.' },
-  { label: 'Same size', prompt: 'Give these the same size.' },
-  { label: 'Make consistent', prompt: 'Make these consistent in style, size and spacing.' },
-  { label: 'Connect', prompt: 'Connect these with arrows in reading order.' },
-  { label: 'Explain', prompt: 'Explain what these show; change nothing.' }
+// Why getters: the chip's name follows the language; the request it fills stays what the agent reads.
+export const ASK_CHIPS: readonly { readonly label: string; prompt: string }[] = [
+  {
+    get label() {
+      return translate('research.figures.askChips.align', 'Align')
+    },
+    prompt: 'Align these and space them evenly.'
+  },
+  {
+    get label() {
+      return translate('research.figures.askChips.sameSize', 'Same size')
+    },
+    prompt: 'Give these the same size.'
+  },
+  {
+    get label() {
+      return translate('research.figures.askChips.consistent', 'Make consistent')
+    },
+    prompt: 'Make these consistent in style, size and spacing.'
+  },
+  {
+    get label() {
+      return translate('research.figures.askChips.connect', 'Connect')
+    },
+    prompt: 'Connect these with arrows in reading order.'
+  },
+  {
+    get label() {
+      return translate('research.figures.askChips.explain', 'Explain')
+    },
+    prompt: 'Explain what these show; change nothing.'
+  }
 ]
 
 const isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform)
@@ -73,12 +100,21 @@ export function ResearchFigureAskBox({
         <span className="min-w-0 flex-1 truncate" title={title}>
           {title}
         </span>
-        <Button size="icon-xs" variant="ghost" aria-label="Cancel" onClick={onCancel}>
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label={translate('research.figures.rename.cancel', 'Cancel')}
+          onClick={onCancel}
+        >
           <X aria-hidden />
         </Button>
       </div>
       {chips?.length ? (
-        <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Suggested requests">
+        <div
+          className="mb-2 flex flex-wrap gap-1"
+          role="group"
+          aria-label={translate('research.figures.askChips.region', 'Suggested requests')}
+        >
           {chips.map((chip) => (
             <ResearchChip
               key={chip.label}
@@ -120,13 +156,17 @@ export function ResearchFigureAskBox({
       ) : null}
       <div className="mt-2 flex items-center justify-end gap-2">
         <span className="mr-auto text-2xs text-muted-foreground">
-          {isMac ? '⌘↵' : 'Ctrl+Enter'} to send · Esc to close
+          {translate('research.figures.ask.keys', '{{keys}} to send · Esc to close', {
+            keys: isMac ? '⌘↵' : 'Ctrl+Enter'
+          })}
         </span>
         <Button size="xs" variant="ghost" className="h-7" onClick={onCancel}>
-          Cancel
+          {translate('research.figures.rename.cancel', 'Cancel')}
         </Button>
         <Button size="xs" className="h-7" disabled={!prompt.trim() || sending} onClick={send}>
-          {sending ? 'Sending…' : 'Send to agent'}
+          {sending
+            ? translate('research.figures.turnPhase.sending', 'Sending…')
+            : translate('research.figures.ask.send', 'Send to agent')}
         </Button>
       </div>
     </div>
@@ -159,10 +199,15 @@ export function ResearchFigurePendingAreas({
               className="research-pop-in surface-floating pointer-events-auto flex h-7 items-center gap-2 rounded-lg pr-1 pl-3 text-xs"
             >
               <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />
-              <span className="text-shimmer">Generating…</span>
+              <span className="text-shimmer">
+                {translate('research.figures.areas.generating', 'Generating…')}
+              </span>
               <button
                 type="button"
-                aria-label="Stop waiting for this area"
+                aria-label={translate(
+                  'research.figures.areas.stopWaiting',
+                  'Stop waiting for this area'
+                )}
                 className="flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                 onClick={() => onDismiss(area.id)}
               >

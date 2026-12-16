@@ -95,3 +95,7 @@ export const FileCommitUpload = WorktreeSelector.extend({
 export const FileDelete = FileMutationOpen.extend({
   recursive: z.boolean().optional()
 })
+
+// Why a separate method: a host too old for it answers method_not_found, and the client then
+// confirms before the permanent delete instead of trusting a move that never happened.
+export const FileTrash = FileMutationOpen

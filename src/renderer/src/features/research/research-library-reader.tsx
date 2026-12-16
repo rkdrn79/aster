@@ -1,14 +1,26 @@
 /* oxlint-disable react-doctor/no-adjust-state-on-prop-change -- Why: the reader reloads PDF bytes whenever the selected paper or its file changes. */
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink, FileText, PanelLeft, RefreshCw } from 'lucide-react'
+import { CloudOff, Ellipsis, ExternalLink, FileText, PanelLeft, RefreshCw } from 'lucide-react'
 import type { PdfTextSelection } from '@/components/editor/pdf-text-selection'
 import type { PdfHighlightOverlay } from '@/components/editor/pdf-highlight-layer'
 import type { PdfNavigationRequest } from '@/components/editor/PdfViewer'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
 import { extractIpcErrorMessage } from '@/lib/ipc-error'
 import type { LibraryPaper, PaperHighlight } from '../../../../shared/research/research-library'
 import { HIGHLIGHT_STYLES } from './research-library-paper-records'
+import { PaperMenuItems, type PaperMenuParts } from './research-library-paper-menu'
 import {
   ResearchLibrarySelectionToolbar,
   type ReaderSelectionAction
@@ -17,6 +29,15 @@ import { resolveManuscriptFile, type ManuscriptFile } from './research-writing-s
 import { openManuscriptPdf, type ManuscriptPdfSource } from './research-pdf-file'
 
 const PdfViewer = lazy(() => import('@/components/editor/PdfViewer'))
+
+const MENU_PARTS: PaperMenuParts = {
+  Item: DropdownMenuItem,
+  Separator: DropdownMenuSeparator,
+  Shortcut: DropdownMenuShortcut,
+  Sub: DropdownMenuSub,
+  SubTrigger: DropdownMenuSubTrigger,
+  SubContent: DropdownMenuSubContent
+}
 const MAX_LIBRARY_PDF_BYTES = 64 * 1024 * 1024
 
 export function libraryPaperPdfFile(
@@ -38,16 +59,21 @@ export function ResearchLibraryReader({
   navigation,
   paperListOpen,
   onTogglePaperList,
+  serverReachable = true,
   onSelectionAction,
-  onAttachPdf
+  onAttachPdf,
+  onEdit
 }: {
   paper: LibraryPaper
   highlights: readonly PaperHighlight[]
   navigation: PdfNavigationRequest | null
   paperListOpen: boolean
   onTogglePaperList: () => void
+  /** The paper's server answers; when it does not, its PDF is not fetched and the reader says so quietly. */
+  serverReachable?: boolean
   onSelectionAction: (action: ReaderSelectionAction) => Promise<string | null>
   onAttachPdf: (() => Promise<void>) | null
+  onEdit?: () => void
 }): React.JSX.Element {
   const [pdf, setPdf] = useState<ManuscriptPdfSource | null>(null)
   const [pdfError, setPdfError] = useState<string | null>(null)
@@ -85,6 +111,9 @@ export function ResearchLibraryReader({
     if (!file) {
       return
     }
+    if (!serverReachable) {
+      return
+    }
     setLoading(true)
     let opened: ManuscriptPdfSource | null = null
     void openManuscriptPdf(
@@ -118,7 +147,7 @@ export function ResearchLibraryReader({
       // Why: a half-read paper pauses its download until it is opened again.
       opened?.release()
     }
-  }, [hostId, workspaceId, workspacePath, file, refreshKey])
+  }, [hostId, workspaceId, workspacePath, file, refreshKey, serverReachable])
 
   return (
     <section
@@ -168,6 +197,26 @@ export function ResearchLibraryReader({
             <RefreshCw aria-hidden />
           </Button>
         ) : null}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={translate('research.library.reader.more', 'Paper actions')}
+              title={translate('research.library.reader.more', 'Paper actions')}
+            >
+              <Ellipsis aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-52">
+            <PaperMenuItems
+              parts={MENU_PARTS}
+              paper={paper}
+              serverReachable={serverReachable}
+              onEdit={onEdit}
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <div className="relative min-h-0 flex-1">
         {pdf && file ? (
@@ -190,21 +239,30 @@ export function ResearchLibraryReader({
           </Suspense>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-            <FileText className="size-7 text-muted-foreground" aria-hidden />
+            {file && !serverReachable ? (
+              <CloudOff className="size-7 text-muted-foreground" aria-hidden />
+            ) : (
+              <FileText className="size-7 text-muted-foreground" aria-hidden />
+            )}
             <p className="max-w-sm text-sm text-muted-foreground">
-              {loading
-                ? translate('research.library.reader.reading', 'Reading PDF…')
-                : pdfError
-                  ? pdfError
-                  : file
-                    ? translate(
-                        'research.library.reader.unavailable',
-                        'PDF preview unavailable. Reload or check the file.'
-                      )
-                    : translate(
-                        'research.library.reader.attachHint',
-                        'Attach the paper’s PDF to read it here with highlights and the reading agent.'
-                      )}
+              {file && !serverReachable
+                ? translate(
+                    'research.library.reader.serverNotConnected',
+                    'Server not connected. The PDF opens when the server is back.'
+                  )
+                : loading
+                  ? translate('research.library.reader.reading', 'Reading PDF…')
+                  : pdfError
+                    ? pdfError
+                    : file
+                      ? translate(
+                          'research.library.reader.unavailable',
+                          'PDF preview unavailable. Reload or check the file.'
+                        )
+                      : translate(
+                          'research.library.reader.attachHint',
+                          'Attach the paper’s PDF to read it here with highlights and the reading agent.'
+                        )}
             </p>
             {!loading && !file ? (
               <div className="flex flex-wrap justify-center gap-2">

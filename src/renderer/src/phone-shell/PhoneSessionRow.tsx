@@ -1,9 +1,10 @@
 import { SquareTerminal } from 'lucide-react'
 import { AgentIcon } from '@/lib/agent-catalog'
-import { formatShortTimeAgo } from '@/lib/short-time-ago'
+import { translate } from '@/i18n/i18n'
 import { isTuiAgent } from '../../../shared/tui-agent-config'
 import { phoneSessionStatus } from './phone-session-status'
 import type { PhoneSession } from './phone-sessions'
+import { formatPhoneTimeAgo } from './phone-time-ago'
 import { openPhoneSession } from './phone-workbench-target'
 import { PhoneRow, PhoneStatusPill } from './PhoneListLayout'
 
@@ -11,12 +12,15 @@ import { PhoneRow, PhoneStatusPill } from './PhoneListLayout'
 function sessionSubtitle(session: PhoneSession, now: number, workspaceName?: string): string {
   const status = phoneSessionStatus(session)
   const elapsed =
-    status.pill && session.stateSince > 0 ? formatShortTimeAgo(session.stateSince, now) : null
+    status.pill && session.stateSince > 0 ? formatPhoneTimeAgo(session.stateSince, now) : null
   const main = !session.running
     ? status.label
     : status.pill
       ? session.detail || status.label
-      : session.detail || (session.agentType ? status.label : 'No output yet')
+      : session.detail ||
+        (session.agentType
+          ? status.label
+          : translate('web.phone.session.noOutput', 'No output yet'))
   // Why elapsed first: the detail truncates, and how long it has waited is the part to keep.
   return [workspaceName, elapsed, main].filter(Boolean).join(' · ')
 }

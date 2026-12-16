@@ -15,11 +15,16 @@ import {
   readImageFile,
   replacePhoto
 } from './research-figure-photo'
-import { readProjectFile } from './research-project-files'
+import { encodeBase64Bytes } from '@/lib/fast-base64'
+import { IMAGE_FILE_MIME_TYPES } from '../../../../shared/image-file-extensions'
+import { readProjectBytes } from './research-project-images'
 import { useResearchFigures } from './research-figures-store'
 import { InspectorAction, InspectorChip, InspectorHeading } from './ResearchFigureInspectorParts'
+import { translate } from '@/i18n/i18n'
 
 const NOISE_LEVELS = [0, 0.25, 0.5, 0.75] as const
+// Why: a placed photo is embedded in the scene, so one far past this would make every save crawl.
+const PHOTO_MAX_BYTES = 32 * 1024 * 1024
 
 /** Sends a key to Excalidraw's own container, so its action (cropping) runs with undo. */
 function sendKey(key: string): void {
@@ -50,16 +55,19 @@ export function InspectorPhotoSection({
     if (!api) {
       return
     }
+    const extension = /\.[^./\\]+$/.exec(name)?.[0].toLowerCase() ?? ''
+    const mimeType = imageMimeType(IMAGE_FILE_MIME_TYPES[extension] ?? '')
+    if (!mimeType) {
+      setError(`${name} is not a picture Aster can place.`)
+      return
+    }
     run(
-      readProjectFile(context.project.owner, path).then(async (file) => {
-        const mimeType = imageMimeType(file.mimeType ?? '')
-        if (!file.isBinary || !mimeType) {
-          throw new Error(`${name} is not a picture Aster can place.`)
-        }
+      // Why bytes through main: a paired server's photo arrives in parallel blocks, kept here.
+      readProjectBytes(context.project.owner, path, PHOTO_MAX_BYTES).then(async (bytes) => {
         await replacePhoto(
           api,
           photo.id,
-          { dataURL: `data:${mimeType};base64,${file.content}`, mimeType },
+          { dataURL: `data:${mimeType};base64,${encodeBase64Bytes(bytes)}`, mimeType },
           context.commit
         )
       })
@@ -70,26 +78,38 @@ export function InspectorPhotoSection({
     .listing.others.filter((entry) => entry.kind === 'image')
   return (
     <div>
-      <InspectorHeading>Photo</InspectorHeading>
+      <InspectorHeading>{translate('research.figures.photo.heading', 'Photo')}</InspectorHeading>
       <div className="flex flex-wrap gap-0.5 px-2">
-        <InspectorAction label="Replace the picture…" onClick={() => input.current?.click()}>
-          <ImageUp aria-hidden /> Replace…
+        <InspectorAction
+          label={translate('research.figures.photo.replaceAria', 'Replace the picture…')}
+          onClick={() => input.current?.click()}
+        >
+          <ImageUp aria-hidden /> {translate('research.figures.photo.replace', 'Replace…')}
         </InspectorAction>
-        <InspectorAction label="Crop" onClick={() => sendKey('Enter')}>
-          <Crop aria-hidden /> Crop
+        <InspectorAction
+          label={translate('research.figures.photo.crop', 'Crop')}
+          onClick={() => sendKey('Enter')}
+        >
+          <Crop aria-hidden /> {translate('research.figures.photo.crop', 'Crop')}
         </InspectorAction>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              aria-label="Pick a picture from the project"
+              aria-label={translate(
+                'research.figures.photo.pickAria',
+                'Pick a picture from the project'
+              )}
               className="flex h-6 items-center gap-1 rounded-md px-2 text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-4"
             >
-              <FolderOpen aria-hidden /> Project <ChevronDown aria-hidden />
+              <FolderOpen aria-hidden /> {translate('research.figures.photo.project', 'Project')}{' '}
+              <ChevronDown aria-hidden />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-48">
-            <DropdownMenuLabel>Pictures beside the figures</DropdownMenuLabel>
+            <DropdownMenuLabel>
+              {translate('research.figures.photo.beside', 'Pictures beside the figures')}
+            </DropdownMenuLabel>
             {pictures.length ? (
               pictures.map((entry) => (
                 <DropdownMenuItem
@@ -100,7 +120,11 @@ export function InspectorPhotoSection({
                 </DropdownMenuItem>
               ))
             ) : (
-              <DropdownMenuItem disabled>No pictures in {context.project.folder}</DropdownMenuItem>
+              <DropdownMenuItem disabled>
+                {translate('research.figures.photo.none', 'No pictures in {{folder}}', {
+                  folder: context.project.folder
+                })}
+              </DropdownMenuItem>
             )}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -110,7 +134,7 @@ export function InspectorPhotoSection({
         type="file"
         accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
         className="hidden"
-        aria-label="Picture file"
+        aria-label={translate('research.figures.photo.file', 'Picture file')}
         onChange={(event) => {
           const file = event.target.files?.[0]
           const api = context.api()
@@ -119,7 +143,12 @@ export function InspectorPhotoSection({
             run(
               readImageFile(file).then((source) => {
                 if (!source) {
-                  throw new Error('That file is not a picture Aster can place.')
+                  throw new Error(
+                    translate(
+                      'research.figures.photo.notPicture',
+                      'That file is not a picture Aster can place.'
+                    )
+                  )
                 }
                 return replacePhoto(api, photo.id, source, context.commit)
               })
@@ -127,14 +156,22 @@ export function InspectorPhotoSection({
           }
         }}
       />
-      <div className="flex items-center gap-1 px-3 pt-2" role="group" aria-label="Noise">
-        <span className="mr-1 text-xs text-muted-foreground">Noise</span>
+      <div
+        className="flex items-center gap-1 px-3 pt-2"
+        role="group"
+        aria-label={translate('research.figures.photo.noise', 'Noise')}
+      >
+        <span className="mr-1 text-xs text-muted-foreground">
+          {translate('research.figures.photo.noise', 'Noise')}
+        </span>
         {NOISE_LEVELS.map((entry) => (
           <InspectorChip
             key={entry}
             pressed={Math.abs(level - entry) < 0.01}
             label={`${entry * 100}%`}
-            title={`Noise ${entry * 100}%`}
+            title={translate('research.figures.photo.noiseTip', 'Noise {{percent}}%', {
+              percent: entry * 100
+            })}
             onClick={() => {
               const api = context.api()
               if (api) {

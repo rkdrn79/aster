@@ -1,5 +1,6 @@
 import type { RuntimeRpcResponse } from '../../../shared/runtime-rpc-envelope'
 import type { RuntimeStatus } from '../../../shared/runtime-types'
+import type { RuntimeCapability } from '../../../shared/protocol-version'
 import {
   MIN_COMPATIBLE_RUNTIME_CLIENT_VERSION,
   RUNTIME_CAPABILITIES,
@@ -12,7 +13,8 @@ export type RuntimeEnvironmentCallRequest = {
 }
 
 export function createCompatibleRuntimeStatusResponse(
-  runtimeId = 'remote-runtime'
+  runtimeId = 'remote-runtime',
+  capabilities: readonly RuntimeCapability[] = RUNTIME_CAPABILITIES
 ): RuntimeRpcResponse<RuntimeStatus> {
   return {
     id: 'status',
@@ -26,7 +28,7 @@ export function createCompatibleRuntimeStatusResponse(
       liveLeafCount: 0,
       runtimeProtocolVersion: RUNTIME_PROTOCOL_VERSION,
       minCompatibleRuntimeClientVersion: MIN_COMPATIBLE_RUNTIME_CLIENT_VERSION,
-      capabilities: [...RUNTIME_CAPABILITIES]
+      capabilities: [...capabilities]
     },
     _meta: { runtimeId }
   }

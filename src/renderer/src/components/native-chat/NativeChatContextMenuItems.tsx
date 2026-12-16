@@ -8,6 +8,7 @@ import {
   Globe,
   Quote,
   Search,
+  Table2,
   Undo2
 } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
@@ -47,7 +48,7 @@ export function NativeChatContextMenuTargetItems({
   rewind: NativeChatRewindSurface | undefined
   branch?: NativeChatBranchSurface
 }): React.JSX.Element {
-  const { quoteText, link, codeText, messageText, rewindItemId, branchItem } = target
+  const { quoteText, link, codeText, table, messageText, rewindItemId, branchItem } = target
   const linkRows = link ? [link.primary, link.alternate, ...(link.secondaryActions ?? [])] : []
   return (
     <>
@@ -83,6 +84,18 @@ export function NativeChatContextMenuTargetItems({
           <Copy />
           {translate('components.native-chat.copyCode', 'Copy code')}
         </DropdownMenuItem>
+      ) : null}
+      {table ? (
+        <>
+          <DropdownMenuItem onSelect={() => copyText(table.tsv)}>
+            <Table2 />
+            {translate('components.native-chat.copyTableTsv', 'Copy table as TSV')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => copyText(table.markdown)}>
+            <Table2 />
+            {translate('components.native-chat.copyTableMarkdown', 'Copy table as Markdown')}
+          </DropdownMenuItem>
+        </>
       ) : null}
       {messageText ? (
         <DropdownMenuItem onSelect={() => copyText(messageText)}>

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { lossText, type PlanBudgetFit } from '../../../../research-harness/research-plan-fit.mjs'
@@ -29,11 +30,21 @@ export function ResearchPlanFit({
     <div className={cn(NOTICE_CARD, 'mt-3 p-3 text-xs')} aria-live="polite">
       <div className="flex flex-wrap items-start gap-3">
         <p className="min-w-0 flex-1">
-          Kept runs take {formatHours(fit.keptGpuHours)} GPU-h. With {spare}% kept spare for reruns,{' '}
-          {formatHours(fit.plannableGpuHours)} fit. Lowest priority first, these would make room:
+          {translate(
+            'research.plan.fit.summary',
+            'Kept runs take {{kept}} GPU-h. With {{spare}}% kept spare for reruns, {{fit}} fit. Lowest priority first, these would make room:',
+            {
+              kept: formatHours(fit.keptGpuHours),
+              spare,
+              fit: formatHours(fit.plannableGpuHours)
+            }
+          )}
         </p>
         <Button size="xs" variant="outline" onClick={onApply}>
-          Cut {fit.suggestions.length === 1 ? 'this run' : `these ${fit.suggestions.length} runs`}
+          {translate('research.plan.fit.cut', 'Cut these {{count}} runs', {
+            count: fit.suggestions.length,
+            defaultValue_one: 'Cut this run'
+          })}
         </Button>
       </div>
       <ul className="mt-2 space-y-1">
@@ -43,10 +54,17 @@ export function ResearchPlanFit({
             <li key={entry.cell} className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-mono">{entry.cell}</span>
               <span className="tabular-nums text-muted-foreground">
-                {entry.tier} · {formatHours(entry.gpuHours)} h
+                {entry.tier} ·{' '}
+                {translate('research.plan.fit.hours', '{{hours}} h', {
+                  hours: formatHours(entry.gpuHours)
+                })}
               </span>
               <span className={loss ? 'text-status-warning' : 'text-muted-foreground'}>
-                {loss ?? 'No claim or reviewer request loses its evidence'}
+                {loss ??
+                  translate(
+                    'research.plan.fit.noLoss',
+                    'No claim or reviewer request loses its evidence'
+                  )}
               </span>
             </li>
           )
@@ -54,12 +72,18 @@ export function ResearchPlanFit({
       </ul>
       {hidden > 0 ? (
         <p className="mt-1 text-muted-foreground">
-          And {hidden} more {hidden === 1 ? 'run' : 'runs'}.
+          {translate('research.plan.fit.more', 'And {{count}} more runs.', {
+            count: hidden,
+            defaultValue_one: 'And {{count}} more run.'
+          })}
         </p>
       ) : null}
       {fit.fitsAfter ? null : (
         <p className="mt-2 text-destructive">
-          Even these cuts leave it over: state more compute or cut must runs.
+          {translate(
+            'research.plan.fit.stillOver',
+            'Even these cuts leave it over: state more compute or cut must runs.'
+          )}
         </p>
       )}
     </div>

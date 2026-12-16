@@ -20,6 +20,7 @@ import { PhoneHomeScreenCard } from './PhoneHomeScreenCard'
 import { PhoneRecentActivity } from './PhoneRecentActivity'
 import { PhoneSessionRow } from './PhoneSessionRow'
 import { phoneWorkspaceLabel, usePhoneProjects } from './use-phone-projects'
+import { translate } from '@/i18n/i18n'
 
 const NEEDS_YOU_SHOWN = 3
 
@@ -30,11 +31,20 @@ function sessionSummary(sessions: readonly PhoneSession[]): string {
   const working = live.filter((entry) => phoneSessionIsWorking(entry.state)).length
   const others = live.length - needsYou - working
   const parts = [
-    needsYou ? `${needsYou} ${needsYou === 1 ? 'needs' : 'need'} you` : null,
-    working ? `${working} working` : null,
-    others ? `${others} idle` : null
+    needsYou
+      ? translate('web.phone.home.sessionsNeedYou', '{{count}} need you', {
+          count: needsYou,
+          defaultValue_one: '{{count}} needs you'
+        })
+      : null,
+    working
+      ? translate('web.phone.home.sessionsWorking', '{{count}} working', { count: working })
+      : null,
+    others ? translate('web.phone.home.sessionsIdle', '{{count}} idle', { count: others }) : null
   ].filter(Boolean)
-  return parts.length ? parts.join(' · ') : 'No sessions running'
+  return parts.length
+    ? parts.join(' · ')
+    : translate('web.phone.home.noSessions', 'No sessions running')
 }
 
 function ProjectCard({
@@ -100,11 +110,19 @@ export function PhoneHomeScreen({ sessions }: { sessions: PhoneSession[] }): Rea
     return (
       <PhoneScrollBody>
         <PhoneHomeScreenCard />
-        <PhoneEmptyState icon={FolderPlus} title="No projects on this host">
-          <p>Add the folder or Git repository with your research code.</p>
+        <PhoneEmptyState
+          icon={FolderPlus}
+          title={translate('web.phone.files.noProjects', 'No projects on this host')}
+        >
+          <p>
+            {translate(
+              'web.phone.home.addHint',
+              'Add the folder or Git repository with your research code.'
+            )}
+          </p>
           <Button className="mt-4" onClick={() => openModal('add-repo')}>
             <FolderPlus aria-hidden />
-            Add project
+            {translate('web.phone.home.addProject', 'Add project')}
           </Button>
         </PhoneEmptyState>
       </PhoneScrollBody>
@@ -127,7 +145,7 @@ export function PhoneHomeScreen({ sessions }: { sessions: PhoneSession[] }): Rea
         />
       )}
       {needsYou.length > 0 ? (
-        <PhoneSection label="Needs you">
+        <PhoneSection label={translate('web.phone.home.needsYou', 'Needs you')}>
           {needsYou.slice(0, NEEDS_YOU_SHOWN).map((session) => (
             <PhoneSessionRow
               key={`${session.worktreeId}\0${session.tabId}`}
@@ -138,7 +156,9 @@ export function PhoneHomeScreen({ sessions }: { sessions: PhoneSession[] }): Rea
           ))}
           {needsYou.length > NEEDS_YOU_SHOWN ? (
             <PhoneRow
-              title={`${needsYou.length - NEEDS_YOU_SHOWN} more in Agents`}
+              title={translate('web.phone.home.moreInAgents', '{{count}} more in Agents', {
+                count: needsYou.length - NEEDS_YOU_SHOWN
+              })}
               onClick={() => selectTab('agents')}
             />
           ) : null}
@@ -147,17 +167,25 @@ export function PhoneHomeScreen({ sessions }: { sessions: PhoneSession[] }): Rea
         <PhoneSection>
           <PhoneRow
             leading={<CircleCheck className="size-5 text-status-success" aria-hidden />}
-            title="Nothing needs you"
+            title={translate('web.phone.home.nothing', 'Nothing needs you')}
             subtitle={
               working.length
-                ? `${working.length} ${working.length === 1 ? 'agent is' : 'agents are'} working`
-                : 'No agent is working right now'
+                ? translate('web.phone.home.agentsWorking', '{{count}} agents are working', {
+                    count: working.length,
+                    defaultValue_one: '{{count}} agent is working'
+                  })
+                : translate('web.phone.home.noAgentWorking', 'No agent is working right now')
             }
           />
         </PhoneSection>
       )}
-      <section aria-label="Projects" className="space-y-3 px-4 pt-5">
-        <h2 className="px-4 text-[13px] font-medium text-muted-foreground">Projects</h2>
+      <section
+        aria-label={translate('web.phone.home.projects', 'Projects')}
+        className="space-y-3 px-4 pt-5"
+      >
+        <h2 className="px-4 text-[13px] font-medium text-muted-foreground">
+          {translate('web.phone.home.projects', 'Projects')}
+        </h2>
         {projects.map((project) => {
           const ids = new Set(project.workspaces.map((workspace) => workspace.id))
           return (

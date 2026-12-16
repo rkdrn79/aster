@@ -1,15 +1,13 @@
 import { create } from 'zustand'
 import type { Tab } from '../../../../shared/tab-types'
+import { openResearchHubChatTab } from './research-hub-chat-tabs'
+import type { ResearchHubChatTabList } from './research-hub-chat-tabs-model'
+import { researchHubChatKey, type ResearchHubScope } from './research-hub-scope'
+
+export { researchHubChatKey, type ResearchHubScope }
 
 const STORAGE_KEY = 'aster.research-hub-chat.v1'
 const MAX_WORKSPACES = 200
-
-export type ResearchHubScope = { hostId: string; workspaceId: string }
-
-/** Session IDs are only unique within the workspace and execution host that own them. */
-export function researchHubChatKey(scope: ResearchHubScope): string {
-  return JSON.stringify([scope.hostId, scope.workspaceId])
-}
 
 function readSaved(): Record<string, string> {
   try {
@@ -32,12 +30,14 @@ export const useResearchHubChat = create<{ sessions: Record<string, string> }>((
   sessions: readSaved()
 }))
 
+/** Shows a chat in the hub and opens (or keeps) its tab; null shows none. */
 export function bindResearchHubChat(scope: ResearchHubScope, sessionId: string | null): void {
   const key = researchHubChatKey(scope)
   const sessions = { ...useResearchHubChat.getState().sessions }
   delete sessions[key]
   if (sessionId) {
     sessions[key] = sessionId
+    openResearchHubChatTab(scope, sessionId)
   }
   const keys = Object.keys(sessions)
   for (const stale of keys.slice(0, Math.max(0, keys.length - MAX_WORKSPACES))) {
@@ -51,20 +51,11 @@ export function bindResearchHubChat(scope: ResearchHubScope, sessionId: string |
   }
 }
 
-/**
- * The chat the hub shows: the one the person picked while it still exists, else their most
- * recently used hub chat, else none.
- */
-export function researchHubSessionId(
-  saved: string | undefined,
-  chats: readonly Pick<Tab, 'entityId' | 'createdAt' | 'lastFocusedAt'>[],
-  hubChats: readonly Pick<Tab, 'entityId' | 'createdAt' | 'lastFocusedAt'>[]
-): string | undefined {
-  if (saved && chats.some((tab) => tab.entityId === saved)) {
-    return saved
-  }
-  let latest: (typeof hubChats)[number] | undefined
-  for (const tab of hubChats) {
+type RecencyTab = Pick<Tab, 'entityId' | 'createdAt' | 'lastFocusedAt'>
+
+function latestOf<T extends RecencyTab>(tabs: readonly T[]): T | undefined {
+  let latest: T | undefined
+  for (const tab of tabs) {
     if (
       !latest ||
       (tab.lastFocusedAt ?? tab.createdAt) > (latest.lastFocusedAt ?? latest.createdAt)
@@ -72,5 +63,29 @@ export function researchHubSessionId(
       latest = tab
     }
   }
-  return latest?.entityId
+  return latest
+}
+
+/**
+ * The chat the hub shows. With open tabs: the one the person picked while its tab is open, else
+ * the most recently used open tab, else none (every tab closed). Before the project ever had
+ * tabs: the picked chat while it exists, else the most recently used hub chat, else none.
+ */
+export function researchHubSessionId(
+  saved: string | undefined,
+  chats: readonly RecencyTab[],
+  hubChats: readonly RecencyTab[],
+  openTabs?: ResearchHubChatTabList
+): string | undefined {
+  if (openTabs) {
+    const open = new Set(openTabs)
+    if (saved && open.has(saved) && chats.some((tab) => tab.entityId === saved)) {
+      return saved
+    }
+    return latestOf(chats.filter((tab) => open.has(tab.entityId)))?.entityId
+  }
+  if (saved && chats.some((tab) => tab.entityId === saved)) {
+    return saved
+  }
+  return latestOf(hubChats)?.entityId
 }

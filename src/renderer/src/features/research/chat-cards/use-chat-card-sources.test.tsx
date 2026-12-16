@@ -134,7 +134,7 @@ describe('useResearchChatCardSources', () => {
     expect(api.researchProposals.list).toHaveBeenCalledWith({
       workspacePath: '/proj',
       experiment: 'lora-r16',
-      state: 'pending'
+      state: 'all'
     })
     expect(api.researchHarness.claimsAudit).toHaveBeenCalledWith({ workspacePath: '/proj' })
     expect(api.researchWatches.list).toHaveBeenCalledWith({ workspacePath: '/proj', all: true })

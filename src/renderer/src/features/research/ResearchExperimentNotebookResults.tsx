@@ -21,6 +21,8 @@ import {
 } from './research-metric-column-format'
 import { NotebookSection } from './ResearchExperimentNotebookLayout'
 import { ResearchRunStatusLine } from './ResearchRunStatusLine'
+import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ResearchRunContextMenu } from './research-run-actions'
 
 const SHOWN = 8
 const NO_KEYS = new Map<string, string | null>()
@@ -150,68 +152,78 @@ export function ResearchExperimentNotebookResults({
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr
+                <ResearchRunContextMenu
                   key={row.key}
-                  className="cursor-pointer border-b border-border hover:bg-accent"
-                  onClick={() => workspace.openRun(row.lead.id)}
+                  run={row.lead}
+                  lead={
+                    <ContextMenuItem onSelect={() => workspace.openRun(row.lead.id)}>
+                      {translate('research.runActions.open', 'Open Run')}
+                    </ContextMenuItem>
+                  }
                 >
-                  <td className="max-w-64 py-2 pr-3">
-                    <button
-                      type="button"
-                      className="max-w-full truncate rounded-sm text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        workspace.openRun(row.lead.id)
-                      }}
-                    >
-                      {row.name}
-                    </button>
-                  </td>
-                  <td className="py-2 pr-3 text-xs text-muted-foreground">
-                    <ResearchRunStatusLine facts={statusOf(row.lead)} />
-                  </td>
-                  {metric ? (
-                    <td
-                      className="py-2 pr-3 text-right font-mono tabular-nums"
-                      title={
-                        row.step !== null
-                          ? translate('research.notebook.results.step', 'step {{step}}', {
-                              step: row.step
-                            })
-                          : undefined
-                      }
-                    >
-                      {row.value === null ? (
-                        '—'
-                      ) : (
-                        // The signature: a figure traced to its Run (surfaces.css → traced-number).
-                        <span className="traced-number">
-                          {formatMetricInColumn(row.value, decimals)}
-                        </span>
-                      )}
-                      {row.spread !== null ? (
-                        <span className="text-muted-foreground">
-                          {' '}
-                          {formatSpreadInColumn(row.spread, decimals)}
-                        </span>
-                      ) : null}
+                  <tr
+                    className="cursor-pointer border-b border-border hover:bg-accent"
+                    onClick={() => workspace.openRun(row.lead.id)}
+                  >
+                    <td className="max-w-64 py-2 pr-3">
+                      <button
+                        type="button"
+                        title={row.name}
+                        className="max-w-full truncate rounded-sm text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          workspace.openRun(row.lead.id)
+                        }}
+                      >
+                        {row.name}
+                      </button>
                     </td>
-                  ) : null}
-                  {showDelta ? (
-                    <td className="py-2 pr-3 text-right font-mono tabular-nums text-muted-foreground">
-                      {row.isBaseline
-                        ? translate('research.notebook.results.baseline', 'baseline')
-                        : row.delta === null
-                          ? '—'
-                          : formatDeltaInColumn(row.delta, decimals)}
+                    <td className="py-2 pr-3 text-xs text-muted-foreground">
+                      <ResearchRunStatusLine facts={statusOf(row.lead)} />
                     </td>
-                  ) : null}
-                  {table.grouped ? (
-                    <td className="py-2 text-right tabular-nums text-muted-foreground">
-                      {row.seeds}
-                    </td>
-                  ) : null}
-                </tr>
+                    {metric ? (
+                      <td
+                        className="py-2 pr-3 text-right font-mono tabular-nums"
+                        title={
+                          row.step !== null
+                            ? translate('research.notebook.results.step', 'step {{step}}', {
+                                step: row.step
+                              })
+                            : undefined
+                        }
+                      >
+                        {row.value === null ? (
+                          '—'
+                        ) : (
+                          // The signature: a figure traced to its Run (surfaces.css → traced-number).
+                          <span className="traced-number">
+                            {formatMetricInColumn(row.value, decimals)}
+                          </span>
+                        )}
+                        {row.spread !== null ? (
+                          <span className="text-muted-foreground">
+                            {' '}
+                            {formatSpreadInColumn(row.spread, decimals)}
+                          </span>
+                        ) : null}
+                      </td>
+                    ) : null}
+                    {showDelta ? (
+                      <td className="py-2 pr-3 text-right font-mono tabular-nums text-muted-foreground">
+                        {row.isBaseline
+                          ? translate('research.notebook.results.baseline', 'baseline')
+                          : row.delta === null
+                            ? '—'
+                            : formatDeltaInColumn(row.delta, decimals)}
+                      </td>
+                    ) : null}
+                    {table.grouped ? (
+                      <td className="py-2 text-right tabular-nums text-muted-foreground">
+                        {row.seeds}
+                      </td>
+                    ) : null}
+                  </tr>
+                </ResearchRunContextMenu>
               ))}
             </tbody>
           </table>

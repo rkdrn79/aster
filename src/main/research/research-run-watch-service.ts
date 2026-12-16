@@ -9,6 +9,7 @@ import {
   type ResearchWatch
 } from '../../shared/research/research-run-watch'
 import type { ResearchSlurmRunLink } from '../../shared/research/research-slurm-run-links'
+import { isParkedResearchWatchEvent } from '../../shared/research/research-watch-parked'
 import {
   normalizeResearchWatchWakeMode,
   RESEARCH_WATCH_BATCH_LIMITS,
@@ -31,6 +32,13 @@ import {
   type ResearchWatchWakeSelector
 } from './research-watch-batch-delivery'
 import { readResearchRunWatches, updateResearchRunWatches } from './research-run-watch-store'
+import {
+  abandonResearchWatchPassEdits,
+  applyResearchWatchPassEdits,
+  queueResearchWatchPassEdit,
+  takeResearchWatchPassEdits,
+  type ResearchWatchPassEdit
+} from './research-watch-pass-edits'
 import { latestSlurmLinkForRun, readResearchSlurmRunLinks } from './research-slurm-run-links'
 
 const TICK_MS = 15_000
@@ -186,18 +194,21 @@ let tickTimer: ReturnType<typeof setInterval> | null = null
 let running: Promise<void> | null = null
 let rerun: Promise<void> | null = null
 
-type WakeRequest = { selector: ResearchWatchWakeSelector; resolve: (released: number) => void }
-const pendingWakes: WakeRequest[] = []
-
 /**
- * Asks the next pass to release held events (`research watch wake`): the pass applies it to the
- * watches it is about to save, so a wake never races a save. Resolves, once that pass is over,
- * with how many events went.
+ * Asks the next pass to change existing watches (see research-watch-pass-edits.ts). Resolves once
+ * that pass is over, its wake-ups tried and saved, with the edit's count.
  */
+export function editResearchWatchesInNextPass(edit: ResearchWatchPassEdit): Promise<number> {
+  const counted = queueResearchWatchPassEdit(edit)
+  return runResearchRunWatchPass().then(() => counted)
+}
+
+/** `research watch wake`: releases held events in the next pass; resolves with how many went. */
 export function wakeResearchWatchesNow(selector: ResearchWatchWakeSelector): Promise<number> {
-  const released = new Promise<number>((resolve) => pendingWakes.push({ selector, resolve }))
-  // Why await the pass: the wake-up has been tried (and saved) when the caller hears of it.
-  return runResearchRunWatchPass().then(() => released)
+  return editResearchWatchesInNextPass((watches) => {
+    const result = releaseHeldResearchWatchEvents(watches, selector)
+    return { watches: result.watches, count: result.released }
+  })
 }
 
 /** One pass at a time; a request during a pass gets one more pass after it, and awaits it. */
@@ -220,8 +231,7 @@ export function runResearchRunWatchPass(now?: Date): Promise<void> {
 
 /** Due checks, then deliveries; persisted in one serialized update. */
 async function watchPass(now: Date): Promise<void> {
-  const wakes = pendingWakes.splice(0)
-  let released = 0
+  const edits = takeResearchWatchPassEdits()
   try {
     const nowMs = now.getTime()
     const gapMs = await researchWatchGapSinceLastPass(nowMs)
@@ -231,19 +241,16 @@ async function watchPass(now: Date): Promise<void> {
       mode === 'batch' && gapMs !== null && gapMs >= RESEARCH_WATCH_BATCH_LIMITS.catchUpGapMs
     let watches = (await readResearchRunWatches()).watches
     const original = new Map(watches.map((watch) => [watch.id, watch]))
-    for (const wake of wakes) {
-      const result = releaseHeldResearchWatchEvents(watches, wake.selector)
-      watches = result.watches
-      released += result.released
-      wake.resolve(result.released)
-    }
+    const applied = applyResearchWatchPassEdits(watches, edits)
+    watches = applied.watches
+    const { edited } = applied
     activeWatchCount = watches.filter((watch) => watch.state === 'active').length
     const sweeping = triggeredResearchSweepWatchIds(watches)
     const due = watches.filter(
       (watch) =>
         checkDue(watch, nowMs) || researchWatchNeedsDelivery(watch, now) || sweeping.has(watch.id)
     )
-    if (!due.length && !watches.some((watch) => watch.endedAt) && !released) {
+    if (!due.length && !watches.some((watch) => watch.endedAt) && !edited) {
       return
     }
     const links = due.some((watch) => watch.state === 'active' && !isResearchJobWatch(watch))
@@ -276,11 +283,13 @@ async function watchPass(now: Date): Promise<void> {
       }
     }
     const retainAfter = nowMs - ENDED_RETENTION_MS
+    // A parked wake-up keeps its watch: the person may still send it (it expires on its own).
     const stale = (watch: ResearchWatch): boolean =>
       Boolean(
         watch.endedAt &&
         Date.parse(watch.endedAt) < retainAfter &&
-        !researchWatchNeedsDelivery(watch, now)
+        !researchWatchNeedsDelivery(watch, now) &&
+        !watch.fired.some(isParkedResearchWatchEvent)
       )
     if (!patches.size && !watches.some(stale)) {
       return
@@ -295,10 +304,7 @@ async function watchPass(now: Date): Promise<void> {
   } catch (error) {
     console.warn('[research-watch] pass failed', error)
   } finally {
-    // A wake the pass never reached (it failed first) must not hang its caller.
-    for (const wake of wakes) {
-      wake.resolve(0)
-    }
+    abandonResearchWatchPassEdits(edits)
   }
 }
 

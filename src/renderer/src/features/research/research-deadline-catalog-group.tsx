@@ -1,6 +1,7 @@
 import { Check, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { formatConferenceRank } from '../../../../shared/research/conference-topics'
 import { formatCountdown, formatDeadlineDateTime } from './research-deadline-format'
@@ -60,13 +61,18 @@ function ConferenceRow({
           <span className="block truncate text-xs text-muted-foreground">
             {summary.next
               ? `${summary.next.label} · ${formatDeadlineDateTime(summary.next.epochMs, timeZone, locale)}`
-              : 'Next deadline not announced yet'}
+              : translate(
+                  'research.deadlinesPage.catalog.noNext',
+                  'Next deadline not announced yet'
+                )}
           </span>
           {summary.next || summary.latestDates ? (
             <span className="block truncate text-2xs text-muted-foreground">
               {summary.next
                 ? formatCountdown(summary.next.epochMs, now)
-                : `Held ${summary.latestDates}`}
+                : translate('research.deadlinesPage.catalog.held', 'Held {{dates}}', {
+                    dates: summary.latestDates
+                  })}
             </span>
           ) : null}
         </span>
@@ -131,20 +137,28 @@ export function ResearchDeadlineCatalogGroup({
               variant="ghost"
               size="xs"
               disabled={rowProps.saving}
-              aria-label={`Untrack all ${tracked.size} conferences`}
+              aria-label={translate(
+                'research.deadlinesPage.catalog.untrackAll',
+                'Untrack all {{count}} conferences',
+                { count: tracked.size }
+              )}
               onClick={onClearTracked}
             >
-              Clear
+              {translate('research.deadlinesPage.catalog.clear', 'Clear')}
             </Button>
           ) : untracked.length > 1 ? (
             <Button
               variant="ghost"
               size="xs"
               disabled={rowProps.saving}
-              aria-label={`Track all ${untracked.length} ${group.label} conferences`}
+              aria-label={translate(
+                'research.deadlinesPage.catalog.trackAllLabel',
+                'Track all {{count}} {{group}} conferences',
+                { count: untracked.length, group: group.label }
+              )}
               onClick={() => onTrackMany(untracked.map((summary) => summary.series))}
             >
-              Track all
+              {translate('research.deadlinesPage.catalog.trackAll', 'Track all')}
             </Button>
           ) : null}
         </div>

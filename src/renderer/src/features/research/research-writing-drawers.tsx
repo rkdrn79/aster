@@ -1,4 +1,7 @@
 import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
+import { openClaimRun } from './research-claims-open-run'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import type { WritingCheckResult } from '../../../../shared/research/research-writing-results'
 import { ResearchClaimsChip, ResearchClaimsPanel } from './ResearchClaimsPanel'
@@ -88,6 +91,18 @@ export function useWritingDrawers(input: {
             <ResearchClaimsPanel
               {...props}
               claims={claims}
+              onOpenRun={(runReference) => {
+                void openClaimRun(record, runReference).then((opened) => {
+                  if (!opened) {
+                    toast.message(
+                      translate(
+                        'research.claims.runNotFound',
+                        'This Run is not in the project’s Experiments here yet'
+                      )
+                    )
+                  }
+                })
+              }}
               onClose={close}
               onUpdateText={(claim) => updateClaimText(record, claim)}
               onAskAgent={

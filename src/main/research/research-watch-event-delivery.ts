@@ -6,6 +6,7 @@
  */
 
 import type { ResearchWatch, ResearchWatchEvent } from '../../shared/research/research-run-watch'
+import { researchWatchParkedNeedsPass } from '../../shared/research/research-watch-parked'
 import {
   deliverResearchWatchMessage,
   formatResearchWatchDelivery,
@@ -19,6 +20,7 @@ import {
   researchWatchOperationId,
   type ResearchWatchChatDelivery
 } from './research-watch-chat-delivery'
+import { withResearchWatchHandover } from './research-watch-handover'
 
 export const DELIVERY_EXPIRY_MS = 24 * 60 * 60_000
 /** How long after its expiry an event an older build gave up on still gets its one retry. */
@@ -101,6 +103,16 @@ export function attempted(
       }
     case 'failed':
       return { ...event, delivery: { ...tried, state: 'failed', detail: clip(outcome.detail) } }
+    case 'parked':
+      return {
+        ...event,
+        delivery: {
+          ...tried,
+          state: 'parked',
+          detail: clip(outcome.detail),
+          parked: { reason: outcome.reason, at: attempt.at, notifiedAt: null }
+        }
+      }
     case 'retry':
       return {
         ...event,
@@ -195,9 +207,11 @@ export async function notifyDeliveryProblems(
   recovering: ReadonlySet<number>,
   now: { at: string; ms: number }
 ): Promise<ResearchWatchEvent[]> {
+  // Why not a parked event's end: the person heard of it when it parked, and it is still listed.
   const changed = (index: number, state: string): boolean =>
     !recovering.has(index) &&
     before[index].delivery.state !== state &&
+    before[index].delivery.state !== 'parked' &&
     watch.fired[index].delivery.state === state
   const failed = watch.fired.filter((_, index) => changed(index, 'failed'))
   const gaveUp = watch.fired.filter((_, index) => changed(index, 'expired'))
@@ -247,7 +261,9 @@ export async function deliverResearchWatchEvents<W extends ResearchWatch>(
     // Stable across retries of one batch; a recovered batch has its one try under a fresh stamp.
     const stamp = plan.recovering.size ? nowMs : Math.max(...events.map(firedMs))
     const operationId = researchWatchOperationId(watch.id, plan.batch, stamp)
-    const text = deliveryText(watch, events, plan.recovering.size > 0)
+    const text = withResearchWatchHandover(deliveryText(watch, events, plan.recovering.size > 0), [
+      watch
+    ])
     attempt = {
       operationId,
       outcome: await deliverResearchWatchMessage(
@@ -261,6 +277,7 @@ export async function deliverResearchWatchEvents<W extends ResearchWatch>(
   }
   const next = {
     ...watch,
+    ...(attempt?.outcome.state === 'delivered' && watch.handover ? { handover: null } : {}),
     fired: fired.map((event, index) => {
       if (plan.expiring.includes(index)) {
         return expired(event)
@@ -290,6 +307,7 @@ export function researchWatchNeedsDelivery(watch: ResearchWatch, now: Date = new
     (event) =>
       !event.notifiedAt ||
       event.delivery.state === 'pending' ||
+      researchWatchParkedNeedsPass(event, nowMs) ||
       (watch.owner !== null && owedOneRetry(event, nowMs))
   )
 }

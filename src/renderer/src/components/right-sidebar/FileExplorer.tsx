@@ -25,6 +25,7 @@ import { FileExplorerNameFilter } from './FileExplorerNameFilter'
 import { FileExplorerQueryStrip } from './FileExplorerQueryStrip'
 import { FileExplorerToolbar } from './FileExplorerToolbar'
 import { useFileExplorerChrome } from './file-explorer-chrome-context'
+import { useSidebarPanelHost } from './sidebar-panel-host'
 import { SearchFilters } from './SearchFilters'
 import { SearchQueryRow } from './SearchQueryRow'
 import { SearchResultsPane } from './SearchResultsPane'
@@ -72,7 +73,10 @@ function FileExplorerFiles(): React.JSX.Element {
   const collapseAllDirs = useAppStore((s) => s.collapseAllDirs)
   const activeFileId = useAppStore((s) => s.activeFileId)
   const openFiles = useAppStore((s) => s.openFiles)
-  const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
+  const sidebarOpen = useAppStore((s) => s.rightSidebarOpen)
+  // Why: a hub panel hosting the explorer is on screen whether or not the sidebar is open.
+  const panelHost = useSidebarPanelHost()
+  const rightSidebarOpen = panelHost ? panelHost.visible : sidebarOpen
   const showDotfiles = useAppStore((s) =>
     activeWorktreeId ? (s.showDotfilesByWorktree[activeWorktreeId] ?? true) : true
   )
@@ -273,6 +277,10 @@ function FileExplorerFiles(): React.JSX.Element {
                 onToggleGitIgnoredFiles={toggleGitIgnoredFiles}
                 showDotfiles={showDotfiles}
                 onToggleDotfiles={handleToggleDotfiles}
+                onStartNew={(type) =>
+                  inlineInputState.startNew(type, displayRootPath ?? worktreePath, displayDepth)
+                }
+                onUploadFiles={() => void paneState.uploadFiles()}
               />,
               chrome.toolbarSlot
             )
@@ -393,6 +401,7 @@ function FileExplorerFiles(): React.JSX.Element {
         worktreePath={displayRootPath ?? worktreePath}
         displayDepth={displayDepth}
         onStartNew={inlineInputState.startNew}
+        onUploadFiles={paneState.uploadFiles}
       />
     </>
   )

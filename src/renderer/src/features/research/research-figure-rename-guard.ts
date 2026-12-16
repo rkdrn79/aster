@@ -1,21 +1,34 @@
+import { translate } from '@/i18n/i18n'
 import { figureAgentSessionId } from './research-figure-chat-slots'
 import { FIGURE_TURN_ACTIVE, figureTurnKey, useFigureTurn } from './research-figure-turn'
 import type { ProjectFileOwner } from './research-project-files'
 import { useResearchRecords } from './research-records-store'
 
 /** What the figure's Rename item says while its agent works. */
-export const FIGURE_RENAME_BLOCKED_LABEL = "Can't rename while the agent works"
+export function figureRenameBlockedLabel(): string {
+  return translate('research.figures.guard.renameLabel', "Can't rename while the agent works")
+}
 
 /** What the Rename dialog says when the agent started while it was open. */
-export const FIGURE_RENAME_BLOCKED_MESSAGE =
-  'The agent is working on this figure and would keep writing to the old file. Rename it when the agent finishes.'
+export function figureRenameBlockedMessage(): string {
+  return translate(
+    'research.figures.guard.renameMessage',
+    'The agent is working on this figure and would keep writing to the old file. Rename it when the agent finishes.'
+  )
+}
 
 /** What the Move item says while the figure's agent works: moving it strands the agent the same way. */
-export const FIGURE_MOVE_BLOCKED_LABEL = "Can't move while the agent works"
+export function figureMoveBlockedLabel(): string {
+  return translate('research.figures.guard.moveLabel', "Can't move while the agent works")
+}
 
 /** What a move says when the agent started just before it was chosen. */
-export const FIGURE_MOVE_BLOCKED_MESSAGE =
-  'The agent is working on this figure and would keep writing to the old file. Move it when the agent finishes.'
+export function figureMoveBlockedMessage(): string {
+  return translate(
+    'research.figures.guard.moveMessage',
+    'The agent is working on this figure and would keep writing to the old file. Move it when the agent finishes.'
+  )
+}
 
 type Turns = ReturnType<typeof useFigureTurn.getState>
 type Owner = Pick<ProjectFileOwner, 'hostId' | 'workspaceId'>

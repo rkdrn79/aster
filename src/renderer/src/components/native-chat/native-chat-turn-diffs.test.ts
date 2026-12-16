@@ -210,3 +210,88 @@ describe('turn diff rollups', () => {
     )
   })
 })
+
+function edit(
+  id: string,
+  filePath: string,
+  oldString: string,
+  newString: string
+): NativeChatMessage {
+  return {
+    id,
+    role: 'assistant',
+    source: 'transcript',
+    timestamp: 1,
+    blocks: [
+      {
+        type: 'tool-call',
+        name: 'Edit',
+        input: { file_path: filePath, old_string: oldString, new_string: newString }
+      },
+      { type: 'tool-result', output: 'The file has been updated.' }
+    ]
+  }
+}
+
+describe('turn diff rollups with the agent’s own edit tools', () => {
+  const messages = [
+    edit('one', '/w/a.py', 'x = 1', 'x = 2'),
+    edit('two', '/w/b.py', 'TODO', 'done\nmore'),
+    edit('three', '/w/a.py', 'y = 1', 'y = 3'),
+    diff('four', 'c.ts')
+  ]
+
+  it('leaves them out unless a surface asks, so the Code layout keeps its own cards', () => {
+    const turn = nativeChatTurnDiffs(messages, ['turn', 'turn', 'turn', 'turn']).get('turn')!
+    expect(turn.files.map((file) => file.path)).toEqual(['c.ts'])
+  })
+
+  it('counts each file once with its edits summed, beside a journal Diff', () => {
+    const turn = nativeChatTurnDiffs(
+      messages,
+      ['turn', 'turn', 'turn', 'turn'],
+      undefined,
+      undefined,
+      true
+    ).get('turn')!
+    expect(turn.files.map((file) => file.path).sort()).toEqual(['/w/a.py', '/w/b.py', 'c.ts'])
+    const a = turn.files.find((file) => file.path === '/w/a.py')!
+    expect(a).toMatchObject({ added: 2, removed: 2 })
+    expect(a.edits).toHaveLength(2)
+    expect(turn.added).toBe(turn.files.reduce((sum, file) => sum + file.added, 0))
+    expect(turn.removed).toBe(turn.files.reduce((sum, file) => sum + file.removed, 0))
+  })
+
+  it('targets the inline edit card of the file’s last edit and resolves its patch on demand', () => {
+    const turn = nativeChatTurnDiffs(
+      messages,
+      ['turn', 'turn', 'turn', 'turn'],
+      undefined,
+      undefined,
+      true
+    ).get('turn')!
+    const a = turn.files.find((file) => file.path === '/w/a.py')!
+    expect(a.target).toMatchObject({ messageId: 'three', editKey: 'Edit:0', fileIndex: 0 })
+    expect(a.edits.map(nativeChatTurnDiffEditFile)).toMatchObject([
+      { path: '/w/a.py', added: 1, removed: 1 },
+      { path: '/w/a.py', added: 1, removed: 1 }
+    ])
+    const card = buildEditCards(messages[2]!.blocks).editCards.get(a.edits[1]!.call)
+    expect(card?.key).toBe(a.target.editKey)
+  })
+
+  it('ignores an edit that has not landed', () => {
+    const running: NativeChatMessage = {
+      ...edit('run', '/w/z.py', 'a', 'b'),
+      blocks: [
+        {
+          type: 'tool-call',
+          name: 'Edit',
+          state: 'running',
+          input: { file_path: '/w/z.py', old_string: 'a', new_string: 'b' }
+        }
+      ]
+    }
+    expect(nativeChatTurnDiffs([running], ['turn'], undefined, undefined, true).size).toBe(0)
+  })
+})

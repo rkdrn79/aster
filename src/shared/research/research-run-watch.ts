@@ -18,8 +18,14 @@ export const RESEARCH_WATCH_DELIVERY_STATES = [
   /** "When jobs end" is "Only notify me", so no agent is woken for it. */
   'skipped',
   /** Collected for a sweep, which wakes the agent once when its condition holds. */
-  'in-sweep'
+  'in-sweep',
+  /** The owner chat's tab was closed while its chat still exists: kept for the person, who
+   *  reopens that chat or lets another chat take over (`parked` says why and since when). */
+  'parked'
 ] as const
+
+/** Why a wake-up waits for the person instead of reaching its chat. */
+export const RESEARCH_WATCH_PARK_REASONS = ['owner-closed'] as const
 
 const runStateSchema = z.object({
   execution: z.enum(RESEARCH_RUN_EXECUTION_STATES).nullable(),
@@ -53,7 +59,21 @@ export const researchWatchEventSchema = z.object({
      *  a busy chat. Such waits are not "overdue". */
     waitingFor: z.enum(['window', 'rate', 'busy']).nullable().optional(),
     /** The person asked to wake the agent now: no window or limit applies. */
-    released: z.boolean().optional()
+    released: z.boolean().optional(),
+    /** Released by the person's Reopen or Takeover of a closed chat: an instruction, so it goes
+     *  out even when "When jobs end" is "Only notify me". */
+    personReleased: z.boolean().optional(),
+    /** Set while `state` is `parked`: why, since when (its long life counts from here), and when
+     *  the person was told, so they hear once per owner and pass. Kept on one that expired
+     *  parked, which was already told; cleared when it is sent. */
+    parked: z
+      .object({
+        reason: z.enum(RESEARCH_WATCH_PARK_REASONS),
+        at: isoTime,
+        notifiedAt: isoTime.nullable()
+      })
+      .nullable()
+      .optional()
   })
 })
 export type ResearchWatchEvent = z.infer<typeof researchWatchEventSchema>
@@ -85,6 +105,17 @@ export const researchWatchSweepSchema = z.object({
 })
 export type ResearchWatchSweep = z.infer<typeof researchWatchSweepSchema>
 
+/** What the chat that takes over a closed chat's watches is told first, once. */
+export const researchWatchHandoverSchema = z.object({
+  fromSessionId: z.string().min(1).max(256),
+  /** The closed chat's name as its host recorded it. */
+  fromChat: z.string().max(200).nullable(),
+  /** That chat's last answer, trimmed, so the new agent knows what was promised. */
+  lastMessage: z.string().max(800).nullable(),
+  at: isoTime
+})
+export type ResearchWatchHandover = z.infer<typeof researchWatchHandoverSchema>
+
 /** Fields every watch has, whatever it watches. */
 const watchCommonShape = {
   id: z.string().regex(/^w-[a-z0-9]{6,32}$/),
@@ -95,8 +126,12 @@ const watchCommonShape = {
   owner: researchWatchOwnerSchema.nullable(),
   state: z.enum(['active', 'done', 'cancelled']),
   endedAt: isoTime.nullable(),
+  /** Why Aster cancelled it on its own, e.g. `duplicate of w-…`; absent when an agent did. */
+  cancelledReason: z.string().max(200).nullable().optional(),
   /** Set on the watches a sweep created; absent on a plain watch. */
   sweep: researchWatchSweepSchema.optional(),
+  /** Another chat took this watch over from a closed one: its next wake-up first says so. */
+  handover: researchWatchHandoverSchema.nullable().optional(),
   logCursor: fileCursorSchema,
   lastProgressAt: isoTime,
   lastCheckedAt: isoTime.nullable(),

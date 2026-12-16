@@ -1,5 +1,6 @@
 import { AlertTriangle, ExternalLink, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { SubmissionStatus } from '../../../../shared/research/conference-deadlines'
 import {
@@ -9,6 +10,7 @@ import {
   formatDeadlineDateTime,
   formatDeadlineRange,
   formatMonthLabel,
+  formatOpensIn,
   formatStatedTime,
   formatZoneOffset,
   type DeadlineTone
@@ -30,6 +32,7 @@ const TONE_COUNTDOWN: Record<DeadlineTone, string> = {
   later: 'text-muted-foreground'
 }
 
+/** English words a milestone's own label may already contain, so the tag is not said twice. */
 const STAGE_TAG: Partial<Record<TimelineStage, string>> = {
   review: 'review',
   rebuttal: 'rebuttal',
@@ -39,10 +42,35 @@ const STAGE_TAG: Partial<Record<TimelineStage, string>> = {
   other: 'other'
 }
 
-const SOURCE_LABEL: Record<DeadlineEntry['source'], string> = {
-  ccfddl: 'ccfddl',
-  huggingface: 'HF ai-deadlines',
-  custom: 'added by you'
+/** The tag as shown, in the UI language. */
+function stageTagText(stage: TimelineStage): string | null {
+  switch (stage) {
+    case 'review':
+      return translate('research.deadlinesPage.agenda.tagReview', 'review')
+    case 'rebuttal':
+      return translate('research.deadlinesPage.agenda.tagRebuttal', 'rebuttal')
+    case 'notification':
+      return translate('research.deadlinesPage.agenda.tagDecision', 'decision')
+    case 'camera-ready':
+      return translate('research.deadlinesPage.agenda.tagCameraReady', 'camera-ready')
+    case 'event':
+      return translate('research.deadlinesPage.agenda.tagConference', 'conference')
+    case 'other':
+      return translate('research.deadlinesPage.agenda.tagOther', 'other')
+    case 'submission':
+      return null
+  }
+}
+
+function sourceLabel(source: DeadlineEntry['source']): string {
+  switch (source) {
+    case 'ccfddl':
+      return 'ccfddl'
+    case 'huggingface':
+      return 'HF ai-deadlines'
+    case 'custom':
+      return translate('research.deadlinesPage.agenda.sourceCustom', 'added by you')
+  }
 }
 
 export function deadlineRowId(entry: DeadlineEntry): string {
@@ -84,7 +112,7 @@ function groupByMonth(
 
 function countdown(entry: DeadlineEntry, now: number): string {
   if (entry.opensMs !== null && now < entry.opensMs) {
-    return `Opens in ${formatCountdown(entry.opensMs, now).replace(/ left$/, '')}`
+    return formatOpensIn(entry.opensMs, now)
   }
   return formatCountdown(entry.epochMs, now)
 }
@@ -103,10 +131,14 @@ function provenance(entry: DeadlineEntry): string {
   if (entry.allDay) {
     return entry.note ?? ''
   }
-  const stated = `Stated as ${formatStatedTime(entry.wallClock, entry.timezone)}`
+  const stated = translate('research.deadlinesPage.agenda.stated', 'Stated as {{time}}', {
+    time: formatStatedTime(entry.wallClock, entry.timezone)
+  })
   return [
-    entry.zoneRecognized ? stated : `${stated} · zone not recognized, read as AoE`,
-    SOURCE_LABEL[entry.source]
+    entry.zoneRecognized
+      ? stated
+      : `${stated} · ${translate('research.deadlinesPage.agenda.zoneUnknown', 'zone not recognized, read as AoE')}`,
+    sourceLabel(entry.source)
   ].join(' · ')
 }
 
@@ -135,7 +167,8 @@ export function ResearchDeadlineAgenda({
               const tone = deadlineTone(entry.epochMs, now)
               const { link, customId, editionId } = entry
               const disputed = entry.agreement === 'disputed'
-              const tag = STAGE_TAG[entry.stage]
+              const tagId = STAGE_TAG[entry.stage]
+              const tag = stageTagText(entry.stage)
               return (
                 <li
                   key={entry.key}
@@ -159,7 +192,10 @@ export function ResearchDeadlineAgenda({
                         {' · '}
                         {entry.label}
                       </span>
-                      {tag && !entry.label.toLowerCase().includes(tag) ? (
+                      {tag &&
+                      tagId &&
+                      !entry.label.toLowerCase().includes(tagId) &&
+                      !entry.label.toLowerCase().includes(tag.toLowerCase()) ? (
                         <span className="ml-2 text-2xs text-muted-foreground">{tag}</span>
                       ) : null}
                     </p>
@@ -176,7 +212,7 @@ export function ResearchDeadlineAgenda({
                       )}
                       <span className="truncate">
                         {disputed
-                          ? 'Sources disagree on this date; check the call for papers · '
+                          ? `${translate('research.deadlinesPage.agenda.disputed', 'Sources disagree on this date; check the call for papers')} · `
                           : ''}
                         {provenance(entry)}
                       </span>
@@ -196,7 +232,11 @@ export function ResearchDeadlineAgenda({
                       <Button
                         variant="ghost"
                         size="icon-xs"
-                        aria-label={`Open ${entry.title} call for papers`}
+                        aria-label={translate(
+                          'research.deadlinesPage.agenda.openCfp',
+                          'Open {{title}} call for papers',
+                          { title: entry.title }
+                        )}
                         onClick={() => onOpenLink(link)}
                       >
                         <ExternalLink />
@@ -206,7 +246,11 @@ export function ResearchDeadlineAgenda({
                       <Button
                         variant="ghost"
                         size="icon-xs"
-                        aria-label={`Remove ${entry.title} ${entry.label}`}
+                        aria-label={translate(
+                          'research.deadlinesPage.agenda.remove',
+                          'Remove {{title}} {{label}}',
+                          { title: entry.title, label: entry.label }
+                        )}
                         onClick={() => onRemoveCustom(customId)}
                       >
                         <Trash2 />

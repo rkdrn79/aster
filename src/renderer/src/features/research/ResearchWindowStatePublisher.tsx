@@ -19,8 +19,8 @@ import { pickResearchWindowState, researchWindowStateChanged } from './research-
 export function revealResearchPageInMain(target: ResearchWindowTarget): void {
   const executionHostId = normalizeExecutionHostId(target.hostId) ?? undefined
   enterResearchWorkspace({ id: target.workspaceId, executionHostId })
-  // A project window's Chats are this window's Workbench.
-  openResearchView(target.page === 'research-chats' ? 'terminal' : target.page)
+  // A project window's Chats are this window's hub.
+  openResearchView(target.page === 'research-chats' ? 'research-hub' : target.page)
 }
 
 /** Starts a chat in a research window's project; this window stays on the project it shows. */

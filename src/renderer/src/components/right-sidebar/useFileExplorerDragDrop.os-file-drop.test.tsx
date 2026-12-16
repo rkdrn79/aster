@@ -27,7 +27,7 @@ function Explorer(): React.JSX.Element {
     scrollRef,
     getOperationOwnerForPath: () => undefined
   })
-  const ownerRef = useFileExplorerImport({
+  const { ownerRef } = useFileExplorerImport({
     worktreeId: 'wt-1',
     worktreePath: '/repo',
     refreshDir,

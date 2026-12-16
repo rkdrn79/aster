@@ -1,4 +1,5 @@
 import { FlaskConical } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
 import { briefStatusLabel } from '@/features/research/research-experiment-brief-form'
 import { formatMetricValue } from '@/features/research/research-experiment-workspace-summary-format'
 import { useDeadlineClock } from '@/features/research/use-deadline-clock'
@@ -45,24 +46,42 @@ function BriefSection({
   const metric = brief.primaryMetric
   return (
     <PhoneSection
-      label="Brief"
+      label={translate('web.phone.experiment.brief', 'Brief')}
       trailing={
         <PhoneStatusPill tone={brief.status === 'running' ? 'working' : 'neutral'}>
           {briefStatusLabel(brief.status)}
         </PhoneStatusPill>
       }
     >
-      <BriefField label="Question">{brief.question || 'Not written yet'}</BriefField>
-      {brief.hypothesis ? <BriefField label="Hypothesis">{brief.hypothesis}</BriefField> : null}
+      <BriefField label={translate('web.phone.experiment.question', 'Question')}>
+        {brief.question || translate('web.phone.experiment.notWritten', 'Not written yet')}
+      </BriefField>
+      {brief.hypothesis ? (
+        <BriefField label={translate('web.phone.experiment.hypothesis', 'Hypothesis')}>
+          {brief.hypothesis}
+        </BriefField>
+      ) : null}
       {metric ? (
-        <BriefField label="Primary metric">
-          {`${primaryMetricLabel(metric)} · ${metric.direction === 'maximize' ? 'higher' : 'lower'} is better`}
+        <BriefField label={translate('web.phone.experiment.primaryMetric', 'Primary metric')}>
+          {metric.direction === 'maximize'
+            ? translate('web.phone.experiment.higherBetter', '{{metric}} · higher is better', {
+                metric: primaryMetricLabel(metric)
+              })
+            : translate('web.phone.experiment.lowerBetter', '{{metric}} · lower is better', {
+                metric: primaryMetricLabel(metric)
+              })}
         </BriefField>
       ) : null}
       {brief.baseline ? (
-        <BriefField label="Baseline">{baselineName ?? brief.baseline}</BriefField>
+        <BriefField label={translate('web.phone.experiment.baseline', 'Baseline')}>
+          {baselineName ?? brief.baseline}
+        </BriefField>
       ) : null}
-      {brief.conclusion ? <BriefField label="Conclusion">{brief.conclusion}</BriefField> : null}
+      {brief.conclusion ? (
+        <BriefField label={translate('web.phone.experiment.conclusion', 'Conclusion')}>
+          {brief.conclusion}
+        </BriefField>
+      ) : null}
     </PhoneSection>
   )
 }
@@ -83,7 +102,9 @@ export function PhoneExperimentScreen({
       <PhoneEmptyState
         icon={FlaskConical}
         title={
-          overview?.status === 'error' ? 'Couldn’t read the project' : 'Reading the Experiment…'
+          overview?.status === 'error'
+            ? translate('web.phone.experiment.readFailed', 'Couldn’t read the project')
+            : translate('web.phone.experiment.reading', 'Reading the Experiment…')
         }
       >
         {overview?.status === 'error' ? overview.message : null}
@@ -94,8 +115,14 @@ export function PhoneExperimentScreen({
   const experiment = result.experiments.find((entry) => entry.slug === slug)
   if (!experiment) {
     return (
-      <PhoneEmptyState icon={FlaskConical} title="Experiment not found">
-        Its folder may have moved or been removed on the host.
+      <PhoneEmptyState
+        icon={FlaskConical}
+        title={translate('web.phone.experiment.notFound', 'Experiment not found')}
+      >
+        {translate(
+          'web.phone.experiment.notFoundHint',
+          'Its folder may have moved or been removed on the host.'
+        )}
       </PhoneEmptyState>
     )
   }
@@ -118,21 +145,28 @@ export function PhoneExperimentScreen({
           baselineName={standing?.baseline?.run?.name || null}
         />
       ) : (
-        <PhoneSection label="Brief">
-          <PhoneSectionNote>This Experiment has no brief yet</PhoneSectionNote>
+        <PhoneSection label={translate('web.phone.experiment.brief', 'Brief')}>
+          <PhoneSectionNote>
+            {translate('web.phone.experiment.noBrief', 'This Experiment has no brief yet')}
+          </PhoneSectionNote>
         </PhoneSection>
       )}
       {standing && (best || standing.baseline) ? (
-        <PhoneSection label="Result">
+        <PhoneSection label={translate('web.phone.experiment.result', 'Result')}>
           {best && standing.best ? (
             <PhoneRow
               onClick={() => openPhoneRun(best)}
               title={best.run.name || best.run.id}
-              subtitle={`Best · ${standing.metric} ${formatMetricValue(standing.best.value)}`}
+              subtitle={translate('web.phone.experiment.bestLine', 'Best · {{metric}} {{value}}', {
+                metric: standing.metric,
+                value: formatMetricValue(standing.best.value)
+              })}
               trailing={
                 versus && versus.beats !== null ? (
                   <PhoneStatusPill tone={versus.beats ? 'success' : 'neutral'}>
-                    {versus.beats ? 'Beats baseline' : 'Behind baseline'}
+                    {versus.beats
+                      ? translate('web.phone.experiment.beats', 'Beats baseline')
+                      : translate('web.phone.experiment.behind', 'Behind baseline')}
                   </PhoneStatusPill>
                 ) : null
               }
@@ -144,8 +178,18 @@ export function PhoneExperimentScreen({
               title={standing.baseline.run?.name || standing.baseline.reference}
               subtitle={
                 standing.baseline.value === null
-                  ? 'Baseline · not measured here yet'
-                  : `Baseline · ${standing.metric} ${formatMetricValue(standing.baseline.value)}`
+                  ? translate(
+                      'web.phone.experiment.baselineNotMeasured',
+                      'Baseline · not measured here yet'
+                    )
+                  : translate(
+                      'web.phone.experiment.baselineLine',
+                      'Baseline · {{metric}} {{value}}',
+                      {
+                        metric: standing.metric,
+                        value: formatMetricValue(standing.baseline.value)
+                      }
+                    )
               }
             />
           ) : null}
@@ -153,7 +197,11 @@ export function PhoneExperimentScreen({
         </PhoneSection>
       ) : null}
       <PhoneSection label="Runs">
-        {runs.length === 0 ? <PhoneSectionNote>No Runs recorded yet</PhoneSectionNote> : null}
+        {runs.length === 0 ? (
+          <PhoneSectionNote>
+            {translate('web.phone.experiment.noRuns', 'No Runs recorded yet')}
+          </PhoneSectionNote>
+        ) : null}
         {runs.map((summary) => (
           <PhoneRunRow
             key={summary.run.id}
@@ -165,7 +213,14 @@ export function PhoneExperimentScreen({
         ))}
         {experiment.runCount > runs.length ? (
           <PhoneSectionNote>
-            The newest {runs.length} of {experiment.runCount} Runs
+            {translate(
+              'web.phone.experiment.newestRuns',
+              'The newest {{shown}} of {{total}} Runs',
+              {
+                shown: runs.length,
+                total: experiment.runCount
+              }
+            )}
           </PhoneSectionNote>
         ) : null}
       </PhoneSection>

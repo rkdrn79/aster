@@ -20,13 +20,39 @@ import {
   type FigureExportFormat,
   type FigureExportOptions
 } from './research-figure-export-formats'
+import { translate } from '@/i18n/i18n'
 
 const isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform)
-const FORMATS: readonly { format: FigureExportFormat; label: string; detail: string }[] = [
-  { format: 'pdf', label: 'PDF', detail: 'vector' },
-  { format: 'svg', label: 'SVG', detail: 'vector' },
-  { format: 'png300', label: 'PNG · 300 dpi', detail: 'slides, posters' },
-  { format: 'png600', label: 'PNG · 600 dpi', detail: 'print' }
+// Why getters: the detail follows the language when it is read, not when the module loads.
+const FORMATS: readonly { format: FigureExportFormat; label: string; readonly detail: string }[] = [
+  {
+    format: 'pdf',
+    label: 'PDF',
+    get detail() {
+      return translate('research.figures.export.vector', 'vector')
+    }
+  },
+  {
+    format: 'svg',
+    label: 'SVG',
+    get detail() {
+      return translate('research.figures.export.vector', 'vector')
+    }
+  },
+  {
+    format: 'png300',
+    label: 'PNG · 300 dpi',
+    get detail() {
+      return translate('research.figures.export.slides', 'slides, posters')
+    }
+  },
+  {
+    format: 'png600',
+    label: 'PNG · 600 dpi',
+    get detail() {
+      return translate('research.figures.export.print', 'print')
+    }
+  }
 ]
 
 function errorText(cause: unknown): string {
@@ -62,7 +88,11 @@ export function ResearchFigureExportMenu({
       const path = await writeFigureExport({ ...handle, format, options: effective })
       toastExported(handle.target.owner, path)
     } catch (cause) {
-      toast.error(`Export failed. ${errorText(cause)}`)
+      toast.error(
+        translate('research.figures.ui.FigureExportMenu.1e94a8af', 'Export failed. {{value0}}', {
+          value0: errorText(cause)
+        })
+      )
     } finally {
       setBusy(false)
     }
@@ -75,9 +105,15 @@ export function ResearchFigureExportMenu({
     }
     try {
       await copyFigurePng(handle.api, effective)
-      toast.success('PNG copied to the clipboard')
+      toast.success(
+        translate('research.figures.ui.FigureExportMenu.cca9e84c', 'PNG copied to the clipboard')
+      )
     } catch (cause) {
-      toast.error(`Copy failed. ${errorText(cause)}`)
+      toast.error(
+        translate('research.figures.ui.FigureExportMenu.7e58e98f', 'Copy failed. {{value0}}', {
+          value0: errorText(cause)
+        })
+      )
     }
   }
 
@@ -88,17 +124,26 @@ export function ResearchFigureExportMenu({
           size="xs"
           variant="ghost"
           className="h-7"
-          aria-label="Export"
-          title={`Export (${isMac ? '⌘⇧E' : 'Ctrl+Shift+E'})`}
+          aria-label={translate('research.figures.ui.FigureExportMenu.60339a97', 'Export')}
+          title={translate('research.figures.ui.FigureExportMenu.c40bd923', 'Export ({{value0}})', {
+            value0: isMac ? '⌘⇧E' : 'Ctrl+Shift+E'
+          })}
           disabled={disabled || busy}
         >
-          <Download aria-hidden className={busy ? 'animate-pulse' : undefined} /> Export
+          <Download aria-hidden className={busy ? 'animate-pulse' : undefined} />{' '}
+          {translate('research.figures.ui.FigureExportMenu.60339a97', 'Export')}
           <ChevronDown aria-hidden className="opacity-60" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-60">
         <DropdownMenuLabel>
-          {effective.selectionOnly ? `Export ${selectionCount} selected` : 'Export the page'}
+          {effective.selectionOnly
+            ? translate(
+                'research.figures.ui.FigureExportMenu.b638b9e8',
+                'Export {{value0}} selected',
+                { value0: selectionCount }
+              )
+            : translate('research.figures.ui.FigureExportMenu.508a9c89', 'Export the page')}
         </DropdownMenuLabel>
         {FORMATS.map((entry) => (
           <DropdownMenuItem key={entry.format} onSelect={() => void run(entry.format)}>
@@ -112,7 +157,7 @@ export function ResearchFigureExportMenu({
           onSelect={(event) => event.preventDefault()}
           onCheckedChange={(checked) => setOptions({ ...options, transparent: checked === true })}
         >
-          Transparent background
+          {translate('research.figures.ui.FigureExportMenu.2298a6bd', 'Transparent background')}
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
           checked={effective.selectionOnly}
@@ -120,11 +165,15 @@ export function ResearchFigureExportMenu({
           onSelect={(event) => event.preventDefault()}
           onCheckedChange={(checked) => setOptions({ ...options, selectionOnly: checked === true })}
         >
-          Selection only{selectionCount === 0 ? ' (select something first)' : ''}
+          {translate('research.figures.ui.FigureExportMenu.2fe562bf', 'Selection only')}
+          {selectionCount === 0
+            ? translate('research.figures.ui.FigureExportMenu.4ce81c1a', '(select something first)')
+            : ''}
         </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void copy()}>
-          <Clipboard aria-hidden /> Copy PNG to clipboard
+          <Clipboard aria-hidden />{' '}
+          {translate('research.figures.ui.FigureExportMenu.4ae59825', 'Copy PNG to clipboard')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

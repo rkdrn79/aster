@@ -22,6 +22,11 @@ describe('getHostOperationOwnership', () => {
     expect(getHostOperationOwnership('jira.getIssueStream')).toBe('scope-picked')
   })
 
+  it('keeps a folder zip on the host that owns the folder, called once per chunk', () => {
+    expect(getHostOperationOwnership('files.archive')).toBe('host')
+    expect(Object.keys(RPC_PARAMS_BY_METHOD)).toContain('files.archive')
+  })
+
   it('reads row-less GitHub Projects board methods as scope-picked', () => {
     expect(getHostOperationOwnership('github.project.viewTable')).toBe('scope-picked')
     expect(getHostOperationOwnership('github.project.listAccessible')).toBe('scope-picked')

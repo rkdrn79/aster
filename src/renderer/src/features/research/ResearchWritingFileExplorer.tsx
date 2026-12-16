@@ -15,6 +15,10 @@ import {
   FolderOpen,
   RefreshCw
 } from 'lucide-react'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { translate } from '@/i18n/i18n'
+import { researchHostOfflineText } from './research-host-records'
+import { ResearchWritingFileMenu } from './ResearchWritingFileMenu'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { resolveRuntimePath } from '../../../../shared/cross-platform-path'
 import { Button } from '../../components/ui/button'
@@ -208,47 +212,85 @@ function WritingFileExplorerScope({
   return (
     <section
       className="flex min-h-0 min-w-0 flex-1 flex-col border-r border-border bg-sidebar text-sidebar-foreground"
-      aria-label="Manuscript files"
+      aria-label={translate('research.writing.files.aria', 'Manuscript files')}
     >
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-3 py-2">
         <div
           className="flex min-w-0 items-center gap-2"
           title={resolveRuntimePath(experiment.workspacePath, root)}
         >
-          <h2 className="shrink-0 text-2xs font-medium text-muted-foreground">TeX files</h2>
+          <h2 className="shrink-0 text-2xs font-medium text-muted-foreground">
+            {translate('research.writing.files.heading', 'TeX files')}
+          </h2>
           <span className="truncate font-mono text-3xs text-muted-foreground">
-            {root || 'Workspace root'}
+            {root || translate('research.writing.files.root', 'Workspace root')}
           </span>
         </div>
-        <Button size="icon-xs" variant="ghost" aria-label="Refresh TeX files" onClick={refresh}>
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label={translate('research.writing.files.refresh', 'Refresh TeX files')}
+          title={translate('research.writing.files.refresh', 'Refresh TeX files')}
+          onClick={refresh}
+        >
           <RefreshCw aria-hidden className="size-4" />
         </Button>
       </header>
       <nav
         className="worktree-sidebar-scrollbar min-h-0 flex-1 overflow-auto py-1"
-        aria-label="TeX file tree"
+        aria-label={translate('research.writing.files.treeAria', 'TeX file tree')}
       >
         {!root && (
           <p className="px-3 py-2 text-2xs text-muted-foreground">
-            Showing top-level TeX files only
+            {translate('research.writing.files.topLevelOnly', 'Showing top-level TeX files only')}
           </p>
         )}
         {rootLoading && (
-          <p role="status" className="px-3 py-2 text-xs text-muted-foreground">
-            Loading TeX files…
-          </p>
-        )}
-        {rootError && (
-          <div role="alert" className="space-y-2 px-3 py-2 text-xs text-destructive">
-            <p>Could not list workspace files. {rootError.message}</p>
-            <Button size="xs" variant="outline" onClick={() => void loadDirectory(root)}>
-              Retry
-            </Button>
+          <div role="status" className="space-y-2 px-3 py-2" aria-busy="true">
+            <span className="sr-only">
+              {translate('research.writing.files.loading', 'Loading TeX files…')}
+            </span>
+            {[80, 60, 70].map((width) => (
+              <div
+                key={width}
+                className="h-3 animate-pulse rounded bg-muted"
+                style={{ width: `${width}%` }}
+              />
+            ))}
           </div>
         )}
+        {rootError?.retryOnOwnerChange ? (
+          <p
+            role="status"
+            title={rootError.message}
+            className="px-3 py-2 text-xs text-muted-foreground"
+          >
+            {experiment.hostId === 'local'
+              ? translate('research.writing.files.waiting', 'Waiting for the workspace…')
+              : researchHostOfflineText()}
+          </p>
+        ) : rootError ? (
+          <div role="alert" className="space-y-2 px-3 py-2 text-xs text-destructive">
+            <p>
+              {translate(
+                'research.writing.files.listFailed',
+                "Couldn't list the workspace files. {{reason}}",
+                {
+                  reason: rootError.message
+                }
+              )}
+            </p>
+            <Button size="xs" variant="outline" onClick={() => void loadDirectory(root)}>
+              {translate('common.retry', 'Retry')}
+            </Button>
+          </div>
+        ) : null}
         {!rootLoading && !rootError && childrenByDirectory[root]?.length === 0 && (
           <p className="px-3 py-2 text-xs text-muted-foreground">
-            No TeX files or folders here. Add a .tex file in this workspace, then refresh.
+            {translate(
+              'research.writing.files.empty',
+              'No TeX files or folders here. Add a .tex file in this workspace, then refresh.'
+            )}
           </p>
         )}
         {visible.map((entry) => {
@@ -257,48 +299,64 @@ function WritingFileExplorerScope({
           const depth = writingFileDepth(entry.relativePath, root)
           return (
             <Fragment key={entry.relativePath}>
-              <button
-                type="button"
-                className={`flex w-full min-w-0 items-center gap-2 px-2 py-2 text-left text-xs hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-ring ${selected ? 'bg-sidebar-accent font-medium' : ''}`}
-                style={{ paddingInlineStart: `${8 + depth * 16}px` }}
-                aria-expanded={entry.isDirectory ? open : undefined}
-                aria-current={selected ? 'page' : undefined}
-                data-current={selected ? 'true' : undefined}
-                title={entry.relativePath}
-                onClick={() =>
-                  entry.isDirectory ? toggleFolder(entry) : onSelectFile(entry.relativePath)
-                }
-              >
-                {entry.isDirectory ? (
-                  <>
-                    {open ? (
-                      <ChevronDown className="size-4 shrink-0" aria-hidden />
+              <ContextMenu>
+                <ContextMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className={`flex w-full min-w-0 items-center gap-2 px-2 py-2 text-left text-xs hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-ring ${selected ? 'bg-sidebar-accent font-medium' : ''}`}
+                    style={{ paddingInlineStart: `${8 + depth * 16}px` }}
+                    aria-expanded={entry.isDirectory ? open : undefined}
+                    aria-current={selected ? 'page' : undefined}
+                    data-current={selected ? 'true' : undefined}
+                    title={entry.relativePath}
+                    onClick={() =>
+                      entry.isDirectory ? toggleFolder(entry) : onSelectFile(entry.relativePath)
+                    }
+                  >
+                    {entry.isDirectory ? (
+                      <>
+                        {open ? (
+                          <ChevronDown className="size-4 shrink-0" aria-hidden />
+                        ) : (
+                          <ChevronRight className="size-4 shrink-0" aria-hidden />
+                        )}
+                        {open ? (
+                          <FolderOpen className="size-4 shrink-0" aria-hidden />
+                        ) : (
+                          <FolderClosed className="size-4 shrink-0" aria-hidden />
+                        )}
+                      </>
                     ) : (
-                      <ChevronRight className="size-4 shrink-0" aria-hidden />
+                      // Why only beside folders: the indent lines files up under folder names.
+                      <FileCode2
+                        className={`${hasFolders ? 'ml-4' : ''} size-4 shrink-0`}
+                        aria-hidden
+                      />
                     )}
-                    {open ? (
-                      <FolderOpen className="size-4 shrink-0" aria-hidden />
-                    ) : (
-                      <FolderClosed className="size-4 shrink-0" aria-hidden />
-                    )}
-                  </>
-                ) : (
-                  // Why only beside folders: the indent lines files up under folder names.
-                  <FileCode2
-                    className={`${hasFolders ? 'ml-4' : ''} size-4 shrink-0`}
-                    aria-hidden
-                  />
-                )}
-                <span className="truncate">{entry.name}</span>
-              </button>
+                    <span className="truncate">{entry.name}</span>
+                  </button>
+                </ContextMenuTrigger>
+                <ResearchWritingFileMenu
+                  owner={experiment}
+                  relativePath={entry.relativePath}
+                  isDirectory={entry.isDirectory}
+                  onOpen={() => onSelectFile(entry.relativePath)}
+                />
+              </ContextMenu>
               {entry.isDirectory && open && loading.has(entry.relativePath) && (
                 <p role="status" className="py-1 pl-8 text-2xs text-muted-foreground">
-                  Loading…
+                  {translate('research.writing.files.loadingFolder', 'Loading…')}
                 </p>
               )}
               {entry.isDirectory && open && errors[entry.relativePath] && (
                 <p role="alert" className="py-1 pl-8 text-2xs text-destructive">
-                  Could not open folder. {errors[entry.relativePath]?.message}
+                  {translate(
+                    'research.writing.files.openFailed',
+                    "Couldn't open the folder. {{reason}}",
+                    {
+                      reason: errors[entry.relativePath]?.message ?? ''
+                    }
+                  )}
                 </p>
               )}
               {entry.isDirectory &&
@@ -306,7 +364,9 @@ function WritingFileExplorerScope({
                 childrenByDirectory[entry.relativePath]?.length === 0 &&
                 !loading.has(entry.relativePath) &&
                 !errors[entry.relativePath] && (
-                  <p className="py-1 pl-8 text-2xs text-muted-foreground">No TeX files here</p>
+                  <p className="py-1 pl-8 text-2xs text-muted-foreground">
+                    {translate('research.writing.files.noneHere', 'No TeX files here')}
+                  </p>
                 )}
             </Fragment>
           )

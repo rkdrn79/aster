@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { ensureLocalRuntimeCapabilities } from '@/runtime/local-runtime-capabilities'
 import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
 import { RuntimeRpcCallError } from '@/runtime/runtime-rpc-result'
@@ -20,8 +21,12 @@ const HOST = { kind: 'local' } as const
 /** `unknown` until the host has answered its capabilities; callers then wait, not hide. */
 export type HostFeatureSupport = 'supported' | 'update-needed' | 'unknown'
 
-export const HOST_UPDATE_NEEDED_TEXT =
-  'This server runs an older Aster. Update it from the desktop (Settings → SSH) to decide here.'
+export function hostUpdateNeededText(): string {
+  return translate(
+    'web.phone.hostUpdateNeeded',
+    'This server runs an older Aster. Update it from the desktop (Settings → SSH) to decide here.'
+  )
+}
 
 /** Whether the paired host takes proposal and plan decisions (`research.decisions.v1`). */
 export async function hostResearchDecisionsSupport(): Promise<HostFeatureSupport> {

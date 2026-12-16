@@ -1,36 +1,81 @@
-import {
-  ArrowLeftToLine,
-  ArrowRightToLine,
-  Columns2,
-  ExternalLink,
-  Maximize2,
-  Minimize2,
-  MoreHorizontal,
-  X
-} from 'lucide-react'
+import { Maximize2, Minimize2, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
 import type { ResearchPanel } from './research-panel-dock-layout'
-import {
-  closeResearchPanel,
-  moveResearchPanelToNeighbour,
-  moveResearchPanelToNewColumn
-} from './research-panel-dock-store'
-import { toggleResearchPanelFocus } from './research-panel-focus'
-import { researchPanelFullPage } from './research-panel-full-page'
+import { researchPanelActions, type ResearchPanelPlace } from './research-panel-actions'
+import { exitResearchPanelFocus, toggleResearchPanelFocus } from './research-panel-focus'
 import { useResearchPanelChrome } from './research-panel-host'
-import { openResearchView } from './research-navigation'
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform)
 export const PANEL_FOCUS_SHORTCUT = IS_MAC ? '⌘.' : 'Ctrl+.'
+
+/**
+ * What the "⋯" menu lists: the file path, the page's own actions, then the dock's. It mounts when
+ * the menu opens, so a page's items (they change with its state) are read fresh each time.
+ */
+function ResearchPanelOptionsItems({
+  panel,
+  projectKey,
+  place,
+  context
+}: {
+  panel: ResearchPanel
+  projectKey: string
+  place: ResearchPanelPlace
+  context: string | undefined
+}): React.JSX.Element {
+  const own = useResearchPanelChrome.getState().menus[panel.id]?.() ?? []
+  const actions = researchPanelActions(panel, projectKey, place)
+  return (
+    <>
+      {context ? (
+        // Why not a menu label: the path is quiet mono text, not a group heading.
+        <p
+          className="truncate px-2 py-1.5 font-mono text-2xs text-muted-foreground"
+          title={context}
+        >
+          {context}
+        </p>
+      ) : null}
+      {own.map((item, index) => {
+        const Icon = item.icon
+        return (
+          <div key={item.id} className="contents">
+            {item.separatorBefore && (index > 0 || context) ? <DropdownMenuSeparator /> : null}
+            <DropdownMenuItem disabled={item.disabled} onSelect={item.onSelect}>
+              {Icon ? <Icon aria-hidden /> : null}
+              {item.label}
+              {item.shortcut ? <DropdownMenuShortcut>{item.shortcut}</DropdownMenuShortcut> : null}
+            </DropdownMenuItem>
+          </div>
+        )
+      })}
+      {actions.map((action, index) => (
+        <div key={action.id} className="contents">
+          {(action.separatorBefore && index > 0) || (index === 0 && (context || own.length > 0)) ? (
+            <DropdownMenuSeparator />
+          ) : null}
+          <DropdownMenuItem disabled={action.disabled} onSelect={action.run}>
+            <action.icon aria-hidden />
+            {action.label}
+            {action.shortcut ? (
+              <DropdownMenuShortcut>{action.shortcut}</DropdownMenuShortcut>
+            ) : null}
+          </DropdownMenuItem>
+        </div>
+      ))}
+    </>
+  )
+}
 
 /**
  * The right end of a dock column's tab bar: Focus for the shown panel, and its "⋯" menu with the
@@ -39,26 +84,19 @@ export const PANEL_FOCUS_SHORTCUT = IS_MAC ? '⌘.' : 'Ctrl+.'
 export function ResearchPanelTabBarTools({
   panel,
   projectKey,
-  focused,
-  canSplit,
-  canMoveLeft,
-  canMoveRight
+  place
 }: {
   panel: ResearchPanel
   projectKey: string
-  /** This column holds the panel that fills the hub. */
-  focused: boolean
-  canSplit: boolean
-  canMoveLeft: boolean
-  canMoveRight: boolean
+  place: ResearchPanelPlace
 }): React.JSX.Element {
-  const options = { projectKey }
+  const { focused } = place
   const context = useResearchPanelChrome((state) => state.contexts[panel.id])
-  const menu = useResearchPanelChrome((state) => state.menus[panel.id])
   const focusLabel = focused
     ? translate('research.panels.exitFocus', 'Back to the chat')
     : translate('research.panels.focus', 'Focus this panel')
-  const toggleFocus = (): void => toggleResearchPanelFocus(projectKey, panel.id)
+  const toggleFocus = (): void =>
+    focused ? exitResearchPanelFocus() : toggleResearchPanelFocus(projectKey, panel.id)
   return (
     <>
       <Tooltip>
@@ -92,58 +130,12 @@ export function ResearchPanelTabBarTools({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          {context ? (
-            // Why not a menu label: the path is quiet mono text, not a group heading.
-            <p
-              className="truncate px-2 py-1.5 font-mono text-2xs text-muted-foreground"
-              title={context}
-            >
-              {context}
-            </p>
-          ) : null}
-          {(menu?.() ?? []).map((item) => {
-            const Icon = item.icon
-            return (
-              <DropdownMenuItem key={item.id} disabled={item.disabled} onSelect={item.onSelect}>
-                {Icon ? <Icon aria-hidden /> : null}
-                {item.label}
-              </DropdownMenuItem>
-            )
-          })}
-          {context || menu ? <DropdownMenuSeparator /> : null}
-          <DropdownMenuItem onSelect={() => openResearchView(researchPanelFullPage(panel.kind))}>
-            <ExternalLink aria-hidden />
-            {translate('research.panels.openFullPage', 'Open full page')}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={toggleFocus}>
-            {focused ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
-            {focusLabel}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            disabled={!canSplit}
-            onSelect={() => moveResearchPanelToNewColumn(panel.id, options)}
-          >
-            <Columns2 aria-hidden />
-            {translate('research.panels.openBeside', 'Open beside')}
-          </DropdownMenuItem>
-          {canMoveLeft ? (
-            <DropdownMenuItem onSelect={() => moveResearchPanelToNeighbour(panel.id, -1, options)}>
-              <ArrowLeftToLine aria-hidden />
-              {translate('research.panels.moveLeft', 'Move to the left column')}
-            </DropdownMenuItem>
-          ) : null}
-          {canMoveRight ? (
-            <DropdownMenuItem onSelect={() => moveResearchPanelToNeighbour(panel.id, 1, options)}>
-              <ArrowRightToLine aria-hidden />
-              {translate('research.panels.moveRight', 'Move to the right column')}
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => closeResearchPanel(panel.id, options)}>
-            <X aria-hidden />
-            {translate('research.panels.closePanel', 'Close panel')}
-          </DropdownMenuItem>
+          <ResearchPanelOptionsItems
+            panel={panel}
+            projectKey={projectKey}
+            place={place}
+            context={context}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
     </>

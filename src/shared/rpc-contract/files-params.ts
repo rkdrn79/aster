@@ -92,6 +92,16 @@ export const FileReadChunk = FileOpen.extend({
     .max(512 * 1024)
 })
 
+// Why: a pull protocol (one call per chunk) so a slow link backs the host off and a lost reply is
+// asked for again; the first call omits archiveId and the host names the archive.
+export const FileArchive = WorktreeSelector.extend({
+  relativePath: z.string().default(''),
+  archiveId: z.string().min(1).max(64).optional(),
+  includeHeavy: z.boolean().optional(),
+  offset: z.number().int().nonnegative().optional(),
+  cancel: z.boolean().optional()
+})
+
 export const FileSearch = WorktreeSelector.extend({
   query: z
     .unknown()

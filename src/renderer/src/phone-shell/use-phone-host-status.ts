@@ -6,6 +6,7 @@ import {
 } from '@/runtime/runtime-host-connection-state'
 import { readStoredWebRuntimeEnvironment } from '@/web/web-runtime-environment'
 import { maskEndpointSecrets } from '../../../shared/endpoint-display'
+import { translate } from '@/i18n/i18n'
 
 /** What the phone tells the person about its link to the host, in three words. */
 export type PhoneHostConnection = 'connected' | 'reconnecting' | 'offline'
@@ -27,17 +28,17 @@ export function phoneHostConnection(state: RuntimeHostConnectionState): PhoneHos
 export function hostStateLabel(state: RuntimeHostConnectionState): string {
   switch (state) {
     case 'connected':
-      return 'Connected'
+      return translate('web.phone.connection.connected', 'Connected')
     case 'workspace-window-closed':
-      return 'Connected, no workspace window'
+      return translate('web.phone.connection.noWindow', 'Connected, no workspace window')
     case 'checking':
-      return 'Connecting'
+      return translate('web.phone.connection.connecting', 'Connecting')
     case 'reconnecting':
-      return 'Reconnecting'
+      return translate('web.phone.connection.reconnecting', 'Reconnecting')
     case 'runtime-unavailable':
-      return 'Server not answering'
+      return translate('web.phone.connection.notAnswering', 'Server not answering')
     case 'disconnected':
-      return 'Offline'
+      return translate('web.phone.connection.offline', 'Offline')
   }
 }
 

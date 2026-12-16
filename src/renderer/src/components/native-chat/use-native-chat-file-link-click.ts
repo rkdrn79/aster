@@ -43,9 +43,11 @@ export function useNativeChatFileLinkClick(
         showFileLinkUnresolvedToast(route.pathText)
         return
       }
+      // Why: the name on an edit card is a changed file; the hub shows its diff, not the file.
+      const preferDiff = event.currentTarget.dataset.nativeChatFileChange === 'true'
       if (behavior === 'open' || !request) {
         openDetectedFilePath(target.absolutePath, target.line, target.column, {
-          ...nativeChatFileOpenDeps(target, context),
+          ...nativeChatFileOpenDeps(target, context, preferDiff),
           openWithSystemDefault: event.shiftKey
         })
         return
@@ -58,7 +60,7 @@ export function useNativeChatFileLinkClick(
         anchorY: keyboardAnchor?.bottom ?? event.clientY,
         restoreFocus: () =>
           (anchor.isConnected ? anchor : rootRef?.current)?.focus({ preventScroll: true }),
-        ...nativeChatFileLinkActions(target, context)
+        ...nativeChatFileLinkActions(target, context, preferDiff)
       })
     },
     [context, request, rootRef]

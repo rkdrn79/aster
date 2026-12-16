@@ -11,7 +11,13 @@ import {
   figureSwatches,
   type FigureSwatch
 } from '../../../../research-harness/research-figures-style.mjs'
-import { ARRANGE, shortcutHint, type ArrangeShortcut } from './research-figure-arrange'
+import {
+  ARRANGE,
+  arrangeLabel,
+  shortcutHint,
+  type ArrangeShortcut
+} from './research-figure-arrange'
+import { translate } from '@/i18n/i18n'
 
 /** Arrange items, for the Arrange menu and the More menu's submenu alike. */
 export function ArrangeMenuItems({
@@ -26,8 +32,11 @@ export function ArrangeMenuItems({
     <>
       <DropdownMenuLabel>
         {selectionItems > 0
-          ? `${selectionItems} item${selectionItems === 1 ? '' : 's'} selected`
-          : 'Select items to arrange them'}
+          ? translate('research.figures.arrange.selected', '{{count}} items selected', {
+              count: selectionItems,
+              defaultValue_one: '{{count}} item selected'
+            })
+          : translate('research.figures.arrange.selectFirst', 'Select items to arrange them')}
       </DropdownMenuLabel>
       {ARRANGE.map((group, index) => (
         <Fragment key={group[0].label}>
@@ -41,14 +50,24 @@ export function ArrangeMenuItems({
                 disabled={short}
                 title={
                   short
-                    ? `Select ${min === 1 ? 'something' : `${min} or more items`} first`
+                    ? min === 1
+                      ? translate('research.figures.arrange.needOne', 'Select something first')
+                      : translate(
+                          'research.figures.arrange.needMany',
+                          'Select {{count}} or more items first',
+                          {
+                            count: min
+                          }
+                        )
                     : undefined
                 }
                 onSelect={() => onArrange(entry.shortcut)}
               >
-                <span className="flex-1">{entry.label}</span>
+                <span className="flex-1">{arrangeLabel(entry.label)}</span>
                 <DropdownMenuShortcut>
-                  {short ? `needs ${min}+` : shortcutHint(entry)}
+                  {short
+                    ? translate('research.figures.arrange.needs', 'needs {{min}}+', { min })
+                    : shortcutHint(entry)}
                 </DropdownMenuShortcut>
               </DropdownMenuItem>
             )
@@ -73,10 +92,12 @@ export function ColorMenuItems({
     <>
       <DropdownMenuItem onSelect={onPaperColors}>
         <Palette aria-hidden />
-        <span>Paper colors…</span>
+        <span>{translate('research.figures.menu.paperColors', 'Paper colors…')}</span>
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuLabel>Color the selection by role</DropdownMenuLabel>
+      <DropdownMenuLabel>
+        {translate('research.figures.arrange.colorByRole', 'Color the selection by role')}
+      </DropdownMenuLabel>
       {figureSwatches(figureStyle(paperStyle.style, paperStyle.accent)).map((entry) => (
         <DropdownMenuItem key={entry.name} onSelect={() => onPalette(entry)}>
           <span
@@ -105,9 +126,11 @@ export function PartsMenuItems({
 }): React.JSX.Element {
   return (
     <>
-      <DropdownMenuItem onSelect={onParts}>Show parts library</DropdownMenuItem>
+      <DropdownMenuItem onSelect={onParts}>
+        {translate('research.figures.arrange.showParts', 'Show parts library')}
+      </DropdownMenuItem>
       <DropdownMenuItem disabled={selectionCount === 0} onSelect={onSavePart}>
-        Save selection as a part…
+        {translate('research.figures.arrange.savePart', 'Save selection as a part…')}
       </DropdownMenuItem>
     </>
   )

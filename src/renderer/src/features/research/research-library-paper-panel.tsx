@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Copy, ExternalLink, Pencil } from 'lucide-react'
+import { Copy, ExternalLink, Pencil, Quote } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { translate } from '@/i18n/i18n'
@@ -13,11 +13,14 @@ import {
 } from '../../../../shared/research/research-library'
 import type { TuiAgent } from '../../../../shared/tui-agent'
 import { ResearchAgentChatPane } from './ResearchAgentChatPane'
-import { paperBibtex, paperCitationText } from './research-library-citation'
+import { paperCitationText, paperCiteCommand } from './research-library-citation'
+import { copyPaperBibtex, copyPaperCite } from './research-library-paper-menu'
+import { removePapersWithUndo } from './research-library-remove'
+import { copyTextWithToast } from './research-save-to-computer'
 import { ResearchLibraryHighlights } from './research-library-highlights'
 import { ResearchLibraryPaperHeader } from './research-library-paper-header'
-import { paperStatusLabel } from './research-library-paper-list'
-import { removeLibraryPaper, updateLibraryPaper } from './research-library-paper-records'
+import { paperStatusLabel } from './research-library-paper-status'
+import { updateLibraryPaper } from './research-library-paper-records'
 import { ResearchLibraryReadingActions } from './research-library-reading-actions'
 import {
   bindReadingSession,
@@ -129,28 +132,9 @@ function PaperOverview({
   onEdit: () => void
   onRemoved: () => void
 }): React.JSX.Element {
-  const [confirmRemove, setConfirmRemove] = useState(false)
   // Why: fixed per paper so writing the first note never collapses the abstract mid-typing.
   const [abstractInitiallyOpen] = useState(() => !paper.notes)
   const sourceUrl = paper.externalUrl
-
-  async function copy(text: string, kind: 'citation' | 'bibtex'): Promise<void> {
-    try {
-      await window.api.ui.writeClipboardText(text)
-      toast.success(
-        kind === 'citation'
-          ? translate('research.library.panel.citationCopied', 'Citation copied')
-          : translate('research.library.panel.bibtexCopied', 'BibTeX copied')
-      )
-    } catch (cause) {
-      toast.error(
-        kind === 'citation'
-          ? translate('research.library.panel.citationCopyFailed', 'Citation could not be copied')
-          : translate('research.library.panel.bibtexCopyFailed', 'BibTeX could not be copied'),
-        { description: String(cause) }
-      )
-    }
-  }
 
   async function setStatus(status: PaperReadingStatus): Promise<void> {
     try {
@@ -185,11 +169,27 @@ function PaperOverview({
         ))}
       </ResearchSegmentedTrack>
       <div className="flex flex-wrap gap-2">
-        <ResearchChip onClick={() => void copy(paperCitationText(paper), 'citation')}>
+        <ResearchChip
+          onClick={() =>
+            void copyTextWithToast(
+              paperCitationText(paper),
+              translate('research.library.menu.citationWhat', 'citation')
+            )
+          }
+        >
           <Copy aria-hidden /> {translate('research.library.panel.citation', 'Citation')}
         </ResearchChip>
-        <ResearchChip onClick={() => void copy(paperBibtex(paper), 'bibtex')}>
+        <ResearchChip onClick={() => void copyPaperBibtex(paper)}>
           <Copy aria-hidden /> BibTeX
+        </ResearchChip>
+        <ResearchChip
+          title={translate(
+            'research.library.panel.citeHint',
+            'Copy the command that cites this paper'
+          )}
+          onClick={() => void copyPaperCite(paper)}
+        >
+          <Quote aria-hidden /> {paperCiteCommand(paper)}
         </ResearchChip>
         {sourceUrl ? (
           <ResearchChip onClick={() => void window.api.shell.openUrl(sourceUrl)}>
@@ -210,37 +210,15 @@ function PaperOverview({
       ) : null}
       <PaperNotes key={paper.id} paper={paper} />
       <div className="border-t border-border pt-3">
-        {confirmRemove ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">
-              {translate(
-                'research.library.panel.removeConfirm',
-                'Remove this paper and its highlights? The PDF file stays in the project.'
-              )}
-            </span>
-            <Button
-              size="xs"
-              variant="destructive"
-              onClick={() =>
-                void removeLibraryPaper(paper.id).then(onRemoved, (cause: unknown) =>
-                  toast.error(
-                    translate('research.library.panel.removeFailed', 'Paper was not removed'),
-                    { description: String(cause) }
-                  )
-                )
-              }
-            >
-              {translate('research.library.panel.remove', 'Remove')}
-            </Button>
-            <Button size="xs" variant="ghost" onClick={() => setConfirmRemove(false)}>
-              {translate('research.library.arxiv.cancel', 'Cancel')}
-            </Button>
-          </div>
-        ) : (
-          <Button size="xs" variant="ghost" onClick={() => setConfirmRemove(true)}>
-            {translate('research.library.panel.removeFromLibrary', 'Remove from library')}
-          </Button>
-        )}
+        <Button
+          size="xs"
+          variant="ghost"
+          onClick={() =>
+            void removePapersWithUndo([paper.id]).then((removed) => removed && onRemoved())
+          }
+        >
+          {translate('research.library.panel.removeFromLibrary', 'Remove from library')}
+        </Button>
       </div>
     </div>
   )

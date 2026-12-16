@@ -39,6 +39,12 @@ vi.mock('react', async () => {
 })
 
 vi.mock('lucide-react', () => ({
+  Copy: function Copy(props: Record<string, unknown>) {
+    return { type: 'Copy', props }
+  },
+  Download: function Download(props: Record<string, unknown>) {
+    return { type: 'Download', props }
+  },
   Image: function Image(props: Record<string, unknown>) {
     return { type: 'Image', props }
   },

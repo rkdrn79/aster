@@ -127,6 +127,18 @@ describe('the call each answer makes', () => {
       method: 'researchRun.watchWake',
       params: { id: 'w-9' }
     })
+    const parked = fixtureItem('watch-parked')
+    expect(phoneInboxRequest(parked, { type: 'watch-reopen' })).toEqual({
+      method: 'researchRun.watchParked',
+      params: {
+        worktree: `id:${parked.worktreeId}`,
+        owner: 'session-closed',
+        action: 'reopen',
+        expectedHash: parked.contentHash
+      }
+    })
+    // A reopen never goes to a kind it does not fit.
+    expect(phoneInboxRequest(fixtureItem('watch-failure'), { type: 'watch-reopen' })).toBeNull()
   })
 
   it('releases or cancels a held job by job id, bound to its hash', () => {

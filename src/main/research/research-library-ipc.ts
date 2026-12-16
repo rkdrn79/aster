@@ -4,7 +4,7 @@ import {
   researchLibraryDocumentSchema,
   type LibraryPdfImportResult
 } from '../../shared/research/research-library'
-import { downloadArxivPdf, importLocalPdf } from './research-library-files'
+import { downloadArxivPdf, importLocalPdf, importPdfBytes } from './research-library-files'
 import { lookupArxivPaper, lookupDoiPaper } from './research-library-lookups'
 import { searchPaperByTitle } from './research-library-search'
 import {
@@ -16,6 +16,9 @@ import { broadcastResearchChange } from './research-change-broadcast'
 
 const workspaceSchema = z.object({ workspacePath: z.string().min(1).max(4096) }).strict()
 const referenceSchema = ResearchLibraryReferenceParams
+const pdfBytesSchema = workspaceSchema
+  .extend({ fileName: z.string().min(1).max(255), bytes: z.instanceof(Uint8Array) })
+  .strict()
 
 export function registerResearchLibraryIpcHandlers(): void {
   ipcMain.handle('researchLibrary:read', () => readResearchLibrary())
@@ -57,6 +60,13 @@ export function registerResearchLibraryIpcHandlers(): void {
         return { status: 'cancelled' }
       }
       return { status: 'imported', ...(await importLocalPdf(workspacePath, sourcePath)) }
+    }
+  )
+  ipcMain.handle(
+    'researchLibrary:importPdfBytes',
+    async (_event, input: unknown): Promise<LibraryPdfImportResult> => {
+      const { workspacePath, fileName, bytes } = pdfBytesSchema.parse(input)
+      return { status: 'imported', ...(await importPdfBytes(workspacePath, fileName, bytes)) }
     }
   )
 }

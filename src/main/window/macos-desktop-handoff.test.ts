@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { chatDeepLinkFromArguments } from '../../shared/chat-share-link'
 import { skillShareIdFromArguments } from '../../shared/skill-share-link'
 import { PRODUCT_BRAND } from '../../shared/product-brand'
 
@@ -165,6 +166,7 @@ describe('desktopHandoffArguments', () => {
   it('turns the buffered share id into a link the desktop app reads from argv', () => {
     const args = desktopHandoffArguments({
       skillShareDeepLinks: { consume: () => 'abc_123' },
+      chatDeepLinks: { consume: () => null },
       osOpenedDocuments: { consume: () => ['/Users/me/notes.md'] }
     })
 
@@ -179,8 +181,20 @@ describe('desktopHandoffArguments', () => {
     expect(
       desktopHandoffArguments({
         skillShareDeepLinks: { consume: () => null },
+        chatDeepLinks: { consume: () => null },
         osOpenedDocuments: { consume: () => [] }
       })
     ).toEqual([])
+  })
+
+  it('carries a buffered chat link to the desktop app the same way', () => {
+    const chat = { hostId: 'local', workspaceId: 'repo-1::/work/a', sessionId: 'one' }
+    const args = desktopHandoffArguments({
+      skillShareDeepLinks: { consume: () => null },
+      chatDeepLinks: { consume: () => chat },
+      osOpenedDocuments: { consume: () => [] }
+    })
+
+    expect(chatDeepLinkFromArguments(args)).toEqual(chat)
   })
 })

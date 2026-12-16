@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { TruncatedSidebarLabel } from '@/components/sidebar/truncated-sidebar-label'
-import { formatShortTimeAgo } from '@/lib/short-time-ago'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { enterResearchWorkspace } from './research-navigation'
 import type { ResearchHomeProject } from './research-home-projects'
@@ -24,8 +24,20 @@ import { RAISED_CARD, STEP_ON_HOVER } from './research-surface-classes'
 
 const WORKSPACES_SHOWN = 4
 
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`
+/** `active now`, `5m ago`, `3h ago` or `2d ago`, said in the UI language. */
+function activityAge(lastActivityAt: number, now: number): string {
+  const delta = now - lastActivityAt
+  if (delta < 60_000) {
+    return translate('research.homeCard.activeNow', 'active now')
+  }
+  const minutes = Math.floor(delta / 60_000)
+  if (minutes < 60) {
+    return translate('research.homeCard.minutesAgo', '{{count}}m ago', { count: minutes })
+  }
+  const hours = Math.floor(minutes / 60)
+  return hours < 24
+    ? translate('research.homeCard.hoursAgo', '{{count}}h ago', { count: hours })
+    : translate('research.homeCard.daysAgo', '{{count}}d ago', { count: Math.floor(hours / 24) })
 }
 
 /** "3 experiments · 1 running · 2 need you · 2h ago"; zero counts other than experiments stay out. */
@@ -34,26 +46,39 @@ export function researchHomeActivityParts(
   now: number
 ): { text: string; tone: 'muted' | 'running' | 'attention' }[] {
   const needsYou = researchHomeNeedsYou(activity)
-  const age = activity.lastActivityAt > 0 ? formatShortTimeAgo(activity.lastActivityAt, now) : null
+  const age = activity.lastActivityAt > 0 ? activityAge(activity.lastActivityAt, now) : null
   return [
     {
       text: activity.experiments
-        ? plural(activity.experiments, 'experiment', 'experiments')
-        : 'No experiments yet',
+        ? translate('research.homeCard.experiments', '{{count}} experiments', {
+            count: activity.experiments,
+            defaultValue_one: '{{count}} experiment'
+          })
+        : translate('research.homeCard.noExperiments', 'No experiments yet'),
       tone: 'muted' as const
     },
     ...(activity.running
-      ? [{ text: `${activity.running} running`, tone: 'running' as const }]
+      ? [
+          {
+            text: translate('research.homeCard.running', '{{count}} running', {
+              count: activity.running
+            }),
+            tone: 'running' as const
+          }
+        ]
       : []),
     ...(needsYou
       ? [
           {
-            text: `${needsYou} ${needsYou === 1 ? 'needs' : 'need'} you`,
+            text: translate('research.homeCard.needsYou', '{{count}} need you', {
+              count: needsYou,
+              defaultValue_one: '{{count}} needs you'
+            }),
             tone: 'attention' as const
           }
         ]
       : []),
-    ...(age ? [{ text: age === 'now' ? 'active now' : `${age} ago`, tone: 'muted' as const }] : [])
+    ...(age ? [{ text: age, tone: 'muted' as const }] : [])
   ]
 }
 
@@ -133,7 +158,13 @@ export function ResearchProjectCard({
       <div className="absolute top-3 right-3 flex items-center gap-1">
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-xs" aria-label={`Actions for ${project.name}`}>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={translate('research.homeCard.actionsFor', 'Actions for {{name}}', {
+                name: project.name
+              })}
+            >
               <Ellipsis aria-hidden />
             </Button>
           </DropdownMenuTrigger>

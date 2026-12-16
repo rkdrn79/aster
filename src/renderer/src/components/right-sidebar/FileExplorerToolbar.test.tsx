@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Ellipsis, ListCollapse, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu'
+import { DropdownMenuCheckboxItem, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { WorktreeOpenInMenuItems } from '@/components/sidebar/WorktreeOpenInMenu'
 import { FileExplorerToolbar } from './FileExplorerToolbar'
 import { visit, type ReactElementLike } from './file-explorer-element-tree-test-harness'
@@ -176,7 +176,48 @@ function makeToolbar(overrides: Partial<Parameters<typeof FileExplorerToolbar>[0
   })
 }
 
+const downloadFolderAsZip = vi.hoisted(() => vi.fn())
+vi.mock('./file-explorer-folder-zip', () => ({ downloadFolderAsZip }))
+
+function findMenuItemByLabel(node: unknown, label: string): ReactElementLike | null {
+  let found: ReactElementLike | null = null
+  visit(node, (entry) => {
+    if (entry.type === DropdownMenuItem && JSON.stringify(entry.props.children).includes(label)) {
+      found = entry
+    }
+  })
+  return found
+}
+
 describe('FileExplorerToolbar', () => {
+  it('zips the whole project from the overflow menu when the project can zip', () => {
+    const context = {
+      target: { kind: 'environment' as const, environmentId: 'env-1' },
+      worktreeId: 'wt-1',
+      worktreePath: '/tmp/orca'
+    }
+    const item = findMenuItemByLabel(
+      makeToolbar({ workspaceId: 'wt-1', runtimeEnvironmentId: 'env-1' }),
+      'Download as zip'
+    )
+    const onSelect = item?.props.onSelect
+    if (typeof onSelect !== 'function') {
+      throw new Error('Download as zip has no handler')
+    }
+    onSelect()
+    expect(downloadFolderAsZip).toHaveBeenCalledWith({
+      context,
+      folderPath: '/tmp/orca',
+      folderName: 'orca'
+    })
+    expect(
+      findMenuItemByLabel(
+        makeToolbar({ workspaceId: 'wt-1', runtimeEnvironmentId: 'env-1', ownerUnresolved: true }),
+        'Download as zip'
+      )
+    ).toBeNull()
+  })
+
   it('fires the refresh action from the icon button', () => {
     const onRefresh = vi.fn()
     const element = makeToolbar({ refresh: makeRefreshState({ handleRefresh: onRefresh }) })

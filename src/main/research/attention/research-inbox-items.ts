@@ -4,7 +4,8 @@ import {
   researchInboxItemSchema,
   type ResearchInboxItem,
   type ResearchInboxItemKind,
-  type ResearchInboxRef
+  type ResearchInboxRef,
+  type ResearchInboxTitleWords
 } from '../../../shared/research/research-inbox'
 import { researchContentHash } from './research-decision-binding'
 
@@ -39,6 +40,20 @@ function clip(text: string, max: number): string {
   return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`
 }
 
+const MAX_PARAM = 400
+
+/** The values a title phrase names, each as short as the contract allows. */
+function clipParams(params: ResearchInboxTitleWords['params']): ResearchInboxTitleWords['params'] {
+  return params
+    ? Object.fromEntries(
+        Object.entries(params).map(([name, value]) => [
+          name,
+          typeof value === 'string' ? clip(value, MAX_PARAM) : value
+        ])
+      )
+    : undefined
+}
+
 /**
  * One inbox item, or null when its ids do not fit the contract (a record this build would refuse
  * to decide anyway). `record` is what the deciding method binds: the record as its list shows it.
@@ -46,7 +61,16 @@ function clip(text: string, max: number): string {
 export function buildResearchInboxItem<K extends ResearchInboxItemKind>(
   kind: K,
   target: ResearchInboxTarget,
-  input: { key: string; ref: ResearchInboxRef<K>; title: string; at: string; record: unknown }
+  input: {
+    key: string
+    ref: ResearchInboxRef<K>
+    /** The English title, which a client without `words` shows as is. */
+    title: string
+    /** The phrase behind `title`, when the host built it, for a client to say in its language. */
+    words?: ResearchInboxTitleWords
+    at: string
+    record: unknown
+  }
 ): ResearchInboxItem | null {
   const parsed = researchInboxItemSchema.safeParse({
     id: researchInboxItemId(kind, target.worktreeId, input.key),
@@ -55,6 +79,9 @@ export function buildResearchInboxItem<K extends ResearchInboxItemKind>(
     projectName: clip(target.projectName, 200),
     ref: input.ref,
     title: clip(input.title, MAX_TITLE),
+    ...(input.words
+      ? { titleKey: input.words.key, titleParams: clipParams(input.words.params) }
+      : {}),
     at: input.at.slice(0, 64),
     contentHash: researchContentHash(input.record),
     urgency: HIGH_URGENCY.has(kind) ? 'high' : 'normal',

@@ -25,7 +25,7 @@ describe("the composer's placeholder", () => {
 
   it('reads as usual otherwise', () => {
     expect(nativeChatComposerPlaceholder(true, true)).toBe(
-      'Message the agent, @ for files, / for commands'
+      'Message the agent, @ for files and Experiments, / for commands'
     )
   })
 

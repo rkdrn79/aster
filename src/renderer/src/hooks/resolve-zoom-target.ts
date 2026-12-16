@@ -68,6 +68,10 @@ export function resolveZoomTarget(args: {
   if (focusedBrowserPageId(activeElement)) {
     return 'browser'
   }
+  // Why before the view check: the hub's Terminal panel owns text size too, while it has focus.
+  if (activeView === 'research-hub' && terminalInputFocused) {
+    return 'terminal'
+  }
   if (activeView !== 'terminal') {
     return 'ui'
   }

@@ -16,6 +16,11 @@ export function toggleResearchPanelFocus(projectKey: string, panelId: string): v
   )
 }
 
+/** Moves focus to another panel of the project (the shown tab of the focused column changed). */
+export function focusResearchPanel(projectKey: string, panelId: string): void {
+  useResearchPanelFocus.setState({ focused: { projectKey, panelId } })
+}
+
 export function exitResearchPanelFocus(): void {
   useResearchPanelFocus.setState((state) => (state.focused ? { focused: null } : state))
 }

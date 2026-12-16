@@ -150,8 +150,11 @@ export const fsApi = {
       targetPath: string
       connectionId?: string
       recursive?: boolean
+      keepForUndo?: boolean
     } & SshMutationExpectation
-  ): Promise<void> => ipcRenderer.invoke('fs:deletePath', args),
+  ): Promise<{ undoToken?: string } | void> => ipcRenderer.invoke('fs:deletePath', args),
+  undoDeletePath: (args: { undoToken: string }): Promise<{ restoredPath: string }> =>
+    ipcRenderer.invoke('fs:undoDeletePath', args),
   stat: (args: {
     filePath: string
     connectionId?: string

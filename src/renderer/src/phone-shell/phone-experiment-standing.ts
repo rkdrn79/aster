@@ -6,6 +6,7 @@ import type {
   ResearchProjectRunOverview
 } from '../../../shared/research/research-project-api'
 import type { ResearchExperimentBrief } from '../../../shared/research/research-experiment-brief'
+import { translate } from '@/i18n/i18n'
 
 type PrimaryMetric = NonNullable<ResearchExperimentBrief['primaryMetric']>
 
@@ -78,14 +79,30 @@ export function standingVersusBaseline(
     return null
   }
   if (best.run.id === baseline.run.id) {
-    return { text: 'The baseline is still the best Run', beats: null }
+    return {
+      text: translate(
+        'web.phone.experiment.baselineStillBest',
+        'The baseline is still the best Run'
+      ),
+      beats: null
+    }
   }
   const delta = best.value - baseline.value
   if (delta === 0) {
-    return { text: 'Level with the baseline', beats: null }
+    return {
+      text: translate('web.phone.experiment.levelWithBaseline', 'Level with the baseline'),
+      beats: null
+    }
   }
   return {
-    text: `${formatMetricValue(Math.abs(delta))} ${delta > 0 ? 'above' : 'below'} the baseline`,
+    text:
+      delta > 0
+        ? translate('web.phone.experiment.aboveBaseline', '{{value}} above the baseline', {
+            value: formatMetricValue(Math.abs(delta))
+          })
+        : translate('web.phone.experiment.belowBaseline', '{{value}} below the baseline', {
+            value: formatMetricValue(Math.abs(delta))
+          }),
     beats: standing.direction === 'maximize' ? delta > 0 : delta < 0
   }
 }

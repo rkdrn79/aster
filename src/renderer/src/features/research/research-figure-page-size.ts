@@ -1,4 +1,5 @@
 import { FIGURE_UNITS_PER_INCH } from '../../../../research-harness/research-figures-model.mjs'
+import { translate } from '@/i18n/i18n'
 
 // Why from the harness: plots (aster_plot.py) take the same widths, so both stay in step.
 export {
@@ -34,7 +35,11 @@ export function parseInches(value: string): number | null {
 /** Why a page size will look wrong in the paper; null when it is fine. */
 export function pageSizeWarning(widthIn: number, heightIn: number): string | null {
   return widthIn > FULL_WIDTH_FROM_IN && heightIn > FULL_WIDTH_MAX_HEIGHT_IN + 0.005
-    ? `Tall for a full-width figure (${formatInches(heightIn)} in); keep it under ${FULL_WIDTH_MAX_HEIGHT_IN} in.`
+    ? translate(
+        'research.figures.page.tall',
+        'Tall for a full-width figure ({{height}} in); keep it under {{max}} in.',
+        { height: formatInches(heightIn), max: FULL_WIDTH_MAX_HEIGHT_IN }
+      )
     : null
 }
 

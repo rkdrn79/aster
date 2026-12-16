@@ -27,12 +27,20 @@ import {
   writeProjectText,
   type ProjectFileOwner
 } from './research-project-files'
+import { translate } from '@/i18n/i18n'
 
-export const FIGURE_CHECKPOINT_LABELS: Record<FigureCheckpointKind, string> = {
-  'before-send': 'Before send',
-  'agent-result': 'Agent result',
-  'my-edit': 'My edit',
-  'before-restore': 'Before restore'
+/** The name a kept version shows in History. */
+export function figureCheckpointLabel(kind: FigureCheckpointKind): string {
+  switch (kind) {
+    case 'before-send':
+      return translate('research.figures.history.beforeSend', 'Before send')
+    case 'agent-result':
+      return translate('research.figures.history.agentResult', 'Agent result')
+    case 'my-edit':
+      return translate('research.figures.history.myEdit', 'My edit')
+    case 'before-restore':
+      return translate('research.figures.history.beforeRestore', 'Before restore')
+  }
 }
 
 export {
@@ -253,7 +261,12 @@ export async function restoreFigureText(
       text: figureSceneText(handle.api)
     })
     applyFigureText(handle.api, text)
-    return (await handle.save()) ? null : 'The restored version is on the canvas but not saved yet.'
+    return (await handle.save())
+      ? null
+      : translate(
+          'research.figures.history.notSaved',
+          'The restored version is on the canvas but not saved yet.'
+        )
   }
   const path = figureFilePaths(target.folder, target.slug).scene
   const current = await readProjectText(target.owner, path).catch(() => null)
@@ -271,8 +284,18 @@ export async function restoreFigureSnapshot(
 ): Promise<string | null> {
   try {
     const text = await readFigureSnapshot(target.owner, target.slug, id)
-    return await restoreFigureText(target, text, 'Before restoring an earlier version')
+    return await restoreFigureText(
+      target,
+      text,
+      translate('research.figures.history.beforeRestoring', 'Before restoring an earlier version')
+    )
   } catch (cause) {
-    return `The version was not restored. ${cause instanceof Error ? cause.message : String(cause)}`
+    return translate(
+      'research.figures.history.notRestored',
+      'The version was not restored. {{reason}}',
+      {
+        reason: cause instanceof Error ? cause.message : String(cause)
+      }
+    )
   }
 }

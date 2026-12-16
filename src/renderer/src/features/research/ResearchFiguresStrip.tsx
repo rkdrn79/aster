@@ -7,7 +7,10 @@ import type {
   ListedPlot
 } from '../../../../research-harness/research-figures-locations.mjs'
 import { figureFilePaths } from '../../../../research-harness/research-figures-model.mjs'
+import { FigureDownloadContextMenu } from './ResearchFigureDownloadMenu'
 import { FigureThumbnailImage } from './ResearchFigureListItem'
+import { PlotMenuItems } from './ResearchPlotMenuItems'
+import { figureDragFile, useDragOut } from './research-drag-out'
 import { useFigureListMeta } from './research-figure-list-meta'
 import { useNearViewport } from './research-media-url'
 import { plotRunHint } from './research-plot-files'
@@ -19,6 +22,9 @@ import {
 } from './research-figures-layout-mode'
 import type { FigureSelection } from './research-figures-store'
 import type { ProjectFileOwner } from './research-project-files'
+
+const STRIP_TILE =
+  'rounded-lg p-1 outline-none transition-colors duration-(--duration-fast) hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40'
 
 function StripFigure({
   owner,
@@ -38,24 +44,32 @@ function StripFigure({
   const [thumbnailRef, near] = useNearViewport()
   const meta = useFigureListMeta(owner, folder, slug, signature, near)
   const title = meta?.title ?? slug
+  const dragOut = useDragOut(owner, `${folder}/${slug}|${signature}`, () =>
+    folder ? figureDragFile(owner, { kind: 'figure', folder, slug }) : Promise.resolve(null)
+  )
   return (
-    <button
-      type="button"
-      aria-label={`Open figure ${title}`}
-      aria-current={active ? 'true' : undefined}
-      title={title}
-      className={cn(
-        'rounded-lg p-1 transition-colors duration-(--duration-fast) hover:bg-accent',
-        active && 'bg-accent'
-      )}
-      onClick={onSelect}
+    <FigureDownloadContextMenu
+      owner={owner}
+      subject={{ kind: 'figure', folder: folder ?? '', slug }}
     >
-      <FigureThumbnailImage
-        url={meta?.thumbnail}
-        thumbnailRef={thumbnailRef}
-        className={cn('size-10', active && 'border-foreground/30 shadow-raised')}
-      />
-    </button>
+      <button
+        type="button"
+        aria-label={translate('research.figures.list.openFigure', 'Open figure {{title}}', {
+          title
+        })}
+        aria-current={active ? 'true' : undefined}
+        title={title}
+        className={cn(STRIP_TILE, active && 'bg-accent')}
+        onClick={onSelect}
+      >
+        <FigureThumbnailImage
+          url={meta?.thumbnail}
+          thumbnailRef={thumbnailRef}
+          dragOut={dragOut}
+          className={cn('size-10', active && 'border-foreground/30 shadow-raised')}
+        />
+      </button>
+    </FigureDownloadContextMenu>
   )
 }
 
@@ -76,26 +90,36 @@ function StripPlot({
   // Why the list's state: a preview over 1 MB is not read for a 40 px thumbnail; the icon stays.
   const state = usePlotListState(owner, plot, signatures, near)
   const hint = state ? plotRunHint(state.run) : null
-  const title = hint ? `${plot.slug} · plot · ${hint.toLowerCase()}` : `${plot.slug} · plot`
+  const kind = translate('research.figures.plot.tag', 'Plot').toLowerCase()
+  const title = hint ? `${plot.slug} · ${kind} · ${hint.toLowerCase()}` : `${plot.slug} · ${kind}`
+  const dragOut = useDragOut(owner, `${plot.folder}/${plot.slug}|${state?.run ?? ''}`, () =>
+    figureDragFile(owner, { kind: 'plot', folder: plot.folder, slug: plot.slug })
+  )
   return (
-    <button
-      type="button"
-      aria-label={`Open plot ${plot.slug}`}
-      aria-current={active ? 'true' : undefined}
-      title={title}
-      className={cn(
-        'rounded-lg p-1 transition-colors duration-(--duration-fast) hover:bg-accent',
-        active && 'bg-accent'
-      )}
-      onClick={onSelect}
+    <FigureDownloadContextMenu
+      owner={owner}
+      subject={{ kind: 'plot', folder: plot.folder, slug: plot.slug }}
+      before={<PlotMenuItems owner={owner} folder={plot.folder} slug={plot.slug} />}
     >
-      <FigureThumbnailImage
-        url={state?.png}
-        icon={ChartLine}
-        thumbnailRef={thumbnailRef}
-        className={cn('size-10', active && 'border-foreground/30 shadow-raised')}
-      />
-    </button>
+      <button
+        type="button"
+        aria-label={translate('research.figures.list.openPlot', 'Open plot {{slug}}', {
+          slug: plot.slug
+        })}
+        aria-current={active ? 'true' : undefined}
+        title={title}
+        className={cn(STRIP_TILE, active && 'bg-accent')}
+        onClick={onSelect}
+      >
+        <FigureThumbnailImage
+          url={state?.png}
+          icon={ChartLine}
+          thumbnailRef={thumbnailRef}
+          dragOut={dragOut}
+          className={cn('size-10', active && 'border-foreground/30 shadow-raised')}
+        />
+      </button>
+    </FigureDownloadContextMenu>
   )
 }
 
@@ -126,8 +150,8 @@ export function ResearchFiguresStrip({
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="Expand figure list"
-          title="Show the figure list"
+          aria-label={translate('research.figures.list.expand', 'Expand figure list')}
+          title={translate('research.figures.list.expandHint', 'Show the figure list')}
           onClick={() => setFiguresListMode('full')}
         >
           <PanelLeftOpen aria-hidden />
@@ -168,13 +192,15 @@ export function ResearchFiguresStrip({
           <button
             key={entry.name}
             type="button"
-            aria-label={`Open ${entry.name}`}
+            aria-label={translate('research.figures.list.openFile', 'Open {{name}}', {
+              name: entry.name
+            })}
             title={entry.name}
             aria-current={
               selected?.kind === 'file' && selected.name === entry.name ? 'true' : undefined
             }
             className={cn(
-              'flex size-11 items-center justify-center rounded-lg hover:bg-accent',
+              'flex size-11 items-center justify-center rounded-lg outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40',
               selected?.kind === 'file' && selected.name === entry.name && 'bg-accent'
             )}
             onClick={() => onSelect({ kind: 'file', name: entry.name })}

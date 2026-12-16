@@ -25,3 +25,15 @@ it('keeps toasts above the status bar and lets the hub raise them above its comp
   expect(captured.props?.offset).toEqual({ bottom })
   expect(captured.props?.mobileOffset).toEqual({ bottom })
 })
+
+it('keeps Korean words whole when a toast wraps, and leaves other languages alone', async () => {
+  const { i18n } = await import('@/i18n/i18n')
+  await i18n.changeLanguage('ko')
+  // The app's call sites pass their own toastOptions; they must not replace the class.
+  render(<Toaster toastOptions={{ className: 'font-sans text-sm' }} />)
+  expect(captured.props?.toastOptions?.classNames?.content).toBe('break-keep')
+  expect(captured.props?.toastOptions?.className).toBe('font-sans text-sm')
+  await i18n.changeLanguage('en')
+  render(<Toaster toastOptions={{ className: 'font-sans text-sm' }} />)
+  expect(captured.props?.toastOptions?.classNames?.content).toBeUndefined()
+})

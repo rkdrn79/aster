@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Cpu, Plus } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { selectFolderWorkspaces, selectWorktreesByRepo } from '@/store/workspace-record-selectors'
 import { toSshExecutionHostId } from '../../../../shared/execution-host'
@@ -44,6 +45,7 @@ import { ResearchProjectTransferDialog } from './ResearchProjectTransferDialog'
 import type { ResearchComputeLink } from '../../../../shared/research/research-compute-links'
 import { ResearchComputeProjectList } from './ResearchComputeProjectList'
 import { ResearchSlurmCancelDialog } from './ResearchSlurmCancelDialog'
+import { useResearchComputeJobLog } from './use-research-compute-job-log'
 import { ResearchSlurmSubmitDialog } from './ResearchSlurmSubmitDialog'
 import { useResearchComputeLinks } from './use-research-compute-links'
 import { useResearchGpuPolicy } from './use-research-gpu-policy'
@@ -214,6 +216,7 @@ export function ResearchComputePage(): React.JSX.Element {
   )
   const hostById = new Map(hosts.map((host) => [host.targetId, host]))
   const dialFor = (targetId: string): boolean => !hostById.get(targetId)?.connected
+  const jobLog = useResearchComputeJobLog({ samples, workspacesByTarget, dialFor })
   const budgets = useMemo(
     () => computeHostGpuBudgets(gpuPolicy.policy, readableHosts),
     [gpuPolicy.policy, readableHosts]
@@ -237,10 +240,10 @@ export function ResearchComputePage(): React.JSX.Element {
   return (
     <section
       className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
-      aria-label="Research compute"
+      aria-label={translate('research.computePage.ariaLabel', 'Research compute')}
     >
       <ResearchPageHeader
-        title="Compute"
+        title={translate('research.navigation.compute', 'Compute')}
         actions={
           // Why: with no host there is nothing to refresh or submit to; the empty state says what to do.
           hosts.length ? (
@@ -278,7 +281,10 @@ export function ResearchComputePage(): React.JSX.Element {
 
         {capabilities.jobs && capabilities.links ? null : (
           <p className="text-xs text-muted-foreground">
-            Restart the app to submit jobs and link folders
+            {translate(
+              'research.computePage.restartNote',
+              'Restart the app to submit jobs and link folders'
+            )}
           </p>
         )}
 
@@ -291,19 +297,28 @@ export function ResearchComputePage(): React.JSX.Element {
         {!hosts.length ? (
           <ResearchEmptyState
             icon={Cpu}
-            title="No SSH hosts yet"
+            title={translate('research.computePage.noHosts.title', 'No SSH hosts yet')}
             action={
               <Button size="sm" onClick={openAddSshHost}>
                 <Plus aria-hidden />
-                Add SSH host
+                {translate('research.computePage.noHosts.add', 'Add SSH host')}
               </Button>
             }
           >
-            Add the GPU server or cluster login node you train on to see its jobs and GPUs here.
+            {translate(
+              'research.computePage.noHosts.body',
+              'Add the GPU server or cluster login node you train on to see its jobs and GPUs here.'
+            )}
           </ResearchEmptyState>
         ) : !readableCount ? (
-          <ResearchEmptyState icon={Cpu} title="Choose hosts">
-            Select hosts above to see their jobs and GPUs
+          <ResearchEmptyState
+            icon={Cpu}
+            title={translate('research.computePage.chooseHosts.title', 'Choose hosts')}
+          >
+            {translate(
+              'research.computePage.chooseHosts.body',
+              'Select hosts above to see their jobs and GPUs'
+            )}
           </ResearchEmptyState>
         ) : (
           <div className="space-y-8">
@@ -311,6 +326,7 @@ export function ResearchComputePage(): React.JSX.Element {
               usages={usages}
               budgetNotes={projectBudgetNotes(budgets, (id) => hostById.get(id)?.label ?? id)}
               jobActions={{
+                onOpenLog: capabilities.jobLog ? jobLog.open : undefined,
                 onCancel: capabilities.jobs ? setCancelEntry : undefined,
                 onLinkFolder: capabilities.links
                   ? (entry) =>
@@ -330,7 +346,10 @@ export function ResearchComputePage(): React.JSX.Element {
                 hostLabel={(targetId) => hostById.get(targetId)?.label ?? targetId}
                 projectName={(link) =>
                   workspaceSources.projects.find((project) => project.id === link.projectId)
-                    ?.displayName ?? `${link.projectName} (not open)`
+                    ?.displayName ??
+                  translate('research.computePage.projectNotOpen', '{{name}} (not open)', {
+                    name: link.projectName
+                  })
                 }
                 onAdd={() =>
                   setLinkDraft({
@@ -387,6 +406,7 @@ export function ResearchComputePage(): React.JSX.Element {
         onClose={() => setCancelEntry(null)}
         onCancelled={refresh}
       />
+      {jobLog.dialog}
       <ResearchSlurmSubmitDialog
         open={submitOpen}
         hosts={slurmHosts}

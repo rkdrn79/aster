@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { translate } from '@/i18n/i18n'
 import { formatMetricValue } from '@/features/research/research-experiment-workspace-summary-format'
 import type { ResearchProjectMetricSeries } from '../../../shared/research/research-project-api'
 import { PhoneSectionNote } from './PhoneListLayout'
@@ -31,18 +32,24 @@ function MetricCell({ series }: { series: ResearchProjectMetricSeries }): React.
       <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
         {[
           active === null && best !== null && shown && best !== shown.value
-            ? `best ${formatMetricValue(best)}`
+            ? translate('web.phone.best', 'best {{value}}', { value: formatMetricValue(best) })
             : null,
-          shown?.step !== null && shown?.step !== undefined ? `step ${shown.step}` : null
+          shown?.step !== null && shown?.step !== undefined
+            ? translate('web.phone.step', 'step {{step}}', { step: shown.step })
+            : null
         ]
           .filter(Boolean)
-          .join(' · ') || `${series.count} points`}
+          .join(' · ') ||
+          translate('web.phone.run.points', '{{count}} points', { count: series.count })}
       </p>
       <PhoneMetricSparkline
         points={series.points}
         active={active}
         onScrub={setActive}
-        label={`${name} over ${series.count} points`}
+        label={translate('web.phone.run.overPoints', '{{name}} over {{count}} points', {
+          name,
+          count: series.count
+        })}
       />
     </div>
   )
@@ -55,7 +62,11 @@ export function PhoneRunMetrics({
   series: readonly ResearchProjectMetricSeries[]
 }): React.JSX.Element {
   if (series.length === 0) {
-    return <PhoneSectionNote>No metrics recorded yet</PhoneSectionNote>
+    return (
+      <PhoneSectionNote>
+        {translate('web.phone.run.noMetrics', 'No metrics recorded yet')}
+      </PhoneSectionNote>
+    )
   }
   return (
     <div className="grid grid-cols-2 [&>*]:border-border [&>*:nth-child(n+3)]:border-t [&>*:nth-child(odd):last-child]:col-span-2 [&>*:nth-child(odd):not(:last-child)]:border-r">

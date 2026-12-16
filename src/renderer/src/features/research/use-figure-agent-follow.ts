@@ -21,6 +21,7 @@ import type { FigureTarget } from './research-figures-export'
 import { projectFileSignature, readProjectText } from './research-project-files'
 import { useFigureMergeReview } from './use-figure-merge-review'
 import type { useFigurePersonEditTracking } from './use-figure-person-edits'
+import { translate } from '@/i18n/i18n'
 
 const POLL_MS = 2000
 
@@ -115,9 +116,16 @@ export function useFigureAgentFollow(core: FigureFollowCore) {
       if (conflicts.length) {
         reviews.offerReview(conflicts)
       } else {
-        toast.success("Merged the agent's changes with yours.", {
-          description: `${fromAgent} from the agent; none of them touched what you changed.`
-        })
+        toast.success(
+          translate('research.figures.follow.merged', 'Merged the agent’s changes with yours.'),
+          {
+            description: translate(
+              'research.figures.follow.mergedBody',
+              '{{changes}} from the agent; none of them touched what you changed.',
+              { changes: fromAgent }
+            )
+          }
+        )
       }
       markDirty()
       externalRef.current(api)

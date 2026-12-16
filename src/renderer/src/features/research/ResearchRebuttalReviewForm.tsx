@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { translate } from '@/i18n/i18n'
+import { cn } from '@/lib/utils'
 import type { RebuttalReviewer } from '../../../../research-harness/research-rebuttal-model.mjs'
 import { pointsLostByReviewEdit } from './research-rebuttal-mutations'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
@@ -43,6 +44,7 @@ export function ResearchRebuttalReviewForm({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement | null>(null)
+  const [dragging, setDragging] = useState(false)
   const lost = reviewer ? pointsLostByReviewEdit(snapshot, reviewer.id, text) : []
 
   async function submit(event: React.FormEvent): Promise<void> {
@@ -65,10 +67,17 @@ export function ResearchRebuttalReviewForm({
     }
   }
 
-  async function loadFile(event: React.ChangeEvent<HTMLInputElement>): Promise<void> {
-    const file = event.target.files?.[0]
-    event.target.value = ''
+  async function readReviewFile(file: File | undefined): Promise<void> {
     if (!file) {
+      return
+    }
+    if (!/\.(txt|md|markdown|text)$/i.test(file.name)) {
+      setError(
+        translate(
+          'research.rebuttal.reviewForm.notText',
+          'Drop a text or Markdown file (.txt, .md). For a PDF, copy its text and paste it here.'
+        )
+      )
       return
     }
     try {
@@ -87,8 +96,39 @@ export function ResearchRebuttalReviewForm({
     }
   }
 
+  async function loadFile(event: React.ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    await readReviewFile(file)
+  }
+
   return (
-    <form className="flex min-h-0 flex-1 flex-col gap-3" onSubmit={(event) => void submit(event)}>
+    <form
+      className="flex min-h-0 flex-1 flex-col gap-3"
+      onSubmit={(event) => void submit(event)}
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes('Files')) {
+          event.preventDefault()
+          setDragging(true)
+        }
+      }}
+      onDragLeave={(event) => {
+        if (
+          !(
+            event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+          )
+        ) {
+          setDragging(false)
+        }
+      }}
+      onDrop={(event) => {
+        if (event.dataTransfer.files.length) {
+          event.preventDefault()
+          setDragging(false)
+          void readReviewFile(event.dataTransfer.files[0])
+        }
+      }}
+    >
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2">
         <div className="min-w-0 space-y-2">
           <Label htmlFor="rebuttal-reviewer-label">
@@ -134,7 +174,12 @@ export function ResearchRebuttalReviewForm({
           />
         </div>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 flex-col gap-2 rounded-lg',
+          dragging && 'ring-2 ring-ring/60 ring-offset-4 ring-offset-background'
+        )}
+      >
         <div className="flex items-center justify-between gap-2">
           <Label htmlFor="rebuttal-review-text">
             {translate('research.rebuttal.reviewForm.review', 'Review')}
@@ -166,9 +211,21 @@ export function ResearchRebuttalReviewForm({
           className="min-h-40 flex-1 resize-none"
           placeholder={translate(
             'research.rebuttal.reviewForm.textPlaceholder',
-            'Paste the full review: summary, strengths, weaknesses, questions…'
+            'Paste the full review (summary, strengths, weaknesses, questions) or drop a .txt or .md file here…'
           )}
           onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (
+              event.key === 'Enter' &&
+              (event.metaKey || event.ctrlKey) &&
+              !event.nativeEvent.isComposing &&
+              text.trim() &&
+              !saving
+            ) {
+              event.preventDefault()
+              event.currentTarget.form?.requestSubmit()
+            }
+          }}
         />
       </div>
       {lost.length ? (

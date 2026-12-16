@@ -1,4 +1,5 @@
 import { CalendarClock } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ResearchDeadlineAgenda } from './research-deadline-agenda'
@@ -43,24 +44,45 @@ function deadlinesEmptyText(
   range: Props['range']
 ): string {
   if (browsing) {
-    return 'No submission deadlines match these filters.'
+    return translate(
+      'research.deadlinesPage.schedule.emptyBrowsing',
+      'No submission deadlines match these filters.'
+    )
   }
   const text =
     range === 'upcoming'
-      ? 'No announced deadlines for your tracked conferences yet.'
-      : 'No deadlines in the past twelve months.'
+      ? translate(
+          'research.deadlinesPage.schedule.emptyUpcoming',
+          'No announced deadlines for your tracked conferences yet.'
+        )
+      : translate(
+          'research.deadlinesPage.schedule.emptyPast',
+          'No deadlines in the past twelve months.'
+        )
   return hasSubmissions
-    ? `${text} Papers you marked submitted are on the After submission tab.`
+    ? `${text} ${translate(
+        'research.deadlinesPage.schedule.submittedElsewhere',
+        'Papers you marked submitted are on the After submission tab.'
+      )}`
     : text
 }
 
 function afterSubmissionEmptyText(hasSubmissions: boolean, range: Props['range']): string {
   if (!hasSubmissions) {
-    return 'Mark a paper submitted to follow its rebuttal, decision and camera-ready dates.'
+    return translate(
+      'research.deadlinesPage.schedule.afterEmptyNone',
+      'Mark a paper submitted to follow its rebuttal, decision and camera-ready dates.'
+    )
   }
   return range === 'upcoming'
-    ? 'No upcoming dates for your submitted papers.'
-    : 'No dates in the past twelve months.'
+    ? translate(
+        'research.deadlinesPage.schedule.afterEmptyUpcoming',
+        'No upcoming dates for your submitted papers.'
+      )
+    : translate(
+        'research.deadlinesPage.schedule.afterEmptyPast',
+        'No dates in the past twelve months.'
+      )
 }
 
 /** Splits the schedule into what you submit by and what follows a submission. */
@@ -111,13 +133,13 @@ export function ResearchDeadlineSchedule({
       className="min-h-0 flex-1"
     >
       <div className="flex flex-wrap items-center gap-2 px-6 pt-3">
-        <TabsList aria-label="Schedule">
+        <TabsList aria-label={translate('research.deadlinesPage.schedule.label', 'Schedule')}>
           <TabsTrigger value="deadline">
-            Deadlines
+            {translate('research.deadlinesPage.schedule.deadlinesTab', 'Deadlines')}
             <span className={COUNT_CHIP}>{deadlines.length}</span>
           </TabsTrigger>
           <TabsTrigger value="after-submission">
-            After submission
+            {translate('research.deadlinesPage.afterSubmission', 'After submission')}
             <span className={COUNT_CHIP}>{afterSubmission.length}</span>
           </TabsTrigger>
         </TabsList>
@@ -130,17 +152,24 @@ export function ResearchDeadlineSchedule({
             onValueChange={(value) =>
               value && onRangeChange(value === 'past' ? 'past' : 'upcoming')
             }
-            aria-label="Date range"
+            aria-label={translate('research.deadlinesPage.schedule.range', 'Date range')}
           >
-            <ToggleGroupItem value="upcoming">Upcoming</ToggleGroupItem>
-            <ToggleGroupItem value="past">Past</ToggleGroupItem>
+            <ToggleGroupItem value="upcoming">
+              {translate('research.deadlinesPage.schedule.upcoming', 'Upcoming')}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="past">
+              {translate('research.deadlinesPage.schedule.past', 'Past')}
+            </ToggleGroupItem>
           </ToggleGroup>
         </div>
       </div>
       <TabsContent value="deadline" className="scrollbar-sleek min-h-0 overflow-auto px-6 pb-5">
         {browsing ? (
           <p className="pb-1 pt-3 text-xs text-muted-foreground">
-            Showing every matching conference; track one to keep it here
+            {translate(
+              'research.deadlinesPage.schedule.browsingNote',
+              'Showing every matching conference; track one to keep it here'
+            )}
           </p>
         ) : null}
         <div className="pt-3">

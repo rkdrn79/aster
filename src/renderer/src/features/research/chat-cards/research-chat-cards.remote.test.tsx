@@ -252,7 +252,7 @@ describe('cards in a chat whose project lives on a server', () => {
     expect(fake.calls.find((call) => call.method === 'researchProposals.list')?.params).toEqual({
       worktree: 'id:wt-1',
       experiment: 'lora-r16',
-      state: 'pending'
+      state: 'all'
     })
     expectNoIpc()
   })

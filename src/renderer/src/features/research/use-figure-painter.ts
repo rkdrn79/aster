@@ -12,6 +12,7 @@ import {
   type FigureStyleCopy
 } from './research-figure-paint-style'
 import type { SettleScene } from './use-figure-inspector'
+import { translate } from '@/i18n/i18n'
 
 /** The copied style, and whether the painter is on: once (one click) or sticky (until Esc). */
 export const useFigurePainter = create<{
@@ -46,7 +47,13 @@ export function copySelectionStyle(api: ExcalidrawImperativeAPI): FigureStyleCop
     return null
   }
   useFigurePainter.setState({ copy, sourceKey: key })
-  toast(api, `Style copied: ${describeStyleCopy(copy) || 'nothing to paint'}`)
+  toast(
+    api,
+    translate('research.figures.painter.copied', 'Style copied: {{what}}', {
+      what:
+        describeStyleCopy(copy) || translate('research.figures.painter.nothing', 'nothing to paint')
+    })
+  )
   return copy
 }
 
@@ -71,12 +78,21 @@ export function pasteSelectionStyle(api: ExcalidrawImperativeAPI, apply: ApplySc
     return 0
   }
   if (!copy) {
-    toast(api, 'Copy a style first (⌥⌘C or the painter)')
+    toast(
+      api,
+      translate('research.figures.painter.copyFirst', 'Copy a style first (⌥⌘C or the painter)')
+    )
     return 0
   }
   apply(pasteFigureStyle(elements, selected, copy))
   const count = selectionUnits(selected, elements).length
-  toast(api, `Style pasted to ${count} ${count === 1 ? 'thing' : 'things'}`)
+  toast(
+    api,
+    translate('research.figures.painter.pasted', 'Style pasted to {{count}} things', {
+      count,
+      defaultValue_one: 'Style pasted to {{count}} thing'
+    })
+  )
   return count
 }
 

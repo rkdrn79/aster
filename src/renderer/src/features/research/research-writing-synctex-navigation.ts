@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { useAppStore } from '@/store'
-import type { WritingPdfSourceLookup } from './ResearchWritingPdfPane'
+import type { WritingPdfSourceLookup } from './research-writing-pdf-synctex'
 import { resolveManuscriptFile, type ManuscriptFile } from './research-writing-source'
 
 /** Overleaf-style SyncTeX moves between the TeX and PDF panes, bringing up the pane it lands in. */

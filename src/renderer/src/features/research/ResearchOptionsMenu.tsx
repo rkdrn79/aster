@@ -61,7 +61,19 @@ function useLegacyLayoutWorkspace(): [MigratedWorkspace | null, () => void] {
   return [legacy, () => setLegacy(null)]
 }
 
-export function ResearchOptionsMenu(): React.JSX.Element {
+export function ResearchOptionsMenu({
+  openRequest = 0
+}: {
+  /** Bumped by the Home row's right-click: the same menu opens from the row. */
+  openRequest?: number
+} = {}): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  // Why during render: a new request opens the menu in the same pass, with no stale frame.
+  const [handledRequest, setHandledRequest] = useState(openRequest)
+  if (openRequest !== handledRequest) {
+    setHandledRequest(openRequest)
+    setOpen(true)
+  }
   const insideProject = useAppStore(selectResearchInsideProject)
   const [legacyWorkspace, clearLegacyWorkspace] = useLegacyLayoutWorkspace()
   const [migrating, setMigrating] = useState<MigratedWorkspace | null>(null)
@@ -70,7 +82,7 @@ export function ResearchOptionsMenu(): React.JSX.Element {
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"

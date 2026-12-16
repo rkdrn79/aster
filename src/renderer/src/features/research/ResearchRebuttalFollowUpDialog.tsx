@@ -69,6 +69,18 @@ export function ResearchRebuttalFollowUpDialog({
             'Thanks for the response. However, …'
           )}
           onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (
+              event.key === 'Enter' &&
+              (event.metaKey || event.ctrlKey) &&
+              !event.nativeEvent.isComposing &&
+              text.trim() &&
+              !saving
+            ) {
+              event.preventDefault()
+              void save()
+            }
+          }}
         />
         {error ? (
           <p role="alert" className="text-xs text-destructive">

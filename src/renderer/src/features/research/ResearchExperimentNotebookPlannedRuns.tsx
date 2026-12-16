@@ -2,6 +2,12 @@ import { useMemo, useState } from 'react'
 import { MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger
+} from '@/components/ui/context-menu'
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -23,6 +29,7 @@ import { summaryBaselineDelta } from './research-experiment-workspace-summary-fo
 import { formatDeltaInColumn, formatMetricInColumn } from './research-metric-column-format'
 import { researchChatLabel } from './research-handoff-send'
 import { catalogRunReference } from './use-research-harness-experiment'
+import { copyTextWithToast } from './research-save-to-computer'
 
 const STATUS_DOT: Record<PlanItemStatus['kind'], string> = {
   proposed: 'border border-muted-foreground',
@@ -111,58 +118,91 @@ function PlanRow({
   const { proposal, status } = item
   const { decisions } = workspace
   return (
-    <li
-      aria-label={translate('research.notebook.plan.plannedRun', 'Planned run {{title}}', {
-        title: proposal.title
-      })}
-      className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 py-0.5 text-sm"
-    >
-      <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', STATUS_DOT[status.kind])} />
-      {/* Why wrap: a narrow window must still show the whole planned Run, not an ellipsis. */}
-      <span className="min-w-48 flex-1 break-words" title={proposal.rationale || undefined}>
-        {proposal.title}
-      </span>
-      <span className="ml-auto flex min-w-0 shrink-0 items-center gap-2 text-xs text-muted-foreground">
-        {status.kind === 'handed-off' ? (
-          <HandedOff workspace={workspace} sessionId={status.sessionId} />
-        ) : (
-          <span>{planItemStatusLabel(status)}</span>
-        )}
-        {status.kind === 'launched' && status.run ? (
-          <LaunchedResult workspace={workspace} reference={status.run} />
-        ) : null}
-        {status.kind === 'approved' ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label={translate('research.notebook.plan.rowOptions', '{{title}} options', {
-                  title: proposal.title
-                })}
-                disabled={decisions.busyId !== null}
-              >
-                <MoreHorizontal aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => decisions.resend(proposal)}>
-                {translate(
-                  'research.notebook.plan.tellAgentAgain',
-                  'Tell the proposing agent again'
-                )}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => decisions.sendToExperimentChat(proposal)}>
-                {translate(
-                  'research.notebook.plan.sendToChat',
-                  'Send to experiment chat to launch'
-                )}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
-      </span>
-    </li>
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <li
+          aria-label={translate('research.notebook.plan.plannedRun', 'Planned run {{title}}', {
+            title: proposal.title
+          })}
+          className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 py-0.5 text-sm"
+        >
+          <span
+            aria-hidden
+            className={cn('size-1.5 shrink-0 rounded-full', STATUS_DOT[status.kind])}
+          />
+          {/* Why wrap: a narrow window must still show the whole planned Run, not an ellipsis. */}
+          <span className="min-w-48 flex-1 break-words" title={proposal.rationale || undefined}>
+            {proposal.title}
+          </span>
+          <span className="ml-auto flex min-w-0 shrink-0 items-center gap-2 text-xs text-muted-foreground">
+            {status.kind === 'handed-off' ? (
+              <HandedOff workspace={workspace} sessionId={status.sessionId} />
+            ) : (
+              <span>{planItemStatusLabel(status)}</span>
+            )}
+            {status.kind === 'launched' && status.run ? (
+              <LaunchedResult workspace={workspace} reference={status.run} />
+            ) : null}
+            {status.kind === 'approved' ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={translate(
+                      'research.notebook.plan.rowOptions',
+                      '{{title}} options',
+                      {
+                        title: proposal.title
+                      }
+                    )}
+                    disabled={decisions.busyId !== null}
+                  >
+                    <MoreHorizontal aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => decisions.resend(proposal)}>
+                    {translate(
+                      'research.notebook.plan.tellAgentAgain',
+                      'Tell the proposing agent again'
+                    )}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => decisions.sendToExperimentChat(proposal)}>
+                    {translate(
+                      'research.notebook.plan.sendToChat',
+                      'Send to experiment chat to launch'
+                    )}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </span>
+        </li>
+      </ContextMenuTrigger>
+      <ContextMenuContent className="min-w-48">
+        <ContextMenuItem
+          onSelect={() =>
+            void copyTextWithToast(
+              proposal.command,
+              translate('research.proposalRow.whatCommand', 'command')
+            )
+          }
+        >
+          {translate('research.proposalRow.copyCommand', 'Copy command')}
+        </ContextMenuItem>
+        <ContextMenuItem
+          onSelect={() =>
+            void copyTextWithToast(
+              proposal.title,
+              translate('research.notebook.plan.whatTitle', 'title')
+            )
+          }
+        >
+          {translate('research.notebook.plan.copyTitle', 'Copy title')}
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }
 

@@ -8,6 +8,26 @@ import {
 } from '../../../../research-harness/research-figures-model.mjs'
 import { figureLibraryItems } from '../../../../research-harness/research-figures-parts.mjs'
 
+/** Excalidraw's own language for the app's: its tools, hints, menus and help follow the UI. */
+export function figureExcalidrawLang(language: string): string {
+  switch (language.split('-')[0]) {
+    case 'ko':
+      return 'ko-KR'
+    case 'ja':
+      return 'ja-JP'
+    case 'zh':
+      return language.toLowerCase().includes('tw') ? 'zh-TW' : 'zh-CN'
+    case 'fr':
+      return 'fr-FR'
+    case 'es':
+      return 'es-ES'
+    case 'pt':
+      return language.toLowerCase().includes('pt-pt') ? 'pt-PT' : 'pt-BR'
+    default:
+      return 'en'
+  }
+}
+
 export type SelectionInfo = {
   count: number
   frameId: string | null

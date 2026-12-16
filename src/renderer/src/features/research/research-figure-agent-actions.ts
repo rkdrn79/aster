@@ -12,6 +12,7 @@ import {
 import { sendFigurePrompt, type FiguresAgentScope } from './research-figures-agent-session'
 import type { FigureTarget } from './research-figures-export'
 import { openPlotTarget } from './research-figures-store'
+import { translate } from '@/i18n/i18n'
 
 /** The open figure and its scene text now; the editor registers the reader with its handle. */
 function openFigureText(): {
@@ -56,7 +57,9 @@ export function stopFigureAgent(): boolean {
     '[data-figure-agent-pane] [data-native-chat-critical-action="stop"]'
   )
   if (!stop || stop.disabled) {
-    toast.message('Open the Figure chat to stop the agent')
+    toast.message(
+      translate('research.figures.actions.openChatToStop', 'Open the Figure chat to stop the agent')
+    )
     return false
   }
   stop.click()
@@ -95,14 +98,19 @@ export async function undoFigureTurn(target: FigureTarget): Promise<void> {
   const failure = await restoreFigureText(
     turn.target,
     turn.beforeText,
-    `Before undoing: ${turn.request}`
+    translate('research.figures.history.beforeUndoing', 'Before undoing: {{request}}', {
+      request: turn.request
+    })
   )
   if (failure) {
     toast.error(failure)
     return
   }
   dismissFigureTurnBar(turn.target)
-  toast.success('Undid the agent turn', {
-    description: "The agent's version is still in History."
+  toast.success(translate('research.figures.actions.undidTurn', 'Undid the agent turn'), {
+    description: translate(
+      'research.figures.actions.undidTurnBody',
+      'The agent’s version is still in History.'
+    )
   })
 }

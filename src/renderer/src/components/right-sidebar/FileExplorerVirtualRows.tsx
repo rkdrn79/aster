@@ -37,6 +37,7 @@ type FileExplorerVirtualRowsProps = {
   dirCache?: Record<string, DirCache>
   runtimeDownloadContext?: RuntimeFileOperationArgs | null
   supportsFolderDownload?: boolean
+  folderZipContext?: RuntimeFileOperationArgs | null
   canOpenInOrcaBrowser?: (filePath: string) => boolean
   onClick: (node: TreeNode, event: React.MouseEvent<HTMLButtonElement>) => void
   onDoubleClick: (node: TreeNode) => void
@@ -44,6 +45,7 @@ type FileExplorerVirtualRowsProps = {
   onContextMenuSelect: (node: TreeNode) => void
   onCopyPaths: (node: TreeNode, pathKind: 'absolute' | 'relative') => void
   onStartNew: (type: 'file' | 'folder', parentPath: string, depth: number) => void
+  onUploadFiles?: (dir: string) => void
   onStartRename: (node: TreeNode) => void
   onDuplicate: (node: TreeNode) => void
   onAddFolderAsProject: (node: TreeNode) => void
@@ -131,6 +133,7 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
     dirCache,
     runtimeDownloadContext,
     supportsFolderDownload = false,
+    folderZipContext = null,
     canOpenInOrcaBrowser = () => false,
     onClick,
     onDoubleClick,
@@ -138,6 +141,7 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
     onContextMenuSelect,
     onCopyPaths,
     onStartNew,
+    onUploadFiles,
     onStartRename,
     onDuplicate,
     onAddFolderAsProject,
@@ -225,10 +229,7 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
             data-index={vItem.index}
             ref={virtualizer.measureElement}
             // Why inset: rows are rounded chips clear of the panel edge, like every other list.
-            className={cn(
-              'absolute left-1.5 right-1.5 rounded-md',
-              isInDropTarget && 'bg-border'
-            )}
+            className={cn('absolute left-1.5 right-1.5 rounded-md', isInDropTarget && 'bg-border')}
             style={{ transform: `translateY(${vItem.start}px)` }}
           >
             <FileExplorerRow
@@ -249,6 +250,7 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
               resolveDragSourceOwner={resolveSourceOwner}
               runtimeDownloadContext={runtimeDownloadContext}
               supportsFolderDownload={supportsFolderDownload}
+              folderZipContext={folderZipContext}
               canOpenInOrcaBrowser={canOpenInOrcaBrowser(n.path)}
               canCollapseFolderSubtree={canCollapseFolderSubtree}
               targetDir={n.isDirectory ? n.path : dirname(n.path)}
@@ -260,6 +262,7 @@ export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): Re
               onContextMenuSelect={() => onContextMenuSelect(n)}
               onCopyPaths={(pathKind) => onCopyPaths(n, pathKind)}
               onStartNew={onStartNew}
+              onUploadFiles={onUploadFiles}
               onStartRename={onStartRename}
               onDuplicate={onDuplicate}
               onAddFolderAsProject={() => onAddFolderAsProject(n)}

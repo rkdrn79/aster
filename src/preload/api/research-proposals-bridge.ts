@@ -20,7 +20,7 @@ export type ResearchProposalsApi = {
       note: string | null
     }
   ) => Promise<{ proposal: ResearchProposal }>
-  /** Records that the user handed an approved `needsCode` proposal to a Workbench chat. */
+  /** Records that the user handed an approved `needsCode` proposal to a coding chat. */
   handoff: (
     params: ExperimentParams & { id: string; sessionId: string | null }
   ) => Promise<{ proposal: ResearchProposal }>

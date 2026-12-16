@@ -16,6 +16,7 @@ import {
   type WritingProjectScope
 } from './research-writing-project'
 import { ResearchWritingWorkspace } from './ResearchWritingWorkspace'
+import { translate } from '@/i18n/i18n'
 
 /** The project manuscript remains the same when its first Experiment appears. */
 function ResearchWritingProject({
@@ -59,21 +60,21 @@ function ResearchWritingProject({
     return (
       <section
         className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
-        aria-label="Research writing"
+        aria-label={translate('research.writing.aria', 'Research writing')}
       >
         <ResearchPageHeader title="Writing" />
         <ResearchPageBody>
           {current?.error ? (
             <ResearchEmptyState
               icon={FilePenLine}
-              title="Writing files unavailable"
+              title={translate('research.writing.page.unavailable', 'Writing files unavailable')}
               action={
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setReadKey((value) => value + 1)}
                 >
-                  Retry
+                  {translate('common.retry', 'Retry')}
                 </Button>
               }
             >
@@ -81,7 +82,7 @@ function ResearchWritingProject({
             </ResearchEmptyState>
           ) : (
             <p role="status" className="text-sm text-muted-foreground">
-              Opening Writing…
+              {translate('research.writing.page.opening', 'Opening Writing…')}
             </p>
           )}
         </ResearchPageBody>
@@ -123,12 +124,15 @@ export function ResearchWritingPage(): React.JSX.Element {
     return (
       <section
         className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
-        aria-label="Research writing"
+        aria-label={translate('research.writing.aria', 'Research writing')}
       >
         <ResearchPageHeader title="Writing" />
         <ResearchPageBody>
-          <ResearchEmptyState icon={FilePenLine} title="No project open">
-            Open a project to write its paper
+          <ResearchEmptyState
+            icon={FilePenLine}
+            title={translate('research.writing.page.noProject', 'No project open')}
+          >
+            {translate('research.writing.page.openProject', 'Open a project to write its paper')}
           </ResearchEmptyState>
         </ResearchPageBody>
       </section>

@@ -16,6 +16,7 @@ import {
   FilePathsExist,
   DocPreviewFileRead,
   FileListAll,
+  FileArchive,
   FileOpenDiff,
   FileOpenTab,
   FilePathSearch,
@@ -147,6 +148,23 @@ export const FILE_METHODS = [
         params.relativePath,
         params.offset,
         params.length
+      )
+  }),
+  defineMethod({
+    name: 'files.archive',
+    permission: 'workspace',
+    params: FileArchive,
+    handler: async (params, { runtime, signal }) =>
+      runtime.archiveFileExplorerFolder(
+        params.worktree,
+        {
+          relativePath: params.relativePath,
+          ...(params.archiveId === undefined ? {} : { archiveId: params.archiveId }),
+          ...(params.includeHeavy === undefined ? {} : { includeHeavy: params.includeHeavy }),
+          ...(params.offset === undefined ? {} : { offset: params.offset }),
+          ...(params.cancel === undefined ? {} : { cancel: params.cancel })
+        },
+        signal
       )
   }),
   defineMethod({

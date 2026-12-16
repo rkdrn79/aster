@@ -197,6 +197,49 @@ describe('tool and edit-card file activation', () => {
     }
   )
 
+  it.each([
+    ['diff', true],
+    ['tool', false]
+  ] as const)(
+    'asks for the diff only from an edit card name (%s surface)',
+    (surface, preferDiff) => {
+      mocks.settings = { terminalLinkClickBehavior: 'open' }
+      render(<ToolTarget request={vi.fn()} surface={surface} />)
+
+      fireEvent.click(screen.getByRole('link'))
+
+      expect(mocks.openDetectedFilePath).toHaveBeenCalledExactlyOnceWith(
+        '/repo/src/app.ts',
+        null,
+        null,
+        expect.objectContaining({ preferDiff })
+      )
+    }
+  )
+
+  it.each([
+    ['diff', true],
+    ['tool', false]
+  ] as const)(
+    "carries the diff request into the popover's Open file row (%s surface)",
+    (surface, preferDiff) => {
+      mocks.buildFileLinkActions.mockReturnValue({ destination: '/repo/src/app.ts', kind: 'file' })
+      const request = vi.fn<(request: LinkActionRequest) => void>()
+      render(<ToolTarget request={request} surface={surface} />)
+
+      fireEvent.click(screen.getByRole('link'))
+
+      expect(request).toHaveBeenCalledOnce()
+      expect(mocks.buildFileLinkActions).toHaveBeenCalledWith(
+        '/repo/src/app.ts',
+        null,
+        null,
+        expect.objectContaining({ preferDiff }),
+        expect.anything()
+      )
+    }
+  )
+
   it('builds the menu for the exact sibling target without opening it', () => {
     const request = vi.fn()
     render(<ToolTarget path="../sibling/readme.md" request={request} />)

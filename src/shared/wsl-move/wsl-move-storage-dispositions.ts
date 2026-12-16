@@ -3,6 +3,7 @@ import {
   notApplicableDisposition,
   type WslMoveFieldDisposition
 } from './wsl-move-dispositions'
+import { RESEARCH_LAYOUT_STORAGE_MODULES } from './wsl-move-research-layout-storage'
 
 /**
  * Renderer modules that use localStorage, by what they keep. A new module fails the census test
@@ -101,43 +102,7 @@ export const LOCAL_STORAGE_MODULE_DISPOSITIONS: Record<string, WslMoveFieldDispo
   // Aster's research layout: preferences, and views keyed by workspace or Experiment id, which a
   // moved project reopens on their defaults.
   ...Object.fromEntries(
-    [
-      'src/renderer/src/features/research/ResearchEvidenceCheck.tsx',
-      'src/renderer/src/features/research/ResearchFiguresHeaderActions.tsx',
-      'src/renderer/src/features/research/ResearchPhoneAccessDialog.tsx',
-      'src/renderer/src/features/research/ResearchRebuttalPage.tsx',
-      'src/renderer/src/features/research/chat-cards/research-chat-card-store.ts',
-      'src/renderer/src/features/research/research-chat-papers-mode.ts',
-      'src/renderer/src/features/research/research-chat-papers-store.ts',
-      'src/renderer/src/features/research/research-compute-refresh-interval.ts',
-      'src/renderer/src/features/research/research-compute-selected-hosts.ts',
-      'src/renderer/src/features/research/research-deadline-group-state.ts',
-      'src/renderer/src/features/research/research-delegation-dismissals.ts',
-      'src/renderer/src/features/research/research-experiment-dismissed-runs.ts',
-      'src/renderer/src/features/research/research-figure-editor-config.ts',
-      'src/renderer/src/features/research/research-figure-modes.ts',
-      'src/renderer/src/features/research/research-figure-side-panel.tsx',
-      'src/renderer/src/features/research/research-figures-layout-mode.ts',
-      'src/renderer/src/features/research/research-figures-store.ts',
-      'src/renderer/src/features/research/research-hub-chat.ts',
-      'src/renderer/src/features/research/research-library-pane-widths.ts',
-      'src/renderer/src/features/research/research-location.ts',
-      'src/renderer/src/features/research/research-notebook-draft.ts',
-      'src/renderer/src/features/research/research-panel-dock-store.ts',
-      'src/renderer/src/features/research/research-reading-language.ts',
-      'src/renderer/src/features/research/research-rebuttal-store.ts',
-      'src/renderer/src/features/research/research-rebuttal-translation-view.ts',
-      'src/renderer/src/features/research/research-side-pane-width.ts',
-      'src/renderer/src/features/research/research-side-sidebar.ts',
-      'src/renderer/src/features/research/research-sidebar-tree-state.ts',
-      'src/renderer/src/features/research/research-split-persistence.ts',
-      'src/renderer/src/features/research/research-writing-editor-ownership.ts',
-      'src/renderer/src/features/research/research-writing-files-visibility.ts',
-      'src/renderer/src/features/research/research-writing-pane-ratios.ts',
-      'src/renderer/src/features/research/research-writing-project.ts',
-      'src/renderer/src/features/research/use-figure-inspector.ts',
-      'src/renderer/src/features/research/use-rebuttal-auto-translate.ts'
-    ].map((path) => [
+    RESEARCH_LAYOUT_STORAGE_MODULES.map((path) => [
       path,
       notApplicableDisposition(
         62,

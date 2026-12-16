@@ -19024,7 +19024,7 @@
         "send": "Enviar",
         "noPty": "Nenhum terminal ativo — alterne de volta para reconectar.",
         "locked": "A entrada está retida por outro dispositivo.",
-        "placeholder": "Enviar uma mensagem…",
+        "placeholder": "Pergunte o que quiser, @ para referenciar arquivos e experimentos, / para comandos",
         "attach": "Anexar arquivo",
         "startDictation": "Iniciar ditado",
         "stopDictation": "Parar ditado",
@@ -20907,6 +20907,12 @@
       "loadingSettings": "Carregando configurações…",
       "loading": "Carregando idioma…",
       "saving": "Salvando idioma…"
+    }
+  },
+  "research": {
+    "relativeTime": {
+      "justNow": "agora mesmo",
+      "recently": "recentemente"
     }
   }
 }

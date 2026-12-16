@@ -8,6 +8,7 @@ import type {
 } from '../../shared/research/research-run-watch'
 import { evaluateResearchSweep } from '../../shared/research/research-watch-sweep'
 import {
+  isPersonReleasedEvent,
   notifySweep,
   ownerGroup,
   withDelivery,
@@ -69,9 +70,17 @@ export function setSweepEvents(
   }
 }
 
-/** `notify` mode: a sweep that fires only notifies. */
+/** A sweep whose wake-up the person sent on purpose: it goes out even with wake-ups off. */
+export function sentByPerson(group: SweepGroup): boolean {
+  return group.members.some((member) => member.fired.some(isPersonReleasedEvent))
+}
+
+/** `notify` mode: a sweep that fires only notifies, unless the person sent it on purpose. */
 export async function settleSweepsForNotify(pass: BatchPass): Promise<void> {
   for (const group of sweepGroups(pass)) {
+    if (sentByPerson(group)) {
+      continue
+    }
     await notifySweep(
       pass,
       researchSweepTitle(group.sweep, group.because, group.evaluation),

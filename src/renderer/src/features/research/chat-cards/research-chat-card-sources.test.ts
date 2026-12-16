@@ -7,7 +7,8 @@ import {
   researchChatCardScopeForHome,
   skeletonCards,
   unbackedCards,
-  watchCards
+  watchCards,
+  watchParkedCards
 } from './research-chat-card-sources'
 import {
   AT,
@@ -253,7 +254,7 @@ describe('watch cards', () => {
     expect(failed[0]).toMatchObject({
       kind: 'watch',
       at: Date.parse('2026-12-14T08:30:00.000Z'),
-      data: { condition: 'failed', reason: 'The chat was closed' }
+      data: { condition: 'failed', reason: 'The chat refused it' }
     })
     expect(expired).toHaveLength(1)
   })
@@ -287,6 +288,76 @@ describe('watch cards', () => {
   })
 })
 
+describe('results kept for a closed chat', () => {
+  const here = { sessionId: 'chat-1', openSessionIds: new Set(['chat-1']), adoptsOrphans: true }
+  const sweep = { id: 's-ablation1', until: ['all-exit' as const], size: 2 }
+  function parkedJob(id: string, extra: Parameters<typeof testWatch>[1] = {}) {
+    return testWatch('parked', {
+      id,
+      kind: 'job',
+      run: `job ${id}`,
+      owner: 'chat chat-closed',
+      ownerName: 'Method section',
+      ...extra
+    })
+  }
+
+  it('makes one card per closed chat, however many jobs and sweeps it waited on', () => {
+    const watches = [
+      parkedJob('w-job1501', { sweep }),
+      parkedJob('w-job1502', { sweep }),
+      parkedJob('w-job1700')
+    ]
+    const cards = watchParkedCards(watches, here)
+    expect(cards).toHaveLength(1)
+    expect(cards[0]).toMatchObject({
+      kind: 'watch-parked',
+      data: { owner: 'chat-closed', ownerName: 'Method section', jobs: 3, runs: 0 }
+    })
+    // Not one card per job as well.
+    expect(watchCards(watches, here)).toEqual([])
+    // More results join: the card asks again.
+    const more = watchParkedCards([...watches, parkedJob('w-job1701')], here)
+    expect(more[0].id).not.toBe(cards[0].id)
+    expect(more[0].data.jobs).toBe(4)
+  })
+
+  it('shows in the project’s own chat, or in the closed chat once it is open again', () => {
+    const watch = parkedJob('w-job1501')
+    expect(watchParkedCards([watch], { ...here, adoptsOrphans: false })).toEqual([])
+    expect(
+      watchParkedCards([watch], { ...here, sessionId: 'chat-closed', adoptsOrphans: false })
+    ).toHaveLength(1)
+  })
+
+  it('does not turn an expired kept result into a card per job', () => {
+    const expired = testWatch('expired', { owner: 'chat chat-closed' })
+    const [event] = expired.fired
+    const history = {
+      ...expired,
+      fired: [
+        {
+          ...event,
+          delivery: {
+            ...event.delivery,
+            parked: {
+              reason: 'owner-closed' as const,
+              at: event.firedAt,
+              notifiedAt: event.firedAt
+            }
+          }
+        }
+      ]
+    }
+    expect(watchCards([history], here)).toEqual([])
+    expect(watchParkedCards([history], here)).toEqual([])
+  })
+
+  it('leaves out wake-ups that are not parked', () => {
+    expect(watchParkedCards([testWatch('failed', { owner: 'chat chat-closed' })], here)).toEqual([])
+  })
+})
+
 describe('which cards a chat shows', () => {
   it('shows all of them in the project’s own chat, which takes failures of chats that are gone', () => {
     const scope = researchChatCardScopeForHome({ kind: 'workbench' })
@@ -303,6 +374,7 @@ describe('which cards a chat shows', () => {
         'skeleton',
         'unbacked',
         'watch',
+        'watch-parked',
         'graph',
         'graph-node'
       ].toSorted()
@@ -311,7 +383,7 @@ describe('which cards a chat shows', () => {
   })
 
   it('shows a page’s chat what that page decides, and its own watches and graphs', () => {
-    const own = ['graph', 'graph-node', 'watch']
+    const own = ['graph', 'graph-node', 'watch', 'watch-parked']
     expect([...researchChatCardScopeForHome({ kind: 'figures' }).kinds].toSorted()).toEqual(
       ['figure', ...own].toSorted()
     )
@@ -321,7 +393,9 @@ describe('which cards a chat shows', () => {
     expect([...researchChatCardScopeForHome({ kind: 'rebuttal' }).kinds].toSorted()).toEqual(
       ['rebuttal-change', 'rebuttal-reply', ...own].toSorted()
     )
-    expect([...researchChatCardScopeForHome({ kind: 'library' }).kinds].toSorted()).toEqual(own)
+    expect([...researchChatCardScopeForHome({ kind: 'library' }).kinds].toSorted()).toEqual(
+      own.toSorted()
+    )
   })
 
   it('limits an Experiment’s chat to that Experiment’s proposals', () => {

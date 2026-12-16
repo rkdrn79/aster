@@ -189,6 +189,7 @@ export function TreeRowView({
   const tabStop = tabStopId === row.id
   const current = place === 'current'
   const shell = { row, place, tabStop, onFocusRow, onActivate }
+  const [optionsRequest, setOptionsRequest] = useState(0)
   const label = researchTreeRowLabel(row, activity)
   const keybindings = useAppStore((state) => state.keybindings)
   const order = useResearchSidebarTreeState((state) => state.order)
@@ -216,11 +217,22 @@ export function TreeRowView({
     case 'home':
       return (
         <ResearchProjectSwitcher anchorOnly>
-          <ResearchTreeItemShell {...shell} label={label} className="flex items-center gap-1">
+          <ResearchTreeItemShell
+            {...shell}
+            label={label}
+            className="flex items-center gap-1"
+            onContextMenu={(event) => {
+              // Why: right-click on Home offers its ⋯ menu, as every other tree row does.
+              if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+                event.preventDefault()
+                setOptionsRequest((count) => count + 1)
+              }
+            }}
+          >
             <TreeRowFace place={place} className="flex-1">
               <ResearchTreeRowContent row={row} activity={activity} onToggle={onToggle} />
             </TreeRowFace>
-            <ResearchOptionsMenu />
+            <ResearchOptionsMenu openRequest={optionsRequest} />
           </ResearchTreeItemShell>
         </ResearchProjectSwitcher>
       )

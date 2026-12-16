@@ -26,6 +26,12 @@ export type ResearchLibraryApi = {
     reference: string
   }) => Promise<{ relativePath: string }>
   importPdf: (params: { workspacePath: string }) => Promise<LibraryPdfImportResult>
+  /** A PDF the person dropped or pasted, copied into the papers folder; feature-detect it. */
+  importPdfBytes?: (params: {
+    workspacePath: string
+    fileName: string
+    bytes: Uint8Array
+  }) => Promise<LibraryPdfImportResult>
 }
 
 export const researchLibraryApi: ResearchLibraryApi = {
@@ -41,5 +47,6 @@ export const researchLibraryApi: ResearchLibraryApi = {
   lookupDoi: (params) => ipcRenderer.invoke('researchLibrary:lookupDoi', params),
   searchTitle: (params) => ipcRenderer.invoke('researchLibrary:searchTitle', params),
   downloadArxivPdf: (params) => ipcRenderer.invoke('researchLibrary:downloadArxivPdf', params),
-  importPdf: (params) => ipcRenderer.invoke('researchLibrary:importPdf', params)
+  importPdf: (params) => ipcRenderer.invoke('researchLibrary:importPdf', params),
+  importPdfBytes: (params) => ipcRenderer.invoke('researchLibrary:importPdfBytes', params)
 }

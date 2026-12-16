@@ -16,6 +16,7 @@ import {
   resolveLineageRunningSession,
   type AgentSessionRecordReader
 } from '../runtime/orchestration/structured-session-lineage'
+import { RESEARCH_WATCH_PARKED_DETAIL } from '../../shared/research/research-watch-parked'
 import type { ResearchWatchDeliveryResult } from './research-run-watch-delivery'
 
 const STRUCTURED_SEND_BUDGET_MS = 5_000
@@ -159,8 +160,13 @@ function resolveOwnerChat(store: AgentSessionRecordReader, sessionId: string): C
   }
   const visible = store.getVisibleSessionTabIndex?.()
   if (visible?.present && !visible.sessionIds.includes(running.sessionId)) {
-    // Sending would reopen a chat the person closed and run a turn nobody sees.
-    return { kind: 'answer', result: { state: 'failed', detail: 'the owner chat was closed' } }
+    // Sending would reopen a chat the person closed and run a turn nobody sees. The chat still
+    // exists, so the wake-up waits for the person instead of failing: they reopen it or let
+    // another chat take over.
+    return {
+      kind: 'answer',
+      result: { state: 'parked', detail: RESEARCH_WATCH_PARKED_DETAIL, reason: 'owner-closed' }
+    }
   }
   return { kind: 'send', sessionId: running.sessionId, fence: running.record.lease.runtimeFence }
 }

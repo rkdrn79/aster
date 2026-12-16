@@ -10,6 +10,7 @@ import {
   useFigureReferenceLibrary,
   type FigureReferenceEntry
 } from './research-figure-reference-library'
+import { translate } from '@/i18n/i18n'
 
 const thumbnails = new Map<string, Promise<string | null>>()
 
@@ -59,7 +60,11 @@ function Row({
         aria-checked={pinned}
         aria-disabled={!pinned && full ? true : undefined}
         title={
-          !pinned && full ? `Pin at most ${String(FIGURE_PINNED_MAX)}` : (entry.title ?? entry.id)
+          !pinned && full
+            ? translate('research.figures.refs.max', 'Pin at most {{count}}', {
+                count: FIGURE_PINNED_MAX
+              })
+            : (entry.title ?? entry.id)
         }
         className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left hover:bg-accent aria-disabled:opacity-50"
         onClick={() => {
@@ -76,7 +81,7 @@ function Row({
           <span className="truncate text-2xs text-muted-foreground">
             {entry.recipe
               ? `${entry.title ?? ''}${entry.year ? ` (${String(entry.year)})` : ''}`
-              : 'Your image (no recipe)'}
+              : translate('research.figures.refs.own', 'Your image (no recipe)')}
           </span>
         </span>
         <Check aria-hidden className={cn('size-3.5 shrink-0', !pinned && 'invisible')} />
@@ -115,8 +120,8 @@ export function ResearchFigureReferencePicker({
         <input
           type="search"
           value={query}
-          aria-label="Filter references"
-          placeholder="Filter references"
+          aria-label={translate('research.figures.refs.filter', 'Filter references')}
+          placeholder={translate('research.figures.refs.filter', 'Filter references')}
           className="h-7 min-w-0 flex-1 rounded-lg bg-background px-2 text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -132,8 +137,11 @@ export function ResearchFigureReferencePicker({
         <ResearchChip
           tone="quiet"
           className="h-7 px-2"
-          aria-label="Add a reference image"
-          title="Add a PNG or JPEG figure to your reference folder"
+          aria-label={translate('research.figures.refs.add', 'Add a reference image')}
+          title={translate(
+            'research.figures.refs.addTip',
+            'Add a PNG or JPEG figure to your reference folder'
+          )}
           onClick={() => fileRef.current?.click()}
         >
           <ImagePlus aria-hidden />
@@ -157,7 +165,7 @@ export function ResearchFigureReferencePicker({
         />
       </div>
       <ul
-        aria-label="References to pin"
+        aria-label={translate('research.figures.refs.toPin', 'References to pin')}
         className="scrollbar-sleek max-h-56 overflow-y-auto rounded-lg bg-background/60 p-1"
       >
         {shown.map((entry) => (
@@ -177,7 +185,7 @@ export function ResearchFigureReferencePicker({
         ))}
         {shown.length === 0 ? (
           <li className="px-2 py-3 text-center text-2xs text-muted-foreground">
-            No reference matches.
+            {translate('research.figures.refs.none', 'No reference matches.')}
           </li>
         ) : null}
       </ul>

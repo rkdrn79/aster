@@ -3,7 +3,14 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 
-const mocks = vi.hoisted(() => ({ openManuscriptPdf: vi.fn(), release: vi.fn() }))
+type ViewerProps = {
+  onPageDoubleClick?: (point: { pageNumber: number; x: number; y: number }) => void
+}
+const mocks = vi.hoisted(() => {
+  const outage: { current: { kind: 'offline'; label: string } | null } = { current: null }
+  const viewer: { current: ViewerProps } = { current: {} }
+  return { openManuscriptPdf: vi.fn(), release: vi.fn(), toast: vi.fn(), outage, viewer }
+})
 
 vi.mock('@/store', () => ({
   useAppStore: (select: (state: { openFiles: [] }) => unknown) => select({ openFiles: [] })
@@ -30,7 +37,14 @@ vi.mock('./ResearchWritingCompileLog', () => ({
   ResearchWritingCompileLogDialog: () => null,
   ResearchWritingCompileStatus: () => null
 }))
-vi.mock('@/components/editor/PdfViewer', () => ({ default: () => <div>PDF page</div> }))
+vi.mock('@/components/editor/PdfViewer', () => ({
+  default: (props: ViewerProps) => {
+    mocks.viewer.current = props
+    return <div>PDF page</div>
+  }
+}))
+vi.mock('./use-research-host-outage', () => ({ useResearchHostOutage: () => mocks.outage.current }))
+vi.mock('sonner', () => ({ toast: { message: mocks.toast } }))
 
 import { ResearchWritingPdfPane } from './ResearchWritingPdfPane'
 
@@ -51,6 +65,9 @@ afterEach(() => {
   cleanup()
   mocks.openManuscriptPdf.mockReset()
   mocks.release.mockReset()
+  mocks.toast.mockReset()
+  mocks.outage.current = null
+  Reflect.deleteProperty(window, 'api')
 })
 
 function pdfSource(key: string) {
@@ -99,4 +116,47 @@ it('keeps rendered PDF pages when unrelated experiment fields change', async () 
   expect(mocks.release).toHaveBeenCalledTimes(1)
   view.unmount()
   expect(mocks.release).toHaveBeenCalledTimes(2)
+})
+
+it('jumps from a server project’s PDF to its TeX, and says quietly when the server is out', async () => {
+  const sourceAt = vi.fn(async () => ({ status: 'ok', sourcePath: 'sections/intro.tex', line: 12 }))
+  Object.defineProperty(window, 'api', {
+    configurable: true,
+    value: { researchSynctex: { sourceAt, sourceRanges: vi.fn(), pdfAt: vi.fn() } }
+  })
+  mocks.openManuscriptPdf.mockImplementation(async () => pdfSource('main.pdf'))
+  const rootFile = { absolutePath: '/research/project/main.tex', relativePath: 'main.tex' }
+  const onSourceJump = vi.fn()
+  const pane = () => (
+    <ResearchWritingPdfPane
+      experiment={record}
+      rootFile={rootFile}
+      visible={true}
+      onSourceJump={onSourceJump}
+    />
+  )
+  const view = render(pane())
+  await screen.findByText('PDF page')
+  mocks.viewer.current.onPageDoubleClick?.({ pageNumber: 1, x: 10, y: 20 })
+  await waitFor(() => expect(onSourceJump).toHaveBeenCalledWith('sections/intro.tex', 12))
+  expect(sourceAt).toHaveBeenCalledWith({
+    workspace: {
+      hostId: 'runtime:research',
+      workspaceId: 'workspace',
+      workspacePath: '/research/project'
+    },
+    pdfPath: 'main.pdf',
+    mainSourcePath: 'main.tex',
+    pageNumber: 1,
+    x: 10,
+    y: 20
+  })
+
+  mocks.outage.current = { kind: 'offline', label: 'gpu-box' }
+  view.rerender(pane())
+  mocks.viewer.current.onPageDoubleClick?.({ pageNumber: 1, x: 10, y: 20 })
+  await waitFor(() =>
+    expect(mocks.toast).toHaveBeenCalledWith('Server not connected. Try again when it is back.')
+  )
+  expect(sourceAt).toHaveBeenCalledTimes(1)
 })

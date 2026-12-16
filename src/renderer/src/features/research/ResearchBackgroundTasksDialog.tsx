@@ -30,6 +30,7 @@ import { researchLiveAgentTasks, researchLiveTaskDismissalKey } from './research
 import { useResearchSlackBackgroundTasks } from './research-slack-background-tasks'
 import { useResearchDelegationRows } from './use-research-delegation-rows'
 import { useResearchActiveProject } from './research-home-projects'
+import { showResearchTabInHub } from './research-hub-chat-open'
 import {
   dismissResearchDelegations,
   useResearchDelegationDismissals
@@ -74,6 +75,9 @@ async function openParentTask(
   if (home.kind === 'library' && hostId) {
     requestLibraryAgentFocus(libraryScopeKey({ hostId, workspaceId }))
     openResearchView('research-library')
+    return
+  }
+  if (showResearchTabInHub(workspaceId, tab.entityId, hostId)) {
     return
   }
   state.setActiveView('terminal')
@@ -208,7 +212,7 @@ export function ResearchBackgroundTasksDialog({
                     <Button
                       size="icon-xs"
                       variant="ghost"
-                      aria-label={`Open ${row.delegation.task} in Workbench`}
+                      aria-label={`Open ${row.delegation.task}`}
                       onClick={() => {
                         onClose()
                         void openParentTask(

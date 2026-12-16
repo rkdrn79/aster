@@ -2,11 +2,10 @@ import './research-figures-shell.css'
 import './research-pane-motion.css'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { Shapes } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
-import { ResearchEmptyState, ResearchPageBody, ResearchPageHeader } from './ResearchPageLayout'
+import { ResearchPageHeader } from './ResearchPageLayout'
 import { ResearchFigureAgentPane } from './ResearchFigureAgentPane'
 import { ResearchFigureAgentPill } from './ResearchFigureAgentPill'
 import './research-figure-history-tab'
@@ -17,7 +16,7 @@ import { ResearchFigureRecreateDialog } from './ResearchFigureRecreateDialog'
 import type { FigureReference } from './research-figure-recreate'
 import { ResearchFigurePreview } from './ResearchFigurePreview'
 import { ResearchPlotView } from './ResearchPlotView'
-import { ResearchFiguresFirstRun } from './ResearchFiguresFirstRun'
+import { ResearchFiguresNoProject, ResearchFiguresStartBody } from './ResearchFiguresEmptyStates'
 import { ResearchFiguresLayout, useFiguresLayoutMode } from './ResearchFiguresLayout'
 import { ResearchFiguresList } from './ResearchFiguresList'
 import { ResearchFiguresStrip } from './ResearchFiguresStrip'
@@ -67,6 +66,7 @@ import { selectResearchWorkspaceContext } from './research-workspace-context'
 import { writingOwnerExperiment, type WritingProjectScope } from './research-writing-project'
 import { useResearchPanelHost, usePublishResearchPanelSubject } from './research-panel-host'
 import { ResearchFiguresHeaderActions, usePanelFigureList } from './ResearchFiguresHeaderActions'
+import { useFiguresHostOffline } from './use-figures-host-offline'
 
 const ResearchFigureEditor = lazy(() => import('./ResearchFigureEditor'))
 
@@ -108,6 +108,13 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
       ? (listing.others.find((entry) => entry.name === selected.name) ?? null)
       : null
   const mode = useFiguresLayoutMode()
+  // Why a quiet state: a server that is down leaves no list to show; an empty "no figures yet" or a
+  // red error would say the figures are gone.
+  const offline = useFiguresHostOffline(scope.hostId)
+  const offlineEmpty =
+    offline &&
+    listing.figures.length + listing.plots.length + listing.others.length === 0 &&
+    (loading || error !== null || folder === null)
   // Why: in a hub panel the hub chat is the Figure agent; the canvas and list stay.
   const inPanel = useResearchPanelHost() !== null
   const hasFigures = listing.figures.length + listing.plots.length + listing.others.length > 0
@@ -199,13 +206,16 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
       <RecoverableRenderErrorBoundary
         boundaryId="research-figures.editor"
         surface="page"
-        title="The figure editor hit an error"
-        description="Pick the figure again, or reopen the page"
+        title={translate('research.figures.editorError.title', 'The figure editor hit an error')}
+        description={translate(
+          'research.figures.editorError.body',
+          'Pick the figure again, or reopen the page'
+        )}
       >
         <Suspense
           fallback={
             <p role="status" className="p-6 text-sm text-muted-foreground">
-              Loading editor…
+              {translate('research.figures.loadingEditor', 'Loading editor…')}
             </p>
           }
         >
@@ -240,15 +250,7 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
         signature={signatures[`${openFile.folder}/${openFile.name}`] ?? ''}
       />
     ) : (
-      <ResearchPageBody>
-        {loading ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Loading figures…
-          </p>
-        ) : (
-          <ResearchFiguresFirstRun onNew={openNew} />
-        )}
-      </ResearchPageBody>
+      <ResearchFiguresStartBody offline={offlineEmpty} loading={loading} onNew={openNew} />
     )
 
   const pickFigure = (selection: FigureSelection): void => {
@@ -289,10 +291,11 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
             onNew={() => openNew(null)}
             focus={focus}
             sideVisible={sideVisible}
+            download={{ owner, browsing }}
           />
         }
       />
-      {error ? (
+      {error && !offlineEmpty ? (
         <p role="alert" className="border-b border-border px-6 py-2 text-xs text-destructive">
           {error}
         </p>
@@ -383,7 +386,8 @@ function FiguresWorkspace({ scope }: { scope: WritingProjectScope }): React.JSX.
 export function ResearchFiguresPage(): React.JSX.Element {
   const context = useAppStore(useShallow(selectResearchWorkspaceContext))
   const { hostId, workspaceId, workspacePath, projectId } = context
-  const name = context.projectName ?? context.workspaceName ?? 'Project'
+  const name =
+    context.projectName ?? context.workspaceName ?? translate('research.figures.project', 'Project')
   const scope = useMemo<WritingProjectScope | null>(
     () =>
       hostId && workspaceId && workspacePath
@@ -392,16 +396,7 @@ export function ResearchFiguresPage(): React.JSX.Element {
     [hostId, workspaceId, workspacePath, projectId, name]
   )
   if (!scope) {
-    return (
-      <section aria-label="Figures" className="flex min-h-0 flex-1 flex-col bg-background">
-        <ResearchPageHeader title="Figures" />
-        <ResearchPageBody>
-          <ResearchEmptyState icon={Shapes} title="No project open">
-            Open a project to draw its figures
-          </ResearchEmptyState>
-        </ResearchPageBody>
-      </section>
-    )
+    return <ResearchFiguresNoProject />
   }
   return <FiguresWorkspace key={`${scope.hostId}:${scope.workspaceId}`} scope={scope} />
 }

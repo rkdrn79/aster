@@ -27,7 +27,21 @@ export function ResearchRebuttalStatusChoice({
     </ToggleGroupItem>
   )
   if (!needsReply) {
-    return item
+    if (status !== 'done') {
+      return item
+    }
+    // Why on Ready only: it is the one status with a key while typing in the reply.
+    const keys = navigator.userAgent.includes('Mac') ? '⌘↵' : 'Ctrl+↵'
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>{item}</TooltipTrigger>
+        <TooltipContent side="top">
+          {translate('research.rebuttal.answer.readyHint', 'Mark Ready · {{keys}} while typing', {
+            keys
+          })}
+        </TooltipContent>
+      </Tooltip>
+    )
   }
   // Why a wrapper: a disabled button takes no pointer events, so the tooltip hangs on its span.
   return (

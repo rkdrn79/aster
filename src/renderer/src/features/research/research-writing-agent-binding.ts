@@ -1,6 +1,7 @@
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import type { Tab } from '../../../../shared/tab-types'
 import { isStructuredTab } from '../../../../shared/structured-agent-session-tab'
+import { translate } from '@/i18n/i18n'
 
 type WritingChatTab = Pick<
   Tab,
@@ -61,14 +62,29 @@ export function writingAgentBindingError(
 ): string {
   switch (reason) {
     case 'no-binding':
-      return 'Choose a Writing agent chat before sending this revision.'
+      return translate(
+        'research.writing.binding.none',
+        'Choose a Writing agent chat before sending this revision.'
+      )
     case 'workspace-changed':
-      return 'The active workspace changed. Return to this manuscript workspace.'
+      return translate(
+        'research.writing.binding.workspace',
+        'The active workspace changed. Return to this manuscript workspace.'
+      )
     case 'host-changed':
-      return 'The active host changed. Return to the host that owns this manuscript.'
+      return translate(
+        'research.writing.binding.host',
+        'The active host changed. Return to the host that owns this manuscript.'
+      )
     case 'chat-closed':
-      return 'The bound Writing chat is no longer open. Choose another chat.'
+      return translate(
+        'research.writing.binding.closed',
+        'The bound Writing chat is no longer open. Choose another chat.'
+      )
     case 'chat-owner-changed':
-      return 'The Writing chat belongs to another host. Choose a chat on this host.'
+      return translate(
+        'research.writing.binding.owner',
+        'The Writing chat belongs to another host. Choose a chat on this host.'
+      )
   }
 }

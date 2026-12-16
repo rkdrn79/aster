@@ -239,6 +239,12 @@ const CARDS: Record<ResearchChatCardKind, ResearchChatCard> = {
       reason: null
     }
   },
+  'watch-parked': {
+    id: 'watch-parked:session-closed:15:2026-12-14T08:30:00.000Z',
+    kind: 'watch-parked',
+    at: AT,
+    data: { owner: 'session-closed', ownerName: '메서드 섹션 작성', jobs: 15, runs: 0 }
+  },
   graph: { id: 'graph:ablate:active', kind: 'graph', at: AT, data: { graph: GRAPH } },
   'graph-node': {
     id: 'graph-node:ablate:gate:1',
@@ -437,6 +443,7 @@ const KIND_TITLES: Record<ResearchChatCardKind, string> = {
   skeleton: 'Writing 스켈레톤',
   memory: '기억할까요?',
   watch: 'Watch가 에이전트를 깨우지 못했습니다',
+  'watch-parked': '닫힌 채팅의 결과',
   graph: '연구 그래프',
   'graph-node': '그래프 결정'
 }
@@ -495,13 +502,14 @@ describe('what the cards say in Korean', () => {
     draw('unbacked', '에이전트에게 근거 연결 요청')
     draw('watch', '닫기')
     draw('watch', '에이전트에게 확인 요청')
+    draw('watch-parked', '닫기')
     draw('graph', '닫기')
     draw('figure', '유지')
     draw('skeleton', '숨기기')
-    await waitFor(() => expect(decided).toHaveBeenCalledTimes(8))
+    await waitFor(() => expect(decided).toHaveBeenCalledTimes(9))
     const receipts = decided.mock.calls.map(([text]) => String(text))
     // Cards that send to the agent first settle a moment later than those that only fold.
-    expect(receipts).toHaveLength(8)
+    expect(receipts).toHaveLength(9)
     expect(receipts).toEqual(
       expect.arrayContaining([
         expect.stringMatching(/^에이전트에게 claim 수정을 요청했습니다: /),
@@ -509,6 +517,7 @@ describe('what the cards say in Korean', () => {
         '에이전트에게 논문 속 숫자 2개의 근거 연결을 요청했습니다',
         'lora-r16/seed-42의 누락된 깨우기를 닫았습니다',
         '에이전트에게 lora-r16/seed-42 확인을 요청했습니다',
+        '닫은 채팅의 결과 알림을 닫았어요',
         expect.stringMatching(/^그래프 Ablate: /),
         'fig-main에 대한 에이전트의 변경을 유지했습니다',
         '스켈레톤을 잠시 숨겼습니다: 서론 스켈레톤'

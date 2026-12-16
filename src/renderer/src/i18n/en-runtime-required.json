@@ -3139,7 +3139,7 @@
       "composer": {
         "effort": "Effort",
         "imageUnsupported": "Image paste is not supported for this agent.",
-        "placeholder": "Message the agent, @ for files, / for commands"
+        "placeholder": "Message the agent, @ for files and Experiments, / for commands"
       },
       "failureWords": {
         "accountSwitchInProgress": "{{agent}}'s setup is changing on this host. Try again after it finishes.",
@@ -3553,12 +3553,78 @@
       "mismatchCount_one": "{{count}} mismatch",
       "mismatchCount_other": "{{count}} mismatches"
     },
+    "comparison": {
+      "table": {
+        "unreadableRows_one": "{{count}} unreadable row",
+        "unreadableRows_other": "{{count}} unreadable rows"
+      }
+    },
+    "computePage": {
+      "gpuCount_one": "{{count}} GPU",
+      "gpuCount_other": "{{count}} GPUs",
+      "home": {
+        "gpuProcesses_one": "{{count}} GPU process",
+        "gpuProcesses_other": "{{count}} GPU processes",
+        "moreProjects_one": "{{count}} more project",
+        "moreProjects_other": "{{count}} more projects",
+        "runsNeedAttention_one": "{{count}} run needs attention",
+        "runsNeedAttention_other": "{{count}} runs need attention",
+        "runsRunning_one": "{{count}} run running",
+        "runsRunning_other": "{{count}} runs running",
+        "someUnlinked_one": "{{count}} project has no remote compute.",
+        "someUnlinked_other": "{{count}} projects have no remote compute.",
+        "unassigned_one": "{{count}} unassigned job or process",
+        "unassigned_other": "{{count}} unassigned jobs or processes"
+      },
+      "overview": {
+        "held_one": "{{count}} held",
+        "held_other": "{{count}} held",
+        "idleGpus_one": "{{count}} with no compute process observed",
+        "idleGpus_other": "{{count}} with no compute process observed"
+      },
+      "projectList": {
+        "otherWork_one": "{{count}} job on these hosts is outside your open projects.",
+        "otherWork_other": "{{count}} jobs on these hosts are outside your open projects.",
+        "other_one": "{{count}} other",
+        "other_other": "{{count}} other",
+        "processes_one": "{{count}} GPU process",
+        "processes_other": "{{count}} GPU processes"
+      }
+    },
+    "deadlinesPage": {
+      "catalog": {
+        "heading_one": "Conferences · {{count}} tracked",
+        "heading_other": "Conferences · {{count}} tracked",
+        "trackAllLabel_one": "Track all {{count}} {{group}} conferences",
+        "trackAllLabel_other": "Track all {{count}} {{group}} conferences",
+        "untrackAll_one": "Untrack all {{count}} conferences",
+        "untrackAll_other": "Untrack all {{count}} conferences"
+      },
+      "nextSteps": {
+        "closedRecently_one": "{{count}} tracked conferences closed recently. Did you submit to any?",
+        "closedRecently_other": "{{count}} tracked conferences closed recently. Did you submit to any?"
+      }
+    },
     "experimentPage": {
       "runCount_one": "{{count}} run",
       "runCount_other": "{{count}} runs"
     },
     "home": {
       "label": "{{product}} home"
+    },
+    "homeCard": {
+      "daysAgo_one": "{{count}}d ago",
+      "daysAgo_other": "{{count}}d ago",
+      "experiments_one": "{{count}} experiment",
+      "experiments_other": "{{count}} experiments",
+      "hoursAgo_one": "{{count}}h ago",
+      "hoursAgo_other": "{{count}}h ago",
+      "minutesAgo_one": "{{count}}m ago",
+      "minutesAgo_other": "{{count}}m ago",
+      "needsYou_one": "{{count}} needs you",
+      "needsYou_other": "{{count}} need you",
+      "running_one": "{{count}} running",
+      "running_other": "{{count}} running"
     },
     "hub": {
       "chooseWorkspace": "Choose a workspace to see its chats",
@@ -3572,13 +3638,41 @@
       "pageChats": "From pages"
     },
     "library": {
+      "actions": {
+        "arxiv": "Add from arXiv"
+      },
+      "arxiv": {
+        "description": "Paste an arXiv ID or an arXiv, alphaXiv, or Hugging Face Papers link.",
+        "lookupFailed": "arXiv lookup failed.",
+        "placeholder": "2410.12345 or https://arxiv.org/abs/…",
+        "referenceLabel": "arXiv ID or link"
+      },
+      "drop": {
+        "added_one": "{{count}} PDF added to the Library",
+        "added_other": "{{count}} PDFs added to the Library"
+      },
+      "export": {
+        "bibtexWhat_one": "BibTeX for {{count}} paper",
+        "bibtexWhat_other": "BibTeX for {{count}} papers",
+        "count_one": "{{count}} paper",
+        "count_other": "{{count}} papers"
+      },
       "list": {
         "highlightCount_one": "{{count}} highlight",
         "highlightCount_other": "{{count}} highlights"
       },
       "page": {
+        "emptyHint": "Add the papers this project builds on",
         "paperCount_one": "{{count}} paper",
         "paperCount_other": "{{count}} papers"
+      },
+      "panel": {
+        "bibtexCopied": "BibTeX copied",
+        "bibtexCopyFailed": "BibTeX could not be copied",
+        "citationCopied": "Citation copied",
+        "citationCopyFailed": "Citation could not be copied",
+        "remove": "Remove",
+        "removeConfirm": "Remove this paper and its highlights? The PDF file stays in the project."
       }
     },
     "mirrors": {
@@ -3591,7 +3685,6 @@
       "back": "Projects",
       "collapseHub": "Collapse chats",
       "compare": "Compare",
-      "enter": "Open Aster Workbench",
       "exit": "Switch to classic layout",
       "expandHub": "Expand chats",
       "runs": "Runs",
@@ -3608,11 +3701,90 @@
         "runs_other": "{{count}} loop runs"
       }
     },
+    "panels": {
+      "files": {
+        "zip": {
+          "tooLarge": "'{{name}}' is {{size}}, more than one zip holds ({{max}}). Zip a smaller folder.",
+          "tooLargeAtLeast": "'{{name}}' is over {{max}}, more than one zip holds. Zip a smaller folder."
+        }
+      }
+    },
+    "plan": {
+      "approvedNote_one": "You approved revision {{revision}}: {{kept}} of {{budget}} GPU-h kept, {{count}} run out of scope. Every Run still waits for your approval in its Experiment.",
+      "approvedNote_other": "You approved revision {{revision}}: {{kept}} of {{budget}} GPU-h kept, {{count}} runs out of scope. Every Run still waits for your approval in its Experiment.",
+      "blocker": {
+        "cutReason_one": "Give an out-of-scope reason for {{count}} cut run.",
+        "cutReason_other": "Give an out-of-scope reason for {{count}} cut runs.",
+        "decide_one": "Decide {{count}} reviewer request left to you ({{ids}}).",
+        "decide_other": "Decide {{count}} reviewer requests left to you ({{ids}})."
+      },
+      "coverage": {
+        "unmapped_one": "{{count}} main claim has no experiment yet.",
+        "unmapped_other": "{{count}} main claims have no experiment yet."
+      },
+      "fit": {
+        "cut_one": "Cut this run",
+        "cut_other": "Cut these {{count}} runs",
+        "more_one": "And {{count}} more run.",
+        "more_other": "And {{count}} more runs."
+      },
+      "order": {
+        "runs_one": "{{count}} run",
+        "runs_other": "{{count}} runs"
+      },
+      "premortem": {
+        "count_one": "{{count}} request from simulated reviewers",
+        "count_other": "{{count}} requests from simulated reviewers"
+      },
+      "prior": {
+        "hint_one": "Reviewers ask for these comparisons most. {{compared}} of {{total}} is compared; the rest say why not.",
+        "hint_other": "Reviewers ask for these comparisons most. {{compared}} of {{total}} are compared; the rest say why not."
+      },
+      "proposed": {
+        "lead_one": "{{count}} run proposed in {{experiment}}",
+        "lead_other": "{{count}} runs proposed in {{experiment}}"
+      },
+      "tiers": {
+        "tierSummary_one": "{{count}} run · {{hours}} GPU-h kept",
+        "tierSummary_other": "{{count}} runs · {{hours}} GPU-h kept"
+      }
+    },
+    "projectMenu": {
+      "colors": {
+        "gray": "Gray",
+        "green": "Green",
+        "orange": "Orange",
+        "pink": "Pink",
+        "purple": "Purple",
+        "red": "Red",
+        "teal": "Teal",
+        "yellow": "Yellow"
+      }
+    },
     "proposalRow": {
       "detailAnswers_one": "answers {{count}} finding",
       "detailAnswers_other": "answers {{count}} findings"
     },
+    "qualitative": {
+      "unreadable_one": "{{name}}: {{count}} unreadable row",
+      "unreadable_other": "{{name}}: {{count}} unreadable rows"
+    },
+    "rating": {
+      "summary": {
+        "agree_one": "{{percent}}% agree on {{count}} shared sample",
+        "agree_other": "{{percent}}% agree on {{count}} shared samples",
+        "losses_one": "{{count}} loss",
+        "losses_other": "{{count}} losses",
+        "ties_one": "{{count}} tie",
+        "ties_other": "{{count}} ties",
+        "wins_one": "{{count}} win",
+        "wins_other": "{{count}} wins"
+      }
+    },
     "rebuttal": {
+      "export": {
+        "issuesToast_one": "{{count}} reply needs a look before you post"
+      },
       "finish": {
         "paperToApprove_one": "{{count}} paper change to approve",
         "regroupsWaiting_one": "{{count}} regroup waiting",
@@ -3667,7 +3839,6 @@
       "unreadableRows_other": "{{count}} rows could not be read."
     },
     "settings": {
-      "description": "Use the Research Workbench with your existing workspaces, terminals, and editors. Link experiments and observe results from files in the selected workspace.",
       "error": "Research UI preference was not saved. Try again.",
       "title": "Research UI"
     },
@@ -3681,6 +3852,12 @@
       "runCount_one": "{{count}} Run",
       "runCount_other": "{{count}} Runs"
     },
+    "watchParked": {
+      "jobs_one": "{{count}} job",
+      "jobs_other": "{{count}} jobs",
+      "runs_one": "{{count}} Run",
+      "runs_other": "{{count}} Runs"
+    },
     "window": {
       "chats": {
         "newConversation": "New conversation"
@@ -3693,6 +3870,33 @@
     "workspace": {
       "count_one": "{{count}} workspace",
       "count_other": "{{count}} workspaces"
+    },
+    "writing": {
+      "agent": {
+        "placeholder": "Ask for a draft, a revision or a check…"
+      },
+      "code": {
+        "files_one": "{{count}} file",
+        "files_other": "{{count}} files"
+      },
+      "outline": {
+        "words_one": "{{n}} word",
+        "words_other": "{{n}} words"
+      },
+      "pdf": {
+        "unsaved_one": "{{count}} unsaved TeX file. Save before compiling.",
+        "unsaved_other": "{{count}} unsaved TeX files. Save before compiling."
+      },
+      "texFilesHide": "Hide TeX files",
+      "texFilesShow": "Show TeX files"
+    },
+    "writingCheck": {
+      "errors_one": "{{count}} error",
+      "errors_other": "{{count}} errors",
+      "notes_one": "{{count}} note",
+      "notes_other": "{{count}} notes",
+      "warnings_one": "{{count}} warning",
+      "warnings_other": "{{count}} warnings"
     }
   },
   "runtimeRpc": {
@@ -3743,6 +3947,38 @@
     }
   },
   "web": {
+    "phone": {
+      "compute": {
+        "booked_one": "{{used}} of {{count}} GPU booked",
+        "booked_other": "{{used}} of {{count}} GPUs booked",
+        "gpusRunning_one": "{{count}} GPU running",
+        "gpusRunning_other": "{{count}} GPUs running",
+        "gpus_one": "{{count}} GPU",
+        "gpus_other": "{{count}} GPUs"
+      },
+      "experiment": {
+        "runCount_one": "{{count}} Run",
+        "runCount_other": "{{count}} Runs"
+      },
+      "home": {
+        "agentsWorking_one": "{{count}} agent is working",
+        "agentsWorking_other": "{{count}} agents are working",
+        "sessionsNeedYou_one": "{{count}} needs you",
+        "sessionsNeedYou_other": "{{count}} need you"
+      },
+      "idleShells": {
+        "show_one": "Show {{count}} idle terminal",
+        "show_other": "Show {{count}} idle terminals"
+      },
+      "plan": {
+        "revisionRuns_one": "Revision {{revision}} · {{count}} run",
+        "revisionRuns_other": "Revision {{revision}} · {{count}} runs"
+      },
+      "rebuttal": {
+        "waiting_one": "{{count}} agent change waits for review on the desktop.",
+        "waiting_other": "{{count}} agent changes wait for review on the desktop."
+      }
+    },
     "phoneHosts": {
       "othersNotConnected_one": "{{count}} other not connected",
       "othersNotConnected_other": "{{count}} others not connected"
@@ -3761,6 +3997,10 @@
       "plan": {
         "cells_one": "{{count}} cell",
         "cells_other": "{{count}} cells"
+      },
+      "title": {
+        "unbacked_one": "{{count}} number with no record in {{file}}",
+        "unbacked_other": "{{count}} numbers with no record in {{file}}"
       }
     }
   },

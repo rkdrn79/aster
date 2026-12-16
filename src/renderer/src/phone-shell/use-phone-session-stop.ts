@@ -4,6 +4,7 @@ import { createWorkspaceTabCloseCommands } from '@/components/tab-group/workspac
 import { useAppStore } from '@/store'
 import type { PhoneSession } from './phone-sessions'
 import { usePhoneNavigation } from './phone-navigation-store'
+import { translate } from '@/i18n/i18n'
 
 /**
  * Closes a session the way the desktop's tab close button does: a chat through the host's
@@ -30,11 +31,21 @@ export function usePhoneSessionStop(session: PhoneSession | undefined): {
       return
     }
     void confirm({
-      title: isAgent ? `Stop ${session.title}?` : `Close ${session.title}?`,
+      title: isAgent
+        ? translate('web.phone.stop.agentTitle', 'Stop {{title}}?', { title: session.title })
+        : translate('web.phone.stop.shellTitle', 'Close {{title}}?', { title: session.title }),
       description: isAgent
-        ? 'This ends the agent on the host and closes its session. Work it has not saved is lost.'
-        : 'This ends the shell on the host and anything still running in it.',
-      confirmLabel: isAgent ? 'Stop agent' : 'Close terminal',
+        ? translate(
+            'web.phone.stop.agentHint',
+            'This ends the agent on the host and closes its session. Work it has not saved is lost.'
+          )
+        : translate(
+            'web.phone.stop.shellHint',
+            'This ends the shell on the host and anything still running in it.'
+          ),
+      confirmLabel: isAgent
+        ? translate('web.phone.stop.agent', 'Stop agent')
+        : translate('web.phone.stop.shell', 'Close terminal'),
       confirmVariant: 'destructive',
       compact: true
     }).then((confirmed) => {
@@ -45,5 +56,12 @@ export function usePhoneSessionStop(session: PhoneSession | undefined): {
       usePhoneNavigation.getState().pop()
     })
   }, [confirm, isAgent, session])
-  return session ? { label: isAgent ? 'Stop agent' : 'Close terminal', run } : null
+  return session
+    ? {
+        label: isAgent
+          ? translate('web.phone.stop.agent', 'Stop agent')
+          : translate('web.phone.stop.shell', 'Close terminal'),
+        run
+      }
+    : null
 }

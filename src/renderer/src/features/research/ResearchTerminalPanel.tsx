@@ -1,7 +1,22 @@
-import { Suspense, lazy, useState } from 'react'
-import { Plus, SquareTerminal } from 'lucide-react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import {
+  Activity,
+  Columns2,
+  Eraser,
+  FileDown,
+  PenLine,
+  Repeat,
+  Search,
+  Send,
+  SquareTerminal,
+  X
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { useShallow } from 'zustand/react/shallow'
 import type { TerminalTab } from '../../../../shared/terminal-tab-types'
+import type { TuiAgent } from '../../../../shared/tui-agent'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -9,55 +24,213 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { AgentIcon } from '@/lib/agent-catalog'
+import { closeTerminalTab } from '@/components/terminal/terminal-tab-actions'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { useResearchPanelHost, usePublishResearchPanelSubject } from './research-panel-host'
-import { ResearchPanelToolbar, ResearchToolbarIconButton } from './ResearchPanelToolbar'
-import { openResearchView } from './research-navigation'
+import {
+  useResearchPanelHost,
+  usePublishResearchPanelSubject,
+  useResearchPanelMenuItems,
+  type ResearchPanelMenuItem
+} from './research-panel-host'
+import { ResearchPanelToolbar } from './ResearchPanelToolbar'
+import { openResearchPanel, retargetResearchPanel } from './research-panel-dock-store'
+import { useResearchActiveProject } from './research-home-projects'
+import { openResearchAgentDialog } from './research-agent-dialogs'
+import {
+  createResearchShellTerminal,
+  findResearchTerminal,
+  launchResearchTerminalAgent,
+  researchTerminalLabel,
+  startResearchTerminalInBackground
+} from './research-terminal-launch'
+import {
+  ResearchTerminalNewButton,
+  researchAgentName,
+  useResearchTerminalAgents
+} from './ResearchTerminalNewButton'
+import { useResearchTerminalTools } from './use-research-terminal-tools'
+import { formatShortcutLabel } from '@/hooks/useShortcutLabel'
 
-const AgentTerminalPreview = lazy(() =>
-  import('@/components/dashboard-popout/AgentTerminalPreview').then((module) => ({
-    default: module.AgentTerminalPreview
-  }))
+// Why lazy: the live xterm loads with the first terminal, not with the hub.
+const ResearchTerminalView = lazy(() =>
+  import('./ResearchTerminalView').then((module) => ({ default: module.ResearchTerminalView }))
 )
 
-const NO_TERMINALS: readonly TerminalTab[] = []
+type ListedTerminal = { tab: TerminalTab; workspaceId: string; label: string }
+type ListedWorkspace = { id: string; name: string }
 
-function terminalLabel(tab: TerminalTab): string {
-  return (
-    tab.customTitle ??
-    tab.aiVaultTitle?.title ??
-    tab.quickCommandLabel ??
-    tab.generatedTitle ??
-    tab.defaultTitle ??
-    tab.title
+/** The terminals of every workspace in the open project, named by workspace when there are several. */
+function useProjectTerminals(): ListedTerminal[] {
+  const { project } = useResearchActiveProject()
+  const activeWorkspaceId = useAppStore((state) => state.activeWorktreeId)
+  const workspaces = useMemo<ListedWorkspace[]>(
+    () => project?.workspaces ?? (activeWorkspaceId ? [{ id: activeWorkspaceId, name: '' }] : []),
+    [activeWorkspaceId, project]
   )
+  const tabsByWorkspace = useAppStore(
+    useShallow((state) => workspaces.map((workspace) => state.tabsByWorktree[workspace.id]))
+  )
+  return useMemo(() => {
+    const withTerminals = workspaces.filter((_, index) => (tabsByWorkspace[index]?.length ?? 0) > 0)
+    return workspaces.flatMap((workspace, index) =>
+      (tabsByWorkspace[index] ?? []).map((tab) => ({
+        tab,
+        workspaceId: workspace.id,
+        label:
+          withTerminals.length > 1 && workspace.name
+            ? `${researchTerminalLabel(tab)} · ${workspace.name}`
+            : researchTerminalLabel(tab)
+      }))
+    )
+  }, [tabsByWorkspace, workspaces])
 }
 
 /**
- * A terminal of the open workspace, live and typeable beside the chat. It mirrors the same
- * terminal the Workbench shows, so a command typed in either appears in both.
+ * A terminal of the open project, live and typeable beside the chat. It starts its own processes,
+ * so nothing here waits for the Code layout; a terminal there is the same terminal.
  */
 export function ResearchTerminalPanel(): React.JSX.Element {
   const host = useResearchPanelHost()
   const workspaceId = useAppStore((state) => state.activeWorktreeId)
-  const terminals = useAppStore((state) =>
-    workspaceId ? (state.tabsByWorktree[workspaceId] ?? NO_TERMINALS) : NO_TERMINALS
+  const terminals = useProjectTerminals()
+  const agents = useResearchTerminalAgents(workspaceId)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const targetId = host?.target ?? null
+  const targeted = useAppStore(
+    useShallow((state) => {
+      const found = findResearchTerminal(state, targetId)
+      return found ? { tab: found.tab, workspaceId: found.workspaceId } : null
+    })
   )
-  const [picked, setPicked] = useState<string | null>(null)
-  const wanted = picked ?? host?.target ?? null
-  const shown = terminals.find((tab) => tab.id === wanted) ?? terminals[0] ?? null
-  usePublishResearchPanelSubject(shown ? `terminal "${terminalLabel(shown)}"` : null)
+  const shown =
+    targeted ?? terminals.find((entry) => entry.workspaceId === workspaceId) ?? terminals[0] ?? null
+  const shownTab = shown?.tab ?? null
+  usePublishResearchPanelSubject(shownTab ? `terminal "${researchTerminalLabel(shownTab)}"` : null)
 
-  function createTerminal(): void {
+  const tools = useResearchTerminalTools({
+    ptyId: shownTab?.ptyId ?? null,
+    label: shownTab ? researchTerminalLabel(shownTab) : ''
+  })
+  const keybindings = useAppStore((state) => state.keybindings)
+
+  const shownId = shownTab?.id ?? null
+  const shownWorkspace = shown?.workspaceId ?? null
+  const waiting = Boolean(shownTab && !shownTab.ptyId)
+  useEffect(() => {
+    // Why: a terminal of a parked workspace (or one an agent made) has no process until mounted.
+    if (shownId && shownWorkspace && waiting) {
+      startResearchTerminalInBackground(shownWorkspace, shownId)
+    }
+  }, [shownId, shownWorkspace, waiting])
+
+  const show = (tabId: string | null): void => {
+    if (host) {
+      retargetResearchPanel(host.panelId, tabId)
+    }
+  }
+  const newShell = (): void => {
+    const tabId = workspaceId ? createResearchShellTerminal(workspaceId) : null
+    if (tabId) {
+      show(tabId)
+    }
+  }
+  const newAgent = (agent: TuiAgent): void => {
     if (!workspaceId) {
       return
     }
-    const tab = useAppStore.getState().createTab(workspaceId, undefined, undefined, {
-      activate: false
-    })
-    setPicked(tab.id)
+    const started = launchResearchTerminalAgent(workspaceId, agent)
+    if (started === null) {
+      toast.error(
+        translate('research.panels.terminal.agentFailed', '{{agent}} could not start here', {
+          agent: researchAgentName(agent)
+        })
+      )
+    } else if ('tabId' in started) {
+      show(started.tabId)
+    }
   }
+  const closeShown = (): void => {
+    if (!shownTab) {
+      return
+    }
+    const next = terminals.find((entry) => entry.tab.id !== shownTab.id)?.tab.id ?? null
+    closeTerminalTab(shownTab.id, { onClosed: () => show(next) })
+  }
+
+  const menu: ResearchPanelMenuItem[] = [
+    {
+      id: 'rename',
+      label: translate('research.panels.terminal.rename', 'Rename terminal'),
+      icon: PenLine,
+      disabled: !shownTab,
+      onSelect: () => setRenaming(shownTab ? researchTerminalLabel(shownTab) : null)
+    },
+    {
+      id: 'split',
+      label: translate('research.panels.terminal.split', 'New terminal beside'),
+      icon: Columns2,
+      disabled: !workspaceId,
+      onSelect: () => {
+        if (workspaceId) {
+          const tabId = createResearchShellTerminal(workspaceId)
+          openResearchPanel({ kind: 'terminal', target: tabId }, { placement: 'side' })
+        }
+      }
+    },
+    {
+      id: 'close',
+      label: translate('research.panels.terminal.close', 'Close terminal'),
+      icon: X,
+      disabled: !shownTab,
+      onSelect: closeShown
+    },
+    {
+      id: 'find',
+      label: translate('research.panels.terminal.find', 'Find in terminal'),
+      icon: Search,
+      shortcut: formatShortcutLabel('terminal.search', keybindings),
+      separatorBefore: true,
+      disabled: tools.terminal === null,
+      onSelect: tools.openFind
+    },
+    {
+      id: 'clear',
+      label: translate('research.panels.terminal.clear', 'Clear terminal'),
+      icon: Eraser,
+      shortcut: formatShortcutLabel('terminal.clear', keybindings),
+      disabled: tools.terminal === null,
+      onSelect: tools.clear
+    },
+    {
+      id: 'save-output',
+      label: translate('research.panels.terminal.saveOutput', 'Save output…'),
+      icon: FileDown,
+      disabled: tools.terminal === null,
+      onSelect: tools.saveOutput
+    },
+    {
+      id: 'delegate',
+      label: translate('research.panels.terminal.delegate', 'Delegate a task'),
+      icon: Send,
+      separatorBefore: true,
+      onSelect: () => openResearchAgentDialog('delegate')
+    },
+    {
+      id: 'loop',
+      label: translate('research.workbench.startLoop', 'Start research loop'),
+      icon: Repeat,
+      onSelect: () => openResearchAgentDialog('loop')
+    },
+    {
+      id: 'tasks',
+      label: translate('research.workbench.backgroundTasks', 'Background tasks'),
+      icon: Activity,
+      onSelect: () => openResearchAgentDialog('background-tasks')
+    }
+  ]
+  useResearchPanelMenuItems(menu)
 
   if (!workspaceId) {
     return (
@@ -66,9 +239,34 @@ export function ResearchTerminalPanel(): React.JSX.Element {
       </p>
     )
   }
+  const commitRename = (value: string): void => {
+    if (shownTab) {
+      useAppStore.getState().setTabCustomTitle(shownTab.id, value.trim() || null)
+    }
+    setRenaming(null)
+  }
   const picker =
-    terminals.length > 0 ? (
-      <Select value={shown?.id ?? ''} onValueChange={setPicked}>
+    renaming !== null ? (
+      <Input
+        autoFocus
+        aria-label={translate('research.panels.terminal.renameField', 'Terminal name')}
+        density="compact"
+        className="w-44"
+        value={renaming}
+        onChange={(event) => setRenaming(event.target.value)}
+        onBlur={() => commitRename(renaming)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            commitRename(renaming)
+          } else if (event.key === 'Escape') {
+            event.preventDefault()
+            setRenaming(null)
+          }
+        }}
+      />
+    ) : terminals.length > 0 ? (
+      <Select value={shownTab?.id ?? ''} onValueChange={show}>
         <SelectTrigger
           size="sm"
           className="h-7 max-w-48 min-w-0"
@@ -77,50 +275,51 @@ export function ResearchTerminalPanel(): React.JSX.Element {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {terminals.map((tab) => (
-            <SelectItem key={tab.id} value={tab.id}>
-              {terminalLabel(tab)}
+          {terminals.map((entry) => (
+            <SelectItem key={entry.tab.id} value={entry.tab.id}>
+              {entry.label}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-    ) : (
-      <span className="px-1 text-xs text-muted-foreground">
-        {translate('research.panels.terminal.none', 'No terminal yet')}
-      </span>
-    )
+    ) : null
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Why in the tab bar: the terminal's first line sits right under the tabs. */}
       <ResearchPanelToolbar order={10}>
         {picker}
-        <ResearchToolbarIconButton
-          icon={Plus}
-          label={translate('research.panels.terminal.new', 'New terminal')}
-          onClick={createTerminal}
+        <ResearchTerminalNewButton
+          workspaceId={workspaceId}
+          onShell={newShell}
+          onAgent={newAgent}
         />
       </ResearchPanelToolbar>
-      {shown?.ptyId ? (
+      {shownTab?.ptyId ? (
         <Suspense fallback={null}>
-          <AgentTerminalPreview key={shown.ptyId} ptyId={shown.ptyId} className="min-h-0 flex-1" />
+          <ResearchTerminalView ptyId={shownTab.ptyId} tools={tools} />
         </Suspense>
+      ) : shownTab ? (
+        <p role="status" className="p-4 text-sm text-muted-foreground">
+          {translate('research.panels.terminal.starting', 'Starting the terminal…')}
+        </p>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-4 text-center">
           <SquareTerminal aria-hidden className="size-4 text-muted-foreground" />
           <p className="max-w-xs text-sm text-muted-foreground">
-            {shown
-              ? translate(
-                  'research.panels.terminal.starting',
-                  'This terminal starts once the Workbench shows it'
-                )
-              : translate(
-                  'research.panels.terminal.empty',
-                  'Start a terminal here, or open one in the Workbench'
-                )}
+            {translate('research.panels.terminal.empty', 'No terminal yet in this project')}
           </p>
-          <Button size="sm" variant="outline" onClick={() => openResearchView('terminal')}>
-            {translate('research.panels.terminal.openWorkbench', 'Open Workbench')}
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button size="sm" variant="outline" onClick={newShell}>
+              <SquareTerminal aria-hidden />
+              {translate('research.panels.terminal.new', 'New terminal')}
+            </Button>
+            {(agents ?? []).slice(0, 3).map((agent) => (
+              <Button key={agent} size="sm" variant="ghost" onClick={() => newAgent(agent)}>
+                <AgentIcon agent={agent} size={14} />
+                {researchAgentName(agent)}
+              </Button>
+            ))}
+          </div>
         </div>
       )}
     </section>

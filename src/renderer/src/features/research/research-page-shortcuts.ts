@@ -7,8 +7,10 @@ import {
 import {
   openResearchHome,
   openResearchView,
-  selectResearchInsideProject
+  selectResearchInsideProject,
+  type ResearchPage
 } from './research-navigation'
+import { openResearchPanel } from './research-panel-dock-store'
 import { openResearchExperiments, openResearchSpace } from './research-sidebar-open'
 import { useResearchSidebarTreeState } from './research-sidebar-tree-state'
 import {
@@ -16,15 +18,25 @@ import {
   type ResearchPageShortcut
 } from './research-page-shortcut-order'
 
-/** Where a project the sidebar cannot name (a bare folder) still goes: the full page. */
-const FULL_PAGES: Record<ResearchPageShortcut, Parameters<typeof openResearchView>[0]> = {
+/** Where a project the sidebar cannot name (a bare folder) still goes: the full page. Terminal
+ *  has none; it opens as a panel of the folder's own hub. */
+const FULL_PAGES: Record<Exclude<ResearchPageShortcut, 'terminal'>, ResearchPage> = {
   chat: 'research-hub',
   experiments: 'research-experiments',
   writing: 'research-writing',
   figures: 'research-figures',
   rebuttal: 'research-rebuttal',
-  library: 'research-library',
-  terminal: 'terminal'
+  library: 'research-library'
+}
+
+/** A page of the open workspace when no project names it: its full page, or its hub's panel. */
+export function openResearchFolderPage(target: ResearchPageShortcut): void {
+  if (target === 'terminal') {
+    openResearchPanel({ kind: 'terminal' })
+    openResearchView('research-hub')
+    return
+  }
+  openResearchView(FULL_PAGES[target])
 }
 
 const HOME_PAGES = ['terminal', 'research-deadlines', 'research-compute'] as const
@@ -75,7 +87,7 @@ export function openResearchPageByIndex(index: number): void {
     if (project) {
       openResearchProjectPage(project, target)
     } else {
-      openResearchView(FULL_PAGES[target])
+      openResearchFolderPage(target)
     }
     return
   }

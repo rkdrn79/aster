@@ -2,6 +2,7 @@ import { listMemory } from '../../research-harness/research-memory-read.mjs'
 import {
   decideMemory,
   editMemory,
+  restoreMemory,
   retireMemory
 } from '../../research-harness/research-memory-store.mjs'
 import {
@@ -65,4 +66,11 @@ export async function retireResearchHostMemory(
   return researchMemoryRecordResultSchema.parse(
     await retireMemory(root.path, { id, reason: 'operator_request' })
   )
+}
+
+export async function restoreResearchHostMemory(
+  root: ResearchProjectRoot,
+  id: string
+): Promise<ResearchMemoryRecordResult> {
+  return researchMemoryRecordResultSchema.parse(await restoreMemory(root.path, { id }))
 }

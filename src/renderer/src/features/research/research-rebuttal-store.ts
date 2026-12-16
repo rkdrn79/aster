@@ -1,6 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import { useEffect } from 'react'
 import { create } from 'zustand'
+import { isHostUnreachableCause } from './research-host-records'
 import { rebuttalOwnerKey, type RebuttalOwner } from './research-rebuttal-files'
 import {
   listRebuttalSummaries,
@@ -18,6 +19,8 @@ type RebuttalState = {
   snapshot: RebuttalSnapshot | null
   loading: boolean
   error: string | null
+  /** The failure was the server not answering, not the files being wrong. */
+  offline: boolean
 }
 
 const INITIAL: RebuttalState = {
@@ -27,7 +30,8 @@ const INITIAL: RebuttalState = {
   selectedSlug: null,
   snapshot: null,
   loading: false,
-  error: null
+  error: null,
+  offline: false
 }
 const SELECTED_KEY = 'aster.research-rebuttal-selected.v1'
 const REFRESH_MS = 3000
@@ -72,7 +76,8 @@ export async function openRebuttalProject(
     ...(sameOwner ? {} : INITIAL),
     ownerKey,
     loading: true,
-    error: null
+    error: null,
+    offline: false
   })
   try {
     const { folder, rebuttals } = await listRebuttalSummaries(owner)
@@ -93,11 +98,16 @@ export async function openRebuttalProject(
       selectedSlug: slug,
       snapshot,
       loading: false,
-      error: null
+      error: null,
+      offline: false
     })
   } catch (error) {
     if (token === loadToken) {
-      useResearchRebuttal.setState({ loading: false, error: errorText(error) })
+      useResearchRebuttal.setState({
+        loading: false,
+        error: errorText(error),
+        offline: isHostUnreachableCause(error)
+      })
     }
   }
 }

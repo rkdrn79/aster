@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type {
   ConferenceCatalog,
   ConferenceEdition,
@@ -107,9 +108,15 @@ export function missingMilestones(
     const edition = catalog?.editions.find((entry) => entry.id === submission.editionId)
     const needed =
       submission.status === 'submitted'
-        ? { stage: 'notification' as const, label: 'Author notification' }
+        ? {
+            stage: 'notification' as const,
+            label: translate('research.deadlinesPage.progress.notification', 'Author notification')
+          }
         : submission.status === 'accepted'
-          ? { stage: 'camera-ready' as const, label: 'Camera-ready' }
+          ? {
+              stage: 'camera-ready' as const,
+              label: translate('research.deadlinesPage.progress.cameraReady', 'Camera-ready')
+            }
           : null
     if (!edition || !needed || hasMilestone(edition, tracking, needed.stage)) {
       return []

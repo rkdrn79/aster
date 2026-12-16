@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import {
@@ -11,6 +12,7 @@ import { reviewerDisplayName } from '../../../../research-harness/research-rebut
 import { pointKindLabel, pointTypeLabel, reviewSegments } from './research-rebuttal-highlights'
 import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 import { RebuttalTranslationBlock } from './ResearchRebuttalTranslation'
+import { copyTextWithToast } from './research-save-to-computer'
 import type { RebuttalActions } from './use-research-rebuttal-actions'
 
 type PendingConcern = { quote: string; round: number; x: number; y: number }
@@ -149,6 +151,21 @@ export function ResearchRebuttalReviewPane({
           {reviewerDisplayName(reviewer)}
           <span className="ml-2 font-normal text-muted-foreground">{facts.join(' · ')}</span>
         </p>
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          disabled={!text.trim()}
+          aria-label={translate('research.rebuttal.reviewer.copyReview', 'Copy the review text')}
+          title={translate('research.rebuttal.reviewer.copyReview', 'Copy the review text')}
+          onClick={() =>
+            void copyTextWithToast(
+              [text, ...followUps.map((followUp) => followUp.text)].join('\n\n'),
+              translate('research.rebuttal.reviewer.reviewWhat', 'review')
+            )
+          }
+        >
+          <Copy aria-hidden />
+        </Button>
       </div>
       <div
         ref={scroller}

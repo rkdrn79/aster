@@ -13,6 +13,7 @@ import {
   proposalDeliveryText
 } from './phone-proposal-actions'
 import { refreshPhoneDecisions } from './phone-research-decisions'
+import { translate } from '@/i18n/i18n'
 
 export type PhoneProposalState = {
   proposal: ResearchProposal | null
@@ -103,11 +104,20 @@ export function usePhoneProposal(ref: {
       setBusy(null)
       setDelivery(sent)
       if (sent.state === 'sent') {
-        setOutcome(`Asked “${sent.to}”. The proposal stays pending.`)
+        setOutcome(
+          translate('web.phone.proposal.asked', 'Asked “{{to}}”. The proposal stays pending.', {
+            to: sent.to
+          })
+        )
         return true
       }
       setError(
-        sent.state === 'failed' ? sent.message : 'The agent that proposed it is not open now.'
+        sent.state === 'failed'
+          ? sent.message
+          : translate(
+              'web.phone.proposal.agentClosedNow',
+              'The agent that proposed it is not open now.'
+            )
       )
       return false
     },

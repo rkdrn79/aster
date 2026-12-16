@@ -6,6 +6,7 @@ import { translate } from '@/i18n/i18n'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store'
 import { toggleLeftSidebar } from '@/app-shell/compact-drawer-store'
+import { openResearchChatLink } from '@/features/research/research-chat-link'
 
 function getShortcutPlatform(): NodeJS.Platform {
   if (navigator.userAgent.includes('Mac')) {
@@ -31,6 +32,15 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
     unsubs.push(unsubscribeOpenSkillShare)
   }
 
+  // Why: main keeps the newest link until a renderer pulls it, so a push drains it too or a reload would reopen the chat.
+  const unsubscribeOpenChatLink = window.api.ui.onOpenChatLink?.((link) => {
+    void window.api.ui.consumePendingChatLink?.()?.catch(() => {})
+    void openResearchChatLink(link)
+  })
+  if (unsubscribeOpenChatLink) {
+    unsubs.push(unsubscribeOpenChatLink)
+  }
+
   // Why: a tray "Settings…" click can fire before this attaches; consume any queued intent (?. guards stale preload).
   void window.api.ui
     .consumePendingOpenSettings?.()
@@ -47,6 +57,17 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
       .then((shareId) => {
         if (shareId) {
           useAppStore.getState().openSkillShare(shareId)
+        }
+      })
+      .catch(() => {})
+  }
+
+  const pendingChatLink = window.api.ui.consumePendingChatLink?.()
+  if (pendingChatLink && typeof pendingChatLink.then === 'function') {
+    void pendingChatLink
+      .then((link) => {
+        if (link) {
+          void openResearchChatLink(link)
         }
       })
       .catch(() => {})

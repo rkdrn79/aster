@@ -2,6 +2,7 @@ import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchGpuDevice } from '../../../../shared/research/research-compute-probe'
 import type { ResearchComputeProcessEntry } from './research-compute-usage'
@@ -40,10 +41,14 @@ function GpuCard({
           className="mt-0.5"
           checked={selected}
           onCheckedChange={(checked) => onSelectedChange(checked === true)}
-          aria-label={`Select GPU ${device.index}`}
+          aria-label={translate('research.gpuBoard.selectGpu', 'Select GPU {{index}}', {
+            index: device.index
+          })}
         />
         <label htmlFor={checkboxId} className="min-w-0 flex-1">
-          <span className="block text-sm font-medium">GPU {device.index}</span>
+          <span className="block text-sm font-medium">
+            {translate('research.gpuBoard.gpu', 'GPU {{index}}', { index: device.index })}
+          </span>
           <span className="block truncate text-xs text-muted-foreground" title={device.name}>
             {device.name || device.uuid}
           </span>
@@ -55,14 +60,18 @@ function GpuCard({
       <div className="space-y-2 text-xs">
         <div className="space-y-1">
           <div className="flex justify-between text-muted-foreground">
-            <span>Utilization</span>
+            <span>{translate('research.gpuBoard.utilization', 'Utilization')}</span>
             <span className="tabular-nums">
-              {device.utilizationPercent === null ? 'N/A' : `${device.utilizationPercent}%`}
+              {device.utilizationPercent === null
+                ? translate('research.gpuBoard.notAvailable', 'N/A')
+                : `${device.utilizationPercent}%`}
             </span>
           </div>
           <ResearchProgressBar
             role="progressbar"
-            aria-label={`GPU ${device.index} utilization`}
+            aria-label={translate('research.gpuBoard.utilizationOf', 'GPU {{index}} utilization', {
+              index: device.index
+            })}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={device.utilizationPercent ?? 0}
@@ -72,14 +81,16 @@ function GpuCard({
         </div>
         <div className="space-y-1">
           <div className="flex justify-between text-muted-foreground">
-            <span>Memory</span>
+            <span>{translate('research.gpuBoard.memory', 'Memory')}</span>
             <span className="tabular-nums">
               {formatGpuMemory(device.memoryUsedMiB)} / {formatGpuMemory(device.memoryTotalMiB)}
             </span>
           </div>
           <ResearchProgressBar
             role="progressbar"
-            aria-label={`GPU ${device.index} memory`}
+            aria-label={translate('research.gpuBoard.memoryOf', 'GPU {{index}} memory', {
+              index: device.index
+            })}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent(device.memoryUsedMiB, device.memoryTotalMiB)}
@@ -104,7 +115,9 @@ function GpuCard({
               <ResearchComputeProjectDot color={entry.attribution?.workspace.badgeColor ?? null} />
               <span className="min-w-0 flex-1 truncate">
                 {entry.attribution?.workspace.projectName ?? (
-                  <span className="text-muted-foreground">Not matched</span>
+                  <span className="text-muted-foreground">
+                    {translate('research.gpuBoard.notMatched', 'Not matched')}
+                  </span>
                 )}
               </span>
               <span className="font-mono text-muted-foreground">{entry.process.pid}</span>
@@ -116,7 +129,7 @@ function GpuCard({
         </ul>
       ) : (
         <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground dark:bg-muted/45">
-          No compute process observed
+          {translate('research.gpuBoard.noProcess', 'No compute process observed')}
         </p>
       )}
     </article>
@@ -127,9 +140,13 @@ async function copyPrefix(indices: readonly number[]): Promise<void> {
   const prefix = cudaVisibleDevicesPrefix(indices)
   try {
     await navigator.clipboard.writeText(prefix)
-    toast.success(`Copied ${prefix}`)
+    toast.success(translate('research.gpuBoard.copied', 'Copied {{prefix}}', { prefix }))
   } catch (cause) {
-    toast.error(`Copy failed: ${String(cause)}`)
+    toast.error(
+      translate('research.gpuBoard.copyFailed', 'Copy failed: {{reason}}', {
+        reason: String(cause)
+      })
+    )
   }
 }
 
@@ -148,7 +165,9 @@ export function ResearchGpuBoard({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium text-muted-foreground">GPUs on this node (nvidia-smi)</p>
+        <p className="text-xs font-medium text-muted-foreground">
+          {translate('research.gpuBoard.heading', 'GPUs on this node (nvidia-smi)')}
+        </p>
         <Button
           variant="outline"
           size="xs"
@@ -156,7 +175,7 @@ export function ResearchGpuBoard({
           onClick={() => void copyPrefix(selected)}
         >
           <Copy aria-hidden />
-          Copy CUDA_VISIBLE_DEVICES
+          {translate('research.gpuBoard.copyVisible', 'Copy CUDA_VISIBLE_DEVICES')}
           {selected.length ? `=${[...selected].sort((a, b) => a - b).join(',')}` : ''}
         </Button>
       </div>
@@ -180,7 +199,7 @@ export function ResearchGpuBoard({
         </div>
       ) : (
         <p className="rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground dark:bg-muted/45">
-          nvidia-smi listed no GPUs on this node.
+          {translate('research.gpuBoard.noGpus', 'nvidia-smi listed no GPUs on this node.')}
         </p>
       )}
     </div>

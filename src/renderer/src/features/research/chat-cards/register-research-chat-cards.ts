@@ -12,6 +12,7 @@ import {
 import { registerResearchChatCard } from './research-chat-card-registry'
 import { ResearchChatSkeletonCard } from './research-chat-card-skeleton'
 import { ResearchChatWatchCard } from './research-chat-card-watch'
+import { ResearchChatWatchParkedCard } from './research-chat-card-watch-parked'
 
 let registered = false
 
@@ -32,6 +33,7 @@ export function registerResearchChatCards(): void {
   registerResearchChatCard('skeleton', ResearchChatSkeletonCard)
   registerResearchChatCard('memory', ResearchChatMemoryCard)
   registerResearchChatCard('watch', ResearchChatWatchCard)
+  registerResearchChatCard('watch-parked', ResearchChatWatchParkedCard)
   registerResearchChatCard('graph', ResearchChatGraphCard)
   registerResearchChatCard('graph-node', ResearchChatGraphNodeCard)
 }

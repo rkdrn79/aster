@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { convertToExcalidrawElements, newElementWith } from '@excalidraw/excalidraw'
 import type {
   ExcalidrawElement,
@@ -45,7 +46,10 @@ function loadImage(dataURL: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('The image could not be read.'))
+    image.onerror = () =>
+      reject(
+        new Error(translate('research.figures.photo.unreadable', 'The image could not be read.'))
+      )
     image.src = dataURL
   })
 }

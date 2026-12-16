@@ -11,11 +11,14 @@ import {
   type ResearchPanelHost
 } from './research-panel-host'
 import { FileExplorerChromeContext } from '@/components/right-sidebar/file-explorer-chrome-context'
+import { SidebarPanelHostContext } from '@/components/right-sidebar/sidebar-panel-host'
 import type { ResearchPanel } from './research-panel-dock-layout'
 import { researchPanelLabel } from './research-panel-kinds'
 import { selectResearchExperimentRecord } from './research-experiment-select'
 import { expectFigureSelection, selectFigure, useResearchFigures } from './research-figures-store'
 import { listedPlot } from './research-figure-selection'
+import { openResearchPanel } from './research-panel-dock-store'
+import { createResearchShellTerminal } from './research-terminal-launch'
 
 // Why lazy: a panel loads its page the first time it is shown, not when the hub opens.
 const ResearchWritingPage = lazy(() =>
@@ -44,6 +47,10 @@ const ResearchMemoryPanel = lazy(() =>
 const FileExplorer = lazy(() => import('@/components/right-sidebar/FileExplorer'))
 const ResearchTerminalPanel = lazy(() =>
   import('./ResearchTerminalPanel').then((module) => ({ default: module.ResearchTerminalPanel }))
+)
+const SourceControl = lazy(() => import('@/components/right-sidebar/SourceControl'))
+const ResearchEditorPanel = lazy(() =>
+  import('./ResearchEditorPanel').then((module) => ({ default: module.ResearchEditorPanel }))
 )
 
 /** Brings the object a link named into view: a figure, an Experiment. */
@@ -76,14 +83,42 @@ function useApplyPanelTarget(panel: ResearchPanel): void {
   }, [kind, target, revision, scope.hostId, scope.workspaceId])
 }
 
+/** "Open in terminal" on a folder: a shell there, as a Terminal panel beside the files. */
+function openResearchTerminalAt(cwd: string): void {
+  const workspaceId = useAppStore.getState().activeWorktreeId
+  const tabId = workspaceId ? createResearchShellTerminal(workspaceId, cwd) : null
+  openResearchPanel({ kind: 'terminal', target: tabId }, { placement: 'side' })
+}
+
 /** The project's files, with the explorer's actions in the panel's tab bar. */
 function FilesPanel(): React.JSX.Element {
-  const toolbarSlot = useResearchPanelHost()?.toolbar ?? null
-  const chrome = useMemo(() => ({ toolbarSlot }), [toolbarSlot])
+  const host = useResearchPanelHost()
+  const toolbarSlot = host?.toolbar ?? null
+  const visible = host?.visible ?? true
+  const chrome = useMemo(
+    () => ({ toolbarSlot, openTerminalAt: openResearchTerminalAt }),
+    [toolbarSlot]
+  )
+  const sidebarHost = useMemo(() => ({ visible }), [visible])
   return (
-    <FileExplorerChromeContext.Provider value={chrome}>
-      <FileExplorer />
-    </FileExplorerChromeContext.Provider>
+    <SidebarPanelHostContext.Provider value={sidebarHost}>
+      <FileExplorerChromeContext.Provider value={chrome}>
+        <FileExplorer />
+      </FileExplorerChromeContext.Provider>
+    </SidebarPanelHostContext.Provider>
+  )
+}
+
+/** Source control for the open workspace: what changed, staging, commit and push. */
+function ChangesPanel(): React.JSX.Element {
+  const host = useResearchPanelHost()
+  const visible = host?.visible ?? true
+  const toolbarSlot = host?.toolbar ?? null
+  const sidebarHost = useMemo(() => ({ visible, toolbarSlot }), [visible, toolbarSlot])
+  return (
+    <SidebarPanelHostContext.Provider value={sidebarHost}>
+      <SourceControl />
+    </SidebarPanelHostContext.Provider>
   )
 }
 
@@ -110,6 +145,10 @@ function PanelBody({ panel }: { panel: ResearchPanel }): React.JSX.Element {
       return <FilesPanel />
     case 'terminal':
       return <ResearchTerminalPanel />
+    case 'changes':
+      return <ChangesPanel />
+    case 'editor':
+      return <ResearchEditorPanel />
   }
 }
 
@@ -184,9 +223,17 @@ export function ResearchPanelContent({
             ) : (
               <Suspense
                 fallback={
-                  <p role="status" className="p-4 text-sm text-muted-foreground">
-                    {translate('research.panels.loading', 'Opening {{panel}}…', { panel: label })}
-                  </p>
+                  // Why bars, not a line of text: the page's own layout lands in the same place.
+                  <div role="status" aria-busy="true" className="space-y-3 p-4">
+                    <span className="sr-only">
+                      {translate('research.panels.loading', 'Opening {{panel}}…', {
+                        panel: label
+                      })}
+                    </span>
+                    <div className="h-4 w-1/3 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+                    <div className="h-24 animate-pulse rounded-lg bg-muted/70 motion-reduce:animate-none" />
+                    <div className="h-4 w-2/3 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+                  </div>
                 }
               >
                 <PanelBody panel={panel} />

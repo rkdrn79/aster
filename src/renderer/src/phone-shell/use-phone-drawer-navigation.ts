@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useAppStore } from '@/store'
 import { useCompactDrawer } from '@/app-shell/compact-drawer-store'
 import { usePhoneNavigation } from './phone-navigation-store'
+import { translate } from '@/i18n/i18n'
 
 /**
  * A workspace picked in the sidebar drawer opens full screen, like a session picked in a list.
@@ -24,7 +25,7 @@ export function usePhoneDrawerNavigation(): void {
         usePhoneNavigation.getState().push({
           kind: 'workbench',
           target: { kind: 'workspace', worktreeId },
-          title: worktree?.displayName || 'Workspace'
+          title: worktree?.displayName || translate('web.phone.files.workspace', 'Workspace')
         })
       }),
     []

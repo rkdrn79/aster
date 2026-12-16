@@ -110,6 +110,24 @@ const CMD_J_QUERY_FILLER_TOKENS = new Set([
   'with'
 ])
 
+/**
+ * The query without the filler words it opens with (`open figures` → `figures`), or null when there
+ * is nothing to strip or nothing would be left. Why: filler carries no intent, so a title that
+ * the rest of the query names exactly is an exact hit however politely the person asked.
+ */
+export function stripLeadingCmdJPaletteFiller(normalizedQuery: string): string | null {
+  const tokens = tokenizeCmdJPaletteQuery(normalizedQuery)
+  let first = 0
+  while (first < tokens.length && CMD_J_QUERY_FILLER_TOKENS.has(tokens[first])) {
+    first += 1
+  }
+  if (first === 0 || first === tokens.length) {
+    return null
+  }
+  const core = tokens.slice(first).join(' ')
+  return core.length >= 2 ? core : null
+}
+
 // Why the caller passes tokens: this runs once per candidate, and re-folding plus
 // re-splitting the same query for each one dominated the ranking pass.
 export function cmdJPaletteTokenScore(

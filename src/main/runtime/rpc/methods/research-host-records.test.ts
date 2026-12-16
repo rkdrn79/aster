@@ -223,6 +223,20 @@ describe('research records on the server that owns the workspace', () => {
     })
   })
 
+  it('undoes a retire from the paired desktop, and refuses a second undo in plain words', async () => {
+    await call('researchMemory.retire', { id: 'mem-1' }, PAIRED_DESKTOP)
+    const restored = await call('researchMemory.restore', { id: 'mem-1' }, PAIRED_DESKTOP)
+    expect(restored).toMatchObject({
+      ok: true,
+      result: { record: { id: 'mem-1', state: 'approved', retired: null } }
+    })
+    const again = await call('researchMemory.restore', { id: 'mem-1' }, PAIRED_DESKTOP)
+    expect(again).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('already back in memory') }
+    })
+  })
+
   it('confirms a skeleton for the person', async () => {
     const response = await call('researchWriting.skeletonConfirm', { section: 'intro' })
     expect(response).toMatchObject({ ok: true, result: { section: 'intro', status: 'confirmed' } })
@@ -243,6 +257,7 @@ describe('research records on the server that owns the workspace', () => {
       ['researchMemory.decide', { id: 'mem-1', decision: 'rejected', reason: null, note: null }],
       ['researchMemory.edit', { id: 'mem-1', pinned: true }],
       ['researchMemory.retire', { id: 'mem-1' }],
+      ['researchMemory.restore', { id: 'mem-1' }],
       ['researchWriting.skeletonSet', { section: 'intro', lines: { GAP: 'x' } }],
       ['researchWriting.skeletonConfirm', { section: 'intro' }],
       [

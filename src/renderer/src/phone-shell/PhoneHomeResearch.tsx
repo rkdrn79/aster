@@ -1,4 +1,4 @@
-import { getIntlLocale } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import {
   deadlineTone,
@@ -28,7 +28,7 @@ export function PhoneDeadlinesSection({ now }: { now: number }): React.JSX.Eleme
   const timeZone = systemTimeZone()
   const locale = getIntlLocale()
   return (
-    <PhoneSection label="Deadlines">
+    <PhoneSection label={translate('web.phone.deadlines.title', 'Deadlines')}>
       {entries.map((entry) => {
         const at = Date.parse(entry.at)
         const tone = deadlineTone(at, now)
@@ -64,8 +64,14 @@ export function PhoneComputeSection(): React.JSX.Element | null {
   const { slurm, budget, hostname } = read.result
   if (slurm.status === 'unreadable') {
     return (
-      <PhoneSection label={`Compute · ${hostname}`}>
-        <PhoneSectionNote>SLURM didn’t answer: {slurm.reason}</PhoneSectionNote>
+      <PhoneSection
+        label={translate('web.phone.compute.title', 'Compute · {{host}}', { host: hostname })}
+      >
+        <PhoneSectionNote>
+          {translate('web.phone.compute.slurmSilent', 'SLURM didn’t answer: {{reason}}', {
+            reason: slurm.reason
+          })}
+        </PhoneSectionNote>
       </PhoneSection>
     )
   }
@@ -73,9 +79,15 @@ export function PhoneComputeSection(): React.JSX.Element | null {
   const shown = phoneComputeJobs(jobs).slice(0, JOBS_SHOWN)
   const more = jobs.length - shown.length + omittedJobs
   return (
-    <PhoneSection label={`Compute · ${hostname}`}>
+    <PhoneSection
+      label={translate('web.phone.compute.title', 'Compute · {{host}}', { host: hostname })}
+    >
       <PhoneRow
-        title={jobs.length === 0 ? 'No jobs in the queue' : 'Your GPU jobs'}
+        title={
+          jobs.length === 0
+            ? translate('web.phone.compute.noJobs', 'No jobs in the queue')
+            : translate('web.phone.compute.yourJobs', 'Your GPU jobs')
+        }
         subtitle={computeQueueSummary(jobs, budget.status === 'present' ? budget.value : null)}
       />
       {shown.map((job) => {
@@ -83,13 +95,17 @@ export function PhoneComputeSection(): React.JSX.Element | null {
         return (
           <PhoneRow
             key={job.id}
-            title={job.name || `Job ${job.id}`}
+            title={job.name || translate('web.phone.compute.job', 'Job {{id}}', { id: job.id })}
             subtitle={computeJobDetail(job)}
             trailing={<PhoneStatusPill tone={pill.tone}>{pill.label}</PhoneStatusPill>}
           />
         )
       })}
-      {more > 0 ? <PhoneSectionNote>{more} more in the queue</PhoneSectionNote> : null}
+      {more > 0 ? (
+        <PhoneSectionNote>
+          {translate('web.phone.compute.more', '{{count}} more in the queue', { count: more })}
+        </PhoneSectionNote>
+      ) : null}
     </PhoneSection>
   )
 }

@@ -8,6 +8,7 @@ import {
   writingClaimsDrawerBounds
 } from './research-writing-claims-drawer-width'
 import type { WritingPaneVisibility } from './research-writing-pane-ratios'
+import { translate } from '@/i18n/i18n'
 
 type OpenSource = (file: string, line: number) => void
 
@@ -52,7 +53,7 @@ export function ResearchWritingClaimsSplit({
       {drawer && bounds ? (
         <ResearchResizableSidePane
           side="end"
-          label="Resize Writing panes and drawer"
+          label={translate('research.writing.pane.resizeDrawer', 'Resize Writing panes and drawer')}
           width={clampToSidePaneBounds(preferredWidth, bounds)}
           bounds={bounds}
           defaultWidth={WRITING_CLAIMS_DRAWER_WIDTH_LIMITS.defaultWidth}

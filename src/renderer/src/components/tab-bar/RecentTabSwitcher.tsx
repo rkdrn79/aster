@@ -17,6 +17,7 @@ import {
 } from './recent-tab-switching'
 import { translate } from '@/i18n/i18n'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/app-keyboard-router'
+import { foregroundOwnsShortcut } from '@/lib/foreground-shortcut-owner'
 
 type SwitcherState = {
   items: RecentTabSwitcherItem[]
@@ -116,7 +117,10 @@ export default function RecentTabSwitcher(): React.JSX.Element | null {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       const store = useAppStore.getState()
-      if (matchesRecentTabSwitcherChord(event, getShortcutPlatform(), store.keybindings)) {
+      if (
+        matchesRecentTabSwitcherChord(event, getShortcutPlatform(), store.keybindings) &&
+        !foregroundOwnsShortcut(event)
+      ) {
         // Why: Electron's native before-input-event path is authoritative, but
         // CDP/test-dispatched keys can reach the renderer directly. Respect the
         // keybinding registry here too so tests do not bypass user customization.

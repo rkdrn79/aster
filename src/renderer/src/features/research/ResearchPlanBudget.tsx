@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,7 +13,16 @@ const TIER_FILL = {
   could: 'bg-foreground/15'
 } as const
 
-const TIER_LABEL = { must: 'Must', should: 'Should', could: 'Could' } as const
+function tierLabel(tier: 'must' | 'should' | 'could'): string {
+  switch (tier) {
+    case 'must':
+      return translate('research.plan.tier.must', 'Must')
+    case 'should':
+      return translate('research.plan.tier.should', 'Should')
+    case 'could':
+      return translate('research.plan.tier.could', 'Could')
+  }
+}
 
 function percent(value: number, scale: number): string {
   return `${scale > 0 ? Math.min(100, (value / scale) * 100) : 0}%`
@@ -54,7 +64,7 @@ function ComputeInput({
       }}
     >
       <label htmlFor="plan-compute" className="text-xs text-muted-foreground">
-        Your compute
+        {translate('research.plan.budget.yourCompute', 'Your compute')}
       </label>
       <Input
         id="plan-compute"
@@ -63,11 +73,15 @@ function ComputeInput({
         className="w-24"
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        aria-label="Your compute in GPU-hours"
+        aria-label={translate('research.plan.budget.computeAria', 'Your compute in GPU-hours')}
       />
-      <span className="text-xs text-muted-foreground">GPU-h</span>
+      <span className="text-xs text-muted-foreground">
+        {translate('research.plan.budget.gpuHours', 'GPU-h')}
+      </span>
       <Button type="submit" size="xs" variant="outline" disabled={!valid || saving}>
-        {saving ? 'Saving…' : 'Save'}
+        {saving
+          ? translate('research.plan.budget.saving', 'Saving…')
+          : translate('research.plan.budget.save', 'Save')}
       </Button>
       {error ? <span className="text-xs text-destructive">{error}</span> : null}
     </form>
@@ -94,13 +108,34 @@ export function ResearchPlanBudget({
   let start = 0
   return (
     <PlanSection
-      title="Budget"
+      title={translate('research.plan.budget.title', 'Budget')}
       hint={
         stated
-          ? `Kept runs ${formatHours(totals.totalGpuHours)} of ${formatHours(budget.gpuHours)} GPU-h${budget.derived && budget.gpus !== null ? ` (${formatHours(budget.gpus)} GPUs × ${formatHours(budget.wallclockDays)} days)` : ''}${budget.hardware ? ` on ${budget.hardware}` : ''}.`
+          ? `${translate('research.plan.budget.kept', 'Kept runs {{kept}} of {{budget}} GPU-h', {
+              kept: formatHours(totals.totalGpuHours),
+              budget: formatHours(budget.gpuHours)
+            })}${
+              budget.derived && budget.gpus !== null
+                ? ` (${translate('research.plan.budget.derived', '{{gpus}} GPUs × {{days}} days', {
+                    gpus: formatHours(budget.gpus),
+                    days: formatHours(budget.wallclockDays)
+                  })})`
+                : ''
+            }${
+              budget.hardware
+                ? ` ${translate('research.plan.budget.on', 'on {{hardware}}', { hardware: budget.hardware })}`
+                : ''
+            }.`
           : budget.gpuHours !== null
-            ? `The agent assumed ${formatHours(budget.gpuHours)} GPU-h; nobody stated it. State your compute so the cuts can be checked.`
-            : 'No compute stated yet. State it, then pick what to keep.'
+            ? translate(
+                'research.plan.budget.assumed',
+                'The agent assumed {{hours}} GPU-h; nobody stated it. State your compute so the cuts can be checked.',
+                { hours: formatHours(budget.gpuHours) }
+              )
+            : translate(
+                'research.plan.budget.none',
+                'No compute stated yet. State it, then pick what to keep.'
+              )
       }
       action={
         readOnly ? null : (
@@ -111,7 +146,16 @@ export function ResearchPlanBudget({
       <div
         className="relative py-1"
         role="img"
-        aria-label={`Kept ${formatHours(totals.totalGpuHours)} GPU-h${stated ? ` of ${formatHours(budget.gpuHours)}` : ''}`}
+        aria-label={
+          stated
+            ? translate('research.plan.budget.keptOfAria', 'Kept {{kept}} of {{budget}} GPU-h', {
+                kept: formatHours(totals.totalGpuHours),
+                budget: formatHours(budget.gpuHours)
+              })
+            : translate('research.plan.budget.keptAria', 'Kept {{kept}} GPU-h', {
+                kept: formatHours(totals.totalGpuHours)
+              })
+        }
       >
         <div className="relative h-3 overflow-hidden rounded bg-muted">
           {totals.tiers.map((tier) => {
@@ -133,7 +177,13 @@ export function ResearchPlanBudget({
               over ? 'bg-destructive' : 'bg-foreground'
             )}
             style={{ left: `calc(${percent(budget.gpuHours ?? 0, scale)} - 1px)` }}
-            title={`Your compute: ${formatHours(budget.gpuHours)} GPU-h`}
+            title={translate(
+              'research.plan.budget.yourComputeIs',
+              'Your compute: {{hours}} GPU-h',
+              {
+                hours: formatHours(budget.gpuHours)
+              }
+            )}
           />
         ) : null}
       </div>
@@ -141,17 +191,27 @@ export function ResearchPlanBudget({
         {totals.tiers.map((tier) => (
           <span key={tier.tier} className="inline-flex items-center gap-1.5">
             <span className={cn('size-2 rounded-sm', TIER_FILL[tier.tier])} aria-hidden />
-            {TIER_LABEL[tier.tier]}
+            {tierLabel(tier.tier)}
             <span className="tabular-nums text-foreground">{formatHours(tier.gpuHours)}</span>
             <span className="tabular-nums">
-              (cumulative {formatHours(tier.cumulativeGpuHours)})
+              (
+              {translate('research.plan.budget.cumulative', 'cumulative {{hours}}', {
+                hours: formatHours(tier.cumulativeGpuHours)
+              })}
+              )
             </span>
-            {stated && tier.fits === false ? <span className="text-destructive">over</span> : null}
+            {stated && tier.fits === false ? (
+              <span className="text-destructive">
+                {translate('research.plan.budget.over', 'over')}
+              </span>
+            ) : null}
           </span>
         ))}
         {over ? (
           <span className="text-destructive">
-            Over by {formatHours(totals.totalGpuHours - (budget.gpuHours ?? 0))} GPU-h
+            {translate('research.plan.budget.overBy', 'Over by {{hours}} GPU-h', {
+              hours: formatHours(totals.totalGpuHours - (budget.gpuHours ?? 0))
+            })}
           </span>
         ) : null}
       </div>

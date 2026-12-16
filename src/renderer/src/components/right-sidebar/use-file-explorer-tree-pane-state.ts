@@ -22,6 +22,7 @@ import { useFileExplorerWatch } from './useFileExplorerWatch'
 import type { useFileExplorerSelection } from './useFileExplorerSelection'
 import type { useFileExplorerTree } from './useFileExplorerTree'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/runtime-client-target'
+import { buildFolderZipContext } from './folder-zip-context'
 
 type UseFileExplorerTreePaneStateParams = {
   onRevealOutsideRoot?: () => void
@@ -49,6 +50,8 @@ type UseFileExplorerTreePaneStateResult = {
   scrollRef: RefObject<HTMLDivElement | null>
   runtimeDownloadContext: RuntimeFileOperationArgs | null
   supportsFolderDownload: boolean
+  /** Where "Download as zip" reads the project, or null when it cannot (SSH, web client). */
+  folderZipContext: RuntimeFileOperationArgs | null
   canOpenWorkspaceFileBrowserForPath: ReturnType<typeof useWorkspaceFileBrowserActionPredicate>
   statusByRelativePath: ReturnType<typeof buildStatusMap>
   folderStatusByRelativePath: ReturnType<typeof buildFolderStatusMap>
@@ -59,6 +62,8 @@ type UseFileExplorerTreePaneStateResult = {
   handlers: ReturnType<typeof useFileExplorerHandlers>
   nodeCommands: ReturnType<typeof useFileExplorerNodeCommands>
   fileDropOwnerRef: (root: HTMLElement | null) => void
+  /** "Upload files…": the OS file picker, imported like a drop. */
+  uploadFiles: (dir?: string) => Promise<void>
 }
 
 /**
@@ -149,6 +154,16 @@ export function useFileExplorerTreePaneState({
         : null,
     [activeRepo?.connectionId, ownerRuntimeEnvironmentId, activeWorktreeId, worktreePath]
   )
+  const folderZipContext = useMemo(
+    () =>
+      buildFolderZipContext({
+        worktreeId: activeWorktreeId,
+        worktreePath,
+        ownerRuntimeEnvironmentId,
+        sshConnectionId: activeRepo?.connectionId
+      }),
+    [activeRepo?.connectionId, ownerRuntimeEnvironmentId, activeWorktreeId, worktreePath]
+  )
   const isWindows = useMemo(() => navigator.userAgent.includes('Windows'), [])
 
   const entries = useMemo(
@@ -219,7 +234,7 @@ export function useFileExplorerTreePaneState({
     operationOwner: rootCache?.operationOwner
   })
 
-  const fileDropOwnerRef = useFileExplorerImport({
+  const { ownerRef: fileDropOwnerRef, uploadFiles } = useFileExplorerImport({
     displayRootPath,
     worktreePath: visibleFilesWorktreePath,
     worktreeId: activeWorktreeId,
@@ -286,6 +301,7 @@ export function useFileExplorerTreePaneState({
     scrollRef,
     runtimeDownloadContext,
     supportsFolderDownload,
+    folderZipContext,
     canOpenWorkspaceFileBrowserForPath,
     statusByRelativePath,
     folderStatusByRelativePath,
@@ -295,6 +311,7 @@ export function useFileExplorerTreePaneState({
     rowScrolling,
     handlers,
     nodeCommands,
-    fileDropOwnerRef
+    fileDropOwnerRef,
+    uploadFiles
   }
 }

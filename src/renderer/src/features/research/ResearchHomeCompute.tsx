@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { isWebClientLocation } from '@/lib/web-client-location'
 import { selectFolderWorkspaces, selectWorktreesByRepo } from '@/store/workspace-record-selectors'
@@ -37,13 +38,19 @@ function projectObservation(
   samples: Readonly<Record<string, ResearchComputeSample>>
 ): { message: string | null; partial: boolean } {
   if (!hostIds.length) {
-    return { message: 'No remote compute folder linked', partial: false }
+    return {
+      message: translate('research.computePage.home.noFolder', 'No remote compute folder linked'),
+      partial: false
+    }
   }
   const connectedIds = hostIds.filter((id) =>
     hosts.some((host) => host.id === id && host.connected)
   )
   if (!connectedIds.length) {
-    return { message: 'Compute source disconnected', partial: false }
+    return {
+      message: translate('research.computePage.home.disconnected', 'Compute source disconnected'),
+      partial: false
+    }
   }
   const observedIds = connectedIds.filter(
     (id) => samples[id]?.status === 'ok' && samples[id]?.slurm.status === 'ok'
@@ -51,8 +58,8 @@ function projectObservation(
   if (!observedIds.length) {
     return {
       message: connectedIds.some((id) => !samples[id])
-        ? 'Checking compute…'
-        : 'Job status unavailable',
+        ? translate('research.computePage.home.checking', 'Checking compute…')
+        : translate('research.computePage.home.jobStatusUnavailable', 'Job status unavailable'),
       partial: false
     }
   }
@@ -197,16 +204,30 @@ export function ResearchHomeCompute({
       ? new Set(usage.processes.map((entry) => `${entry.targetId}:${entry.process.pid}`)).size
       : 0
     const parts = [
-      runs?.running ? `${runs.running} ${runs.running === 1 ? 'run' : 'runs'} running` : null,
+      runs?.running
+        ? translate('research.computePage.home.runsRunning', '{{count}} runs running', {
+            count: runs.running,
+            defaultValue_one: '{{count}} run running'
+          })
+        : null,
       !linked
         ? null
         : !canProbe
-          ? 'Compute probe unavailable'
+          ? translate('research.computePage.home.probeUnavailable', 'Compute probe unavailable')
           : (observation?.message ??
             (usage?.runningJobs || usage?.pendingJobs
-              ? `${usage.runningJobs} running · ${usage.pendingJobs} queued jobs`
-              : 'No jobs')),
-      processCount ? `${processCount} GPU ${processCount === 1 ? 'process' : 'processes'}` : null
+              ? translate(
+                  'research.computePage.home.jobCounts',
+                  '{{running}} running · {{queued}} queued jobs',
+                  { running: usage.runningJobs, queued: usage.pendingJobs }
+                )
+              : translate('research.computePage.home.noJobs', 'No jobs'))),
+      processCount
+        ? translate('research.computePage.home.gpuProcesses', '{{count}} GPU processes', {
+            count: processCount,
+            defaultValue_one: '{{count}} GPU process'
+          })
+        : null
     ].filter((part): part is string => part !== null)
     return [{ project, usage, runs, observation, parts }]
   })
@@ -223,17 +244,24 @@ export function ResearchHomeCompute({
   const unassignedCount = (unassigned?.jobs.length ?? 0) + (unassigned?.processes.length ?? 0)
 
   return (
-    <section aria-label="Compute" className={cn(RAISED_CARD, 'overflow-hidden')}>
+    <section
+      aria-label={translate('research.navigation.compute', 'Compute')}
+      className={cn(RAISED_CARD, 'overflow-hidden')}
+    >
       <button
         type="button"
         className={HOME_CARD_HEADER}
         onClick={() => openResearchHome('research-compute')}
       >
-        <span className="flex-1 text-sm font-medium">Compute</span>
+        <span className="flex-1 text-sm font-medium">
+          {translate('research.navigation.compute', 'Compute')}
+        </span>
         <ArrowRight className={HOME_CARD_ARROW} aria-hidden />
       </button>
       {desktopOnly ? (
-        <p className="px-4 pb-4 text-xs text-muted-foreground">Available in the desktop app</p>
+        <p className="px-4 pb-4 text-xs text-muted-foreground">
+          {translate('research.computePage.home.desktopOnly', 'Available in the desktop app')}
+        </p>
       ) : rows.length ? (
         <ul className="space-y-0.5 px-2 pb-2">
           {rows.slice(0, PROJECTS_SHOWN).map(({ project, runs, observation, parts }) => (
@@ -244,13 +272,19 @@ export function ResearchHomeCompute({
                   {project.name}
                 </span>
                 {observation?.partial ? (
-                  <span className="text-muted-foreground">Partial</span>
+                  <span className="text-muted-foreground">
+                    {translate('research.computePage.home.partial', 'Partial')}
+                  </span>
                 ) : null}
               </div>
               <p className="mt-1 truncate pl-4 text-muted-foreground">
                 {runs?.stalled ? (
                   <span className="font-medium text-status-warning">
-                    {runs.stalled} {runs.stalled === 1 ? 'run needs' : 'runs need'} attention
+                    {translate(
+                      'research.computePage.home.runsNeedAttention',
+                      '{{count}} runs need attention',
+                      { count: runs.stalled, defaultValue_one: '{{count}} run needs attention' }
+                    )}
                     {parts.length ? ' · ' : ''}
                   </span>
                 ) : null}
@@ -262,26 +296,55 @@ export function ResearchHomeCompute({
       ) : null}
       {desktopOnly ? null : !projects.length ? (
         <p className="px-4 pb-4 text-xs text-muted-foreground">
-          Add a project to see its compute activity here
+          {translate(
+            'research.computePage.home.addProject',
+            'Add a project to see its compute activity here'
+          )}
         </p>
       ) : unlinkedCount ? (
         <div className="mx-2 mb-2 flex items-center gap-2 rounded-sm bg-muted/60 py-2 pr-2 pl-3 text-xs text-muted-foreground dark:bg-muted/45">
           <span className="min-w-0 flex-1">
             {unlinkedCount === projects.length
-              ? 'No remote compute linked yet.'
-              : `${unlinkedCount} ${unlinkedCount === 1 ? 'project has' : 'projects have'} no remote compute.`}
+              ? translate('research.computePage.home.noneLinked', 'No remote compute linked yet.')
+              : translate(
+                  'research.computePage.home.someUnlinked',
+                  '{{count}} projects have no remote compute.',
+                  {
+                    count: unlinkedCount,
+                    defaultValue_one: '{{count}} project has no remote compute.'
+                  }
+                )}
           </span>
           <Button size="xs" variant="outline" onClick={() => openResearchHome('research-compute')}>
-            Link compute
+            {translate('research.computePage.home.link', 'Link compute')}
           </Button>
         </div>
       ) : null}
       {!desktopOnly && (rows.length > PROJECTS_SHOWN || unassignedCount || linksError) ? (
         <p className="px-4 pb-3 text-xs text-muted-foreground">
           {[
-            rows.length > PROJECTS_SHOWN ? `${rows.length - PROJECTS_SHOWN} more projects` : null,
-            unassignedCount ? `${unassignedCount} unassigned jobs or processes` : null,
-            linksError ? 'Project folder links unavailable' : null
+            rows.length > PROJECTS_SHOWN
+              ? translate('research.computePage.home.moreProjects', '{{count}} more projects', {
+                  count: rows.length - PROJECTS_SHOWN,
+                  defaultValue_one: '{{count}} more project'
+                })
+              : null,
+            unassignedCount
+              ? translate(
+                  'research.computePage.home.unassigned',
+                  '{{count}} unassigned jobs or processes',
+                  {
+                    count: unassignedCount,
+                    defaultValue_one: '{{count}} unassigned job or process'
+                  }
+                )
+              : null,
+            linksError
+              ? translate(
+                  'research.computePage.home.linksUnavailable',
+                  'Project folder links unavailable'
+                )
+              : null
           ]
             .filter(Boolean)
             .join(' · ')}

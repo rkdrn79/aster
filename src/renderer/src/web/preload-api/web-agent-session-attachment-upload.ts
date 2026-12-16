@@ -10,6 +10,7 @@ import {
 import { callEnvironmentEnvelope } from './web-runtime-calls'
 import { resolveEnvironment } from './web-runtime-session'
 import { createBrowserUuid } from '@/lib/browser-uuid'
+import { translate } from '@/i18n/i18n'
 import { PRODUCT_NAME } from '../../../../shared/product-brand'
 import { readWebPickedFileBase64, takeWebPickedFile } from './web-picked-files'
 
@@ -69,11 +70,17 @@ export async function uploadWebPickedFilesToAgentSession(
   for (const sourcePath of paths) {
     const file = takeWebPickedFile(sourcePath)
     if (!file) {
-      result.failed.push({ sourcePath, reason: 'Pick the file again.' })
+      result.failed.push({
+        sourcePath,
+        reason: translate('web.phone.attach.pickAgain', 'Pick the file again.')
+      })
       continue
     }
     if (file.size > AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
-      result.failed.push({ sourcePath, reason: 'The file is larger than 50 MB.' })
+      result.failed.push({
+        sourcePath,
+        reason: translate('web.phone.attach.tooLarge', 'The file is larger than 50 MB.')
+      })
       continue
     }
     try {

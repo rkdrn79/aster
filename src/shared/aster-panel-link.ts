@@ -12,7 +12,9 @@ export const ASTER_PANEL_KINDS = [
   'rebuttal',
   'memory',
   'files',
-  'terminal'
+  'terminal',
+  'changes',
+  'editor'
 ] as const
 
 export type AsterPanelKind = (typeof ASTER_PANEL_KINDS)[number]
@@ -46,6 +48,10 @@ export function parseAsterPanelLink(href: string | null | undefined): AsterPanel
     kind = decodeURIComponent(url.pathname.replace(/^\/+|\/+$/g, '')).toLowerCase()
   } catch {
     return null
+  }
+  if (kind === 'experiments') {
+    // Why: the Runs panel is named Experiments now; old `runs` links and the new name both open it.
+    kind = 'runs'
   }
   if (!isAsterPanelKind(kind)) {
     return null

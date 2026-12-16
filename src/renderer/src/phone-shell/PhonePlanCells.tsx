@@ -8,6 +8,7 @@ import {
   setCutReason,
   type PlanSelection
 } from '@/features/research/research-plan-view-state'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type {
   ResearchPlanCell,
@@ -16,10 +17,15 @@ import type {
 } from '../../../shared/research/research-plans'
 import { PhoneSection } from './PhoneListLayout'
 
-const TIER_LABELS: Record<ResearchPlanTier, string> = {
-  must: 'Must run',
-  should: 'Should run',
-  could: 'Could run'
+function tierLabel(tier: ResearchPlanTier): string {
+  switch (tier) {
+    case 'must':
+      return translate('web.phone.plan.tierMust', 'Must run')
+    case 'should':
+      return translate('web.phone.plan.tierShould', 'Should run')
+    case 'could':
+      return translate('web.phone.plan.tierCould', 'Could run')
+  }
 }
 
 function CellRow({
@@ -49,8 +55,12 @@ function CellRow({
           <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
             {[
               cell.purpose,
-              `${formatHours(cell.cost)} GPU-h`,
-              cell.seeds > 1 ? `${cell.seeds} seeds` : null
+              translate('web.phone.plan.gpuHours', '{{hours}} GPU-h', {
+                hours: formatHours(cell.cost)
+              }),
+              cell.seeds > 1
+                ? translate('web.phone.plan.seeds', '{{count}} seeds', { count: cell.seeds })
+                : null
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -59,7 +69,7 @@ function CellRow({
         <Switch
           checked={!cut}
           disabled={readOnly}
-          aria-label={`Keep ${cell.cell}`}
+          aria-label={translate('web.phone.plan.keep', 'Keep {{cell}}', { cell: cell.cell })}
           onCheckedChange={(kept) => onChange(setCellsKept(selection, [cell], kept))}
         />
       </div>
@@ -68,8 +78,10 @@ function CellRow({
           className="mt-2 h-10"
           value={selection.cuts.get(cell.cell) ?? ''}
           disabled={readOnly}
-          aria-label={`Why ${cell.cell} is out of scope`}
-          placeholder="Why it is out of scope"
+          aria-label={translate('web.phone.plan.whyOutAria', 'Why {{cell}} is out of scope', {
+            cell: cell.cell
+          })}
+          placeholder={translate('web.phone.plan.whyOut', 'Why it is out of scope')}
           onChange={(event) => onChange(setCutReason(selection, cell.cell, event.target.value))}
         />
       ) : null}
@@ -94,7 +106,7 @@ export function PhonePlanCells({
     <>
       {(['must', 'should', 'could'] as const).map((tier) =>
         tiers[tier].length ? (
-          <PhoneSection key={tier} label={TIER_LABELS[tier]}>
+          <PhoneSection key={tier} label={tierLabel(tier)}>
             {tiers[tier].map((cell) => (
               <CellRow
                 key={cell.cell}
@@ -130,7 +142,7 @@ export function PhonePlanAsks({
     return null
   }
   return (
-    <PhoneSection label="Reviewer requests left to you">
+    <PhoneSection label={translate('web.phone.plan.asks', 'Reviewer requests left to you')}>
       {asks.map((request) => {
         const decision = selection.decisions.get(request.id)
         const choose = (choice: 'include' | 'out-of-scope') =>
@@ -156,7 +168,9 @@ export function PhonePlanAsks({
                     decision?.decision === choice && 'border-foreground bg-secondary'
                   )}
                 >
-                  {choice === 'include' ? 'Include' : 'Leave out'}
+                  {choice === 'include'
+                    ? translate('web.phone.plan.include', 'Include')
+                    : translate('web.phone.plan.leaveOut', 'Leave out')}
                 </button>
               ))}
             </div>
@@ -165,8 +179,10 @@ export function PhonePlanAsks({
                 className="mt-2 h-10"
                 value={decision.reason}
                 disabled={readOnly}
-                aria-label={`Why ${request.id} is left out`}
-                placeholder="Why it is left out"
+                aria-label={translate('web.phone.plan.whyLeftOutAria', 'Why {{id}} is left out', {
+                  id: request.id
+                })}
+                placeholder={translate('web.phone.plan.whyLeftOut', 'Why it is left out')}
                 onChange={(event) =>
                   onChange(
                     decideRequest(selection, request, {

@@ -14,7 +14,6 @@ export const chatPaneText = {
     hadChat
       ? translate('research.chatPane.unavailable', 'Chat unavailable')
       : translate('research.chatPane.noChat', 'No chat connected'),
-  noChatYet: () => translate('research.hub.noChat', 'No chat yet'),
   bindFailed: (title: string, cause: unknown) =>
     translate('research.chatPane.bindFailed', '{{title}} chat was not linked. {{reason}}', {
       title,

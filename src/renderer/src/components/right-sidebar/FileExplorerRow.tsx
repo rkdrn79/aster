@@ -53,6 +53,8 @@ export type FileExplorerRowProps = {
   ) => Omit<WorkspaceFileDragSource, 'workspaceId'> | null
   runtimeDownloadContext?: RuntimeFileOperationArgs | null
   supportsFolderDownload?: boolean
+  /** Where "Download as zip" reads this project; null when it cannot. */
+  folderZipContext?: RuntimeFileOperationArgs | null
   canOpenInOrcaBrowser: boolean
   canCollapseFolderSubtree: boolean
   targetDir: string
@@ -64,6 +66,7 @@ export type FileExplorerRowProps = {
   onContextMenuSelect: () => void
   onCopyPaths: (pathKind: 'absolute' | 'relative') => void
   onStartNew: (type: 'file' | 'folder', dir: string, depth: number) => void
+  onUploadFiles?: (dir: string) => void
   onStartRename: (node: TreeNode) => void
   onDuplicate: (node: TreeNode) => void
   onAddFolderAsProject: () => void
@@ -99,6 +102,7 @@ export function FileExplorerRow({
   resolveDragSourceOwner,
   runtimeDownloadContext,
   supportsFolderDownload = false,
+  folderZipContext = null,
   canOpenInOrcaBrowser,
   canCollapseFolderSubtree,
   targetDir,
@@ -110,6 +114,7 @@ export function FileExplorerRow({
   onContextMenuSelect,
   onCopyPaths,
   onStartNew,
+  onUploadFiles,
   onStartRename,
   onDuplicate,
   onAddFolderAsProject,
@@ -291,6 +296,7 @@ export function FileExplorerRow({
         connectionId={connectionId}
         runtimeDownloadContext={runtimeDownloadContext}
         supportsFolderDownload={supportsFolderDownload}
+        folderZipContext={folderZipContext}
         canOpenInOrcaBrowser={canOpenInOrcaBrowser}
         canCollapseFolderSubtree={canCollapseFolderSubtree}
         targetDir={targetDir}
@@ -299,6 +305,7 @@ export function FileExplorerRow({
         onViewFile={onViewFile}
         onCopyPaths={onCopyPaths}
         onStartNew={onStartNew}
+        onUploadFiles={onUploadFiles}
         onStartRename={onStartRename}
         onDuplicate={onDuplicate}
         onAddFolderAsProject={onAddFolderAsProject}

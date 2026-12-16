@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { CalendarPlus, ChevronRight, Send } from 'lucide-react'
+import { Trans } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { i18n, translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { MissingMilestone, SubmissionPrompt } from './research-deadline-progress'
 
@@ -36,14 +38,19 @@ function PromptRow({
         {short ? (
           <span className="font-medium">{prompt.title}</span>
         ) : (
-          <>
-            Did you submit to <span className="font-medium">{prompt.title}</span>? Mark it to follow
-            its rebuttal and decision dates.
-          </>
+          <Trans
+            i18n={i18n}
+            defaults={translate(
+              'research.deadlinesPage.nextSteps.didYouSubmit',
+              'Did you submit to <name>{{title}}</name>? Mark it to follow its rebuttal and decision dates.',
+              { title: prompt.title }
+            )}
+            components={{ name: <span className="font-medium" /> }}
+          />
         )}
       </p>
       <Button variant="outline" size="xs" disabled={saving} onClick={() => onMarkSubmitted(prompt)}>
-        Mark submitted
+        {translate('research.deadlinesPage.markSubmitted', 'Mark submitted')}
       </Button>
     </div>
   )
@@ -62,7 +69,10 @@ export function ResearchDeadlineNextSteps({
     return null
   }
   return (
-    <section aria-label="Next steps" className="mb-5 space-y-2">
+    <section
+      aria-label={translate('research.deadlinesPage.nextSteps.label', 'Next steps')}
+      className="mb-5 space-y-2"
+    >
       {prompts.length > PROMPTS_SHOWN_OPEN ? (
         <Collapsible open={promptsOpen} onOpenChange={setPromptsOpen}>
           <CollapsibleTrigger asChild>
@@ -75,7 +85,11 @@ export function ResearchDeadlineNextSteps({
             >
               <Send className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span className="min-w-0 flex-1">
-                {prompts.length} tracked conferences closed recently. Did you submit to any?
+                {translate(
+                  'research.deadlinesPage.nextSteps.closedRecently',
+                  '{{count}} tracked conferences closed recently. Did you submit to any?',
+                  { count: prompts.length }
+                )}
               </span>
               <ChevronRight
                 className={cn(
@@ -115,11 +129,14 @@ export function ResearchDeadlineNextSteps({
           <p className="min-w-0 flex-1">
             <span className="font-medium">{milestone.title}</span> · {milestone.label}
             <span className="block text-xs text-muted-foreground">
-              Not in either data source yet. Add it from the call for papers or your email.
+              {translate(
+                'research.deadlinesPage.nextSteps.notListed',
+                'Not in either data source yet. Add it from the call for papers or your email.'
+              )}
             </span>
           </p>
           <Button variant="outline" size="xs" onClick={() => onAddDate(milestone)}>
-            Add date
+            {translate('research.deadlinesPage.nextSteps.addDate', 'Add date')}
           </Button>
         </div>
       ))}

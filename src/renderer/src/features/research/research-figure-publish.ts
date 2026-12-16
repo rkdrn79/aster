@@ -24,6 +24,7 @@ import {
   writeProjectText,
   type ProjectFileOwner
 } from './research-project-files'
+import { translate } from '@/i18n/i18n'
 
 /** The paper already has a PDF of this name that did not come from this figure. */
 export class FigurePublishConflict extends Error {
@@ -153,7 +154,12 @@ export async function publishOpenFigure(
 ): Promise<FigurePublishResult> {
   const { target } = handle
   if (!(await refreshFigureExports(handle))) {
-    throw new Error('The figure could not be saved or exported. Resolve the message on the canvas.')
+    throw new Error(
+      translate(
+        'research.figures.publish.saveFirst',
+        'The figure could not be saved or exported. Resolve the message on the canvas.'
+      )
+    )
   }
   const files = figureFilePaths(target.folder, target.slug)
   const text = await readProjectText(target.owner, files.scene)
@@ -213,7 +219,12 @@ export async function publishListedFigure(
   selectFigure(owner, { kind: 'figure', slug: files.slug })
   const handle = await editorFor(files.slug)
   if (!handle) {
-    throw new Error('The figure did not open. Open it from the list and try again.')
+    throw new Error(
+      translate(
+        'research.figures.publish.didNotOpen',
+        'The figure did not open. Open it from the list and try again.'
+      )
+    )
   }
   return publishOpenFigure(handle, manuscript, replace)
 }
@@ -274,19 +285,35 @@ export async function keepPublicationCurrent(
 }
 
 /** A toast saying what was copied, with Undo. */
-export function toastPublished(result: FigurePublishResult, what: string): void {
-  toast.success(`${what} ${result.pdf}.`, {
-    action: {
-      label: 'Undo',
-      onClick: () =>
-        void result
-          .undo()
-          .then(() => toast('The paper is back to the copy it had.'))
-          .catch((cause: unknown) =>
-            toast.error(`Undo failed. ${cause instanceof Error ? cause.message : String(cause)}`)
-          )
+export function toastPublished(result: FigurePublishResult, mode: 'updated' | 'copied'): void {
+  toast.success(
+    mode === 'updated'
+      ? translate('research.figures.publish.updated', 'Updated {{path}}.', { path: result.pdf })
+      : translate('research.figures.publish.copied', 'Copied to {{path}}.', { path: result.pdf }),
+    {
+      action: {
+        label: translate('research.figures.actions.undo', 'Undo'),
+        onClick: () =>
+          void result
+            .undo()
+            .then(() =>
+              toast(
+                translate(
+                  'research.figures.publish.restored',
+                  'The paper is back to the copy it had.'
+                )
+              )
+            )
+            .catch((cause: unknown) =>
+              toast.error(
+                translate('research.figures.actions.undoFailed', 'Undo failed. {{reason}}', {
+                  reason: cause instanceof Error ? cause.message : String(cause)
+                })
+              )
+            )
+      }
     }
-  })
+  )
 }
 
 /** Offers to replace a PDF the figure did not put there; `publish` runs again with replace. */
@@ -294,7 +321,17 @@ export function toastPublishConflict(
   cause: FigurePublishConflict,
   publish: () => Promise<unknown>
 ): void {
-  toast.error(`${cause.path} already exists and did not come from this figure.`, {
-    action: { label: 'Replace it', onClick: () => void publish() }
-  })
+  toast.error(
+    translate(
+      'research.figures.publish.conflict',
+      '{{path}} already exists and did not come from this figure.',
+      { path: cause.path }
+    ),
+    {
+      action: {
+        label: translate('research.figures.publish.replace', 'Replace it'),
+        onClick: () => void publish()
+      }
+    }
+  )
 }

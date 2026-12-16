@@ -2,6 +2,8 @@ import { RuntimeFileSearch } from './files/search/file-search'
 import { RuntimeTerminalArtifacts } from './terminal/artifacts/terminal-artifacts'
 import { RuntimeFileAccess } from './files/file-access'
 import { RuntimeFileReads } from './files/file-reads'
+import { RuntimeFileArchives } from './files/file-archives'
+import { RuntimeFileTrash } from './files/file-trash'
 import { RuntimeFileMutations } from './files/file-mutations'
 import { RuntimeFileWatches } from './files/watch/file-watches'
 import { RuntimeTerminalPathResolver } from './terminal/terminal-path-resolver'
@@ -12,6 +14,8 @@ export class RuntimeFileCommands {
   private readonly artifacts: RuntimeTerminalArtifacts
   private readonly access: RuntimeFileAccess
   private readonly reads: RuntimeFileReads
+  private readonly archives: RuntimeFileArchives
+  private readonly trash: RuntimeFileTrash
   private readonly mutations: RuntimeFileMutations
   private readonly watches: RuntimeFileWatches
   private readonly terminalPaths: RuntimeTerminalPathResolver
@@ -25,6 +29,8 @@ export class RuntimeFileCommands {
   readonly readFileExplorerPreview: RuntimeFileReads['readFileExplorerPreview']
   readonly readDocPreviewFile: RuntimeFileReads['readDocPreviewFile']
   readonly readFileExplorerChunk: RuntimeFileReads['readFileExplorerChunk']
+  readonly archiveFileExplorerFolder: RuntimeFileArchives['archiveFolder']
+  readonly trashFileExplorerPath: RuntimeFileTrash['trashFileExplorerPath']
   readonly writeFileExplorerFile: RuntimeFileMutations['writeFileExplorerFile']
   readonly writeFileExplorerFileBase64: RuntimeFileMutations['writeFileExplorerFileBase64']
   readonly writeFileExplorerFileBase64Chunk: RuntimeFileMutations['writeFileExplorerFileBase64Chunk']
@@ -47,6 +53,8 @@ export class RuntimeFileCommands {
     this.artifacts = new RuntimeTerminalArtifacts(host)
     this.access = new RuntimeFileAccess(host)
     this.reads = new RuntimeFileReads(host)
+    this.archives = new RuntimeFileArchives(host)
+    this.trash = new RuntimeFileTrash(host)
     this.mutations = new RuntimeFileMutations(host)
     this.watches = new RuntimeFileWatches(host)
     this.terminalPaths = new RuntimeTerminalPathResolver(host, this.artifacts)
@@ -59,6 +67,8 @@ export class RuntimeFileCommands {
     this.readFileExplorerPreview = this.reads.readFileExplorerPreview.bind(this.reads)
     this.readDocPreviewFile = this.reads.readDocPreviewFile.bind(this.reads)
     this.readFileExplorerChunk = this.reads.readFileExplorerChunk.bind(this.reads)
+    this.archiveFileExplorerFolder = this.archives.archiveFolder.bind(this.archives)
+    this.trashFileExplorerPath = this.trash.trashFileExplorerPath.bind(this.trash)
     this.writeFileExplorerFile = this.mutations.writeFileExplorerFile.bind(this.mutations)
     this.writeFileExplorerFileBase64 = this.mutations.writeFileExplorerFileBase64.bind(
       this.mutations

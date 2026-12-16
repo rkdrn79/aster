@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { copyImageToClipboard } from '@/lib/clipboard-image-copy'
+import { imageBlobFromSrc, imageFileName, saveBlobToComputer } from '@/lib/image-save-copy'
 import { isWebClientLocation } from '@/lib/web-client-location'
 import { CLIPBOARD_IMAGE_TOO_LARGE_ERROR } from '../../../../shared/clipboard-image'
 
@@ -15,18 +16,6 @@ export function copyableNativeChatImageSrc(src: string | undefined): string | un
 
 export type NativeChatCopyImage = () => Promise<Blob>
 
-async function readImageBlob(src: string): Promise<Blob> {
-  const response = await fetch(src)
-  if (!response.ok) {
-    throw new Error(`Image request failed (HTTP ${response.status})`)
-  }
-  const blob = await response.blob()
-  if (blob.type.split(';', 1)[0] === 'text/html') {
-    throw new Error('The image URL returned a web page')
-  }
-  return blob
-}
-
 /** Captures revocable sources now; remote URLs are read only when copying is selected. */
 export function readNativeChatCopyImage(
   target: EventTarget | null
@@ -39,12 +28,36 @@ export function readNativeChatCopyImage(
     return undefined
   }
   if (/^https?:/i.test(src)) {
-    return () => readImageBlob(src)
+    return () => imageBlobFromSrc(src)
   }
-  const image = readImageBlob(src)
+  const image = imageBlobFromSrc(src)
   // Why: a read the user never copies must not surface as an unhandled rejection.
   image.catch(() => {})
   return () => image
+}
+
+/** The file name to offer when saving the right-clicked image: its alt text, or `image`. */
+export function readNativeChatImageName(target: EventTarget | null): string {
+  const holder = target instanceof Element ? target.closest(COPY_IMAGE_SRC_SELECTOR) : null
+  const image = holder instanceof HTMLImageElement ? holder : holder?.querySelector('img')
+  return image?.alt.trim() || 'image'
+}
+
+/** Save image as… for a chat image: the dialog opens in the last folder used, first ~/Downloads. */
+export async function saveNativeChatImage(image: NativeChatCopyImage, name: string): Promise<void> {
+  try {
+    const blob = await image()
+    const result = await saveBlobToComputer(blob, imageFileName(name, blob.type))
+    if (!result.canceled) {
+      toast.success(
+        translate('lib.imageSaveCopy.saved', 'Saved to {{path}}', { path: result.destinationPath })
+      )
+    }
+  } catch (error) {
+    toast.error(translate('lib.imageSaveCopy.saveFailed', "Couldn't save image"), {
+      description: error instanceof Error ? error.message : undefined
+    })
+  }
 }
 
 /** Keeps an image preview open through clicks on the chat context menu. */

@@ -1,5 +1,6 @@
 import { PAGE_FRAME_ID } from '../../../../research-harness/research-figures-model.mjs'
 import type { FigureQuickRequest } from './research-figures-agent-prompts'
+import { translate } from '@/i18n/i18n'
 
 /** What is on the canvas, as far as the agent's quick actions care; `plot` when a plot is open. */
 export type FigureCanvasState = 'none' | 'empty' | 'sketch' | 'drawn' | 'plot'
@@ -20,13 +21,22 @@ type CanvasElement = {
   customData?: Record<string, unknown> | null
 }
 
-const LABELS: Record<FigureQuickActionId, string> = {
-  'draw-method': 'Draw from the method section',
-  'clean-up': 'Clean up for the paper',
-  sketch: 'Turn my sketch into a diagram',
-  plot: 'Plot from Runs',
-  'plot-dist': 'Plot a distribution or trajectory',
-  recreate: 'Recreate from image'
+/** A quick action's name in the current language; the turn bar and dialogs show it. */
+export function actionLabel(id: FigureQuickActionId): string {
+  switch (id) {
+    case 'draw-method':
+      return translate('research.figures.quick.drawMethod', 'Draw from the method section')
+    case 'clean-up':
+      return translate('research.figures.quick.cleanUp', 'Clean up for the paper')
+    case 'sketch':
+      return translate('research.figures.quick.sketch', 'Turn my sketch into a diagram')
+    case 'plot':
+      return translate('research.figures.quick.plot', 'Plot from Runs')
+    case 'plot-dist':
+      return translate('research.figures.quick.plotDist', 'Plot a distribution or trajectory')
+    case 'recreate':
+      return translate('research.figures.quick.recreate', 'Recreate from image')
+  }
 }
 const ORDER: readonly FigureQuickActionId[] = [
   'draw-method',
@@ -66,7 +76,12 @@ export function figureCanvasState(elements: readonly CanvasElement[] | null): Fi
 
 /** A plot is a Python script: the canvas actions wait for a diagram. */
 function diagramOnly(state: FigureCanvasState): string | null {
-  return state === 'plot' ? 'Open a diagram for this; a plot is edited through its script.' : null
+  return state === 'plot'
+    ? translate(
+        'research.figures.quick.diagramOnly',
+        'Open a diagram for this; a plot is edited through its script.'
+      )
+    : null
 }
 
 function disabledReason(id: FigureQuickActionId, state: FigureCanvasState): string | null {
@@ -76,19 +91,25 @@ function disabledReason(id: FigureQuickActionId, state: FigureCanvasState): stri
     case 'plot-dist':
       return null
     case 'recreate':
-      return state === 'none' ? 'Open or create a figure first.' : diagramOnly(state)
+      return state === 'none'
+        ? translate('research.figures.quick.openFirstOrCreate', 'Open or create a figure first.')
+        : diagramOnly(state)
     case 'clean-up':
       return state === 'none'
-        ? 'Open a figure first.'
+        ? translate('research.figures.quick.openFirst', 'Open a figure first.')
         : state === 'empty'
-          ? 'Nothing to clean up yet.'
+          ? translate('research.figures.quick.nothingToClean', 'Nothing to clean up yet.')
           : diagramOnly(state)
     case 'sketch':
       return state === 'none'
-        ? 'Open a figure first.'
+        ? translate('research.figures.quick.openFirst', 'Open a figure first.')
         : state === 'sketch'
           ? null
-          : (diagramOnly(state) ?? 'Paste or draw a sketch on the canvas first.')
+          : (diagramOnly(state) ??
+            translate(
+              'research.figures.quick.sketchFirst',
+              'Paste or draw a sketch on the canvas first.'
+            ))
   }
 }
 
@@ -99,7 +120,7 @@ export function figureQuickActions(state: FigureCanvasState): {
 } {
   const action = (id: FigureQuickActionId): FigureQuickAction => ({
     id,
-    label: LABELS[id],
+    label: actionLabel(id),
     disabledReason: disabledReason(id, state)
   })
   const primary = PRIMARY[state]

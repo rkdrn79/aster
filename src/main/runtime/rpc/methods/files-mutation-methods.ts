@@ -3,6 +3,7 @@ import {
   FileCommitUpload,
   FileCopy,
   FileDelete,
+  FileTrash,
   FileMutationOpen,
   FileRename,
   FileWrite,
@@ -165,6 +166,17 @@ export const FILE_MUTATION_METHODS = [
         params.worktree,
         params.relativePath,
         params.recursive,
+        ...sshMutationArguments(params)
+      )
+  }),
+  defineMethod({
+    name: 'files.trash',
+    permission: 'workspace',
+    params: FileTrash,
+    handler: async (params, { runtime }) =>
+      runtime.trashFileExplorerPath(
+        params.worktree,
+        params.relativePath,
         ...sshMutationArguments(params)
       )
   })

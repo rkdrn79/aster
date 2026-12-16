@@ -13,8 +13,10 @@ import {
 import { HostListOverflowNote } from '@/components/host-picker/HostListOverflowNote'
 import { HostListSearchField } from '@/components/host-picker/HostListSearchField'
 import { useBoundedHostRows } from '@/components/host-picker/use-bounded-host-rows'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchComputeSample } from '../../../../shared/research/research-compute-probe'
+import { formatGpuCount } from './research-compute-format'
 
 export type ResearchComputeHost = {
   targetId: string
@@ -37,29 +39,45 @@ function hostStatus(
   jobs: JobCount | undefined
 ): { label: string; tone: 'ok' | 'warning' | 'idle' } {
   if (!sample) {
-    return { label: pending ? 'Reading…' : 'Waiting', tone: 'idle' }
+    return {
+      label: pending
+        ? translate('research.computePage.hostStrip.reading', 'Reading…')
+        : translate('research.computePage.hostStrip.waiting', 'Waiting'),
+      tone: 'idle'
+    }
   }
   if (sample.status === 'not-connected') {
-    return { label: 'Not connected', tone: 'idle' }
+    return {
+      label: translate('research.computePage.hostStrip.notConnected', 'Not connected'),
+      tone: 'idle'
+    }
   }
   if (sample.status === 'unsupported-host') {
-    return { label: 'Unsupported host', tone: 'warning' }
+    return {
+      label: translate('research.computePage.hostStrip.unsupported', 'Unsupported host'),
+      tone: 'warning'
+    }
   }
   if (sample.status === 'ok' && sample.slurm.status === 'ok') {
     return { label: `SLURM · ${jobs?.running ?? 0} R · ${jobs?.pending ?? 0} PD`, tone: 'ok' }
   }
   if (sample.status === 'ok' && sample.gpu.status === 'ok') {
-    const count = sample.gpu.devices.length
-    return { label: `${count} ${count === 1 ? 'GPU' : 'GPUs'}`, tone: 'ok' }
+    return { label: formatGpuCount(sample.gpu.devices.length), tone: 'ok' }
   }
   if (
     sample.status === 'ok' &&
     sample.slurm.status === 'missing' &&
     sample.gpu.status === 'missing'
   ) {
-    return { label: 'No SLURM or nvidia-smi', tone: 'idle' }
+    return {
+      label: translate('research.computePage.hostStrip.noScheduler', 'No SLURM or nvidia-smi'),
+      tone: 'idle'
+    }
   }
-  return { label: 'Read failed', tone: 'warning' }
+  return {
+    label: translate('research.computePage.hostStrip.readFailed', 'Read failed'),
+    tone: 'warning'
+  }
 }
 
 /** `user@host` per target, so aliases of one machine under different accounts stay apart. */
@@ -112,7 +130,10 @@ export function ResearchComputeHostStrip({
     new Set(selected.map((host) => host.targetId))
   )
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-label="SSH hosts">
+    <div
+      className="flex flex-wrap items-center gap-2"
+      aria-label={translate('research.computePage.hostStrip.label', 'SSH hosts')}
+    >
       {selected.map((host) => {
         const sample = samples[host.targetId]
         const status = hostStatus(
@@ -143,11 +164,20 @@ export function ResearchComputeHostStrip({
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm">
             <Server aria-hidden />
-            Hosts ({selected.length} of {hosts.length})
+            {translate(
+              'research.computePage.hostStrip.menuButton',
+              'Hosts ({{selected}} of {{total}})',
+              {
+                selected: selected.length,
+                total: hosts.length
+              }
+            )}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="max-w-sm">
-          <DropdownMenuLabel>SSH hosts to read</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            {translate('research.computePage.hostStrip.menuLabel', 'SSH hosts to read')}
+          </DropdownMenuLabel>
           {rows.searchable ? (
             <HostListSearchField value={rows.query} onChange={rows.setQuery} inMenu />
           ) : null}
@@ -168,7 +198,10 @@ export function ResearchComputeHostStrip({
           <HostListOverflowNote hiddenCount={rows.hiddenCount} />
           <DropdownMenuSeparator />
           <p className="px-2 py-2 text-xs text-muted-foreground">
-            Hosts that are not connected are read over your ssh config, read-only
+            {translate(
+              'research.computePage.hostStrip.menuNote',
+              'Hosts that are not connected are read over your ssh config, read-only'
+            )}
           </p>
         </DropdownMenuContent>
       </DropdownMenu>

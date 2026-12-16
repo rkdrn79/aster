@@ -12,7 +12,10 @@ export type RebuttalReviewerReply = {
   round: number
   text: string
   chars: number
-  limit: number
+  /** Null for a one-page-PDF venue: no character limit. */
+  limit: number | null
+  /** The limit is per OpenReview comment, so a longer reply is posted as several and is never over. */
+  perComment: boolean
   over: boolean
   /** Point IDs whose answer is not drafted yet. */
   missing: string[]
@@ -22,7 +25,8 @@ export type RebuttalReviewerReply = {
 export type RebuttalGeneralResponse = {
   text: string
   chars: number
-  limit: number
+  limit: number | null
+  perComment: boolean
   over: boolean
   missing: string[]
 }
@@ -31,8 +35,15 @@ export type RebuttalReadiness = {
   unclustered: string[]
   undrafted: string[]
   overLimit: string[]
-  replies: { reviewer: string; round: number; chars: number; limit: number; over: boolean }[]
-  general: { chars: number; limit: number; over: boolean }
+  replies: {
+    reviewer: string
+    round: number
+    chars: number
+    limit: number | null
+    perComment: boolean
+    over: boolean
+  }[]
+  general: { chars: number; limit: number | null; perComment: boolean; over: boolean }
 }
 
 export function replyCharCount(value: string): number

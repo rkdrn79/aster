@@ -89,7 +89,7 @@ The coordinator records results and decisions. Count running workers against `ma
 
 ## 5. As an Experiment agent
 
-If Aster started you as an Experiment's research agent ("Experiment agent" in `aster-core`, `references/experiment-agent.md`), the loop changes configuration only. Launch config-only hypotheses within the budget. For a hypothesis that needs a code change, record `proposal add --needs-code` and a `checkpoint` note, then continue with the other hypotheses or stop; the user hands that proposal to a Workbench chat, which launches it into this Experiment. Record each comparison you draw across Runs with `analysis add` and cite its ID in the `result` or `decision` note.
+If Aster started you as an Experiment's research agent ("Experiment agent" in `aster-core`, `references/experiment-agent.md`), the loop changes configuration only. Launch config-only hypotheses within the budget. For a hypothesis that needs a code change, record `proposal add --needs-code` and a `checkpoint` note, then continue with the other hypotheses or stop; the user hands that proposal to a coding chat, which launches it into this Experiment. Record each comparison you draw across Runs with `analysis add` and cite its ID in the `result` or `decision` note.
 
 ## 6. Finish
 

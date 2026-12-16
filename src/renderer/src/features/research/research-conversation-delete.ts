@@ -12,6 +12,8 @@ import { useResearchLibrary } from './research-library-store'
 import { useResearchRecords } from './research-records-store'
 import { researchConversationHomeKey, writingAgentScopeKey } from './research-conversation-home'
 import { closeResearchChatTab } from './research-window-tab-actions'
+import { forgetResearchHubChatTab } from './research-hub-chat-tabs'
+import { announceClosedResearchChatWaiting } from './research-watch-close-notice'
 
 /** A deleted chat leaves its figure (which then starts over) and the list of old Figure chats. */
 function withoutFigureChat(
@@ -137,6 +139,13 @@ export function useDeleteResearchConversation(): (
     }
     if (tab.contentType === 'agent-session') {
       deleteNativeChatComposerDraft(structuredAgentSessionDraftScopeKey(tab.entityId))
+      if (hostId) {
+        forgetResearchHubChatTab({ hostId, workspaceId: tab.worktreeId }, tab.entityId)
+        void announceClosedResearchChatWaiting(
+          { hostId, workspaceId: tab.worktreeId },
+          tab.entityId
+        )
+      }
     }
   }
 }

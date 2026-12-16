@@ -4,19 +4,30 @@ import { ResearchChip } from './research-chip'
 import { carefulPhase, type CarefulReview } from './research-figure-careful'
 import type { FigureSketchPick } from './research-figure-modes'
 import type { CarefulState } from './use-figure-careful'
+import { translate } from '@/i18n/i18n'
 
 function Fixes({ review }: { review: CarefulReview }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-        <span>Round {review.round} · the art director&rsquo;s fixes</span>
+        <span>
+          {translate(
+            'research.figures.careful.fixesTitle',
+            'Round {{round}} · the art director’s fixes',
+            {
+              round: review.round
+            }
+          )}
+        </span>
         <span
           className={cn(
             'rounded-md px-1.5 py-px font-medium',
             review.verdict === 'ship' ? 'bg-raised text-foreground' : 'bg-background'
           )}
         >
-          {review.verdict === 'ship' ? 'Ship' : 'Revise'}
+          {review.verdict === 'ship'
+            ? translate('research.figures.careful.verdictShip', 'Ship')
+            : translate('research.figures.careful.verdictRevise', 'Revise')}
         </span>
       </div>
       {review.fixes.length ? (
@@ -26,7 +37,9 @@ function Fixes({ review }: { review: CarefulReview }): React.JSX.Element {
           ))}
         </ol>
       ) : (
-        <p className="text-2xs text-muted-foreground">No fixes listed.</p>
+        <p className="text-2xs text-muted-foreground">
+          {translate('research.figures.careful.noFixes', 'No fixes listed.')}
+        </p>
       )}
     </div>
   )
@@ -80,7 +93,7 @@ export function ResearchFigureCarefulCard({
 
   return (
     <section
-      aria-label="Careful drawing progress"
+      aria-label={translate('research.figures.careful.progress', 'Careful drawing progress')}
       data-figure-careful-card=""
       className="mx-3 mt-2 flex flex-col gap-2.5 rounded-lg bg-muted/50 p-2.5 text-xs"
     >
@@ -90,13 +103,21 @@ export function ResearchFigureCarefulCard({
         </span>
         <span className="truncate text-2xs text-muted-foreground">
           {critic
-            ? `Art director: ${critic.agent || 'agent'} chat`
-            : 'Art director starts at the first review'}
+            ? translate('research.figures.careful.director', 'Art director: {{agent}} chat', {
+                agent: critic.agent || translate('research.figures.careful.agentFallback', 'agent')
+              })
+            : translate(
+                'research.figures.careful.directorStarts',
+                'Art director starts at the first review'
+              )}
         </span>
       </header>
       {record.chose ? <RoundBars done={record.reviews.length} rounds={record.rounds} /> : null}
       {sketches.length ? (
-        <ul aria-label="Sketches" className="grid grid-cols-4 gap-1.5">
+        <ul
+          aria-label={translate('research.figures.careful.sketches', 'Sketches')}
+          className="grid grid-cols-4 gap-1.5"
+        >
           {sketches.map((sketch) => {
             const chosen = record.chose?.name === sketch.name
             return (
@@ -112,7 +133,9 @@ export function ResearchFigureCarefulCard({
                   {sketch.url ? (
                     <img
                       src={sketch.url}
-                      alt={`Sketch ${sketch.name}`}
+                      alt={translate('research.figures.careful.sketchAlt', 'Sketch {{name}}', {
+                        name: sketch.name
+                      })}
                       className="max-h-full max-w-full"
                     />
                   ) : null}
@@ -125,7 +148,13 @@ export function ResearchFigureCarefulCard({
                   <ResearchChip
                     className="h-6 px-2"
                     disabled={picking !== null}
-                    aria-label={`Use sketch ${sketch.name}`}
+                    aria-label={translate(
+                      'research.figures.careful.useAria',
+                      'Use sketch {{name}}',
+                      {
+                        name: sketch.name
+                      }
+                    )}
                     onClick={() => {
                       setPicking(sketch.name)
                       setError(null)
@@ -135,7 +164,9 @@ export function ResearchFigureCarefulCard({
                       })
                     }}
                   >
-                    {picking === sketch.name ? 'Sending…' : 'Use'}
+                    {picking === sketch.name
+                      ? translate('research.figures.turnPhase.sending', 'Sending…')
+                      : translate('research.figures.careful.use', 'Use')}
                   </ResearchChip>
                 ) : null}
               </li>
@@ -145,8 +176,12 @@ export function ResearchFigureCarefulCard({
       ) : null}
       {record.chose ? (
         <p className="text-2xs leading-snug text-muted-foreground">
-          Chose {record.chose.name}
-          {record.chose.by === 'person' ? ' (you picked it)' : ''}
+          {translate('research.figures.careful.chose', 'Chose {{name}}', {
+            name: record.chose.name
+          })}
+          {record.chose.by === 'person'
+            ? ` ${translate('research.figures.careful.chosePerson', '(you picked it)')}`
+            : ''}
           {record.chose.why ? `: ${record.chose.why}` : ''}
         </p>
       ) : null}
@@ -154,7 +189,9 @@ export function ResearchFigureCarefulCard({
       {earlier.length ? (
         <details className="text-2xs text-muted-foreground">
           <summary className="cursor-pointer select-none">
-            Earlier rounds ({earlier.length})
+            {translate('research.figures.careful.earlier', 'Earlier rounds ({{count}})', {
+              count: earlier.length
+            })}
           </summary>
           <div className="mt-1.5 flex flex-col gap-2">
             {earlier.map((review) => (

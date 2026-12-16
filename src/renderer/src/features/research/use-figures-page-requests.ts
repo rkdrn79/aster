@@ -14,6 +14,7 @@ import { newFigureSendTrack, newPlotSendTrack } from './research-figures-page-he
 import { createFigure, expectFigureSelection } from './research-figures-store'
 import type { ProjectFileOwner } from './research-project-files'
 import type { NewFigureRequest } from './ResearchFigureNewDialog'
+import { figuresFolderUnknownText } from './research-figure-texts'
 
 function errorText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -67,7 +68,7 @@ export function useFiguresPageRequests(input: {
 
   async function quickRequest(request: FigureQuickRequest): Promise<string | null> {
     if (!folder) {
-      return 'The figures folder is not known yet.'
+      return figuresFolderUnknownText()
     }
     const { sendFigureQuickRequest } = await import('./research-figure-requests')
     return sendFigureQuickRequest(requestHost(), request)
@@ -93,7 +94,7 @@ export function useFiguresPageRequests(input: {
 
   async function createFromDialog(request: NewFigureRequest): Promise<string | null> {
     if (!folder) {
-      return 'The figures folder is not known yet.'
+      return figuresFolderUnknownText()
     }
     try {
       if (request.start !== 'plot') {

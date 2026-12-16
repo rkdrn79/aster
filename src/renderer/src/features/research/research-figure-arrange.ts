@@ -1,4 +1,5 @@
 /** Excalidraw's own arrange actions, reached through their keyboard shortcuts. */
+import { translate } from '@/i18n/i18n'
 export type ArrangeShortcut = {
   key: string
   code?: string
@@ -52,6 +53,42 @@ export const ARRANGE: readonly (readonly ArrangeEntry[])[] = [
     { label: 'Paste style', shortcut: { key: 'v', code: 'KeyV', mod: true, alt: true } }
   ]
 ]
+
+/** An Arrange row's name in the current language; the English label is also its identity. */
+export function arrangeLabel(label: string): string {
+  switch (label) {
+    case 'Align left':
+      return translate('research.figures.arrange.alignLeft', 'Align left')
+    case 'Align right':
+      return translate('research.figures.arrange.alignRight', 'Align right')
+    case 'Align top':
+      return translate('research.figures.arrange.alignTop', 'Align top')
+    case 'Align bottom':
+      return translate('research.figures.arrange.alignBottom', 'Align bottom')
+    case 'Distribute horizontally':
+      return translate('research.figures.arrange.distributeH', 'Distribute horizontally')
+    case 'Distribute vertically':
+      return translate('research.figures.arrange.distributeV', 'Distribute vertically')
+    case 'Group':
+      return translate('research.figures.arrange.group', 'Group')
+    case 'Ungroup':
+      return translate('research.figures.arrange.ungroup', 'Ungroup')
+    case 'Duplicate':
+      return translate('research.figures.item.duplicate', 'Duplicate')
+    case 'Lock or unlock':
+      return translate('research.figures.arrange.lock', 'Lock or unlock')
+    case 'Bring to front':
+      return translate('research.figures.arrange.front', 'Bring to front')
+    case 'Send to back':
+      return translate('research.figures.arrange.back', 'Send to back')
+    case 'Copy style':
+      return translate('research.figures.arrange.copyStyle', 'Copy style')
+    case 'Paste style':
+      return translate('research.figures.arrange.pasteStyle', 'Paste style')
+    default:
+      return label
+  }
+}
 
 export function shortcutHint(entry: ArrangeEntry): string {
   if (entry.hint === false) {

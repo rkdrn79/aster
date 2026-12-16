@@ -34,6 +34,9 @@ vi.mock('./research-project-files', () => ({
     JSON.stringify([owner.hostId, owner.workspaceId]),
   readProjectText: async () => store.scene
 }))
+vi.mock('./research-project-images', () => ({
+  readProjectLargeText: async () => store.scene
+}))
 
 import { newFigureScene } from '../../../../research-harness/research-figures-model.mjs'
 import {

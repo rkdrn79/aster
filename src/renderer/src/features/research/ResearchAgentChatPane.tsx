@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, GripVertical, MoreHorizontal, Plus } from 'lucide-react'
+import { Check, MoreHorizontal, Plus } from 'lucide-react'
 import type { Tab } from '../../../../shared/tab-types'
 import type { TuiAgent } from '../../../../shared/tui-agent'
 import { Button } from '@/components/ui/button'
@@ -21,7 +21,8 @@ import {
   structuredAgentSessionOwnerForTab,
   structuredAgentSessionTargetForHost
 } from '@/runtime/structured-agent-session-owner'
-import { RESEARCH_CONVERSATION_DRAG_TYPE } from './research-conversation-drag'
+import { ResearchChatDragGrip } from './ResearchChatDragGrip'
+import { useResearchChatModelReport } from './research-chat-model-report'
 import { conversationExperiment } from '../../../../shared/research/research-conversation-context'
 import { useResearchRecords } from './research-records-store'
 import { linkResearchConversation } from './research-conversation-link'
@@ -32,7 +33,6 @@ import {
   type ResearchConversationHome
 } from './research-conversation-home'
 import { useDeleteResearchConversation } from './research-conversation-delete'
-import { researchWindowSurfaceTarget } from './research-window-surface'
 import { ResearchAgentPicker, ResearchAgentPickerMenuItems } from './ResearchAgentPicker'
 import { NativeChatBranchNavigationContext } from '@/components/native-chat/native-chat-branch-context'
 import {
@@ -44,7 +44,8 @@ import { researchChatIsSubtask } from './research-chat-branches'
 import { NativeChatModelReportContext } from '@/components/native-chat/native-chat-model-report-context'
 import { useChatPaneText } from './research-chat-pane-text'
 import { ResearchHubChatHeading } from './ResearchHubChatHeading'
-import { renameChatTabHere } from './research-window-tab-actions'
+import { ResearchHubChatTabs } from './ResearchHubChatTabs'
+import { renameResearchChatTab } from './research-window-tab-actions'
 import { researchChatDisplayTitle } from './research-chat-label'
 import { researchChatSessionTabs } from './research-chat-session-tabs'
 
@@ -113,10 +114,6 @@ export function ResearchAgentChatPane({
   const [renamingId, setRenamingId] = useState<string | null>(null)
   // Why: Rename puts the caret in the title, so the closing menu must not take it back.
   const renameRequested = useRef(false)
-  const [reportedModel, setReportedModel] = useState<{
-    sessionId: string
-    label: string | null
-  } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const deleteConversation = useDeleteResearchConversation()
   const records = useResearchRecords((state) => state.document)
@@ -135,17 +132,7 @@ export function ResearchAgentChatPane({
   })
   const boundSession = sessions.find((tab) => tab.entityId === boundSessionId)
   const boundEntityId = boundSession?.entityId
-  // Why keyed by the chat: a label reported for the chat shown before must not name this one.
-  const reportModel = useCallback(
-    (label: string | null) => {
-      if (boundEntityId) {
-        setReportedModel({ sessionId: boundEntityId, label })
-      }
-    },
-    [boundEntityId]
-  )
-  const modelLabel =
-    reportedModel && reportedModel.sessionId === boundEntityId ? reportedModel.label : null
+  const { reportModel, modelLabel, knownModels } = useResearchChatModelReport(boundEntityId)
   const decorateOutgoingText = useMemo(
     () =>
       decorateMessage && boundEntityId
@@ -204,44 +191,56 @@ export function ResearchAgentChatPane({
     }
   }
 
-  async function link(experimentId: string | null): Promise<void> {
-    if (!boundSession) {
+  async function link(experimentId: string | null, tab = boundSession): Promise<void> {
+    if (!tab) {
       return
     }
     try {
-      await linkResearchConversation({ tabId: boundSession.id, workspaceId, hostId }, experimentId)
+      await linkResearchConversation({ tabId: tab.id, workspaceId, hostId }, experimentId)
       setError(null)
     } catch (cause) {
       setError(copy.linkFailed(cause))
     }
   }
 
-  async function remove(): Promise<void> {
-    if (!boundSession) {
+  async function remove(tab = boundSession): Promise<void> {
+    if (!tab) {
       return
     }
     try {
-      await deleteConversation(boundSession, hostId)
+      await deleteConversation(tab, hostId)
       setError(null)
     } catch (cause) {
       setError(copy.deleteFailed(cause))
     }
   }
 
+  /** A hub tab's right-click rows: the ⋯ menu's chat rows, for the chat that tab shows. */
+  function tabMenuItems(tab: (typeof sessions)[number]): React.ReactNode {
+    return (
+      <ResearchChatSessionMenuItems
+        tab={tab}
+        experiments={experiments}
+        linkedExperiment={
+          records
+            ? conversationExperiment(records, tab.id, workspaceId, hostId, tab.entityId)
+            : null
+        }
+        openBranch={branchNavigation.open}
+        onRename={() => setRenamingId(tab.entityId)}
+        onLink={(experimentId) => void link(experimentId, tab)}
+        onDelete={() => void remove(tab)}
+      />
+    )
+  }
+
   const grip = boundSession ? (
-    <span
-      draggable
+    <ResearchChatDragGrip
+      tabId={boundSession.id}
+      workspaceId={workspaceId}
+      hostId={hostId}
       title={copy.drag()}
-      onDragStart={(event) => {
-        event.dataTransfer.effectAllowed = 'link'
-        event.dataTransfer.setData(
-          RESEARCH_CONVERSATION_DRAG_TYPE,
-          JSON.stringify({ tabId: boundSession.id, workspaceId, hostId })
-        )
-      }}
-    >
-      <GripVertical className="size-4 cursor-grab text-muted-foreground" aria-hidden />
-    </span>
+    />
   ) : null
   const branchSwitcher = boundSession ? (
     <ResearchChatBranchSwitcher
@@ -347,20 +346,22 @@ export function ResearchAgentChatPane({
         createPortal(
           <ResearchHubChatHeading
             projectName={projectName ?? title}
-            title={boundSession ? boundLabel : copy.noChatYet()}
-            untitled={!boundSession}
-            agent={boundSession?.agentSessionAgent ?? null}
-            modelLabel={modelLabel}
-            renaming={boundSession !== undefined && renamingId === boundSession.entityId}
-            onRenamingChange={(next) =>
-              setRenamingId(next && boundSession ? boundSession.entityId : null)
+            tabs={
+              <ResearchHubChatTabs
+                scope={branchScope}
+                sessions={sessions}
+                shownSessionId={boundSession?.entityId}
+                modelLabel={modelLabel}
+                knownModels={knownModels}
+                renamingId={renamingId}
+                launching={launching}
+                onRenamingChange={setRenamingId}
+                onRename={(tab, next) => renameResearchChatTab(tab, next)}
+                onShow={(sessionId) => void bind(sessionId)}
+                onLaunch={(agent) => void launch(agent)}
+                tabMenuItems={tabMenuItems}
+              />
             }
-            onRename={(next) => {
-              if (boundSession) {
-                renameChatTabHere(boundSession.id, next)
-              }
-            }}
-            grip={grip}
             actions={
               <>
                 {branchSwitcher}
@@ -387,8 +388,9 @@ export function ResearchAgentChatPane({
                 <NativeChatView
                   mode="structured"
                   tabId={boundSession.id}
-                  // Why: a research window has no Workbench panes to split this chat into.
-                  groupId={researchWindowSurfaceTarget() ? undefined : boundSession.groupId}
+                  // Why no group: a research page shows no Code layout panes to split this chat
+                  // into, so a split would move it out of sight.
+                  groupId={undefined}
                   sessionId={boundSession.entityId}
                   target={sessionTarget}
                   agent={boundSession.agentSessionAgent}

@@ -60,9 +60,13 @@ export async function createResearchRunWatch(
   if (single.job) {
     return createResearchJobWatch(single, single.job)
   }
-  const { watch, warnings } = await buildResearchRunWatch(single)
-  await saveNewResearchWatch(watch)
-  return { watch: summarizeResearchRunWatch(watch), warnings }
+  const built = await buildResearchRunWatch(single)
+  const { watch, reused } = await saveNewResearchWatch(built.watch)
+  return {
+    watch: summarizeResearchRunWatch(watch),
+    warnings: built.warnings,
+    ...(reused ? { reused } : {})
+  }
 }
 
 /** The watch for one Run, read from its files but not saved yet. */
@@ -143,10 +147,12 @@ export async function listResearchRunWatches(
   params: z.infer<typeof ResearchRunWatchListParams>
 ): Promise<{ watches: ResearchRunWatchSummary[] }> {
   const name = params.run ? parseResearchRunName(params.run) : null
+  const owner = params.owner?.trim()
   const document = await readResearchRunWatches()
   return {
     watches: document.watches
       .filter((watch) => params.all || watch.state === 'active')
+      .filter((watch) => !owner || watch.owner?.agentSessionId === owner)
       .filter((watch) => matchesListFilter(watch, name, params.job?.trim()))
       .map(summarizeResearchRunWatch)
   }

@@ -7,6 +7,7 @@ import {
   type FigureSidePanelContext
 } from './research-figure-side-panel'
 import { ResearchFigureInsertPanel } from './ResearchFigureInsertPanel'
+import { translate } from '@/i18n/i18n'
 
 /** The Parts tab: the Insert panel for the figure open on the canvas. */
 function ResearchFigurePartsTab({
@@ -24,7 +25,10 @@ function ResearchFigurePartsTab({
   if (!handle || !project || !context.slug) {
     return (
       <p className="p-6 text-center text-xs text-muted-foreground">
-        Open a figure to insert blocks, icons and templates
+        {translate(
+          'research.figures.side.partsOpen',
+          'Open a figure to insert blocks, icons and templates'
+        )}
       </p>
     )
   }

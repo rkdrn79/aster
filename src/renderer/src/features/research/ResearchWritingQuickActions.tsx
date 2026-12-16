@@ -8,6 +8,7 @@ import {
   type WritingQuickAction,
   type WritingQuickActionId
 } from './research-writing-quick-actions'
+import { translate } from '@/i18n/i18n'
 
 type Props = {
   owner: ResearchRecordsOwner
@@ -29,7 +30,7 @@ export function ResearchWritingQuickChips({
     <div
       className="flex flex-wrap gap-2"
       role="group"
-      aria-label="Writing requests"
+      aria-label={translate('research.writing.quick.group', 'Writing requests')}
       data-writing-quick-actions=""
     >
       {actions.map((action) =>
@@ -55,7 +56,9 @@ export function ResearchWritingQuickChips({
               }
             }}
           >
-            {sending === action.id ? 'Sending…' : action.label}
+            {sending === action.id
+              ? translate('research.writing.revise.sending', 'Sending…')
+              : action.label}
           </ResearchChip>
         )
       )}
@@ -109,7 +112,11 @@ export function ResearchWritingStarters({
 }: Props): React.JSX.Element {
   const starters = actions.filter((action) => WRITING_STARTER_ACTIONS.includes(action.id))
   return (
-    <div role="group" aria-label="Start writing" className="flex flex-col gap-2">
+    <div
+      role="group"
+      aria-label={translate('research.writing.quick.start', 'Start writing')}
+      className="flex flex-col gap-2"
+    >
       {starters.map((action) =>
         action.id === 'method-from-code' ? (
           <ResearchWritingCodeFolderPicker

@@ -34,6 +34,7 @@ import {
   skeletonCards,
   unbackedCards,
   watchCards,
+  watchParkedCards,
   type ResearchChatCardScope
 } from './research-chat-card-sources'
 import { useResearchChatCardStore, researchChatFirstSeen } from './research-chat-card-store'
@@ -77,7 +78,8 @@ function useProposalCards(
             await researchRecords.proposals.list(experiment, {
               workspacePath: experiment.workspacePath,
               experiment: researchRecordsSlug(experiment) ?? '',
-              state: 'pending'
+              // Why all: an approved code change keeps its card until someone implements it.
+              state: 'all'
             })
           ).proposals
         }))
@@ -229,7 +231,7 @@ function useSkeletonCards(
   return useMemo(() => (wanted ? skeletonCards(skeletons) : []), [wanted, skeletons])
 }
 
-/** Wake-ups of watches that Aster gave up delivering to this chat. */
+/** Wake-ups Aster gave up delivering to this chat, and results kept for closed chats. */
 function useWatchCards(
   chat: ResearchChatCardChat,
   scope: ResearchChatCardScope,
@@ -243,7 +245,11 @@ function useWatchCards(
     [hostId, workspaceId, workspacePath]
   )
   const watches = useChatCardPoll(
-    enabled && researchRecordsReachable(hostId) && scope.kinds.has('watch') ? read : null,
+    enabled &&
+      researchRecordsReachable(hostId) &&
+      (scope.kinds.has('watch') || scope.kinds.has('watch-parked'))
+      ? read
+      : null,
     researchRecordsPollMs(hostId, WATCHES_MS),
     refreshKey
   )
@@ -252,15 +258,13 @@ function useWatchCards(
     () => (openSessionIds ? new Set(openSessionIds.map((tab) => tab.entityId)) : NO_SESSIONS),
     [openSessionIds]
   )
-  return useMemo(
-    () =>
-      watchCards(watches ?? [], {
-        sessionId,
-        openSessionIds: open,
-        adoptsOrphans: scope.adoptsOrphanWatches
-      }),
-    [watches, sessionId, open, scope.adoptsOrphanWatches]
-  )
+  return useMemo(() => {
+    const input = { sessionId, openSessionIds: open, adoptsOrphans: scope.adoptsOrphanWatches }
+    return [
+      ...(scope.kinds.has('watch') ? watchCards(watches ?? [], input) : []),
+      ...(scope.kinds.has('watch-parked') ? watchParkedCards(watches ?? [], input) : [])
+    ]
+  }, [watches, sessionId, open, scope.adoptsOrphanWatches, scope.kinds])
 }
 
 /** Everything in this project that waits on the person and belongs in this chat. */

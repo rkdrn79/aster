@@ -26,9 +26,14 @@ import { ResearchConversationRow } from './ResearchConversationRow'
 import { researchTreeRowLabel } from './ResearchSidebarTreeRow'
 import type { ResearchTreeRow } from './research-sidebar-tree'
 import { EXPERIMENTS, PROJECTS } from './research-sidebar-tree.fixtures'
-import { ResearchHubChatHeading } from './ResearchHubChatHeading'
+import { ResearchHubChatTab } from './ResearchHubChatTab'
+import type { ResearchChatSessionTab } from './research-chat-session-tabs'
 
 afterEach(cleanup)
+
+function sessionTab(agent: string): ResearchChatSessionTab {
+  return { ...chatTab(agent), contentType: 'agent-session', agentSessionAgent: agent }
+}
 
 function chatTab(agent: string | undefined, over: Partial<Tab> = {}): Tab {
   return {
@@ -119,7 +124,7 @@ describe('a chat row wears its agent', () => {
   })
 })
 
-describe('the tree row and the hub chip say the same', () => {
+describe('the tree row and the hub tab say the same', () => {
   it('adds the agent to the tree row a screen reader reads, for hub chats and Experiment chats', () => {
     const [project] = PROJECTS
     const placed = {
@@ -153,30 +158,39 @@ describe('the tree row and the hub chip say the same', () => {
     )
   })
 
-  it("leads the hub's agent chip with the same mark", () => {
-    const heading = (agent: string | null) => (
-      <ResearchHubChatHeading
-        projectName="Atlas"
+  it("marks the hub's chat tab with the same agent and names it in the tab", () => {
+    const tab = (agent: string) => (
+      <ResearchHubChatTab
+        tab={sessionTab(agent)}
         title="Plan a seed sweep"
-        untitled={false}
-        agent={agent}
-        modelLabel="opus"
+        detail={agent === 'claude' ? 'Claude with opus' : null}
+        active
+        tabStop
         renaming={false}
+        drop={null}
+        dragging={false}
+        onShow={vi.fn()}
+        onClose={vi.fn()}
         onRenamingChange={vi.fn()}
         onRename={vi.fn()}
-        grip={null}
-        actions={null}
+        onKeyDown={vi.fn()}
+        onDragStart={vi.fn()}
+        onDragOver={vi.fn()}
+        onDrop={vi.fn()}
+        onDragEnd={vi.fn()}
       />
     )
-    const { container, rerender } = render(heading('claude'))
-    const chip = container.querySelector('[data-research-hub-agent]')!
-    expect(chip.textContent).toContain('Claude')
-    expect(chip.querySelector('svg, img')).not.toBeNull()
-    rerender(heading('a-provider-this-build-lacks'))
+    const { container, rerender } = render(tab('claude'))
+    const button = screen.getByRole('tab')
     expect(
-      container.querySelector('[data-research-hub-agent] svg, [data-research-hub-agent] img')
-    ).toBeNull()
-    rerender(heading(null))
-    expect(container.querySelector('[data-research-hub-agent]')).toBeNull()
+      button.querySelector(
+        '[data-research-chat-agent="claude"] svg, [data-research-chat-agent="claude"] img'
+      )
+    ).not.toBeNull()
+    expect(button.getAttribute('aria-label')).toBe('Plan a seed sweep, Claude with opus')
+    expect(button.getAttribute('title')).toBe('Plan a seed sweep · Claude with opus')
+    rerender(tab('a-provider-this-build-lacks'))
+    expect(container.querySelector('[data-research-chat-agent]')).toBeNull()
+    expect(container.querySelector('svg.lucide-message-square-text')).not.toBeNull()
   })
 })

@@ -135,7 +135,7 @@ describe('Workbench handoff chat', () => {
     preferredSessionId: null
   }
 
-  it('picks the most recently used Workbench chat linked to the Experiment', () => {
+  it('picks the most recently used coding chat linked to the Experiment', () => {
     expect(workbenchHandoffChat(input)?.id).toBe('new-coder')
   })
 

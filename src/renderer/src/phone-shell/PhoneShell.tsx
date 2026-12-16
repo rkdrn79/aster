@@ -36,6 +36,7 @@ import { PhoneInboxScreen } from './inbox/PhoneInboxScreen'
 import { PhoneInboxSheet } from './inbox/PhoneInboxSheet'
 import { refreshPhoneInbox, usePhoneInboxEntries } from './inbox/phone-inbox-store'
 import { usePhoneInboxRefresh } from './inbox/use-phone-inbox-refresh'
+import { PhoneRefreshContext } from './phone-pull-refresh'
 import { PhoneConnectionBanner } from './PhoneConnectionStatus'
 import { PhoneHeader, PhoneHeaderAction } from './PhoneHeader'
 import { PhoneHomeScreen } from './PhoneHomeScreen'
@@ -60,25 +61,26 @@ import { useVisualViewportFrame } from './use-visual-viewport-frame'
 
 const Terminal = lazy(() => import('@/components/Terminal'))
 
-const PAGE_TITLES: Record<Exclude<TopLevelView, 'terminal'>, string> = {
-  settings: 'Settings',
-  tasks: 'Tasks',
-  activity: 'Activity',
-  automations: 'Automations',
-  space: 'Space',
-  skills: 'Skills',
-  artifacts: 'Artifacts',
-  mobile: 'Phone',
-  'research-hub': 'Chat',
-  'research-writing': 'Writing',
-  'research-figures': 'Figures',
-  'research-rebuttal': 'Rebuttal',
-  'research-library': 'Library',
-  'research-experiments': 'Experiments',
-  'research-runs': 'Runs',
-  'research-compare': 'Compare',
-  'research-compute': 'Compute',
-  'research-deadlines': 'Deadlines'
+// Why functions: the titles are read when the header draws, so a language change reaches them.
+const PAGE_TITLES: Record<Exclude<TopLevelView, 'terminal'>, () => string> = {
+  settings: () => translate('web.phone.settings', 'Settings'),
+  tasks: () => translate('web.phone.page.tasks', 'Tasks'),
+  activity: () => translate('web.phone.page.activity', 'Activity'),
+  automations: () => translate('web.phone.page.automations', 'Automations'),
+  space: () => translate('web.phone.page.space', 'Space'),
+  skills: () => translate('web.phone.page.skills', 'Skills'),
+  artifacts: () => translate('web.phone.page.artifacts', 'Artifacts'),
+  mobile: () => translate('web.phone.page.phone', 'Phone'),
+  'research-hub': () => 'Chat',
+  'research-writing': () => 'Writing',
+  'research-figures': () => 'Figures',
+  'research-rebuttal': () => 'Rebuttal',
+  'research-library': () => 'Library',
+  'research-experiments': () => 'Experiments',
+  'research-runs': () => 'Runs',
+  'research-compare': () => translate('web.phone.page.compare', 'Compare'),
+  'research-compute': () => translate('web.phone.plan.compute', 'Compute'),
+  'research-deadlines': () => translate('web.phone.deadlines.title', 'Deadlines')
 }
 
 function PhoneTabScreen({
@@ -114,16 +116,36 @@ function PhoneTabScreen({
   }
   switch (tab) {
     case 'home':
-      return <PhoneHomeScreen sessions={sessions} />
+      return (
+        <PhoneRefreshContext value={refreshHome}>
+          <PhoneHomeScreen sessions={sessions} />
+        </PhoneRefreshContext>
+      )
     case 'inbox':
-      return <PhoneInboxScreen />
+      return (
+        <PhoneRefreshContext value={refreshInbox}>
+          <PhoneInboxScreen />
+        </PhoneRefreshContext>
+      )
     case 'agents':
       return <PhoneAgentsScreen sessions={sessions} />
     case 'runs':
-      return <PhoneRunsScreen />
+      return (
+        <PhoneRefreshContext value={refreshRuns}>
+          <PhoneRunsScreen />
+        </PhoneRefreshContext>
+      )
     case 'files':
       return <PhoneFilesScreen />
   }
+}
+
+// Pulling a tab down reloads what its header's Refresh would (Home: both).
+const refreshInbox = (): Promise<void> => refreshPhoneInbox({ force: true })
+const refreshRuns = (): void => refreshAllPhoneResearchOverviews()
+const refreshHome = (): Promise<void> => {
+  refreshRuns()
+  return refreshInbox()
 }
 
 /**
@@ -170,7 +192,7 @@ export default function PhoneShell({ layout }: { layout: AppChromeLayout }): Rea
   const stopSession = usePhoneSessionStop(openSession)
 
   const header = page
-    ? { title: PAGE_TITLES[page], onBack: () => setActiveView('terminal') }
+    ? { title: PAGE_TITLES[page](), onBack: () => setActiveView('terminal') }
     : screen
       ? {
           title:
@@ -189,13 +211,19 @@ export default function PhoneShell({ layout }: { layout: AppChromeLayout }): Rea
           actions:
             tab === 'agents' ? (
               <PhoneHeaderAction
-                label="New agent"
+                label={translate('web.phoneInbox.newAgentTitle', 'New agent')}
                 icon={Plus}
-                onClick={() => push({ kind: 'new-agent', worktreeId: null, title: 'New agent' })}
+                onClick={() =>
+                  push({
+                    kind: 'new-agent',
+                    worktreeId: null,
+                    title: translate('web.phoneInbox.newAgentTitle', 'New agent')
+                  })
+                }
               />
             ) : tab === 'home' ? (
               <PhoneHeaderAction
-                label="Add project"
+                label={translate('web.phone.home.addProject', 'Add project')}
                 icon={FolderPlus}
                 onClick={() => openModal('add-repo')}
               />
@@ -207,7 +235,7 @@ export default function PhoneShell({ layout }: { layout: AppChromeLayout }): Rea
               />
             ) : tab === 'runs' ? (
               <PhoneHeaderAction
-                label="Refresh Runs"
+                label={translate('web.phone.runs.refresh', 'Refresh Runs')}
                 icon={RefreshCw}
                 onClick={refreshAllPhoneResearchOverviews}
               />
@@ -238,8 +266,11 @@ export default function PhoneShell({ layout }: { layout: AppChromeLayout }): Rea
                 boundaryId="phone.workbench"
                 surface="terminal-workbench"
                 resetKey="terminal"
-                title="This session failed to load"
-                description="Retry it. The terminal keeps running on the host."
+                title={translate('web.phone.error.sessionTitle', 'This session failed to load')}
+                description={translate(
+                  'web.phone.error.sessionHint',
+                  'Retry it. The terminal keeps running on the host.'
+                )}
               >
                 <Terminal />
               </RecoverableRenderErrorBoundary>
@@ -252,8 +283,8 @@ export default function PhoneShell({ layout }: { layout: AppChromeLayout }): Rea
               boundaryId={`phone.page.${page}`}
               surface="page"
               resetKey={page}
-              title="This page hit an error."
-              description="Go back and open it again."
+              title={translate('web.phone.error.pageTitle', 'This page hit an error.')}
+              description={translate('web.phone.error.pageHint', 'Go back and open it again.')}
             >
               <ActivePage layout={layout} />
             </RecoverableRenderErrorBoundary>

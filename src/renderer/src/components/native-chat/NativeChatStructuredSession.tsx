@@ -11,6 +11,7 @@ import type { NativeChatOptionPickerRequest } from './native-chat-composer-types
 import { structuredAgentSessionDraftScopeKey } from './native-chat-composer-draft-store'
 import { NativeChatEmptyState } from './NativeChatEmptyState'
 import { NativeChatEmptyPane } from './NativeChatEmptyPane'
+import { ResearchEmptyChatCards } from '@/features/research/chat-cards/ResearchEmptyChatCards'
 import { NativeChatLoadingCue } from './NativeChatLoadingCue'
 import { NativeChatContextClearFade } from './NativeChatContextClearFade'
 import { useStructuredNativeChatSubmitReveal } from './use-structured-native-chat-submit-reveal'
@@ -297,7 +298,13 @@ export function NativeChatStructuredSession(
               {...(readFailure?.named ? { headline: readFailure.text } : {})}
             />
           ) : viewState.kind === 'empty' ? (
-            <NativeChatEmptyPane slot={install.slot} agent={props.agent} />
+            <ResearchEmptyChatCards
+              sessionId={props.sessionId}
+              workspaceId={ownerWorktreeId}
+              isVisible={props.isVisible}
+            >
+              <NativeChatEmptyPane slot={install.slot} agent={props.agent} />
+            </ResearchEmptyChatCards>
           ) : (
             <NativeChatRewindContext.Provider value={controller.rewind.surface}>
               <NativeChatOrcaStopContext.Provider value={continuation.view}>

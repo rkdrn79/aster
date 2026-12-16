@@ -5,13 +5,22 @@ import { rankQuickOpenFilesWithHistory } from '@/components/quick-open-history-r
 import { useQuickOpenHistory } from '@/lib/quick-open-file-history'
 import { findTerminalTabWorktreeId } from './native-chat-file-link'
 import { useKnownWorktreeById } from '@/store/selectors'
+import { useResearchRecords } from '@/features/research/research-records-store'
+import {
+  demoteResearchRecordFiles,
+  nativeChatResearchMentions,
+  type NativeChatResearchMention
+} from './native-chat-research-mentions'
 
 const MENTION_FILE_LIMIT = 20
 const NO_FILES: readonly string[] = []
+const NO_RESEARCH: ReadonlyMap<string, NativeChatResearchMention> = new Map()
 
 export type NativeChatMentionFiles = {
-  /** Workspace-relative paths, best match first. */
+  /** Workspace-relative paths, best match first; the project's Experiments and Runs lead. */
   files: readonly string[]
+  /** The entries of `files` that name an Experiment or Run folder, by path. */
+  research?: ReadonlyMap<string, NativeChatResearchMention>
   loading: boolean
   failed: boolean
 }
@@ -39,18 +48,28 @@ export function useNativeChatMentionFiles(args: {
     recentPaths: history
   })
   const failed = list.loadError !== null
+  // Why only while a token is open: the records document changes as Runs report.
+  const records = useResearchRecords((state) => (enabled ? state.document : null))
 
-  return useMemo(
-    () => ({
-      files:
-        query === null
-          ? NO_FILES
-          : rankQuickOpenFilesWithHistory(query, list.files, history)
-              .slice(0, MENTION_FILE_LIMIT)
-              .map((item) => item.path),
+  return useMemo(() => {
+    if (query === null) {
+      return { files: NO_FILES, research: NO_RESEARCH, loading: list.loading, failed }
+    }
+    const research = nativeChatResearchMentions(records, worktreeId, query)
+    const researchPaths = new Set(research.map((entry) => entry.path))
+    const ranked = rankQuickOpenFilesWithHistory(query, list.files, history)
+      .map((item) => item.path)
+      .filter((path) => !researchPaths.has(path))
+    return {
+      files: [...researchPaths, ...demoteResearchRecordFiles(ranked, query)].slice(
+        0,
+        MENTION_FILE_LIMIT + research.length
+      ),
+      research: research.length
+        ? new Map(research.map((entry) => [entry.path, entry]))
+        : NO_RESEARCH,
       loading: list.loading,
       failed
-    }),
-    [failed, history, list.files, list.loading, query]
-  )
+    }
+  }, [failed, history, list.files, list.loading, query, records, worktreeId])
 }

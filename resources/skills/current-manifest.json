@@ -221,16 +221,16 @@
     {
       "name": "aster-core",
       "sourcePath": "skills/aster-core",
-      "packageDigest": "23d34409a5d60ce2cc4943167e8f73f514abbecc05b68f13d283bf78e525b048",
+      "packageDigest": "323f7a7cfe97e5370b6ab6cde5ff9e7df5db1d5f5f274d9f4d08fb2a33af3896",
       "files": [
         {
           "path": "SKILL.md",
           "size": 10663,
           "executable": false,
           "classification": "text",
-          "exactSha256": "55aef78c7e6d9e302e2962fb16715b37c92d67521ae55f43ddd8980dfe69da8f",
-          "textNormalizedSha256": "55aef78c7e6d9e302e2962fb16715b37c92d67521ae55f43ddd8980dfe69da8f",
-          "identitySha256": "55aef78c7e6d9e302e2962fb16715b37c92d67521ae55f43ddd8980dfe69da8f"
+          "exactSha256": "0001b51502a423bfa509a8e3fdcd62ba43bb675236c8b77868a98f1abc3a1760",
+          "textNormalizedSha256": "0001b51502a423bfa509a8e3fdcd62ba43bb675236c8b77868a98f1abc3a1760",
+          "identitySha256": "0001b51502a423bfa509a8e3fdcd62ba43bb675236c8b77868a98f1abc3a1760"
         },
         {
           "path": "agents/openai.yaml",
@@ -243,12 +243,12 @@
         },
         {
           "path": "references/experiment-agent.md",
-          "size": 4671,
+          "size": 4651,
           "executable": false,
           "classification": "text",
-          "exactSha256": "944290d8d80a4ec996eeaddc600df14ad153e7b23b81c7759d3ddb335c0284b5",
-          "textNormalizedSha256": "944290d8d80a4ec996eeaddc600df14ad153e7b23b81c7759d3ddb335c0284b5",
-          "identitySha256": "944290d8d80a4ec996eeaddc600df14ad153e7b23b81c7759d3ddb335c0284b5"
+          "exactSha256": "afd82fa803d11045a8cda5c49fa20ede60d2180cdc1612fa1b079d1851dbb94b",
+          "textNormalizedSha256": "afd82fa803d11045a8cda5c49fa20ede60d2180cdc1612fa1b079d1851dbb94b",
+          "identitySha256": "afd82fa803d11045a8cda5c49fa20ede60d2180cdc1612fa1b079d1851dbb94b"
         },
         {
           "path": "references/logs-by-excerpt.md",
@@ -456,7 +456,7 @@
     {
       "name": "aster-experiment-design",
       "sourcePath": "skills/aster-experiment-design",
-      "packageDigest": "d57365dd84d42e54b9a437ec337687f3cd48c32fbd7b0c5d3faad81681a0dffc",
+      "packageDigest": "b349c15c36c4cace0e35636ee3fb732125acfc092855db615ddaf61013f402a4",
       "files": [
         {
           "path": "SKILL.md",
@@ -541,12 +541,12 @@
         },
         {
           "path": "references/plan-format.md",
-          "size": 6554,
+          "size": 6551,
           "executable": false,
           "classification": "text",
-          "exactSha256": "2bba2b077b341e26b0615faf56d7f1f0ce44d127367f9be265b769ff57ac486f",
-          "textNormalizedSha256": "2bba2b077b341e26b0615faf56d7f1f0ce44d127367f9be265b769ff57ac486f",
-          "identitySha256": "2bba2b077b341e26b0615faf56d7f1f0ce44d127367f9be265b769ff57ac486f"
+          "exactSha256": "a9eb0dfe888d0fc68b06a978817ee5a5085dd117bc9096c55c120524a4e12a7f",
+          "textNormalizedSha256": "a9eb0dfe888d0fc68b06a978817ee5a5085dd117bc9096c55c120524a4e12a7f",
+          "identitySha256": "a9eb0dfe888d0fc68b06a978817ee5a5085dd117bc9096c55c120524a4e12a7f"
         },
         {
           "path": "references/reproduce-a-paper.md",
@@ -1271,16 +1271,16 @@
     {
       "name": "aster-research-loop",
       "sourcePath": "skills/aster-research-loop",
-      "packageDigest": "036a2b57e5d603362ca05649fb7bff10654271c134d239957d25f7793727ca0f",
+      "packageDigest": "4dafb3b07e0d02ce8011936a160f7a11717e895e976e9a6c2f86a7babf547600",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 8543,
+          "size": 8540,
           "executable": false,
           "classification": "text",
-          "exactSha256": "e2a9a0338e516606f1942747fb63bb9aabadff020fa90481a4599a3b4d5932c6",
-          "textNormalizedSha256": "e2a9a0338e516606f1942747fb63bb9aabadff020fa90481a4599a3b4d5932c6",
-          "identitySha256": "e2a9a0338e516606f1942747fb63bb9aabadff020fa90481a4599a3b4d5932c6"
+          "exactSha256": "c6aaaeabc1d58c46d864139c87c9e81b49a2f44e9ec319b8227e23817e584409",
+          "textNormalizedSha256": "c6aaaeabc1d58c46d864139c87c9e81b49a2f44e9ec319b8227e23817e584409",
+          "identitySha256": "c6aaaeabc1d58c46d864139c87c9e81b49a2f44e9ec319b8227e23817e584409"
         },
         {
           "path": "agents/openai.yaml",
@@ -1366,7 +1366,7 @@
     {
       "name": "aster-runs",
       "sourcePath": "skills/aster-runs",
-      "packageDigest": "8437b5277d2f6b605406759f118935888b834768d5001d8eba280f72ab8794b4",
+      "packageDigest": "892f8e960609818081d07757f0bc5e2970e1c72cfbddb0d704244f393ec753e3",
       "files": [
         {
           "path": "SKILL.md",
@@ -1397,12 +1397,12 @@
         },
         {
           "path": "references/gpu-budget-and-submit.md",
-          "size": 4806,
+          "size": 5464,
           "executable": false,
           "classification": "text",
-          "exactSha256": "191635d9211420e41d8f483fd884144e79b3c7d8c27e28eb4bb501713aa9c1cc",
-          "textNormalizedSha256": "191635d9211420e41d8f483fd884144e79b3c7d8c27e28eb4bb501713aa9c1cc",
-          "identitySha256": "191635d9211420e41d8f483fd884144e79b3c7d8c27e28eb4bb501713aa9c1cc"
+          "exactSha256": "623f2cd0e7de6cd8dd13c3140f0f207cb85c36cd5cc505a135b2695220a7a267",
+          "textNormalizedSha256": "623f2cd0e7de6cd8dd13c3140f0f207cb85c36cd5cc505a135b2695220a7a267",
+          "identitySha256": "623f2cd0e7de6cd8dd13c3140f0f207cb85c36cd5cc505a135b2695220a7a267"
         },
         {
           "path": "references/launch-with-run-exec.md",
@@ -1433,12 +1433,12 @@
         },
         {
           "path": "references/slurm-triage.md",
-          "size": 5742,
+          "size": 5886,
           "executable": false,
           "classification": "text",
-          "exactSha256": "18b7f82a372d9d8bd57c4500b9c85712149be7a921611715ac6ae506e492b2b2",
-          "textNormalizedSha256": "18b7f82a372d9d8bd57c4500b9c85712149be7a921611715ac6ae506e492b2b2",
-          "identitySha256": "18b7f82a372d9d8bd57c4500b9c85712149be7a921611715ac6ae506e492b2b2"
+          "exactSha256": "1f2e270e4cd32d10f2de5fba97c270fab2617528b72fc5da8e6d9d33734b693a",
+          "textNormalizedSha256": "1f2e270e4cd32d10f2de5fba97c270fab2617528b72fc5da8e6d9d33734b693a",
+          "identitySha256": "1f2e270e4cd32d10f2de5fba97c270fab2617528b72fc5da8e6d9d33734b693a"
         },
         {
           "path": "references/waiting-without-tokens.md",

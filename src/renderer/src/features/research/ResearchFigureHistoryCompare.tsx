@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { parseFigureText } from './research-figure-document'
 import { diffFigureElements, figureDiffText } from './research-figure-diff'
 import {
-  FIGURE_CHECKPOINT_LABELS,
+  figureCheckpointLabel,
   readFigureSnapshot,
   type FigureHistoryEntry
 } from './research-figure-history'
@@ -22,10 +23,13 @@ type Rendered = { urls: [string | null, string | null]; diff: string }
 const COMPARE_PX = 720
 
 function label(entry: FigureHistoryEntry): string {
-  return `${FIGURE_CHECKPOINT_LABELS[entry.kind]} · ${new Date(entry.at).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit'
-  })}`
+  return `${figureCheckpointLabel(entry.kind)} · ${new Date(entry.at).toLocaleTimeString(
+    getIntlLocale(),
+    {
+      hour: '2-digit',
+      minute: '2-digit'
+    }
+  )}`
 }
 
 /** Two kept versions side by side, or the newer over the older with a slider. */
@@ -74,20 +78,26 @@ export function ResearchFigureHistoryCompare({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Compare versions</DialogTitle>
+          <DialogTitle>
+            {translate('research.figures.history.compareTitle', 'Compare versions')}
+          </DialogTitle>
           <DialogDescription>
             {label(older)} → {label(newer)}
             {rendered ? ` · ${rendered.diff}` : ''}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex items-center gap-1" role="group" aria-label="Compare view">
+        <div
+          className="flex items-center gap-1"
+          role="group"
+          aria-label={translate('research.figures.history.compareView', 'Compare view')}
+        >
           <Button
             size="xs"
             variant={mode === 'side' ? 'secondary' : 'ghost'}
             aria-pressed={mode === 'side'}
             onClick={() => setMode('side')}
           >
-            Side by side
+            {translate('research.figures.history.sideBySide', 'Side by side')}
           </Button>
           <Button
             size="xs"
@@ -95,7 +105,7 @@ export function ResearchFigureHistoryCompare({
             aria-pressed={mode === 'overlay'}
             onClick={() => setMode('overlay')}
           >
-            Overlay
+            {translate('research.figures.history.overlay', 'Overlay')}
           </Button>
           {mode === 'overlay' ? (
             <Slider
@@ -104,7 +114,9 @@ export function ResearchFigureHistoryCompare({
               max={100}
               step={1}
               value={[reveal]}
-              thumbLabels={['How much of the newer version shows']}
+              thumbLabels={[
+                translate('research.figures.history.reveal', 'How much of the newer version shows')
+              ]}
               onValueChange={([value]) => setReveal(value ?? 50)}
             />
           ) : null}
@@ -115,7 +127,7 @@ export function ResearchFigureHistoryCompare({
           </p>
         ) : !rendered ? (
           <p role="status" className="text-xs text-muted-foreground">
-            Drawing both versions…
+            {translate('research.figures.history.drawing', 'Drawing both versions…')}
           </p>
         ) : mode === 'side' ? (
           <div className="grid grid-cols-2 gap-3">

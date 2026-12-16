@@ -24,26 +24,39 @@ import {
   type PartsProject
 } from './research-figure-my-parts'
 import { ResearchFigureInsertTile } from './ResearchFigureInsertTile'
+import { translate } from '@/i18n/i18n'
 
 type Settle = (
   elements: readonly ExcalidrawElement[],
   selected?: ReadonlySet<string>
 ) => ExcalidrawElement[]
-const CATEGORIES: { id: InsertCategory | 'all'; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'blocks', label: 'Blocks' },
-  { id: 'data', label: 'Data' },
-  { id: 'icons', label: 'Icons' },
-  { id: 'templates', label: 'Templates' },
-  { id: 'mine', label: 'My parts' }
-]
-const NOUN: Record<InsertCategory | 'all', string> = {
-  all: 'parts',
-  blocks: 'blocks',
-  data: 'data parts',
-  icons: 'icons',
-  templates: 'templates',
-  mine: 'saved parts'
+function categories(): { id: InsertCategory | 'all'; label: string }[] {
+  return [
+    { id: 'all', label: translate('research.figures.insert.all', 'All') },
+    { id: 'blocks', label: translate('research.figures.insert.blocks', 'Blocks') },
+    { id: 'data', label: translate('research.figures.insert.data', 'Data') },
+    { id: 'icons', label: translate('research.figures.insert.icons', 'Icons') },
+    { id: 'templates', label: translate('research.figures.insert.templates', 'Templates') },
+    { id: 'mine', label: translate('research.figures.insert.mine', 'My parts') }
+  ]
+}
+
+/** What an empty search names: "No “x” blocks". */
+function noun(category: InsertCategory | 'all'): string {
+  switch (category) {
+    case 'all':
+      return translate('research.figures.insert.nounAll', 'parts')
+    case 'blocks':
+      return translate('research.figures.insert.nounBlocks', 'blocks')
+    case 'data':
+      return translate('research.figures.insert.nounData', 'data parts')
+    case 'icons':
+      return translate('research.figures.insert.nounIcons', 'icons')
+    case 'templates':
+      return translate('research.figures.insert.nounTemplates', 'templates')
+    case 'mine':
+      return translate('research.figures.insert.nounMine', 'saved parts')
+  }
 }
 
 const errorText = (cause: unknown): string =>
@@ -117,7 +130,13 @@ export function ResearchFigureInsertPanel({
         })
         onInserted?.()
       },
-      (cause: unknown) => toast.error(`Could not insert ${item.name}. ${errorText(cause)}`)
+      (cause: unknown) =>
+        toast.error(
+          translate('research.figures.insert.failed', 'Could not insert {{name}}. {{reason}}', {
+            name: item.name,
+            reason: errorText(cause)
+          })
+        )
     )
   }
   const act = (work: Promise<void>, done: string): void => {
@@ -147,8 +166,11 @@ export function ResearchFigureInsertPanel({
             ref={search}
             autoFocus={autoFocus}
             density="compact"
-            aria-label="Search parts (/)"
-            placeholder="Search parts, icons, templates  /"
+            aria-label={translate('research.figures.insert.searchAria', 'Search parts (/)')}
+            placeholder={translate(
+              'research.figures.insert.searchHint',
+              'Search parts, icons, templates  /'
+            )}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -161,8 +183,12 @@ export function ResearchFigureInsertPanel({
             }}
           />
         </label>
-        <div role="radiogroup" aria-label="Category" className="flex flex-wrap gap-1">
-          {CATEGORIES.map((entry) => (
+        <div
+          role="radiogroup"
+          aria-label={translate('research.figures.insert.category', 'Category')}
+          className="flex flex-wrap gap-1"
+        >
+          {categories().map((entry) => (
             <button
               key={entry.id}
               type="button"
@@ -182,7 +208,9 @@ export function ResearchFigureInsertPanel({
               event.preventDefault()
               act(
                 renameMyPart(project, renaming.item, renaming.name),
-                `Renamed to ${renaming.name}.`
+                translate('research.figures.insert.renamedTo', 'Renamed to {{name}}.', {
+                  name: renaming.name
+                })
               )
               setRenaming(null)
             }}
@@ -190,15 +218,15 @@ export function ResearchFigureInsertPanel({
             <Input
               autoFocus
               density="compact"
-              aria-label="New part name"
+              aria-label={translate('research.figures.insert.newName', 'New part name')}
               value={renaming.name}
               onChange={(event) => setRenaming({ ...renaming, name: event.target.value })}
             />
             <Button size="xs" type="submit" disabled={!renaming.name.trim()}>
-              Rename
+              {translate('research.figures.insert.rename', 'Rename')}
             </Button>
             <Button size="xs" variant="ghost" type="button" onClick={() => setRenaming(null)}>
-              Cancel
+              {translate('research.figures.rename.cancel', 'Cancel')}
             </Button>
           </form>
         ) : null}
@@ -221,11 +249,21 @@ export function ResearchFigureInsertPanel({
                           if (current) {
                             act(
                               updateMyPart(current, project, item),
-                              `Updated ${item.name} from the selection.`
+                              translate(
+                                'research.figures.insert.updated',
+                                'Updated {{name}} from the selection.',
+                                { name: item.name }
+                              )
                             )
                           }
                         },
-                        remove: () => act(deleteMyPart(project, item), `Deleted ${item.name}.`)
+                        remove: () =>
+                          act(
+                            deleteMyPart(project, item),
+                            translate('research.figures.insert.deleted', 'Deleted {{name}}.', {
+                              name: item.name
+                            })
+                          )
                       }
                     : undefined
                 }
@@ -235,10 +273,17 @@ export function ResearchFigureInsertPanel({
         ) : (
           <p className="px-1 py-4 text-center text-xs text-muted-foreground">
             {needle
-              ? `No “${query.trim()}” ${NOUN[category]} — find it in Icons or ask the agent.`
+              ? translate(
+                  'research.figures.insert.noMatch',
+                  'No “{{query}}” {{noun}} — find it in Icons or ask the agent.',
+                  { query: query.trim(), noun: noun(category) }
+                )
               : category === 'mine'
-                ? 'No saved parts yet. Select something and choose Save selection as a part.'
-                : 'Nothing here yet.'}
+                ? translate(
+                    'research.figures.insert.noMine',
+                    'No saved parts yet. Select something and choose Save selection as a part.'
+                  )
+                : translate('research.figures.side.nothing', 'Nothing here yet.')}
           </p>
         )}
       </div>

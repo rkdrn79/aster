@@ -3,6 +3,7 @@ import type { NativeChatComposerHandle } from './native-chat-composer-types'
 import type { NativeChatFileLinkContext } from './native-chat-file-link'
 import { nativeChatLinkActions } from './native-chat-link-target-actions'
 import { readNativeChatQuotableSelection } from './native-chat-quote-selection'
+import { nativeChatTableToMarkdown, nativeChatTableToTsv } from './native-chat-table-copy'
 import type { NativeChatMessageListHandle } from './use-native-chat-reveal-latest'
 
 /** What a right-click landed on that the menu can act on; each part is null where it does not apply. */
@@ -11,6 +12,8 @@ export type NativeChatContextMenuTarget = {
   quoteText: string | null
   link: FileLinkActions | null
   codeText: string | null
+  /** A table in a reply, read as the two copies the menu offers. */
+  table: { tsv: string; markdown: string } | null
   messageText: string | null
   rewindItemId: string | null
   /** A message the row offers Branch at, and whose it is. */
@@ -21,6 +24,7 @@ export const noNativeChatContextMenuTarget: NativeChatContextMenuTarget = {
   quoteText: null,
   link: null,
   codeText: null,
+  table: null,
   messageText: null,
   rewindItemId: null,
   branchItem: null
@@ -50,6 +54,7 @@ export function readNativeChatContextMenuTarget(
   const branchRow = element?.closest('[data-native-chat-branch-item]')
   const branchId = branchRow?.getAttribute('data-native-chat-branch-item')
   const branchKind = branchRow?.getAttribute('data-native-chat-branch-kind')
+  const table = element?.closest('[data-native-chat-table]')?.querySelector('table')
   return {
     quoteText: quotable?.text ?? null,
     link: href ? nativeChatLinkActions(href, linkContext) : null,
@@ -57,6 +62,9 @@ export function readNativeChatContextMenuTarget(
       element
         ?.closest('[data-native-chat-code-block]')
         ?.querySelector('[data-native-chat-code-content]')?.textContent || null,
+    table: table
+      ? { tsv: nativeChatTableToTsv(table), markdown: nativeChatTableToMarkdown(table) }
+      : null,
     messageText: (messageId && messageList?.messageCopyText(messageId)) || null,
     rewindItemId:
       element

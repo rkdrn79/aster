@@ -3,6 +3,7 @@ import { ChartLine, MessageSquarePlus, Shapes } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useResearchFigures } from './research-figures-store'
 import { launchFigureAgent, type FiguresAgentScope } from './research-figures-agent-session'
+import { translate } from '@/i18n/i18n'
 
 /** The chat's figure, as a "Figure: …" chip, and a fresh chat for this figure alone. */
 export function ResearchFigureChatScope({
@@ -36,7 +37,11 @@ export function ResearchFigureChatScope({
         <div className="flex items-center gap-2">
           <span
             className="inline-flex h-6 min-w-0 items-center gap-2 rounded-md bg-muted px-2 text-foreground/80"
-            title={plot ? 'This chat works on this plot' : 'This chat works on this figure'}
+            title={
+              plot
+                ? translate('research.figures.scope.plot', 'This chat works on this plot')
+                : translate('research.figures.scope.figure', 'This chat works on this figure')
+            }
           >
             {plot ? (
               <ChartLine className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -44,7 +49,11 @@ export function ResearchFigureChatScope({
               <Shapes className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             )}
             <span className="truncate">
-              {plot ? 'Plot' : 'Figure'}: {figure}
+              {plot
+                ? translate('research.figures.scope.plotChip', 'Plot: {{name}}', { name: figure })
+                : translate('research.figures.scope.figureChip', 'Figure: {{name}}', {
+                    name: figure
+                  })}
             </span>
           </span>
           <Button
@@ -52,17 +61,23 @@ export function ResearchFigureChatScope({
             variant="ghost"
             className="ml-auto h-7"
             disabled={starting}
-            aria-label="New chat for this figure"
-            title="Start a fresh Figure chat for this figure"
+            aria-label={translate('research.figures.scope.newChatAria', 'New chat for this figure')}
+            title={translate(
+              'research.figures.scope.newChatTip',
+              'Start a fresh Figure chat for this figure'
+            )}
             onClick={() => void startChat()}
           >
-            <MessageSquarePlus aria-hidden /> {starting ? 'Starting…' : 'New chat'}
+            <MessageSquarePlus aria-hidden />{' '}
+            {starting
+              ? translate('research.figures.scope.starting', 'Starting…')
+              : translate('research.figures.scope.newChat', 'New chat')}
           </Button>
         </div>
       ) : null}
       {escArmed ? (
         <p role="status" className="mt-1 text-2xs text-status-warning">
-          Press Esc again to stop the agent
+          {translate('research.figures.scope.escAgain', 'Press Esc again to stop the agent')}
         </p>
       ) : null}
       {error ? (

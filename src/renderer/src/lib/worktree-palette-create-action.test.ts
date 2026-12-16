@@ -5,7 +5,8 @@ import {
   getNextWorktreePaletteSelection,
   getWorktreePaletteSelectionItemIds,
   getWorktreePaletteCreateActionState,
-  isWorktreePaletteCreateActivationAllowed
+  isWorktreePaletteCreateActivationAllowed,
+  resolveWorktreePaletteCreateAction
 } from './worktree-palette-create-action'
 import { WORKTREE_PALETTE_QUERY_MAX_BYTES } from './worktree-palette-query-bounds'
 
@@ -273,5 +274,41 @@ describe('worktree-palette-create-action', () => {
     const second = guard.start()
     expect(guard.isCurrent(first)).toBe(false)
     expect(guard.isCurrent(second)).toBe(true)
+  })
+})
+
+describe('resolveWorktreePaletteCreateAction', () => {
+  const typed = { query: 'feature', deferredQuery: 'feature', hasTaskUrl: false }
+
+  it('offers create for typed text and for a task URL in the Code layout', () => {
+    expect(resolveWorktreePaletteCreateAction({ ...typed, researchLayout: false })).toEqual({
+      createWorktreeName: 'feature',
+      showCreateAction: true
+    })
+    expect(
+      resolveWorktreePaletteCreateAction({
+        query: ' https://github.com/a/b/issues/1 ',
+        deferredQuery: '',
+        hasTaskUrl: true,
+        researchLayout: false
+      })
+    ).toEqual({
+      createWorktreeName: 'https://github.com/a/b/issues/1',
+      showCreateAction: true
+    })
+  })
+
+  it('never offers create in the Research layout, whatever was typed or pasted', () => {
+    expect(resolveWorktreePaletteCreateAction({ ...typed, researchLayout: true })).toMatchObject({
+      showCreateAction: false
+    })
+    expect(
+      resolveWorktreePaletteCreateAction({
+        query: 'https://github.com/a/b/issues/1',
+        deferredQuery: 'https://github.com/a/b/issues/1',
+        hasTaskUrl: true,
+        researchLayout: true
+      }).showCreateAction
+    ).toBe(false)
   })
 })

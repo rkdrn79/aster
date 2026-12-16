@@ -102,12 +102,98 @@ export function phoneInboxKindLabel(kind: ResearchInboxItemKind): string {
       return translate('research.chatCards.skeleton.label', 'Writing skeleton')
     case 'watch-failure':
       return translate('research.chatCards.watch.label', 'Watch could not wake the agent')
+    case 'watch-parked':
+      return translate('research.chatCards.watchParked.label', 'Results for a closed chat')
     case 'escalation':
       return translate('web.phoneInbox.kind.escalation', 'Agent needs help')
     case 'held-job':
       return translate('web.phoneInbox.kind.heldJob', 'Held job')
     case 'remote-run-paused':
       return translate('web.phoneInbox.kind.remoteRunPaused', 'Run waiting for your Mac')
+  }
+}
+
+type TitleParams = NonNullable<ResearchInboxItem['titleParams']>
+
+/** A name the title phrase needs, as text; null when the host did not send it. */
+function titleText(params: TitleParams, name: string): string | null {
+  const value = params[name]
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : null
+}
+
+/**
+ * The item's title in the UI language. A title the host built from a phrase (`titleKey`) is said
+ * here, so a Korean phone reads Korean; any other title is the record's own text, and one from an
+ * older host, or one whose values did not arrive, keeps the host's English words.
+ */
+export function phoneInboxItemTitle(
+  item: Pick<ResearchInboxItem, 'title' | 'titleKey' | 'titleParams'>
+): string {
+  const params = item.titleParams ?? {}
+  const run = titleText(params, 'run')
+  const server = titleText(params, 'server')
+  const file = titleText(params, 'file')
+  const section = titleText(params, 'section')
+  const jobId = titleText(params, 'jobId')
+  const count = typeof params.count === 'number' ? params.count : null
+  switch (item.titleKey) {
+    case 'watch-failure.run':
+      return run === null
+        ? item.title
+        : translate(
+            'web.phoneInbox.title.watchRun',
+            'A watch on {{run}} could not wake its agent',
+            {
+              run
+            }
+          )
+    case 'watch-failure.job':
+      return translate('web.phoneInbox.title.watchJob', 'A job watch could not wake its agent')
+    case 'watch-parked':
+      return translate('web.phoneInbox.title.watchParked', 'Results waiting for a closed chat')
+    case 'remote-run-paused':
+      return run === null || server === null
+        ? item.title
+        : translate(
+            'web.phoneInbox.title.remoteRunPaused',
+            '{{run}} on {{server}}: results return when your desktop reconnects',
+            { run, server }
+          )
+    case 'claim-unbacked':
+      return count === null || file === null
+        ? item.title
+        : translate(
+            'web.phoneInbox.title.unbacked',
+            '{{count}} numbers with no record in {{file}}',
+            {
+              count,
+              file,
+              defaultValue_one: '{{count}} number with no record in {{file}}'
+            }
+          )
+    case 'skeleton':
+      return section === null
+        ? item.title
+        : translate('web.phoneInbox.title.skeleton', 'Confirm the {{section}} outline', { section })
+    case 'held-job':
+      return jobId === null
+        ? item.title
+        : translate(
+            'web.phoneInbox.title.heldJob',
+            'Job {{jobId}} is held behind your GPU limits',
+            { jobId }
+          )
+    case 'escalation.loop-guard':
+      return translate('web.phoneInbox.title.loopGuard', 'An agent keeps repeating a failing step')
+    case 'escalation.loop-repeat':
+      return translate('web.phoneInbox.title.loopRepeat', 'An agent keeps repeating the same step')
+    case 'escalation.rule-escalation':
+      return translate(
+        'web.phoneInbox.title.ruleEscalation',
+        'An agent keeps hitting a blocked step'
+      )
+    case undefined:
+      return item.title
   }
 }
 

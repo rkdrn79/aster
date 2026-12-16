@@ -25,11 +25,26 @@ vi.mock('./research-workspace-context', () => ({
 const runtime = vi.hoisted(() => ({ call: vi.fn() }))
 vi.mock('@/runtime/runtime-rpc-client', () => ({ callRuntimeRpc: runtime.call }))
 
+const toasts = vi.hoisted(() => ({
+  plain: vi.fn<(message: string, options?: { action?: { onClick: () => void } }) => void>(),
+  success: vi.fn(),
+  error: vi.fn()
+}))
+vi.mock('sonner', () => ({
+  toast: Object.assign(toasts.plain, {
+    success: toasts.success,
+    error: toasts.error,
+    dismiss: vi.fn()
+  })
+}))
+const clipboard = vi.hoisted(() => ({ write: vi.fn(async () => undefined) }))
+
 const api = {
   list: vi.fn<(params: unknown) => Promise<ResearchMemoryList>>(),
   decide: vi.fn(),
   edit: vi.fn(),
-  retire: vi.fn()
+  retire: vi.fn(),
+  restore: vi.fn()
 }
 
 function record(overrides: Partial<ResearchMemoryRecord> = {}): ResearchMemoryRecord {
@@ -72,7 +87,10 @@ function listOf(records: ResearchMemoryRecord[]): ResearchMemoryList {
 beforeEach(() => {
   vi.clearAllMocks()
   workspace.hostId = 'local'
-  Reflect.set(window, 'api', { researchMemory: api })
+  Reflect.set(window, 'api', {
+    researchMemory: api,
+    ui: { writeClipboardText: clipboard.write }
+  })
   api.decide.mockResolvedValue({ record: record() })
   api.edit.mockResolvedValue({ record: record() })
   api.retire.mockResolvedValue({ record: record() })
@@ -295,6 +313,100 @@ describe('memory panel', () => {
     expect(screen.queryByText(/Waiting for you|Remembered|Pin\b|Retire/)).toBeNull()
   })
 
+  it('copies a record as text or Markdown from its menu, and right-click lists the same actions', async () => {
+    await panel()
+    const stale = screen.getByText('Cosine restarts did not help r8').closest('li')!
+    fireEvent.keyDown(within(stale).getByRole('button', { name: 'More actions' }), { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy text' }))
+    await waitFor(() =>
+      expect(clipboard.write).toHaveBeenCalledWith('Cosine restarts did not help r8')
+    )
+    expect(toasts.success).toHaveBeenCalledWith('Copied')
+    fireEvent.contextMenu(stale)
+    const names = (await screen.findAllByRole('menuitem')).map((item) => item.textContent)
+    expect(names).toEqual(
+      expect.arrayContaining(['Copy text', 'Copy as Markdown', 'Keep', 'Pin', 'Edit', 'Retire'])
+    )
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy as Markdown' }))
+    await waitFor(() =>
+      expect(clipboard.write).toHaveBeenLastCalledWith(
+        '**Dead end · Whole project**\n\nCosine restarts did not help r8\n\n_From a chat · mem-2_'
+      )
+    )
+  })
+
+  it('edits in place: Esc cancels, and Cmd+Enter saves', async () => {
+    await panel()
+    const stale = screen.getByText('Cosine restarts did not help r8').closest('li')!
+    fireEvent.click(within(stale).getByRole('button', { name: 'Edit' }))
+    const box = within(stale).getByRole('textbox', { name: 'Summary' })
+    expect(box).toHaveFocus()
+    fireEvent.change(box, { target: { value: 'Something else' } })
+    fireEvent.keyDown(box, { key: 'Escape' })
+    expect(within(stale).queryByRole('textbox', { name: 'Summary' })).toBeNull()
+    expect(api.edit).not.toHaveBeenCalled()
+    fireEvent.click(within(stale).getByRole('button', { name: 'Edit' }))
+    const again = within(stale).getByRole('textbox', { name: 'Summary' })
+    fireEvent.change(again, { target: { value: 'Cosine restarts did not help r4' } })
+    fireEvent.keyDown(again, { key: 'Enter', metaKey: true })
+    await waitFor(() =>
+      expect(api.edit).toHaveBeenCalledWith({
+        workspacePath: '/proj',
+        id: 'mem-2',
+        summary: 'Cosine restarts did not help r4'
+      })
+    )
+  })
+
+  it('says a retired record stays in History, and Undo brings it back', async () => {
+    await panel()
+    const stale = screen.getByText('Cosine restarts did not help r8').closest('li')!
+    fireEvent.click(within(stale).getByRole('button', { name: 'Retire' }))
+    await waitFor(() =>
+      expect(toasts.plain).toHaveBeenCalledWith(
+        'Retired “Cosine restarts did not help r8”. It stays in History.',
+        { action: { label: 'Undo', onClick: expect.any(Function) } }
+      )
+    )
+    const undo = toasts.plain.mock.lastCall?.[1]?.action?.onClick ?? (() => undefined)
+    api.restore.mockResolvedValueOnce({ record: record() })
+    undo()
+    await waitFor(() =>
+      expect(api.restore).toHaveBeenCalledWith({ workspacePath: '/proj', id: 'mem-2' })
+    )
+    expect(toasts.error).not.toHaveBeenCalled()
+    api.restore.mockRejectedValueOnce(
+      new Error('mem-2 is already back in memory, so there is nothing to restore')
+    )
+    undo()
+    await waitFor(() =>
+      expect(toasts.error).toHaveBeenCalledWith(
+        'Couldn’t bring back “Cosine restarts did not help r8”',
+        { description: 'mem-2 is already back in memory, so there is nothing to restore' }
+      )
+    )
+  })
+
+  it('offers a filter once the list is long, and keeps the matching records', async () => {
+    const many = Array.from({ length: 8 }, (_, index) =>
+      record({
+        id: `mem-${index + 10}`,
+        summary: index === 3 ? 'Warmup of 500 steps is needed' : `Note number ${index}`,
+        state: 'approved',
+        flags: [],
+        scope: { kind: 'project', ref: null }
+      })
+    )
+    api.list.mockResolvedValue(listOf(many))
+    render(<ResearchMemoryPanel />)
+    const field = await screen.findByRole('searchbox', { name: 'Filter memory' })
+    fireEvent.change(field, { target: { value: 'warmup' } })
+    expect(screen.getByText('Warmup of 500 steps is needed')).toBeInTheDocument()
+    expect(screen.queryByText('Note number 0')).toBeNull()
+    fireEvent.change(field, { target: { value: 'zzz' } })
+    expect(screen.getByText('No memory matches “zzz”')).toBeInTheDocument()
+  })
+
   it('says so on a project whose host has no Aster runtime to ask', async () => {
     workspace.hostId = 'ssh-1'
     render(<ResearchMemoryPanel />)
@@ -338,8 +450,10 @@ describe('memory panel', () => {
       })
     )
     render(<ResearchMemoryPanel />)
-    const status = await screen.findByText('Server not connected')
-    expect(status).toHaveAttribute('role', 'status')
+    await screen.findByText('Server not connected')
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Server not connected')
+    expect(within(status).getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     expect(screen.queryByText('Remembered')).toBeNull()
   })
 })

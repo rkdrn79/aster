@@ -7,6 +7,8 @@ import { writingCheckResultSchema } from '../../../../shared/research/research-w
 import {
   writingCheckChipText,
   writingCheckGroups,
+  writingCheckSummaryText,
+  writingFindingsText,
   writingFixFindings
 } from './research-writing-check-summary'
 import { writingCodeFolderInput, writingQuickActions } from './research-writing-quick-actions'
@@ -93,6 +95,17 @@ describe('writing check summary', () => {
     expect(writingCheckChipText({ ...result, summary: { errors: 0, warnings: 0, notes: 4 } })).toBe(
       'Check passed'
     )
+  })
+
+  it('writes the findings as a list to paste, errors and warnings first, notes when asked', () => {
+    const groups = writingCheckGroups(result)
+    const text = writingFindingsText(groups)
+    expect(text.split('\n')[0]).toBe('## Introduction')
+    expect(text).toContain('- paper/main.tex:30 error WC-CITE-KEY: WC-CITE-KEY')
+    expect(text).toContain('paper/main.tex:7 error WC-NUMBER')
+    expect(text).not.toContain('WH-DENSITY')
+    expect(writingFindingsText(groups, true)).toContain('WH-DENSITY')
+    expect(writingCheckSummaryText(result.summary)).toBe('2 errors · 2 warnings · 1 note')
   })
 
   it('groups findings by section in document order, errors first, each by line', () => {

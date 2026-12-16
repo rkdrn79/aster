@@ -5,7 +5,6 @@ import { translate } from '@/i18n/i18n'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import {
@@ -17,6 +16,12 @@ import { ResearchRebuttalAnswerRow } from './ResearchRebuttalAnswerRow'
 import { ResearchRebuttalFollowUpDialog } from './ResearchRebuttalFollowUpDialog'
 import { ResearchRebuttalFollowUpRound } from './ResearchRebuttalFollowUpRound'
 import { ResearchRebuttalPredictions } from './ResearchRebuttalPredictions'
+import {
+  RebuttalContextMenu,
+  RebuttalDropdownEntries,
+  reviewerCopyEntries,
+  type RebuttalMenuEntry
+} from './ResearchRebuttalMenus'
 import { ResearchRebuttalTurnChips } from './ResearchRebuttalTurnChips'
 import { CharMeter } from './ResearchRebuttalOutputCard'
 import { useRebuttalTurns, REBUTTAL_TURN_ACTIVE } from './research-rebuttal-turns'
@@ -97,6 +102,28 @@ export function ResearchRebuttalReviewerView({
     setError(await task())
   }
 
+  // Why one list: the ⋯ menu and right-click on the header always offer the same things.
+  const entries: RebuttalMenuEntry[] = [
+    ...reviewerCopyEntries(snapshot, reviewer.id, progress.drafted),
+    ...(readOnly
+      ? []
+      : [
+          {
+            id: 'add-round',
+            label: translate('research.rebuttal.reviewer.addRound', 'Add a new round…'),
+            icon: MessageCirclePlus,
+            separated: true,
+            onSelect: () => setFollowUpOpen(true)
+          },
+          {
+            id: 'edit-review',
+            label: translate('research.rebuttal.reviewer.editReview', 'Edit this review…'),
+            icon: Pencil,
+            onSelect: onEditReview
+          }
+        ])
+  ]
+
   return (
     <section
       aria-label={translate('research.rebuttal.reviewer.ariaLabel', 'Reviewer {{id}}', {
@@ -104,140 +131,135 @@ export function ResearchRebuttalReviewerView({
       })}
       className="scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto"
     >
-      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 bg-background/90 px-4 pt-2 pb-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex min-w-0 items-baseline gap-2">
-            <h2 className="truncate text-[15px] font-medium">{reviewerDisplayName(reviewer)}</h2>
-            <span className="truncate text-xs text-muted-foreground">{facts.join(' · ')}</span>
-          </div>
-          {!progress.total ? null : (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
-              <span>
-                {translate(
-                  'research.rebuttal.reviewer.progress',
-                  '{{ready}}/{{total}} ready · {{drafted}}/{{total}} written',
-                  { ready: progress.ready, drafted: progress.drafted, total: progress.total }
-                )}
-              </span>
-              {progress.waiting ? (
+      <RebuttalContextMenu entries={entries}>
+        <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 bg-background/90 px-4 pt-2 pb-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <h2 className="truncate text-[15px] font-medium">{reviewerDisplayName(reviewer)}</h2>
+              <span className="truncate text-xs text-muted-foreground">{facts.join(' · ')}</span>
+            </div>
+            {!progress.total ? null : (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
                 <span>
                   {translate(
-                    'research.rebuttal.finish.suggestionsWaiting',
-                    '{{count}} agent suggestions waiting',
-                    {
-                      count: progress.waiting,
-                      defaultValue_one: '{{count}} agent suggestion waiting'
-                    }
+                    'research.rebuttal.reviewer.progress',
+                    '{{ready}}/{{total}} ready · {{drafted}}/{{total}} written',
+                    { ready: progress.ready, drafted: progress.drafted, total: progress.total }
                   )}
                 </span>
-              ) : null}
-              <span className="w-44 max-w-full">
-                <CharMeter chars={progress.chars} limit={progress.limit} />
-              </span>
-            </div>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {predictions.length ? (
-            <Button size="xs" variant="ghost" onClick={scrollToPredictions}>
-              <Lightbulb aria-hidden />{' '}
-              {predictions.some((prediction) => predictionIsStale(bundle, prediction))
-                ? translate(
-                    'research.rebuttal.reviewer.predictedChanged',
-                    '{{count}} predicted next · changed',
-                    { count: predictions.length }
-                  )
-                : translate('research.rebuttal.answer.predicted', '{{count}} predicted next', {
-                    count: predictions.length
-                  })}
-            </Button>
-          ) : null}
-          <ResearchRebuttalTurnChips actor={actor} />
-          <ResearchRebuttalTurnChips actor="author" />
-          {!readOnly ? (
-            <>
-              <Button
-                size="xs"
-                variant="ghost"
-                disabled={!progress.total}
-                onClick={() =>
-                  void run(() =>
-                    actions.askAgent({
-                      kind: 'draft',
-                      scope: { kind: 'reviewer', reviewerId: reviewer.id }
-                    })
-                  )
-                }
-              >
-                <Bot aria-hidden />{' '}
-                {translate(
-                  'research.rebuttal.reviewer.draftReplies',
-                  "Draft {{reviewer}}'s replies",
-                  {
-                    reviewer: reviewer.id
-                  }
-                )}
-              </Button>
-              <Button
-                size="xs"
-                variant="outline"
-                disabled={predicting || !progress.drafted}
-                title={
-                  progress.drafted
-                    ? translate(
-                        'research.rebuttal.reviewer.predictTitle',
-                        "Ask this reviewer's simulated agent what it would raise next"
-                      )
-                    : translate('research.rebuttal.reviewer.writeFirst', 'Write a reply first')
-                }
-                onClick={() => {
-                  onOpenDebate()
-                  void run(() => actions.askReviewer(reviewer.id, 'predict'))
-                }}
-              >
-                {predicting ? (
-                  <Loader2 className="animate-spin" aria-hidden />
-                ) : (
-                  <Lightbulb aria-hidden />
-                )}
-                {translate('research.rebuttal.reviewer.predict', 'Predict next concerns')}
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-label={translate(
-                      'research.rebuttal.answer.moreFor',
-                      'More for {{label}}',
+                {progress.waiting ? (
+                  <span>
+                    {translate(
+                      'research.rebuttal.finish.suggestionsWaiting',
+                      '{{count}} agent suggestions waiting',
                       {
-                        label: reviewer.id
+                        count: progress.waiting,
+                        defaultValue_one: '{{count}} agent suggestion waiting'
                       }
                     )}
-                  >
-                    <MoreHorizontal aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => setFollowUpOpen(true)}>
-                    <MessageCirclePlus aria-hidden />{' '}
-                    {translate('research.rebuttal.reviewer.addRound', 'Add a new round…')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={onEditReview}>
-                    <Pencil aria-hidden />{' '}
-                    {translate('research.rebuttal.reviewer.editReview', 'Edit this review…')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+                  </span>
+                ) : null}
+                <span className="w-44 max-w-full">
+                  <CharMeter
+                    chars={progress.chars}
+                    limit={progress.limit}
+                    perComment={progress.perComment}
+                  />
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {predictions.length ? (
+              <Button size="xs" variant="ghost" onClick={scrollToPredictions}>
+                <Lightbulb aria-hidden />{' '}
+                {predictions.some((prediction) => predictionIsStale(bundle, prediction))
+                  ? translate(
+                      'research.rebuttal.reviewer.predictedChanged',
+                      '{{count}} predicted next · changed',
+                      { count: predictions.length }
+                    )
+                  : translate('research.rebuttal.answer.predicted', '{{count}} predicted next', {
+                      count: predictions.length
+                    })}
+              </Button>
+            ) : null}
+            <ResearchRebuttalTurnChips actor={actor} />
+            <ResearchRebuttalTurnChips actor="author" />
+            {!readOnly ? (
+              <>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  disabled={!progress.total}
+                  onClick={() =>
+                    void run(() =>
+                      actions.askAgent({
+                        kind: 'draft',
+                        scope: { kind: 'reviewer', reviewerId: reviewer.id }
+                      })
+                    )
+                  }
+                >
+                  <Bot aria-hidden />{' '}
+                  {translate(
+                    'research.rebuttal.reviewer.draftReplies',
+                    "Draft {{reviewer}}'s replies",
+                    {
+                      reviewer: reviewer.id
+                    }
+                  )}
+                </Button>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={predicting || !progress.drafted}
+                  title={
+                    progress.drafted
+                      ? translate(
+                          'research.rebuttal.reviewer.predictTitle',
+                          "Ask this reviewer's simulated agent what it would raise next"
+                        )
+                      : translate('research.rebuttal.reviewer.writeFirst', 'Write a reply first')
+                  }
+                  onClick={() => {
+                    onOpenDebate()
+                    void run(() => actions.askReviewer(reviewer.id, 'predict'))
+                  }}
+                >
+                  {predicting ? (
+                    <Loader2 className="animate-spin" aria-hidden />
+                  ) : (
+                    <Lightbulb aria-hidden />
+                  )}
+                  {translate('research.rebuttal.reviewer.predict', 'Predict next concerns')}
+                </Button>
+              </>
+            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={translate('research.rebuttal.answer.moreFor', 'More for {{label}}', {
+                    label: reviewer.id
+                  })}
+                >
+                  <MoreHorizontal aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <RebuttalDropdownEntries entries={entries} />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          {error ? (
+            <p role="alert" className="w-full text-xs text-destructive">
+              {error}
+            </p>
           ) : null}
-        </div>
-        {error ? (
-          <p role="alert" className="w-full text-xs text-destructive">
-            {error}
-          </p>
-        ) : null}
-      </header>
+        </header>
+      </RebuttalContextMenu>
       <div className="space-y-5 px-4 pt-2 pb-16">
         {progress.total === 0 && !bundle.points.some((point) => point.reviewer === reviewer.id) ? (
           <div className={cn(NOTICE_CARD, 'p-6 text-center')}>
@@ -330,6 +352,15 @@ export function ResearchRebuttalReviewerView({
                     actions={actions}
                     predicted={rowPredictions(answer)}
                     onShowPredictions={scrollToPredictions}
+                    budget={
+                      round === 1
+                        ? {
+                            chars: progress.chars,
+                            limit: progress.limit,
+                            perComment: progress.perComment
+                          }
+                        : null
+                    }
                   />
                 )
               })}

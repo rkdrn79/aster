@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { translate } from '@/i18n/i18n'
 
 // What Aster does with a paper a chat mentions that the project's Library lacks. One choice for
 // every project, kept like the reading language: the Library's own settings live on this device.
@@ -10,6 +11,24 @@ export const CHAT_PAPER_MODES = [
 ] as const
 
 export type ChatPaperMode = (typeof CHAT_PAPER_MODES)[number]['id']
+
+/** The mode's name in the person's language (the constant above keeps the English for Settings). */
+export function chatPaperModeLabel(mode: ChatPaperMode): string {
+  switch (mode) {
+    case 'ask':
+      return translate('research.library.chatPapers.modeAsk', 'Ask')
+    case 'auto':
+      return translate('research.library.chatPapers.modeAuto', 'Add automatically')
+    case 'off':
+      return translate('research.library.chatPapers.modeOff', 'Off')
+  }
+}
+
+export function chatPaperModeMenuLabel(mode: ChatPaperMode): string {
+  return mode === 'ask'
+    ? translate('research.library.chatPapers.modeAskEach', 'Ask each time')
+    : chatPaperModeLabel(mode)
+}
 
 const MODE_STORAGE_KEY = 'aster.library.chatPapers.mode'
 const listeners = new Set<() => void>()

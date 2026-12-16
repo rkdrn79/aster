@@ -14,6 +14,7 @@ import {
 } from './research-figure-spacing'
 import type { CanvasViewport } from './ResearchFigureCanvasOverlays'
 import type { SettleScene } from './use-figure-inspector'
+import { translate } from '@/i18n/i18n'
 
 type View = { marks: SpacingMark[]; handles: GapHandle[]; viewport: CanvasViewport }
 const EMPTY: View = { marks: [], handles: [], viewport: { scrollX: 0, scrollY: 0, zoom: 1 } }
@@ -138,8 +139,16 @@ export function ResearchFigureSpacingOverlay({
           <div key={handle.index}>
             <button
               type="button"
-              aria-label={`Gap ${pt(handle.gap)}: drag to change every gap`}
-              title={`Gap ${pt(handle.gap)}: drag to change every gap`}
+              aria-label={translate(
+                'research.figures.spacing.drag',
+                'Gap {{gap}}: drag to change every gap',
+                { gap: pt(handle.gap) }
+              )}
+              title={translate(
+                'research.figures.spacing.drag',
+                'Gap {{gap}}: drag to change every gap',
+                { gap: pt(handle.gap) }
+              )}
               data-dragging={shown ? '' : undefined}
               className="research-figure-gap-handle pointer-events-auto absolute"
               style={{

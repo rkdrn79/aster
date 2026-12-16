@@ -10,6 +10,7 @@ import { LABEL_H_ALIGNS, LABEL_V_ALIGNS, labelEdits } from './ResearchFigureInsp
 import { viewportBox, type SceneBox } from './ResearchFigureCanvasOverlays'
 import type { SettleScene } from './use-figure-inspector'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
+import { translate } from '@/i18n/i18n'
 
 const BAR_HEIGHT = 32
 const TOOL =
@@ -125,7 +126,7 @@ export function ResearchFigureLabelBar({
   return (
     <div
       role="toolbar"
-      aria-label="Label"
+      aria-label={translate('research.figures.labelBar.label', 'Label')}
       className="research-canvas-island absolute z-[6] flex h-8 -translate-x-1/2 items-center gap-0.5 rounded-xl px-1"
       style={{ left: Math.max(170, box.x + box.width / 2), top }}
       // Why: a press here must not take focus from the text being typed, which would end it.
@@ -137,10 +138,12 @@ export function ResearchFigureLabelBar({
     >
       <label className="flex h-7 items-center gap-1 rounded-lg px-1.5 text-xs">
         <input
-          aria-label="Label size in pt"
+          aria-label={translate('research.figures.labelBar.size', 'Label size in pt')}
           inputMode="decimal"
           className="w-8 bg-transparent text-right tabular-nums outline-none"
-          placeholder={pt === null ? 'Mixed' : undefined}
+          placeholder={
+            pt === null ? translate('research.figures.inspector.mixed', 'Mixed') : undefined
+          }
           value={draft ?? (pt === null ? '' : String(pt))}
           onFocus={() => setPinned(shown)}
           onChange={(event) => setDraft(event.target.value)}
@@ -165,8 +168,16 @@ export function ResearchFigureLabelBar({
       <button
         type="button"
         className={TOOL}
-        aria-label={`Label ${FIGURE_TEXT_STEP_PT} pt smaller`}
-        title={`${FIGURE_TEXT_STEP_PT} pt smaller (⌘⇧<)`}
+        aria-label={translate(
+          'research.figures.labelBar.smallerAria',
+          'Label {{step}} pt smaller',
+          {
+            step: FIGURE_TEXT_STEP_PT
+          }
+        )}
+        title={translate('research.figures.labelBar.smallerTip', '{{step}} pt smaller (⌘⇧<)', {
+          step: FIGURE_TEXT_STEP_PT
+        })}
         onClick={() => apply(edits.step(-FIGURE_TEXT_STEP_PT))}
       >
         <AArrowDown aria-hidden />
@@ -174,8 +185,12 @@ export function ResearchFigureLabelBar({
       <button
         type="button"
         className={TOOL}
-        aria-label={`Label ${FIGURE_TEXT_STEP_PT} pt bigger`}
-        title={`${FIGURE_TEXT_STEP_PT} pt bigger (⌘⇧>)`}
+        aria-label={translate('research.figures.labelBar.biggerAria', 'Label {{step}} pt bigger', {
+          step: FIGURE_TEXT_STEP_PT
+        })}
+        title={translate('research.figures.labelBar.biggerTip', '{{step}} pt bigger (⌘⇧>)', {
+          step: FIGURE_TEXT_STEP_PT
+        })}
         onClick={() => apply(edits.step(FIGURE_TEXT_STEP_PT))}
       >
         <AArrowUp aria-hidden />
@@ -210,8 +225,11 @@ export function ResearchFigureLabelBar({
       <button
         type="button"
         className={TOOL}
-        aria-label="Math: edit the label's math, or add math beside it"
-        title="Math (M)"
+        aria-label={translate(
+          'research.figures.labelBar.mathAria',
+          'Math: edit the label’s math, or add math beside it'
+        )}
+        title={translate('research.figures.labelBar.mathTip', 'Math (M)')}
         onClick={() => onMath(shown.targets)}
       >
         <Sigma aria-hidden />

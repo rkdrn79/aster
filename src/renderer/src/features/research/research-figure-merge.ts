@@ -1,6 +1,7 @@
 import type { FigureElement } from '../../../../research-harness/research-figures-model.mjs'
 import { changedFigureKeys, figureElementLabel, sameFigureElement } from './research-figure-diff'
 import { attachedTo } from './research-figure-selection-items'
+import { translate } from '@/i18n/i18n'
 
 /** One element both sides changed in ways that cannot both be kept. */
 export type FigureMergeConflict = {
@@ -247,6 +248,40 @@ const CHANGE_WORDS: Record<string, string> = {
   strokeStyle: 'line',
   points: 'shape',
   fontSize: 'text size'
+}
+
+/**
+ * `describeFigureChange` in the person's language, for the review dialog; the agent is told the
+ * English words, so the words themselves stay as they are.
+ */
+export function localizedFigureChange(description: string): string {
+  const word = (text: string): string => {
+    switch (text) {
+      case 'deleted':
+        return translate('research.figures.change.deleted', 'deleted')
+      case 'added':
+        return translate('research.figures.change.added', 'added')
+      case 'changed':
+        return translate('research.figures.change.changed', 'changed')
+      case 'moved':
+        return translate('research.figures.change.moved', 'moved')
+      case 'resized':
+        return translate('research.figures.change.resized', 'resized')
+      case 'text':
+        return translate('research.figures.change.text', 'text')
+      case 'color':
+        return translate('research.figures.change.color', 'color')
+      case 'line':
+        return translate('research.figures.change.line', 'line')
+      case 'shape':
+        return translate('research.figures.change.shape', 'shape')
+      case 'text size':
+        return translate('research.figures.change.textSize', 'text size')
+      default:
+        return text
+    }
+  }
+  return description.split(', ').map(word).join(', ')
 }
 
 /** What one side did to a conflicting element, in a few words: "moved, color", "deleted". */

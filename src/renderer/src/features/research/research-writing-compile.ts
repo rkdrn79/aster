@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
+import { translate } from '@/i18n/i18n'
 import { createBrowserUuid } from '@/lib/browser-uuid'
 import { useResearchRecords } from './research-records-store'
 import { appendCompileLog } from './research-writing-compile-log'
@@ -75,12 +76,20 @@ export function useWritingCompile({
       return
     }
     if (dirtyTeXFiles > 0) {
-      setError('Save all open TeX edits before compiling. The PDF build uses files on disk.')
+      setError(
+        translate(
+          'research.writing.build.saveFirst',
+          'Save your open TeX edits before compiling. The PDF is built from the files on disk.'
+        )
+      )
       return
     }
     if (record.hostId !== 'local' && !remoteTarget) {
       setError(
-        'PDF builds are unavailable on this SSH route. Connect the project through an Aster server.'
+        translate(
+          'research.writing.build.sshRoute',
+          'PDFs cannot be built over a plain SSH connection. Connect the project through an Aster server.'
+        )
       )
       return
     }
@@ -142,13 +151,26 @@ export function useWritingCompile({
       } else {
         await savePdfPath(record, rootFile.relativePath, file.relativePath).catch(
           (cause: unknown) =>
-            setError(`PDF built, but its location was not saved. ${String(cause)}`)
+            setError(
+              translate(
+                'research.writing.build.notSaved',
+                'The PDF was built, but its location was not saved. {{reason}}',
+                { reason: String(cause) }
+              )
+            )
         )
       }
     } catch (cause) {
       unsubscribe?.()
       setError(
-        `PDF build could not start. ${String(cause)}${remoteTarget ? ' Check that the Aster server on this host supports PDF builds.' : ''}`
+        `${translate('research.writing.build.couldNotStart', 'The PDF build could not start.')} ${String(cause)}${
+          remoteTarget
+            ? ` ${translate(
+                'research.writing.build.serverSupport',
+                'Check that the Aster server on this host supports PDF builds.'
+              )}`
+            : ''
+        }`
       )
     } finally {
       buildId.current = null

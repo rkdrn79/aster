@@ -1,6 +1,7 @@
-import { formatShortTimeAgo } from '@/lib/short-time-ago'
+import { translate } from '@/i18n/i18n'
 import type { ResearchRunExecutionState } from '../../../shared/research/research-run-manifest'
 import { formatRunMetric, type PhoneRunSummary } from './phone-run-summaries'
+import { formatPhoneTimeAgo } from './phone-time-ago'
 import { PhoneRow, PhoneStatusPill, type PhoneStatusTone } from './PhoneListLayout'
 
 /** A pill only for states worth a glance; a finished Run reads as finished from its age. */
@@ -9,11 +10,11 @@ export function runStatePill(
 ): { label: string; tone: PhoneStatusTone } | null {
   switch (state) {
     case 'running':
-      return { label: 'Running', tone: 'working' }
+      return { label: translate('web.phone.run.pillRunning', 'Running'), tone: 'working' }
     case 'failed':
-      return { label: 'Failed', tone: 'danger' }
+      return { label: translate('web.phone.run.pillFailed', 'Failed'), tone: 'danger' }
     case 'cancelled':
-      return { label: 'Cancelled', tone: 'neutral' }
+      return { label: translate('web.phone.run.pillCancelled', 'Cancelled'), tone: 'neutral' }
     case 'succeeded':
     case 'unknown':
       return null
@@ -45,7 +46,7 @@ export function PhoneRunRow({
       subtitle={[
         context,
         keyMetric ? formatRunMetric(keyMetric) : null,
-        summary.at > 0 ? formatShortTimeAgo(summary.at, now) : null
+        summary.at > 0 ? formatPhoneTimeAgo(summary.at, now) : null
       ]
         .filter(Boolean)
         .join(' · ')}

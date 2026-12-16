@@ -21,7 +21,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/runtime/runtime-file-import-client', () => ({
   importExternalPathsToRuntime: mocks.importPaths
 }))
-vi.mock('sonner', () => ({ toast: { error: mocks.toastError } }))
+vi.mock('sonner', () => ({
+  toast: { error: mocks.toastError, loading: () => 'progress', success: vi.fn(), dismiss: vi.fn() }
+}))
 
 const refreshDir = vi.fn().mockResolvedValue(undefined)
 const clearDrag = vi.fn()
@@ -29,7 +31,7 @@ const setSelected = vi.fn()
 
 function Explorer({ worktreeId, root }: { worktreeId: string; root: string }) {
   // Like the tree pane, the owner is the one the tree root loaded with.
-  const ownerRef = useFileExplorerImport({
+  const { ownerRef } = useFileExplorerImport({
     worktreeId,
     worktreePath: root,
     displayRootPath: root,

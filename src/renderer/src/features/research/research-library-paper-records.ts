@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { createBrowserUuid } from '@/lib/browser-uuid'
 import type { PdfTextSelection } from '@/components/editor/pdf-text-selection'
 import {
@@ -5,6 +6,7 @@ import {
   type ArxivPaperMetadata,
   type HighlightColor,
   type LibraryPaper,
+  type LibraryPdfImportResult,
   type LibraryScope,
   type PaperHighlight
 } from '../../../../shared/research/research-library'
@@ -164,6 +166,18 @@ export async function updatePaperHighlight(
   }))
 }
 
+/** Brings a deleted highlight back (Undo), unless one with its id is already there. */
+export async function restorePaperHighlight(highlight: PaperHighlight): Promise<void> {
+  await useResearchLibrary
+    .getState()
+    .update((current) =>
+      current.highlights.some((entry) => entry.id === highlight.id) ||
+      !current.papers.some((paper) => paper.id === highlight.paperId)
+        ? current
+        : { ...current, highlights: [...current.highlights, highlight] }
+    )
+}
+
 export async function removePaperHighlight(highlightId: string): Promise<void> {
   await useResearchLibrary.getState().update((current) => ({
     ...current,
@@ -206,8 +220,13 @@ async function readImportedPdfMetadata(
  * Imports a PDF; a file named like an arXiv ID also gets its arXiv metadata. Any other file is
  * titled from its own metadata or largest first-page text, never from the network.
  */
-export async function importPdfPaper(scope: LibraryScope): Promise<LibraryPaper | null> {
-  const result = await window.api.researchLibrary.importPdf({ workspacePath: scope.workspacePath })
+export async function importPdfPaper(
+  scope: LibraryScope,
+  /** A PDF already copied into the project (a drop); without it the person picks one. */
+  picked?: LibraryPdfImportResult
+): Promise<LibraryPaper | null> {
+  const result =
+    picked ?? (await window.api.researchLibrary.importPdf({ workspacePath: scope.workspacePath }))
   if (result.status !== 'imported') {
     return null
   }
@@ -250,4 +269,28 @@ export async function importPdfPaper(scope: LibraryScope): Promise<LibraryPaper 
   }
   await addLibraryPaper(paper)
   return paper
+}
+
+/** Whether a dropped or pasted file is a PDF the Library can take. */
+export function isPdfFile(file: File): boolean {
+  return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+}
+
+/** Imports a PDF the person dropped or pasted: main copies its bytes into the project's papers folder. */
+export async function importPdfFilePaper(
+  scope: LibraryScope,
+  file: File
+): Promise<LibraryPaper | null> {
+  const importBytes = window.api.researchLibrary.importPdfBytes
+  if (!importBytes) {
+    throw new Error(
+      translate('research.library.drop.needsRestart', 'Restart Aster to add PDFs by dropping them.')
+    )
+  }
+  const copied = await importBytes({
+    workspacePath: scope.workspacePath,
+    fileName: file.name,
+    bytes: new Uint8Array(await file.arrayBuffer())
+  })
+  return importPdfPaper(scope, copied)
 }

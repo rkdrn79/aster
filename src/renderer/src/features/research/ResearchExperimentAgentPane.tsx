@@ -156,7 +156,7 @@ export function ResearchExperimentAgentPane({
       home={{ kind: 'experiment', experimentId: experiment.id }}
       title="Experiment agent"
       sessionLabel="Experiment agent session"
-      emptyHint="Design this experiment and analyze its results with an agent. It proposes Runs for your approval, records its analyses in the notebook, and leaves code changes to Workbench. Start a chat below, or pick a request above to start one with it."
+      emptyHint="Design this experiment and analyze its results with an agent. It proposes Runs for your approval, records its analyses in the notebook, and hands code changes to a coding chat. Start a chat below, or pick a request above to start one with it."
       visible={visible}
       className={className}
       toolbar={<QuickPrompts experiment={experiment} />}

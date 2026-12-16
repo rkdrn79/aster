@@ -23,6 +23,7 @@ import {
   selectEditorPanelGitStatusEntries
 } from './editor-panel-git-entry-selector'
 import { createEditorPanelDraftSelector } from './editor-panel-draft-selector'
+import { useSoftLockedFile } from './editor-soft-lock'
 import {
   createCurrentEditorArtifactRequest,
   editorArtifactContentType
@@ -53,7 +54,7 @@ function EditorPanelInner({
   const globalActiveFileId = useAppStore((s) => s.activeFileId)
   const activeFileId = activeFileIdProp ?? globalActiveFileId
   const activeViewStateId = activeViewStateIdProp ?? activeFileId
-  const activeFile = openFiles.find((f) => f.id === activeFileId) ?? null
+  const activeFile = useSoftLockedFile(openFiles.find((f) => f.id === activeFileId) ?? null)
   const activeWorktreeId = activeFile?.worktreeId
   const canOpenWorkspaceFileBrowser = useAppStore((s) =>
     activeWorktreeId && activeFile

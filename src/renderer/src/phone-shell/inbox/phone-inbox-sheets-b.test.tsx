@@ -25,6 +25,7 @@ import { PhoneInboxHeldJobSheet } from './sheets/held-job'
 import { PhoneInboxRemoteRunPausedSheet } from './sheets/remote-run-paused'
 import { PhoneInboxSkeletonSheet } from './sheets/skeleton'
 import { PhoneInboxWatchFailureSheet } from './sheets/watch-failure'
+import { PhoneInboxWatchParkedSheet } from './sheets/watch-parked'
 import { usePhoneInboxDecision } from './use-phone-inbox-decision'
 
 const chat = vi.hoisted(() => {
@@ -306,6 +307,56 @@ describe('watch that did not wake the agent', () => {
       method: 'researchInbox.dismiss',
       params: { expectedHash: item.contentHash }
     })
+  })
+})
+
+describe('results kept for a closed chat', () => {
+  it('says why, and reopens the closed chat on the server bound to the hash', async () => {
+    const item = fixtureItem('watch-parked')
+    const { api } = setup(item, PhoneInboxWatchParkedSheet, () => ({
+      ok: true,
+      action: 'reopen',
+      released: 15,
+      moved: 0,
+      sessionId: 'session-closed'
+    }))
+    expect(
+      screen.getByText(
+        'The chat ‘Method section’ was closed, so the results of 15 jobs could not reach it'
+      )
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reopen the closed chat and send' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('receipt')).toHaveTextContent(
+        'Reopened the closed chat and sent its results there'
+      )
+    )
+    expect(decideCalls(api)).toEqual([
+      {
+        hostId: 'vega',
+        method: 'researchRun.watchParked',
+        params: {
+          worktree: `id:${item.worktreeId}`,
+          owner: 'session-closed',
+          action: 'reopen',
+          expectedHash: item.contentHash
+        }
+      }
+    ])
+  })
+
+  it('says why nothing happened when the server could not reopen the chat', async () => {
+    setup(fixtureItem('watch-parked'), PhoneInboxWatchParkedSheet, () => ({
+      ok: false,
+      reason: 'chat-gone',
+      message: 'That chat is no longer on this host.'
+    }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reopen the closed chat and send' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('receipt')).toHaveTextContent(
+        'That chat can no longer be opened. Let this chat take over instead.'
+      )
+    )
   })
 })
 

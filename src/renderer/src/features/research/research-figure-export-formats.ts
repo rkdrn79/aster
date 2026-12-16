@@ -17,6 +17,7 @@ import {
   writeProjectText,
   type ProjectFileOwner
 } from './research-project-files'
+import { translate } from '@/i18n/i18n'
 
 export type FigureExportFormat = 'pdf' | 'svg' | 'png300' | 'png600'
 export type FigureExportOptions = { transparent: boolean; selectionOnly: boolean }
@@ -54,7 +55,9 @@ function selectionInput(api: ExcalidrawImperativeAPI) {
 function imageInput(api: ExcalidrawImperativeAPI, options: FigureExportOptions) {
   const input = options.selectionOnly ? selectionInput(api) : exportInput(api).options
   if (!input.elements.length) {
-    throw new Error('Select something to export first.')
+    throw new Error(
+      translate('research.figures.export.selectFirst', 'Select something to export first.')
+    )
   }
   return {
     ...input,
@@ -75,7 +78,8 @@ export async function figurePngBlob(
   })
 }
 
-async function selectionSvg(api: ExcalidrawImperativeAPI, options: FigureExportOptions) {
+/** The page, or the selection alone, as an SVG with the paper fonts embedded. */
+export async function figureSvg(api: ExcalidrawImperativeAPI, options: FigureExportOptions) {
   const input = imageInput(api, options)
   registerPaperFonts(FONT_FAMILY)
   const svg = await exportToSvg({
@@ -109,18 +113,23 @@ export async function writeFigureExport(input: {
   }
   if (!options.selectionOnly && !options.transparent) {
     if (!(await input.save())) {
-      throw new Error('The figure could not be saved. Resolve the message on the canvas first.')
+      throw new Error(
+        translate(
+          'research.figures.export.saveFirst',
+          'The figure could not be saved. Resolve the message on the canvas first.'
+        )
+      )
     }
     return `${base}.${format}`
   }
-  const svg = await selectionSvg(api, options)
+  const svg = await figureSvg(api, options)
   if (format === 'svg') {
     await writeProjectText(target.owner, `${base}.svg`, svg.outerHTML)
     return `${base}.svg`
   }
   const render = window.api.researchFigures?.renderExports
   if (!render) {
-    throw new Error('Update Aster to export figures.')
+    throw new Error(translate('research.figures.export.update', 'Update Aster to export figures.'))
   }
   const exports = await render({
     svg: svg.outerHTML,
@@ -145,7 +154,10 @@ export function revealProjectFile(owner: ProjectFileOwner, path: string): void {
 }
 
 export function toastExported(owner: ProjectFileOwner, path: string): void {
-  toast.success(`Saved ${path}.`, {
-    action: { label: 'Reveal', onClick: () => revealProjectFile(owner, path) }
+  toast.success(translate('research.figures.export.saved', 'Saved {{path}}.', { path }), {
+    action: {
+      label: translate('research.figures.export.reveal', 'Reveal'),
+      onClick: () => revealProjectFile(owner, path)
+    }
   })
 }

@@ -69,6 +69,7 @@ export const ResearchMemoryEditParams = WorktreeSelector.extend({
 })
 
 export const ResearchMemoryRetireParams = WorktreeSelector.extend({ id: memoryId })
+export const ResearchMemoryRestoreParams = WorktreeSelector.extend({ id: memoryId })
 
 export const ResearchWritingCheckParams = WorktreeSelector.extend({
   file: z.string().trim().min(1).max(4096).optional()

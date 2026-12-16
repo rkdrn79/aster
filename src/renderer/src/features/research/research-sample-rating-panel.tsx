@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { useState } from 'react'
 import { Bot, TriangleAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -20,7 +21,7 @@ import {
 function SmallSampleBadge({ counts }: { counts: { n: number } | null }): React.JSX.Element | null {
   return isSmallSample(counts) ? (
     <Badge variant="outline" className="ml-2">
-      small sample
+      {translate('research.rating.smallSample', 'small sample')}
     </Badge>
   ) : null
 }
@@ -57,7 +58,11 @@ export function PairwiseRatingSummary({
   baselineName: string
 }): React.JSX.Element {
   if (!summary) {
-    return <p className="text-xs text-muted-foreground">Reading ratings…</p>
+    return (
+      <p className="text-xs text-muted-foreground">
+        {translate('research.rating.reading', 'Reading ratings…')}
+      </p>
+    )
   }
   const user = summary.bySource.user.pairwise
   const agent = summary.bySource.agent.pairwise
@@ -65,25 +70,34 @@ export function PairwiseRatingSummary({
   return (
     <div className="space-y-2 rounded-lg border border-border p-3 text-xs">
       <p className="text-muted-foreground">
-        Counted for B ({candidateName}) against A ({baselineName})
+        {translate(
+          'research.rating.counted',
+          'Counted for B ({{candidate}}) against A ({{baseline}})',
+          {
+            candidate: candidateName,
+            baseline: baselineName
+          }
+        )}
       </p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        <dt className="font-medium">User</dt>
+        <dt className="font-medium">{translate('research.rating.user', 'User')}</dt>
         <dd>
           {pairwiseCountsText(user)}
           <SmallSampleBadge counts={user} />
         </dd>
-        <dt className="font-medium">Agent</dt>
+        <dt className="font-medium">{translate('research.rating.agent', 'Agent')}</dt>
         <dd className={agentTone(summary)}>
           {pairwiseCountsText(agent)}
           <SmallSampleBadge counts={agent} />
-          {agent?.n && !summary.agreement?.overlap ? ' · not yet checked against your ratings' : ''}
+          {agent?.n && !summary.agreement?.overlap
+            ? ` · ${translate('research.rating.notChecked', 'not yet checked against your ratings')}`
+            : ''}
         </dd>
-        <dt className="font-medium">Agreement</dt>
+        <dt className="font-medium">{translate('research.rating.agreement', 'Agreement')}</dt>
         <dd>{agreementText(summary.agreement)}</dd>
         {tags ? (
           <>
-            <dt className="font-medium">Top tags</dt>
+            <dt className="font-medium">{translate('research.rating.topTags', 'Top tags')}</dt>
             <dd>{tags}</dd>
           </>
         ) : null}
@@ -104,10 +118,12 @@ export function SingleRatingSummary({
         <table className="w-full text-left">
           <thead className="text-muted-foreground">
             <tr>
-              <th className="pb-1 font-medium">Run</th>
-              <th className="pb-1 font-medium">User</th>
-              <th className="pb-1 font-medium">Agent</th>
-              <th className="pb-1 font-medium">Agreement</th>
+              <th className="pb-1 font-medium">{translate('research.rating.run', 'Run')}</th>
+              <th className="pb-1 font-medium">{translate('research.rating.user', 'User')}</th>
+              <th className="pb-1 font-medium">{translate('research.rating.agent', 'Agent')}</th>
+              <th className="pb-1 font-medium">
+                {translate('research.rating.agreement', 'Agreement')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -128,7 +144,7 @@ export function SingleRatingSummary({
                   </>
                 ) : (
                   <td colSpan={3} className="py-1 text-muted-foreground">
-                    Reading ratings…
+                    {translate('research.rating.reading', 'Reading ratings…')}
                   </td>
                 )}
               </tr>
@@ -187,13 +203,13 @@ export function RatingTagsField({
   return (
     <div className="flex items-center gap-2">
       <label className="shrink-0 text-xs text-muted-foreground" htmlFor={id}>
-        Tags
+        {translate('research.rating.tags', 'Tags')}
       </label>
       <Input
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="hallucination, format"
+        placeholder={translate('research.rating.tagsPlaceholder', 'hallucination, format')}
         className="min-w-0 flex-1"
       />
     </div>
@@ -218,8 +234,11 @@ export function AgentJudgmentLine({
     <p className="flex items-start gap-2 text-xs text-muted-foreground">
       <Bot aria-hidden className="mt-0.5 size-4 shrink-0" />
       <span>
-        Agent judge{judge ? ` (${judge})` : ''}: {verdictLabel(agent.verdict)}
-        {user && user.verdict !== agent.verdict ? ' · differs from yours' : ''}
+        {translate('research.rating.agentJudge', 'Agent judge')}
+        {judge ? ` (${judge})` : ''}: {verdictLabel(agent.verdict)}
+        {user && user.verdict !== agent.verdict
+          ? ` · ${translate('research.rating.differs', 'differs from yours')}`
+          : ''}
         {agent.note ? ` — ${agent.note}` : ''}
       </span>
     </p>
@@ -252,7 +271,9 @@ export function SampleJudgeButton({
         onClick={() => void launch()}
       >
         <Bot aria-hidden />
-        {launching ? 'Starting…' : 'Judge with agent'}
+        {launching
+          ? translate('research.rating.starting', 'Starting…')
+          : translate('research.rating.judge', 'Judge with agent')}
       </Button>
       {error ? (
         <p role="alert" className="max-w-xs text-right text-xs text-destructive">

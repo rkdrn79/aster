@@ -1,3 +1,13 @@
+import { translate } from '@/i18n/i18n'
+
+/** `4 GPUs`, counted the way the page says it everywhere. */
+export function formatGpuCount(count: number): string {
+  return translate('research.computePage.gpuCount', '{{count}} GPUs', {
+    count,
+    defaultValue_one: '{{count}} GPU'
+  })
+}
+
 export function formatGpuMemory(mebibytes: number | null): string {
   if (mebibytes === null) {
     return 'N/A'

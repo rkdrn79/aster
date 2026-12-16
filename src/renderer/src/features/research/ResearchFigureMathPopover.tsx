@@ -6,6 +6,7 @@ import { FIGURE_UNITS_PER_POINT } from '../../../../research-harness/research-fi
 import { typesetFigureMath } from './research-figure-math'
 import type { FigureMath } from './research-figure-math-scene'
 import type { SceneBox } from './ResearchFigureCanvasOverlays'
+import { translate } from '@/i18n/i18n'
 
 export type MathInk = { name: string; color: string }
 
@@ -103,7 +104,12 @@ export function ResearchFigureMathPopover({
       <div className="mb-2 flex items-center gap-2 text-xs font-medium">
         <Sigma className="size-4" aria-hidden />
         <span className="min-w-0 flex-1 truncate">{title}</span>
-        <Button size="icon-xs" variant="ghost" aria-label="Cancel" onClick={onCancel}>
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label={translate('research.figures.rename.cancel', 'Cancel')}
+          onClick={onCancel}
+        >
           <X aria-hidden />
         </Button>
       </div>
@@ -124,7 +130,7 @@ export function ResearchFigureMathPopover({
       />
       <div
         className="mt-2 flex h-16 items-center justify-center overflow-hidden rounded-sm border border-border bg-white"
-        aria-label="Preview"
+        aria-label={translate('research.figures.math.preview', 'Preview')}
         role="img"
       >
         {preview ? (
@@ -142,10 +148,10 @@ export function ResearchFigureMathPopover({
       ) : null}
       <div className="mt-2 flex items-center gap-2 text-xs">
         <label className="flex items-center gap-1 text-muted-foreground">
-          Size
+          {translate('research.figures.math.size', 'Size')}
           <Input
             type="number"
-            aria-label="Size in points"
+            aria-label={translate('research.figures.math.sizeAria', 'Size in points')}
             min={4}
             max={24}
             step={0.5}
@@ -161,14 +167,20 @@ export function ResearchFigureMathPopover({
           />
           pt
         </label>
-        <div role="radiogroup" aria-label="Ink" className="ml-auto flex items-center gap-1">
+        <div
+          role="radiogroup"
+          aria-label={translate('research.figures.math.ink', 'Ink')}
+          className="ml-auto flex items-center gap-1"
+        >
           {inks.map((ink) => (
             <button
               key={ink.name}
               type="button"
               role="radio"
               aria-checked={color.toLowerCase() === ink.color.toLowerCase()}
-              aria-label={`Ink: ${ink.name}`}
+              aria-label={translate('research.figures.math.inkNamed', 'Ink: {{name}}', {
+                name: ink.name
+              })}
               title={ink.name}
               className="size-5 rounded-full border border-border outline-offset-1 aria-checked:outline-2 aria-checked:outline-foreground focus-visible:outline-2 focus-visible:outline-ring"
               style={{ backgroundColor: ink.color }}
@@ -179,17 +191,19 @@ export function ResearchFigureMathPopover({
       </div>
       <div className="mt-2 flex items-center justify-end gap-2">
         <span className="mr-auto text-2xs text-muted-foreground">
-          Enter to apply · Esc to cancel
+          {translate('research.figures.math.keys', 'Enter to apply · Esc to cancel')}
         </span>
         <Button size="xs" variant="ghost" onClick={onCancel}>
-          Cancel
+          {translate('research.figures.rename.cancel', 'Cancel')}
         </Button>
         <Button
           size="xs"
           disabled={Boolean(error) || busy || !tex.trim()}
           onClick={() => void apply()}
         >
-          {busy ? 'Applying…' : 'Apply'}
+          {busy
+            ? translate('research.figures.math.applying', 'Applying…')
+            : translate('research.figures.math.apply', 'Apply')}
         </Button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { newElementWith } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { LossStyle } from '../../../../research-harness/research-figures-palette.mjs'
@@ -52,25 +53,37 @@ export function shapeRoles(
 ): RoleChoice<AsterShapeRole>[] {
   const outline = style.boxStroke
   return [
-    { role: 'block', label: 'Block', paint: { fill: style.block, stroke: outline } },
+    {
+      role: 'block',
+      label: translate('research.figures.roles.block', 'Block'),
+      paint: { fill: style.block, stroke: outline }
+    },
     {
       role: 'emphasis',
-      label: 'Emphasis',
+      label: translate('research.figures.roles.emphasis', 'Emphasis'),
       paint: {
         fill: style.accentColor.fill,
         stroke: outline === 'transparent' ? 'transparent' : style.accentColor.stroke
       }
     },
-    { role: 'frozen', label: 'Frozen', paint: { fill: style.strong, stroke: outline } },
+    {
+      role: 'frozen',
+      label: translate('research.figures.roles.frozen', 'Frozen'),
+      paint: { fill: style.strong, stroke: outline }
+    },
     {
       role: 'loss',
-      label: 'Loss',
+      label: translate('research.figures.roles.loss', 'Loss'),
       paint: { fill: loss.fill, stroke: loss.stroke, strokeWidth: 1.5 }
     },
-    { role: 'panel', label: 'Panel', paint: { fill: style.panel, stroke: 'transparent' } },
+    {
+      role: 'panel',
+      label: translate('research.figures.roles.panel', 'Panel'),
+      paint: { fill: style.panel, stroke: 'transparent' }
+    },
     {
       role: 'note',
-      label: 'Note',
+      label: translate('research.figures.roles.note', 'Note'),
       paint: { fill: 'transparent', stroke: style.muted, strokeWidth: 1.5, dashed: true }
     }
   ]
@@ -83,27 +96,27 @@ export function arrowRoles(
   return [
     {
       role: 'data',
-      label: 'Data',
+      label: translate('research.figures.roles.data', 'Data'),
       paint: { fill: style.line, stroke: style.line, strokeWidth: 2 }
     },
     {
       role: 'main',
-      label: 'Main',
+      label: translate('research.figures.roles.main', 'Main'),
       paint: { fill: style.ink, stroke: style.ink, strokeWidth: 2.5 }
     },
     {
       role: 'side',
-      label: 'Side',
+      label: translate('research.figures.roles.side', 'Side'),
       paint: { fill: style.muted, stroke: style.muted, strokeWidth: 1.5 }
     },
     {
       role: 'aux',
-      label: 'Aux',
+      label: translate('research.figures.roles.aux', 'Aux'),
       paint: { fill: style.muted, stroke: style.muted, strokeWidth: 1.5, dashed: true }
     },
     {
       role: 'loss-link',
-      label: 'Loss',
+      label: translate('research.figures.roles.loss', 'Loss'),
       paint: { fill: loss.link, stroke: loss.link, strokeWidth: 1.5, dashed: true }
     }
   ]
@@ -113,13 +126,13 @@ export function textRoles(style: FigureStyle): (RoleChoice<AsterTextRole> & { si
   return [
     {
       role: 'label',
-      label: 'Label 8 pt',
+      label: translate('research.figures.roles.label', 'Label 8 pt'),
       size: style.textSize,
       paint: { fill: 'transparent', stroke: style.ink }
     },
     {
       role: 'small',
-      label: 'Small 7 pt',
+      label: translate('research.figures.roles.small', 'Small 7 pt'),
       size: style.smallSize,
       paint: { fill: 'transparent', stroke: style.ink }
     }

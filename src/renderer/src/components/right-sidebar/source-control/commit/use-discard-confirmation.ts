@@ -13,6 +13,7 @@ import {
   type DiscardAllArea
 } from './discard-all-sequence'
 import { discardDeletesEntryFile } from './discard-confirmation'
+import { discardCanBeUndone, readDiscardSnapshot, restoreDiscardSnapshot } from './discard-undo'
 import { readIpcErrorMessage } from '@/lib/ipc-error'
 import {
   dismissSourceControlEntryFailureToast,
@@ -53,7 +54,7 @@ export function useSourceControlDiscardConfirmation({
   }
 
   const handleDiscard = useCallback(
-    async (entry: GitStatusEntry): Promise<void> => {
+    async (entry: GitStatusEntry): Promise<boolean> => {
       // Why: only the discard itself is caught here — a refresh rejection would otherwise be
       // reported as "Failed to discard" for a discard that already landed.
       try {
@@ -69,10 +70,11 @@ export function useSourceControlDiscardConfirmation({
           worktreeId: activeWorktreeId,
           worktreeName: worktreePath ? basename(worktreePath) : null
         })
-        return
+        return false
       }
       dismissSourceControlEntryFailureToast(activeWorktreeId)
       await refreshActiveGitStatusAfterMutation()
+      return true
     },
     [activeWorktreeId, discardSingle, refreshActiveGitStatusAfterMutation, worktreePath]
   )
@@ -177,14 +179,83 @@ export function useSourceControlDiscardConfirmation({
     },
     [activeWorktreeId, grouped, isExecutingBulk, worktreePath]
   )
+  // Why no dialog for a modified tracked file: its edits are kept, so "Undo" in the toast brings
+  // them back. Anything that cannot be put back (untracked, deleted, binary, big) still asks first.
+  const discardEntryWithUndo = useCallback(
+    async (entry: GitStatusEntry): Promise<void> => {
+      if (!worktreePath || !activeWorktreeId) {
+        return
+      }
+      const file = {
+        target: requireGitOwnerTarget(activeRepoTarget),
+        worktreeId: activeWorktreeId,
+        worktreePath,
+        connectionId: getConnectionId(activeWorktreeId) ?? undefined,
+        relativePath: entry.path
+      }
+      const snapshot = await readDiscardSnapshot(file)
+      if (snapshot === null) {
+        setPendingDiscard({ kind: 'entry', entry })
+        return
+      }
+      if (!(await handleDiscard(entry))) {
+        return
+      }
+      const contentAfterDiscard = await readDiscardSnapshot(file)
+      toast(
+        translate('sourceControl.discard.discardedFile', 'Discarded changes to "{{name}}"', {
+          name: basename(entry.path)
+        }),
+        {
+          id: `source-control-discard:${entry.path}`,
+          duration: 12_000,
+          action: {
+            label: translate('sourceControl.discard.undo', 'Undo'),
+            onClick: () => {
+              void restoreDiscardSnapshot(file, snapshot, contentAfterDiscard).then(
+                async (outcome) => {
+                  if (outcome === 'changed') {
+                    toast.error(
+                      translate(
+                        'sourceControl.discard.undoChanged',
+                        'The file changed since, so its discarded edits were not restored'
+                      )
+                    )
+                    return
+                  }
+                  await refreshActiveGitStatusAfterMutation()
+                },
+                (error: unknown) =>
+                  toast.error(
+                    translate('sourceControl.discard.undoFailed', "Couldn't restore the edits"),
+                    { description: readIpcErrorMessage(error) }
+                  )
+              )
+            }
+          }
+        }
+      )
+    },
+    [
+      activeRepoTarget,
+      activeWorktreeId,
+      handleDiscard,
+      refreshActiveGitStatusAfterMutation,
+      worktreePath
+    ]
+  )
   const requestDiscardEntry = useCallback(
     (entry: GitStatusEntry): void => {
       if (!worktreePath || !activeWorktreeId || isExecutingBulk) {
         return
       }
+      if (discardCanBeUndone(entry)) {
+        void discardEntryWithUndo(entry)
+        return
+      }
       setPendingDiscard({ kind: 'entry', entry })
     },
-    [activeWorktreeId, isExecutingBulk, worktreePath]
+    [activeWorktreeId, discardEntryWithUndo, isExecutingBulk, worktreePath]
   )
   const requestDiscardPaths = useCallback(
     (area: DiscardAllArea, paths: readonly string[]): void => {

@@ -8,18 +8,30 @@ import type { ResearchRunManifest } from '../../../../shared/research/research-r
 import { wandbGroupUrl, wandbRunUrl } from '../../../../shared/research/research-wandb'
 import { useProjectWandbSettings } from './research-project-wandb'
 
-function openWandb(url: string): void {
+export function openWandb(url: string): void {
   void window.api.shell.openUrl(url)
+}
+
+type WandbExperiment = Pick<
+  ExperimentRecord,
+  'hostId' | 'workspaceId' | 'workspacePath' | 'catalogSlug'
+>
+
+/** The Experiment's runs as a W&B group; null while the project does not mirror to W&B. */
+export function useResearchWandbExperimentUrl(
+  experiment: WandbExperiment | null | undefined
+): string | null {
+  const settings = useProjectWandbSettings(experiment)
+  return experiment?.catalogSlug ? wandbGroupUrl(settings, experiment.catalogSlug) : null
 }
 
 /** The Experiment's runs as a W&B group; only when the project mirrors to W&B. */
 export function ResearchWandbExperimentLink({
   experiment
 }: {
-  experiment: Pick<ExperimentRecord, 'hostId' | 'workspaceId' | 'workspacePath' | 'catalogSlug'>
+  experiment: WandbExperiment
 }): React.JSX.Element | null {
-  const settings = useProjectWandbSettings(experiment)
-  const url = experiment.catalogSlug ? wandbGroupUrl(settings, experiment.catalogSlug) : null
+  const url = useResearchWandbExperimentUrl(experiment)
   if (!url) {
     return null
   }

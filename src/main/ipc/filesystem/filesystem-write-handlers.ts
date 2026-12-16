@@ -1,5 +1,6 @@
 import { ipcMain, shell } from 'electron'
 import { lstat } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { SshMutationExpectation } from '../../../shared/ssh-types'
 import { assertSshMutationExpectation } from '../../ssh/connection/ssh-connection-generation'
 import { SshHostNotServedError } from '../../providers/ssh-host-not-served-error'
@@ -18,9 +19,17 @@ import type {
   FileWriteResult
 } from '../../../shared/file-write-disk-precondition'
 import { writeLocalTextFileWithDiskPrecondition } from './local-disk-write-precondition'
+import { createDeleteUndoSnapshots, type DeleteUndoSnapshots } from './local-delete-undo'
+import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 
 export function registerFilesystemWriteHandlers(context: FilesystemHandlerContext): void {
   const { store } = context
+  // Why lazy: the copies' folder is only touched once a delete asks to be undoable.
+  let deleteUndoSnapshots: DeleteUndoSnapshots | null = null
+  const getDeleteUndoSnapshots = (): DeleteUndoSnapshots =>
+    (deleteUndoSnapshots ??= createDeleteUndoSnapshots(
+      join(getProfileUserDataPath(), 'delete-undo')
+    ))
 
   ipcMain.handle(
     'fs:writeFile',
@@ -66,8 +75,10 @@ export function registerFilesystemWriteHandlers(context: FilesystemHandlerContex
         targetPath: string
         connectionId?: string
         recursive?: boolean
+        /** Keep a copy of a small item so `fs:undoDeletePath` can put it back. */
+        keepForUndo?: boolean
       } & SshMutationExpectation
-    ): Promise<void> => {
+    ): Promise<{ undoToken?: string }> => {
       assertSshMutationExpectation(
         args.connectionId,
         args.expectedSshTargetId,
@@ -83,18 +94,29 @@ export function registerFilesystemWriteHandlers(context: FilesystemHandlerContex
       })
       // Why: WSL UNC targets have no Recycle Bin (shell.trashItem throws), so hard-delete via `rm` inside the distro (issue #6415).
       if (await tryDeleteWslUncPath(targetPath, { recursive: args.recursive })) {
-        return
+        return {}
       }
+      const undoToken = args.keepForUndo ? await getDeleteUndoSnapshots().capture(targetPath) : null
       // Why: swallow ENOENT so an external delete racing this UI delete stays idempotent (design §7.1).
       try {
         await shell.trashItem(targetPath)
       } catch (error) {
+        if (undoToken) {
+          await getDeleteUndoSnapshots().discard(undoToken)
+        }
         if (isENOENT(error)) {
-          return
+          return {}
         }
         throw error
       }
+      return undoToken ? { undoToken } : {}
     }
+  )
+
+  ipcMain.handle(
+    'fs:undoDeletePath',
+    (_event, args: { undoToken: string }): Promise<{ restoredPath: string }> =>
+      getDeleteUndoSnapshots().restore(args.undoToken)
   )
 
   registerFilesystemMutationHandlers(store)

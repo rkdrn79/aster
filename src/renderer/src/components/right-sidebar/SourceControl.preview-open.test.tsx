@@ -675,16 +675,18 @@ describe('SourceControl preview row opens', () => {
       'button[aria-label="Discard changes"]'
     )
     expect(discardButton).not.toBeNull()
-    act(() => {
+    // Why async: a modified file first tries to keep its text for Undo; this one cannot be read
+    // here, so it falls back to asking, a moment later.
+    await act(async () => {
       discardButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-
-    const confirmButton = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
-      (button) => button.textContent?.trim() === 'Discard'
-    )
-    expect(confirmButton).not.toBeNull()
+    const findConfirm = (): HTMLButtonElement | undefined =>
+      [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+        (button) => button.textContent?.trim() === 'Discard'
+      )
+    await vi.waitFor(() => expect(findConfirm()).toBeDefined())
     await act(async () => {
-      confirmButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      findConfirm()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
       await Promise.resolve()
     })
 

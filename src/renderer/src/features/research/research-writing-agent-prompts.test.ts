@@ -71,6 +71,28 @@ describe('Writing agent prompts', () => {
     }
   })
 
+  it('hand a failed build to the agent with its located errors and the end of the log', () => {
+    const { request, body } = parts(
+      buildWritingQuickPrompt(context, {
+        kind: 'compile-fix',
+        problems: [
+          {
+            severity: 'error',
+            sourcePath: 'paper/main.tex',
+            file: 'main.tex',
+            line: 44,
+            message: 'Undefined control sequence'
+          }
+        ],
+        logTail: 'error: main.tex:44: Undefined control sequence'
+      })
+    )
+    expect(request).toBe('Fix the errors that stop the PDF build.')
+    expect(body).toContain(WRITING_GUIDE_LINE)
+    expect(body).toContain('- ERROR main.tex:44: Undefined control sequence')
+    expect(body).toContain('Do not run a PDF build')
+  })
+
   it('send code to method through writing context, the manifest and a skeleton to confirm', () => {
     const { request, body, label } = parts(
       buildWritingQuickPrompt(context, {

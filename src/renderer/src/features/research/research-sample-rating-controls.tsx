@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type {
   ResearchPairwiseVerdict,
   ResearchSingleVerdict
@@ -8,15 +9,23 @@ import { AgentJudgmentLine, RatingTagsField, VerdictButtons } from './research-s
 import type { RatableRun } from './research-sample-rating-runs'
 import { ratingUnitKey, type SampleRatingSession } from './research-sample-rating-session'
 
-const SINGLE_OPTIONS: { value: ResearchSingleVerdict; label: string }[] = [
-  { value: 'good', label: 'Good' },
-  { value: 'bad', label: 'Bad' },
-  { value: 'unsure', label: 'Unsure' }
-]
-const PAIRWISE_LABELS: Record<ResearchPairwiseVerdict, string> = {
-  a: 'A better',
-  b: 'B better',
-  tie: 'Tie'
+function singleOptions(): { value: ResearchSingleVerdict; label: string }[] {
+  return [
+    { value: 'good', label: translate('research.rating.good', 'Good') },
+    { value: 'bad', label: translate('research.rating.bad', 'Bad') },
+    { value: 'unsure', label: translate('research.rating.unsure', 'Unsure') }
+  ]
+}
+
+function pairwiseLabel(verdict: ResearchPairwiseVerdict): string {
+  switch (verdict) {
+    case 'a':
+      return translate('research.rating.aBetter', 'A better')
+    case 'b':
+      return translate('research.rating.bBetter', 'B better')
+    case 'tie':
+      return translate('research.rating.tie', 'Tie')
+  }
 }
 
 /** Good / bad / unsure and tags for one Run's output of the sample. */
@@ -36,8 +45,8 @@ export function SingleRatingControls({
   return (
     <div className="mt-3 space-y-2 border-t border-border pt-3">
       <VerdictButtons
-        label={`Rate ${entry.run.name}`}
-        options={SINGLE_OPTIONS}
+        label={translate('research.rating.rateRun', 'Rate {{name}}', { name: entry.run.name })}
+        options={singleOptions()}
         current={current}
         disabled={session.saving}
         onChoose={(verdict) => session.rateSingle(entry, verdict)}
@@ -70,14 +79,26 @@ export function PairwiseRatingControls({
   }
   const unitKey = ratingUnitKey(sampleId, pair.baseline.ref, pair.candidate.ref)
   const options: { value: ABChoice; label: string; shortcut: string }[] = [
-    { value: 'left', label: blind ? 'Output 1 better' : 'A better', shortcut: '1' },
-    { value: 'right', label: blind ? 'Output 2 better' : 'B better', shortcut: '2' },
-    { value: 'tie', label: 'Tie', shortcut: '3' }
+    {
+      value: 'left',
+      label: blind
+        ? translate('research.rating.output1Better', 'Output 1 better')
+        : translate('research.rating.aBetter', 'A better'),
+      shortcut: '1'
+    },
+    {
+      value: 'right',
+      label: blind
+        ? translate('research.rating.output2Better', 'Output 2 better')
+        : translate('research.rating.bBetter', 'B better'),
+      shortcut: '2'
+    },
+    { value: 'tie', label: translate('research.rating.tie', 'Tie'), shortcut: '3' }
   ]
   return (
     <div className="space-y-2">
       <VerdictButtons
-        label="Which output is better?"
+        label={translate('research.rating.whichBetter', 'Which output is better?')}
         options={options}
         current={userPairVerdict ? choiceForVerdict(userPairVerdict, swapped) : null}
         disabled={session.saving}
@@ -94,7 +115,7 @@ export function PairwiseRatingControls({
           agent={pairJudgments.agent}
           user={pairJudgments.user}
           verdictLabel={(verdict) =>
-            isPairwiseVerdict(verdict) ? PAIRWISE_LABELS[verdict] : verdict
+            isPairwiseVerdict(verdict) ? pairwiseLabel(verdict) : verdict
           }
         />
       )}

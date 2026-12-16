@@ -42,9 +42,22 @@ import { resolveNativeChatFileLink } from './native-chat-file-link'
 import { NativeChatMarkdownVideo } from './NativeChatMarkdownVideo'
 import { useNativeChatFileLinkClick } from './use-native-chat-file-link-click'
 import { observeTranscriptVisibility } from './NativeChatTranscriptChrome'
+import { knownImageDimensions } from '@/runtime/runtime-media-url'
 
 export const NativeChatMarkdownImageLinkContext = createContext<string | undefined>(undefined)
 const IMAGE_ACCESS = chatImageAccess()
+// The rendered image's `max-h-96`.
+const MAX_IMAGE_HEIGHT_PX = 384
+
+function reservedImageBox(
+  size: { width: number; height: number } | null
+): { width: number; aspectRatio: string } | undefined {
+  if (!size || size.width <= 0 || size.height <= 0) {
+    return undefined
+  }
+  const width = Math.min(size.width, (MAX_IMAGE_HEIGHT_PX * size.width) / size.height)
+  return { width, aspectRatio: `${size.width} / ${size.height}` }
+}
 
 type MarkdownImageProps = {
   src?: string
@@ -186,6 +199,9 @@ function NativeChatMarkdownImagePreview({
   const copyAttributes = {
     'data-native-chat-copy-image-src': copyableNativeChatImageSrc(displaySrc)
   }
+  const loading = Boolean(displaySrc) && displaySrc !== loadedImageSrc
+  // Why: a paired server's picture known from an earlier copy keeps its box while it loads.
+  const reserved = footprint ?? reservedImageBox(knownImageDimensions(displaySrc))
 
   return (
     <ExpandableMarkdownImage
@@ -214,7 +230,8 @@ function NativeChatMarkdownImagePreview({
       }}
       triggerAttributes={copyAttributes}
       triggerRef={triggerRef}
-      triggerStyle={displaySrc && displaySrc === loadedImageSrc ? undefined : footprint}
+      triggerStyle={displaySrc && displaySrc === loadedImageSrc ? undefined : reserved}
+      triggerClassName={loading ? 'rounded-md bg-muted/40' : undefined}
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
           if (route.kind === 'file') {

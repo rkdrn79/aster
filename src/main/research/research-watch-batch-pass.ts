@@ -136,6 +136,11 @@ export class BatchPass {
   }
 }
 
+/** A wake-up the person sent on purpose (a closed chat's Reopen or Takeover), still to go out. */
+export function isPersonReleasedEvent(event: ResearchWatchEvent): boolean {
+  return event.delivery.state === 'pending' && event.delivery.personReleased === true
+}
+
 export function withDelivery(
   event: ResearchWatchEvent,
   delivery: Partial<ResearchWatchEvent['delivery']>

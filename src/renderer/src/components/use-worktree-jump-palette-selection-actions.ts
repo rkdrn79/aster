@@ -1,15 +1,15 @@
 import { useWorktreeJumpPaletteTaskSelection } from './use-worktree-jump-palette-task-selection'
+import { useWorktreeJumpPaletteWorkspaceTabSelection } from './use-worktree-jump-palette-workspace-tab-selection'
 import type { WorktreeJumpPaletteTaskSearch } from './use-worktree-jump-palette-task-search'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { activateBrowserPagePaletteResult } from '@/lib/browser-page-palette-activation'
 import { activateSimulatorTabPaletteResult } from '@/lib/simulator-tab-palette-activation'
-import { activateWorkspaceTabPaletteResult } from '@/lib/workspace-tab-palette-activation'
 import { activateAndRevealWorkspace } from '@/lib/worktree-activation'
+import { openPaletteWorkspaceInResearch } from '@/features/research/research-palette-open'
 import { queueWorkspaceActivationTerminalFocus } from '@/lib/workspace-activation-terminal-focus'
 import type { BrowserPaletteSearchResult } from '@/lib/browser-palette-search'
 import type { SimulatorPaletteSearchResult } from '@/lib/simulator-palette-search'
-import type { WorkspaceTabPaletteSearchResult } from '@/lib/workspace-tab-palette-search'
 import type { CmdJActionResult, CmdJSettingsResult } from '@/components/cmd-j/palette-results'
 import type { CmdJProjectSearchResult } from '@/components/cmd-j/palette-project-results'
 import { getUnavailableQuickActionMessage } from './use-worktree-jump-palette-quick-actions'
@@ -70,6 +70,14 @@ export function useWorktreeJumpPaletteSelectionActions({
         toast.error(
           translate('auto.components.WorktreeJumpPalette.2c38630a01', 'Workspace no longer exists')
         )
+        return
+      }
+      // Why: in the Research layout the project opens on its hub; the Workbench is the Code layout's.
+      if (openPaletteWorkspaceInResearch(worktree.id, executionHostId ?? undefined)) {
+        recordFeatureInteraction('cmd-j-workspace-open')
+        skipRestoreFocusRef.current = true
+        closeModal()
+        setSelectedItemId('')
         return
       }
       const activation = activateAndRevealWorkspace(worktree.id, {
@@ -146,33 +154,11 @@ export function useWorktreeJumpPaletteSelectionActions({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- controller refs and setters preserve their original stable identities.
     [closeModal]
   )
-  const handleSelectWorkspaceTab = useCallback(
-    (result: WorkspaceTabPaletteSearchResult) => {
-      const activation = activateWorkspaceTabPaletteResult(result)
-      if (activation.status === 'blocked') {
-        return
-      }
-      if (activation.status === 'failed') {
-        toast.error(
-          activation.reason === 'missing-worktree'
-            ? translate(
-                'auto.components.WorktreeJumpPalette.2c38630a01',
-                'Workspace no longer exists'
-              )
-            : translate(
-                'auto.components.WorktreeJumpPalette.workspaceTabMissing',
-                'Tab no longer exists'
-              )
-        )
-        return
-      }
-      skipRestoreFocusRef.current = true
-      closeModal()
-      setSelectedItemId('')
-    },
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- controller refs and setters preserve their original stable identities.
-    [closeModal]
-  )
+  const handleSelectWorkspaceTab = useWorktreeJumpPaletteWorkspaceTabSelection({
+    closeModal,
+    skipRestoreFocusRef,
+    setSelectedItemId
+  })
   const handleSelectSettings = useCallback(
     (result: CmdJSettingsResult) => {
       const target = getSettingsTargetFromSectionId(result.sectionId)

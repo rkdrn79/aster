@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { plotFilePaths } from '../../../../research-harness/research-figures-plot-files.mjs'
 import { bytesSha256 } from './research-figure-document'
 import {
@@ -113,7 +114,10 @@ export async function restorePlotSnapshot(
     const { owner, slug } = target
     const entry = (await listFigureHistory(owner, slug)).find((item) => item.id === id)
     if (!entry || !Array.isArray(entry.plot)) {
-      return 'That version is not one of this plot.'
+      return translate(
+        'research.figures.history.notThisPlot',
+        'That version is not one of this plot.'
+      )
     }
     const folder = await figureHistoryFolder(owner, slug)
     const kept: PlotFiles = {}
@@ -121,14 +125,20 @@ export async function restorePlotSnapshot(
       if (entry.plot.includes(PLOT_VERSION_FILES[key])) {
         const bytes = await bytesOf(owner, `${folder}/${id}${PLOT_VERSION_FILES[key]}`)
         if (!bytes) {
-          return 'The version was not restored: its files are gone.'
+          return translate(
+            'research.figures.history.filesGone',
+            'The version was not restored: its files are gone.'
+          )
         }
         kept[key] = bytes
       }
     }
     await snapshotPlot(target, {
       kind: 'before-restore',
-      what: 'Before restoring an earlier version'
+      what: translate(
+        'research.figures.history.beforeRestoring',
+        'Before restoring an earlier version'
+      )
     })
     const paths = plotFilePaths(target.folder, slug)
     for (const key of plotKeys()) {
@@ -141,6 +151,12 @@ export async function restorePlotSnapshot(
     }
     return null
   } catch (cause) {
-    return `The version was not restored. ${cause instanceof Error ? cause.message : String(cause)}`
+    return translate(
+      'research.figures.history.notRestored',
+      'The version was not restored. {{reason}}',
+      {
+        reason: cause instanceof Error ? cause.message : String(cause)
+      }
+    )
   }
 }

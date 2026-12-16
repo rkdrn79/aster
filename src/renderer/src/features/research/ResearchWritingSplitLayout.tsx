@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { translate } from '@/i18n/i18n'
 import {
   constrainWritingPaneRatios,
   DEFAULT_WRITING_PANE_ORDER,
@@ -28,7 +29,11 @@ type Props = {
   reader: ReactNode
 }
 
-const PANE_LABELS = ['Writing agent', 'TeX source', 'compiled PDF'] as const
+const paneLabels = (): readonly [string, string, string] => [
+  translate('research.writing.pane.agentTab', 'Writing agent'),
+  translate('research.writing.pane.sourceTab', 'TeX source'),
+  translate('research.writing.pane.compiledPdf', 'compiled PDF')
+]
 
 export function ResearchWritingSplitLayout({
   experimentId,
@@ -222,7 +227,14 @@ export function ResearchWritingSplitLayout({
         role="separator"
         tabIndex={shown ? 0 : -1}
         aria-orientation="vertical"
-        aria-label={pair ? `Resize ${PANE_LABELS[pair[0]]} and ${PANE_LABELS[pair[1]]}` : undefined}
+        aria-label={
+          pair
+            ? translate('research.writing.pane.resize', 'Resize {{first}} and {{second}}', {
+                first: paneLabels()[pair[0]],
+                second: paneLabels()[pair[1]]
+              })
+            : undefined
+        }
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={visibleTotal > 0 ? Math.round((before / visibleTotal) * 100) : 0}

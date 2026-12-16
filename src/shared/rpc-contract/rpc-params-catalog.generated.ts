@@ -248,6 +248,7 @@ import {
 } from './files-mutation-params'
 import {
   DocPreviewFileRead,
+  FileArchive,
   FileListAll,
   FileOpenDiff,
   FileOpenTab,
@@ -580,6 +581,7 @@ import {
   ResearchMemoryDecideParams,
   ResearchMemoryEditParams,
   ResearchMemoryListParams,
+  ResearchMemoryRestoreParams,
   ResearchMemoryRetireParams,
   ResearchOrganizeParams,
   ResearchPlansProposeStageParams,
@@ -604,6 +606,7 @@ import {
   ResearchRunWatchCancelParams,
   ResearchRunWatchListParams,
   ResearchRunWatchParams,
+  ResearchRunWatchParkedParams,
   ResearchRunWatchWakeParams
 } from './research-run-params'
 import { ResearchWorkersListParams, ResearchWorkersStartParams } from './research-workers-params'
@@ -1018,6 +1021,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'emulator.tap': TapParams,
   'emulator.type': TypeParams,
   'emulator.unregisterActive': EmulatorUnregisterActiveParams,
+  'files.archive': FileArchive,
   'files.browseServerDir': ServerDirectoryBrowse,
   'files.commitUpload': FileCommitUpload,
   'files.copy': FileCopy,
@@ -1043,6 +1047,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'files.search': FileSearch,
   'files.searchPaths': FilePathSearch,
   'files.stat': FileTreePath,
+  'files.trash': FileMutationOpen,
   'files.unwatch': FileUnwatch,
   'files.watch': FileWatch,
   'files.write': FileWrite,
@@ -1432,6 +1437,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'researchMemory.decide': ResearchMemoryDecideParams,
   'researchMemory.edit': ResearchMemoryEditParams,
   'researchMemory.list': ResearchMemoryListParams,
+  'researchMemory.restore': ResearchMemoryRestoreParams,
   'researchMemory.retire': ResearchMemoryRetireParams,
   'researchMirror.admit': researchMirrorAdmitParamsSchema,
   'researchMirror.adopt': researchMirrorAdoptParamsSchema,
@@ -1475,6 +1481,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'researchRun.watch': ResearchRunWatchParams,
   'researchRun.watchCancel': ResearchRunWatchCancelParams,
   'researchRun.watchList': ResearchRunWatchListParams,
+  'researchRun.watchParked': ResearchRunWatchParkedParams,
   'researchRun.watchWake': ResearchRunWatchWakeParams,
   'researchWorkers.list': ResearchWorkersListParams,
   'researchWorkers.start': ResearchWorkersStartParams,

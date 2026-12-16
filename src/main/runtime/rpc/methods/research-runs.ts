@@ -5,6 +5,7 @@ import {
   ResearchRunWatchCancelParams,
   ResearchRunWatchListParams,
   ResearchRunWatchParams,
+  ResearchRunWatchParkedParams,
   ResearchRunWatchWakeParams
 } from '../../../../shared/rpc-contract/research-run-params'
 import {
@@ -14,6 +15,7 @@ import {
   wakeResearchWatches
 } from '../../../research/research-run-agent-api'
 import { readResearchRunStatus } from '../../../research/research-run-status'
+import { decideParkedResearchWatches } from '../../../research/research-watch-owner-decision'
 import { pollResearchWait } from '../../../research/research-wait-poll'
 
 export const RESEARCH_RUN_METHODS = [
@@ -49,6 +51,15 @@ export const RESEARCH_RUN_METHODS = [
     permission: 'workspace',
     params: ResearchRunWatchWakeParams,
     handler: async (params) => wakeResearchWatches(params)
+  }),
+  defineMethod({
+    // Why person-only: it reopens a chat the person closed, or moves a chat's watches to another;
+    // an agent's CLI on this host is refused, as every inbox decision is.
+    name: 'researchRun.watchParked',
+    permission: 'workspace',
+    params: ResearchRunWatchParkedParams,
+    handler: async (params, { runtime, caller }) =>
+      decideParkedResearchWatches(caller, runtime, params)
   }),
   defineMethod({
     name: 'researchRun.watchCancel',

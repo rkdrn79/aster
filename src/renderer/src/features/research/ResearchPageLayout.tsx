@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { translate } from '@/i18n/i18n'
 import { useCompactViewport, useLeftSidebarDocked } from '@/app-shell/use-compact-viewport'
 import { ResearchSplitButton } from './ResearchSplitButton'
 import { isResearchWindowSurface } from './research-window-surface'
@@ -169,7 +170,7 @@ export function ResearchEmptyState({
 /** Rarely needed facts (paths, commits, provenance), collapsed under one "Details" line. */
 export function ResearchDetails({
   rows,
-  summary = 'Details',
+  summary = translate('research.runInspector.details.summary', 'Details'),
   children
 }: {
   rows: readonly (readonly [label: string, value: React.ReactNode])[]

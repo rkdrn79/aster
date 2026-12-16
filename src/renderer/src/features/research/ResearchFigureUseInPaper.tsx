@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
+import { paperCopyText } from './research-figure-texts'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -125,7 +127,13 @@ function UseInPaperForm({
       if (cause instanceof FigurePublishConflict) {
         toastPublishConflict(cause, () => publish(true))
       } else {
-        toast.error(`The PDF was not copied to the paper. ${errorText(cause)}`)
+        toast.error(
+          translate(
+            'research.figures.ui.FigureUseInPaper.374703c2',
+            'The PDF was not copied to the paper. {{value0}}',
+            { value0: errorText(cause) }
+          )
+        )
       }
       return null
     }
@@ -151,7 +159,13 @@ function UseInPaperForm({
       })
       onClose()
     } catch (cause) {
-      toast.error(`The figure was not inserted. ${errorText(cause)}`)
+      toast.error(
+        translate(
+          'research.figures.ui.FigureUseInPaper.e58e766f',
+          'The figure was not inserted. {{value0}}',
+          { value0: errorText(cause) }
+        )
+      )
     } finally {
       setBusy(false)
     }
@@ -162,7 +176,7 @@ function UseInPaperForm({
     try {
       const published = await publish()
       if (published && published !== 'beside') {
-        toastPublished(published, 'Updated')
+        toastPublished(published, 'updated')
       }
     } finally {
       setBusy(false)
@@ -172,38 +186,58 @@ function UseInPaperForm({
   return (
     <DialogContent className="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>Use in paper</DialogTitle>
-        <DialogDescription>Put this figure in the manuscript, or copy its LaTeX</DialogDescription>
+        <DialogTitle>
+          {translate('research.figures.ui.FigureUseInPaper.424d9a73', 'Use in paper')}
+        </DialogTitle>
+        <DialogDescription>
+          {translate(
+            'research.figures.ui.FigureUseInPaper.fec807b3',
+            'Put this figure in the manuscript, or copy its LaTeX'
+          )}
+        </DialogDescription>
         <div
           role="status"
           className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
         >
           {status === null ? (
-            'Checking the PDF…'
+            translate('research.figures.ui.FigureUseInPaper.c4cf5594', 'Checking the PDF…')
           ) : status.pdfFresh ? (
             <>
-              PDF up to date · vector ·{' '}
-              {page ? pageSizeText(page.widthIn, page.heightIn) : 'no page'}
+              {translate('research.figures.paper.pdfFresh', 'PDF up to date · vector · {{size}}', {
+                size: page
+                  ? pageSizeText(page.widthIn, page.heightIn)
+                  : translate('research.figures.paper.noPage', 'no page')
+              })}
               <Button
                 size="xs"
                 variant="ghost"
-                aria-label="Reveal the PDF"
+                aria-label={translate(
+                  'research.figures.ui.FigureUseInPaper.fe51cbff',
+                  'Reveal the PDF'
+                )}
                 onClick={() => revealProjectFile(target.owner, pdfPath)}
               >
-                Reveal
+                {translate('research.figures.ui.FigureUseInPaper.6690c687', 'Reveal')}
               </Button>
             </>
           ) : (
             <>
-              {status.hasPdf ? 'PDF outdated' : 'No PDF yet'}
+              {status.hasPdf
+                ? translate('research.figures.ui.FigureUseInPaper.38a9ed4f', 'PDF outdated')
+                : translate('research.figures.ui.FigureUseInPaper.5e5d4814', 'No PDF yet')}
               <Button
                 size="xs"
                 variant="outline"
-                aria-label="Regenerate the PDF"
+                aria-label={translate(
+                  'research.figures.ui.FigureUseInPaper.bf80c9f7',
+                  'Regenerate the PDF'
+                )}
                 disabled={regenerating}
                 onClick={() => void regenerate()}
               >
-                {regenerating ? 'Saving…' : 'Regenerate'}
+                {regenerating
+                  ? translate('research.figures.ui.FigureUseInPaper.b58f455b', 'Saving…')
+                  : translate('research.figures.ui.FigureUseInPaper.3ea84b6e', 'Regenerate')}
               </Button>
             </>
           )}
@@ -211,25 +245,22 @@ function UseInPaperForm({
         {status?.copyPath && !beside ? (
           <div
             role="status"
-            aria-label="Paper copy"
+            aria-label={translate('research.figures.ui.FigureUseInPaper.f03f6b66', 'Paper copy')}
             className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
           >
-            {copyState === 'outdated'
-              ? 'Paper copy outdated'
-              : copyState === 'missing'
-                ? 'Paper copy missing'
-                : copyState === 'current'
-                  ? `Paper copy up to date · ${status.copyPath}`
-                  : `Not in the paper yet · Insert copies the PDF to ${status.copyPath}`}
+            {paperCopyText(copyState, status.copyPath)}
             {copyStale ? (
               <Button
                 size="xs"
                 variant="outline"
-                aria-label="Update in paper"
+                aria-label={translate(
+                  'research.figures.ui.FigureUseInPaper.76b4e578',
+                  'Update in paper'
+                )}
                 disabled={busy}
                 onClick={() => void updateInPaper()}
               >
-                Update in paper
+                {translate('research.figures.ui.FigureUseInPaper.76b4e578', 'Update in paper')}
               </Button>
             ) : null}
           </div>
@@ -238,33 +269,47 @@ function UseInPaperForm({
       <div className="space-y-3">
         {usages.length && manuscript ? (
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            Used at line {usages.join(', ')} of {manuscript.split('/').pop()}
+            {translate('research.figures.paper.usedAt', 'Used at line {{lines}} of {{file}}', {
+              lines: usages.join(', '),
+              file: manuscript.split('/').pop()
+            })}
             <Button
               size="xs"
               variant="outline"
-              aria-label={`Go to line ${usages[0]}`}
+              aria-label={translate(
+                'research.figures.ui.FigureUseInPaper.a459e9c0',
+                'Go to line {{value0}}',
+                { value0: usages[0] }
+              )}
               onClick={() => {
                 revealManuscriptLine(target.owner, manuscript, usages[0], 0)
                 onClose()
               }}
             >
-              Go to
+              {translate('research.figures.ui.FigureUseInPaper.11ecf925', 'Go to')}
             </Button>
           </p>
         ) : null}
         <div className="space-y-2">
-          <Label htmlFor="figure-caption">Caption</Label>
+          <Label htmlFor="figure-caption">
+            {translate('research.figures.ui.FigureUseInPaper.2a4b28e0', 'Caption')}
+          </Label>
           <Textarea
             id="figure-caption"
             rows={3}
             value={caption}
-            placeholder="What the reader should take from the figure"
+            placeholder={translate(
+              'research.figures.ui.FigureUseInPaper.477aef1a',
+              'What the reader should take from the figure'
+            )}
             onChange={(event) => setCaption(event.target.value)}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2">
-            <Label htmlFor="figure-label">Label</Label>
+            <Label htmlFor="figure-label">
+              {translate('research.figures.ui.FigureUseInPaper.249ccd06', 'Label')}
+            </Label>
             <Input
               id="figure-label"
               value={label}
@@ -272,7 +317,9 @@ function UseInPaperForm({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="figure-position">Insert after</Label>
+            <Label htmlFor="figure-position">
+              {translate('research.figures.ui.FigureUseInPaper.79761d26', 'Insert after')}
+            </Label>
             <select
               id="figure-position"
               value={afterLine ?? ''}
@@ -280,7 +327,11 @@ function UseInPaperForm({
               className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm"
               onChange={(event) => setAfter(Number(event.target.value))}
             >
-              {sections.length ? null : <option value="">No sections found</option>}
+              {sections.length ? null : (
+                <option value="">
+                  {translate('research.figures.ui.FigureUseInPaper.23d269a9', 'No sections found')}
+                </option>
+              )}
               {sections.map((section) => (
                 <option key={section.line} value={section.line}>
                   {`${'  '.repeat(section.level - 1)}§ ${section.title}`}
@@ -296,7 +347,10 @@ function UseInPaperForm({
       <DialogFooter>
         <Button
           variant="ghost"
-          aria-label="Copy the figure block"
+          aria-label={translate(
+            'research.figures.ui.FigureUseInPaper.209259d4',
+            'Copy the figure block'
+          )}
           onClick={() =>
             void publish().then((published) => {
               if (published === null) {
@@ -307,22 +361,41 @@ function UseInPaperForm({
                 .then(() =>
                   toast.success(
                     published === 'beside'
-                      ? 'Figure block copied.'
-                      : `Figure block copied; the PDF is at ${published.pdf}.`
+                      ? translate(
+                          'research.figures.ui.FigureUseInPaper.2b33e320',
+                          'Figure block copied.'
+                        )
+                      : translate(
+                          'research.figures.ui.FigureUseInPaper.a539fd84',
+                          'Figure block copied; the PDF is at {{value0}}.',
+                          { value0: published.pdf }
+                        )
                   )
                 )
             })
           }
         >
-          Copy block
+          {translate('research.figures.ui.FigureUseInPaper.3f889177', 'Copy block')}
         </Button>
         <Button
-          aria-label="Insert into the manuscript"
+          aria-label={translate(
+            'research.figures.ui.FigureUseInPaper.52863df6',
+            'Insert into the manuscript'
+          )}
           disabled={!manuscript || !text || afterLine === null || busy || usages.length > 0}
-          title={usages.length ? 'The paper already includes this figure.' : undefined}
+          title={
+            usages.length
+              ? translate(
+                  'research.figures.ui.FigureUseInPaper.4422995b',
+                  'The paper already includes this figure.'
+                )
+              : undefined
+          }
           onClick={() => void insert()}
         >
-          {busy ? 'Inserting…' : 'Insert'}
+          {busy
+            ? translate('research.figures.ui.FigureUseInPaper.fec87d6d', 'Inserting…')
+            : translate('research.figures.ui.FigureUseInPaper.491ac590', 'Insert')}
         </Button>
       </DialogFooter>
     </DialogContent>

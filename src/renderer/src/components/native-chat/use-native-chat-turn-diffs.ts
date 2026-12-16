@@ -11,7 +11,8 @@ const NO_TURN_DIFFS: ReadonlyMap<string, NativeChatTurnDiff> = new Map()
 export function useNativeChatTurnDiffs(
   turns: NativeChatTurnRows | null,
   subagentRows: readonly NativeChatSubagentRow[],
-  subagentSectionsOf: ReadonlyMap<string, readonly string[]>
+  subagentSectionsOf: ReadonlyMap<string, readonly string[]>,
+  includeEditTools = false
 ): ReadonlyMap<string, NativeChatTurnDiff> {
   return useMemo(() => {
     if (!turns) {
@@ -22,7 +23,8 @@ export function useNativeChatTurnDiffs(
       merged.messages,
       merged.turnKeys,
       subagentSectionsOf,
-      turns.partialTurnKey
+      turns.partialTurnKey,
+      includeEditTools
     )
-  }, [subagentRows, subagentSectionsOf, turns])
+  }, [includeEditTools, subagentRows, subagentSectionsOf, turns])
 }

@@ -24,24 +24,81 @@ import {
 import { selectionUnits } from './research-figure-geometry-edit'
 import type { InspectorContext } from './research-figure-inspector-registry'
 import { InspectorHeading, InspectorNumber } from './ResearchFigureInspectorParts'
+import { translate } from '@/i18n/i18n'
 
 type Target = 'selection' | 'page'
+
+/** "Align left edges to the page": the edge's label, then what it lines up with. */
+function alignTo(label: string, target: Target): string {
+  return target === 'page'
+    ? translate('research.figures.align.toPage', '{{label}} to the page', { label })
+    : translate('research.figures.align.toSelection', '{{label}} to the selection', { label })
+}
 
 /** Eight icon buttons fit the Inspector's 248 px in one row. */
 const ICON_BUTTON =
   'flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5 [&_svg]:text-muted-foreground'
 
-const EDGES: readonly { edge: AlignEdge; label: string; icon: LucideIcon }[] = [
-  { edge: 'left', label: 'Align left edges', icon: AlignStartVertical },
-  { edge: 'center', label: 'Align centres (horizontally)', icon: AlignCenterVertical },
-  { edge: 'right', label: 'Align right edges', icon: AlignEndVertical },
-  { edge: 'top', label: 'Align top edges', icon: AlignStartHorizontal },
-  { edge: 'middle', label: 'Align middles (vertically)', icon: AlignCenterHorizontal },
-  { edge: 'bottom', label: 'Align bottom edges', icon: AlignEndHorizontal }
+// Why getters: the label follows the language when it is read, not when the module loads.
+const EDGES: readonly { edge: AlignEdge; readonly label: string; icon: LucideIcon }[] = [
+  {
+    edge: 'left',
+    get label() {
+      return translate('research.figures.align.left', 'Align left edges')
+    },
+    icon: AlignStartVertical
+  },
+  {
+    edge: 'center',
+    get label() {
+      return translate('research.figures.align.center', 'Align centres (horizontally)')
+    },
+    icon: AlignCenterVertical
+  },
+  {
+    edge: 'right',
+    get label() {
+      return translate('research.figures.align.right', 'Align right edges')
+    },
+    icon: AlignEndVertical
+  },
+  {
+    edge: 'top',
+    get label() {
+      return translate('research.figures.align.top', 'Align top edges')
+    },
+    icon: AlignStartHorizontal
+  },
+  {
+    edge: 'middle',
+    get label() {
+      return translate('research.figures.align.middle', 'Align middles (vertically)')
+    },
+    icon: AlignCenterHorizontal
+  },
+  {
+    edge: 'bottom',
+    get label() {
+      return translate('research.figures.align.bottom', 'Align bottom edges')
+    },
+    icon: AlignEndHorizontal
+  }
 ]
-const SPREAD: readonly { axis: DistributeAxis; label: string; icon: LucideIcon }[] = [
-  { axis: 'x', label: 'Equal gaps across', icon: AlignHorizontalDistributeCenter },
-  { axis: 'y', label: 'Equal gaps down', icon: AlignVerticalDistributeCenter }
+const SPREAD: readonly { axis: DistributeAxis; readonly label: string; icon: LucideIcon }[] = [
+  {
+    axis: 'x',
+    get label() {
+      return translate('research.figures.align.across', 'Equal gaps across')
+    },
+    icon: AlignHorizontalDistributeCenter
+  },
+  {
+    axis: 'y',
+    get label() {
+      return translate('research.figures.align.down', 'Equal gaps down')
+    },
+    icon: AlignVerticalDistributeCenter
+  }
 ]
 
 /**
@@ -69,7 +126,11 @@ export function InspectorAlignSection({
     <div>
       <InspectorHeading
         aside={
-          <div role="radiogroup" aria-label="Align to" className="flex text-2xs">
+          <div
+            role="radiogroup"
+            aria-label={translate('research.figures.align.alignTo', 'Align to')}
+            className="flex text-2xs"
+          >
             {(['selection', 'page'] as const).map((entry) => (
               <button
                 key={entry}
@@ -80,22 +141,28 @@ export function InspectorAlignSection({
                 className="rounded px-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 aria-checked:text-foreground aria-checked:underline"
                 onClick={() => setChosen(entry)}
               >
-                {entry === 'selection' ? 'Selection' : 'Page'}
+                {entry === 'selection'
+                  ? translate('research.figures.align.selection', 'Selection')
+                  : translate('research.figures.align.page', 'Page')}
               </button>
             ))}
           </div>
         }
       >
-        Align
+        {translate('research.figures.align.heading', 'Align')}
       </InspectorHeading>
-      <div role="group" aria-label="Align" className="flex items-center px-2">
+      <div
+        role="group"
+        aria-label={translate('research.figures.align.heading', 'Align')}
+        className="flex items-center px-2"
+      >
         {EDGES.map(({ edge, label, icon: Icon }) => (
           <button
             key={edge}
             type="button"
             className={ICON_BUTTON}
-            aria-label={`${label} to the ${target}`}
-            title={`${label} to the ${target}`}
+            aria-label={alignTo(label, target)}
+            title={alignTo(label, target)}
             disabled={!reference || !units.length}
             onClick={() => {
               if (reference) {
@@ -113,7 +180,13 @@ export function InspectorAlignSection({
             type="button"
             className={ICON_BUTTON}
             aria-label={label}
-            title={units.length < 3 ? `${label} (select 3 or more)` : label}
+            title={
+              units.length < 3
+                ? translate('research.figures.align.need3', '{{label}} (select 3 or more)', {
+                    label
+                  })
+                : label
+            }
             disabled={units.length < 3}
             onClick={() => run((elements) => distributeUnits(elements, units, axis))}
           >
@@ -124,7 +197,7 @@ export function InspectorAlignSection({
       {units.length >= 2 ? (
         <div className="grid grid-cols-2 gap-1 px-3 pt-1">
           <InspectorNumber
-            label="Gap"
+            label={translate('research.figures.align.gap', 'Gap')}
             value={spacing.gap === null ? null : spacing.gap / FIGURE_UNITS_PER_POINT}
             mixed={spacing.gap === null}
             step={1}
@@ -135,7 +208,9 @@ export function InspectorAlignSection({
             }
           />
           <span className="self-center text-2xs text-muted-foreground">
-            pt {spacing.axis === 'x' ? 'across' : 'down'}
+            {spacing.axis === 'x'
+              ? translate('research.figures.align.ptAcross', 'pt across')
+              : translate('research.figures.align.ptDown', 'pt down')}
           </span>
         </div>
       ) : null}

@@ -256,6 +256,14 @@
   height: var(--segment-h, 0);
 }
 
+/* A control whose segments are taller than their highlight, e.g. a 44 px touch target with a 36 px
+   look: `data-segment-inset` and `--segment-inset` on the list draw the highlight that far in from
+   each edge of the selected segment. */
+[data-segment-inset] > [data-slot='segment-indicator'] {
+  margin-top: var(--segment-inset, 0px);
+  height: calc(var(--segment-h, 0px) - 2 * var(--segment-inset, 0px));
+}
+
 [data-segment-indicator='placed'] > [data-slot='segment-indicator'],
 [data-segment-indicator='ready'] > [data-slot='segment-indicator'] {
   opacity: 1;

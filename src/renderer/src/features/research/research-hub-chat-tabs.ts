@@ -1,0 +1,200 @@
+import { create } from 'zustand'
+import {
+  moveResearchHubChatTabIn,
+  parseResearchHubChatTabs,
+  parseResearchHubClosedChatTabs,
+  reopenResearchHubChatTabIn,
+  withClosedResearchHubChatTab,
+  withoutClosedResearchHubChatTab,
+  withResearchHubChatTab,
+  type ResearchHubChatTabList,
+  type ResearchHubClosedChatTab,
+  type ResearchHubClosedChatTabs
+} from './research-hub-chat-tabs-model'
+import {
+  persistSavedRecord,
+  readSavedRecord,
+  type SavedRecord
+} from './research-hub-chat-tabs-storage'
+import { researchHubChatKey, type ResearchHubScope } from './research-hub-scope'
+
+export const RESEARCH_HUB_CHAT_TABS_STORAGE_KEY = 'aster.research-hub-chat-tabs.v1'
+export const RESEARCH_HUB_CLOSED_CHAT_TABS_STORAGE_KEY = 'aster.research-hub-closed-chat-tabs.v1'
+
+type ResearchHubChatTabsState = {
+  /** Each project's open chats, keyed like the hub's shown chat (host and workspace). */
+  tabs: SavedRecord<ResearchHubChatTabList>
+  /** Each project's recently closed tabs, newest last, for ⌘⇧T and Undo. */
+  closed: SavedRecord<ResearchHubClosedChatTabs>
+}
+
+function sameList(left: ResearchHubChatTabList, right: ResearchHubChatTabList): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index])
+}
+
+function sameStack(left: ResearchHubClosedChatTabs, right: ResearchHubClosedChatTabs): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (entry, index) =>
+        entry.sessionId === right[index].sessionId && entry.index === right[index].index
+    )
+  )
+}
+
+export function readResearchHubChatTabs(): SavedRecord<ResearchHubChatTabList> {
+  return readSavedRecord(RESEARCH_HUB_CHAT_TABS_STORAGE_KEY, parseResearchHubChatTabs)
+}
+
+export function readResearchHubClosedChatTabs(): SavedRecord<ResearchHubClosedChatTabs> {
+  return readSavedRecord(RESEARCH_HUB_CLOSED_CHAT_TABS_STORAGE_KEY, parseResearchHubClosedChatTabs)
+}
+
+export const useResearchHubChatTabs = create<ResearchHubChatTabsState>(() => ({
+  tabs: readResearchHubChatTabs(),
+  closed: readResearchHubClosedChatTabs()
+}))
+
+function update(
+  scope: ResearchHubScope,
+  change: (list: ResearchHubChatTabList | undefined) => ResearchHubChatTabList | undefined
+): void {
+  const key = researchHubChatKey(scope)
+  const { tabs } = useResearchHubChatTabs.getState()
+  const current = tabs[key]
+  const next = change(current)
+  if (next === undefined || (current !== undefined && sameList(current, next))) {
+    return
+  }
+  useResearchHubChatTabs.setState({
+    tabs: persistSavedRecord(
+      RESEARCH_HUB_CHAT_TABS_STORAGE_KEY,
+      parseResearchHubChatTabs,
+      sameList,
+      tabs,
+      key,
+      next
+    )
+  })
+}
+
+function updateClosed(
+  scope: ResearchHubScope,
+  change: (stack: ResearchHubClosedChatTabs) => ResearchHubClosedChatTabs
+): void {
+  const key = researchHubChatKey(scope)
+  const { closed } = useResearchHubChatTabs.getState()
+  const current = closed[key] ?? []
+  const next = change(current)
+  if (next === current || sameStack(current, next)) {
+    return
+  }
+  useResearchHubChatTabs.setState({
+    closed: persistSavedRecord(
+      RESEARCH_HUB_CLOSED_CHAT_TABS_STORAGE_KEY,
+      parseResearchHubClosedChatTabs,
+      sameStack,
+      closed,
+      key,
+      next
+    )
+  })
+}
+
+/** The project's open chats in strip order; undefined until it has ever had one open. */
+export function researchHubChatTabList(
+  scope: ResearchHubScope
+): ResearchHubChatTabList | undefined {
+  return useResearchHubChatTabs.getState().tabs[researchHubChatKey(scope)]
+}
+
+/** The project's recently closed tabs, newest last. */
+export function researchHubClosedChatTabs(scope: ResearchHubScope): ResearchHubClosedChatTabs {
+  return useResearchHubChatTabs.getState().closed[researchHubChatKey(scope)] ?? []
+}
+
+export function useResearchHubChatTabList(
+  scope: ResearchHubScope | null
+): ResearchHubChatTabList | undefined {
+  return useResearchHubChatTabs((state) =>
+    scope ? state.tabs[researchHubChatKey(scope)] : undefined
+  )
+}
+
+/** Opens a chat's tab, or keeps the one it has: every way of showing a chat in the hub ends here. */
+export function openResearchHubChatTab(scope: ResearchHubScope, sessionId: string): void {
+  update(scope, (list) => withResearchHubChatTab(list ?? [], sessionId))
+  updateClosed(scope, (stack) => withoutClosedResearchHubChatTab(stack, sessionId))
+}
+
+/**
+ * A project the hub showed before tabs existed starts with the chat it showed; one that already
+ * has tabs (even none left open) keeps them.
+ */
+export function seedResearchHubChatTabs(scope: ResearchHubScope, sessionId: string): void {
+  update(scope, (list) => (list === undefined ? [sessionId] : undefined))
+}
+
+/**
+ * Closes a tab and remembers where it was. `live` is the strip as drawn (chats that still exist),
+ * so tabs of chats deleted elsewhere leave storage too. The chat itself stays in the sidebar.
+ */
+export function closeResearchHubChatTab(
+  scope: ResearchHubScope,
+  sessionId: string,
+  live: ResearchHubChatTabList
+): ResearchHubClosedChatTab | null {
+  const index = live.indexOf(sessionId)
+  update(scope, () => live.filter((id) => id !== sessionId))
+  if (index === -1) {
+    return null
+  }
+  const entry = { sessionId, index }
+  updateClosed(scope, (stack) => withClosedResearchHubChatTab(stack, entry))
+  return entry
+}
+
+/** Puts a closed tab back where it was (⌘⇧T, or Undo on its toast). */
+export function reopenResearchHubChatTab(
+  scope: ResearchHubScope,
+  entry: ResearchHubClosedChatTab,
+  live: ResearchHubChatTabList
+): void {
+  update(scope, () => reopenResearchHubChatTabIn(live, entry))
+  updateClosed(scope, (stack) => withoutClosedResearchHubChatTab(stack, entry.sessionId))
+}
+
+/** Moves a tab to a slot of the strip as drawn (see moveResearchHubChatTabIn). */
+export function moveResearchHubChatTab(
+  scope: ResearchHubScope,
+  sessionId: string,
+  slot: number,
+  live: ResearchHubChatTabList
+): void {
+  update(scope, () => moveResearchHubChatTabIn(live, sessionId, slot))
+}
+
+/** A deleted chat leaves the strip, and the closed tabs, of the workspace it lived in. */
+export function forgetResearchHubChatTab(scope: ResearchHubScope, sessionId: string): void {
+  update(scope, (list) =>
+    list?.includes(sessionId) ? list.filter((id) => id !== sessionId) : undefined
+  )
+  updateClosed(scope, (stack) => withoutClosedResearchHubChatTab(stack, sessionId))
+}
+
+let followingOtherWindows = false
+
+/** Another window's saved tabs replace this window's copy, so a tab opened there shows here. */
+export function followResearchHubChatTabsFromOtherWindows(): void {
+  if (followingOtherWindows || typeof window === 'undefined') {
+    return
+  }
+  followingOtherWindows = true
+  window.addEventListener('storage', (event) => {
+    if (event.key === RESEARCH_HUB_CHAT_TABS_STORAGE_KEY) {
+      useResearchHubChatTabs.setState({ tabs: readResearchHubChatTabs() })
+    } else if (event.key === RESEARCH_HUB_CLOSED_CHAT_TABS_STORAGE_KEY) {
+      useResearchHubChatTabs.setState({ closed: readResearchHubClosedChatTabs() })
+    }
+  })
+}

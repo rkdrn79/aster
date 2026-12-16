@@ -1,3 +1,7 @@
+import { showResearchTabInHub } from '@/features/research/research-hub-chat-open'
+import { researchWindowSurfaceTarget } from '@/features/research/research-window-surface'
+import { isWebClientLocation } from '@/lib/web-client-location'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/constants'
 import type { SplitTerminalPaneDetail } from '@/constants/terminal'
 import { requestBackgroundTerminalWorktreeMount } from '@/components/terminal/background-terminal-worktree-mount'
 import {
@@ -133,6 +137,10 @@ export function registerTerminalUiRoutingIpcBridge(unsubs: (() => void)[]): void
         flashFocusedPane,
         scrollToBottomIfOutputSinceLastView
       }) => {
+        // Why: in the Research layout a terminal opens as its project's Terminal panel.
+        if (showResearchTabInHub(worktreeId, tabId)) {
+          return
+        }
         const store = useAppStore.getState()
         revealWorkspaceSurface(store, worktreeId)
         store.setActiveTab(tabId)
@@ -176,6 +184,18 @@ export function registerTerminalUiRoutingIpcBridge(unsubs: (() => void)[]): void
         store.activeWorktreeId !== worktreeId
       ) {
         return
+      }
+      if (
+        store.settings?.researchUiEnabled === true &&
+        worktreeId !== FLOATING_TERMINAL_WORKTREE_ID &&
+        researchWindowSurfaceTarget() === null &&
+        !isWebClientLocation() &&
+        (tab?.contentType === 'agent-session' || tab?.contentType === 'terminal')
+      ) {
+        // Why: the Research layout shows chats in its hub; a courtesy reveal never navigates.
+        if (!userInitiated || showResearchTabInHub(worktreeId, tab.entityId)) {
+          return
+        }
       }
       if (!tab) {
         if (browserTarget) {

@@ -16,6 +16,7 @@ import type { FloatingWorkspacePanelState } from './use-floating-workspace-panel
 import { ResearchWorkbench, ResearchRunStatus } from '@/features/research/ResearchWorkbench'
 import { ResearchLanding } from '@/features/research/ResearchLanding'
 import { ResearchSlackBackgroundTaskMonitor } from '@/features/research/ResearchSlackBackgroundTaskMonitor'
+import { ResearchAgentDialogs } from '@/features/research/ResearchAgentDialogs'
 import { ResearchPreviewPage } from '@/features/research/ResearchPreviewPage'
 import { isResearchPage } from '@/features/research/research-navigation'
 import { ResearchSplitRow } from '@/features/research/ResearchSplitRow'
@@ -168,6 +169,7 @@ export function AppWorkspaceShell(props: {
       )}
     >
       {layout.researchUiEnabled ? <ResearchSlackBackgroundTaskMonitor /> : null}
+      {layout.researchUiEnabled ? <ResearchAgentDialogs /> : null}
       {/* Why data-inset: app-shell.css floats the sidebar and main area as rounded panels on the shell. */}
       <div className="app-shell-row flex flex-row flex-1 min-h-0 overflow-hidden" data-inset="true">
         {/* Why: the shell's top gap above the panels is window chrome too, so it moves the window like
@@ -287,7 +289,7 @@ export function AppWorkspaceShell(props: {
                               'Terminal, browser, or editor rendering failed in this workspace. Retry to remount it.'
                             )}
                           >
-                            {/* Why: Workbench chats open panel links into the project's hub too. */}
+                            {/* Why: the Code layout's chats open panel links into the project's hub too. */}
                             <NativeChatPanelLinkContext.Provider
                               value={layout.researchUiEnabled ? openResearchPanelLink : null}
                             >

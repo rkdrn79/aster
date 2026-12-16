@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,7 +42,11 @@ export function OutputSource({ run }: { run: ResearchRunRecord }): React.JSX.Ele
         )
       }))
     } catch (cause) {
-      setError(`Could not save the output file. ${researchErrorText(cause)}`)
+      setError(
+        translate('research.qualitative.saveFailed', 'Could not save the output file. {{error}}', {
+          error: researchErrorText(cause)
+        })
+      )
     } finally {
       setSaving(false)
     }
@@ -49,14 +54,14 @@ export function OutputSource({ run }: { run: ResearchRunRecord }): React.JSX.Ele
   return (
     <div className="space-y-1">
       <label className="text-xs text-muted-foreground" htmlFor={`outputs-${run.id}`}>
-        {run.name} output file
+        {translate('research.qualitative.outputFile', '{{name}} output file', { name: run.name })}
       </label>
       <div className="flex gap-2">
         <Input
           id={`outputs-${run.id}`}
           value={path}
           onChange={(event) => setPath(event.target.value)}
-          placeholder="outputs.jsonl path"
+          placeholder={translate('research.qualitative.pathPlaceholder', 'outputs.jsonl path')}
           className="min-w-0 flex-1"
         />
         <Button
@@ -65,7 +70,7 @@ export function OutputSource({ run }: { run: ResearchRunRecord }): React.JSX.Ele
           disabled={saving || path === (run.outputsPath ?? '')}
           onClick={() => void save()}
         >
-          Save
+          {translate('research.qualitative.save', 'Save')}
         </Button>
       </div>
       {error ? (
@@ -97,20 +102,26 @@ export function SampleCard({
         <div className="mt-3 space-y-3">
           {sample.prompt !== null ? (
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Prompt</p>
+              <p className="text-xs font-medium text-muted-foreground">
+                {translate('research.qualitative.prompt', 'Prompt')}
+              </p>
               <pre className="mt-1 whitespace-pre-wrap break-words text-xs">{sample.prompt}</pre>
             </div>
           ) : null}
           {sample.output !== null ? (
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Output</p>
+              <p className="text-xs font-medium text-muted-foreground">
+                {translate('research.qualitative.output', 'Output')}
+              </p>
               <pre className="mt-1 whitespace-pre-wrap break-words text-sm">{sample.output}</pre>
             </div>
           ) : null}
           <SampleMedia run={run} sample={sample} title={title} />
         </div>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">Not in this run</p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {translate('research.qualitative.notInRun', 'Not in this run')}
+        </p>
       )}
       {footer}
     </div>

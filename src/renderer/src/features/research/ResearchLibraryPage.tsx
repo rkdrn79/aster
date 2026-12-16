@@ -4,7 +4,6 @@ import { useShallow } from 'zustand/react/shallow'
 import { BookOpen } from 'lucide-react'
 import type { PdfNavigationRequest } from '@/components/editor/PdfViewer'
 import { createBrowserUuid } from '@/lib/browser-uuid'
-import { extractIpcErrorMessage } from '@/lib/ipc-error'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import {
@@ -14,15 +13,26 @@ import {
   type LibraryScope,
   type PaperHighlight
 } from '../../../../shared/research/research-library'
-import { ResearchLibraryAddActions, ResearchLibraryEmptyPapers } from './ResearchLibraryAddActions'
-import { ResearchLibraryArxivDialog } from './research-library-arxiv-dialog'
+import {
+  ResearchLibraryAddActions,
+  ResearchLibraryDropHint,
+  ResearchLibraryEmptyPapers,
+  ResearchLibraryLoading
+} from './ResearchLibraryAddActions'
+import { ResearchLibraryAddDialog } from './research-library-add-dialog'
 import { ResearchLibraryPaperForm, type PaperDraft } from './research-library-paper-form'
-import { ResearchLibraryPaperList, newestFirst } from './research-library-paper-list'
+import {
+  ResearchLibraryPaperList,
+  filterLibraryPapers,
+  newestFirst
+} from './research-library-paper-list'
+import { useLibraryListState } from './research-library-list-state'
+import { useResearchLibraryIntake } from './use-research-library-intake'
+import { researchRecordsReachable } from './research-host-records'
 import { ResearchLibraryPaperPanel, type PaperPanelTab } from './research-library-paper-panel'
 import {
   addLibraryPaper,
   addPaperHighlight,
-  importPdfPaper,
   updateLibraryPaper
 } from './research-library-paper-records'
 import { ResearchLibraryReader, libraryPaperPdfFile } from './research-library-reader'
@@ -37,7 +47,6 @@ import {
 import { useReadingLanguage } from './research-reading-language'
 import type { ReaderSelectionAction } from './research-library-selection-toolbar'
 import { useResearchLibrary } from './research-library-store'
-import { importBibliographyWithToasts } from './research-library-bibliography-toasts'
 import {
   consumeLibraryAgentFocus,
   subscribeLibraryAgentFocus
@@ -84,17 +93,22 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
     return unsubscribe
   }, [scopeKey])
   const [navigation, setNavigation] = useState<PdfNavigationRequest | null>(null)
-  const [arxivOpen, setArxivOpen] = useState(false)
+
   const [language, setLanguage] = useReadingLanguage()
   const [actionError, setActionError] = useState<string | null>(null)
-  const [importingBibliography, setImportingBibliography] = useState(false)
-  const [bibliographyProgress, setBibliographyProgress] = useState<string | null>(null)
   const canImportFiles = scope.hostId === 'local' && Boolean(window.api.researchLibrary?.importPdf)
+  const serverReachable = researchRecordsReachable(scope.hostId)
+  const query = useLibraryListState((state) => state.query)
+  const filter = useLibraryListState((state) => state.filter)
 
   const papers = useMemo(
     () =>
       (document?.papers ?? []).filter((paper) => isPaperInScope(paper, scope)).sort(newestFirst),
     [document, scope]
+  )
+  const shownPapers = useMemo(
+    () => filterLibraryPapers(papers, query, filter),
+    [papers, query, filter]
   )
   const highlightsByPaper = useMemo(() => {
     const grouped = new Map<string, PaperHighlight[]>()
@@ -122,6 +136,30 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
       setListOpen(false)
     }
   }
+
+  const {
+    root,
+    addOpen,
+    setAddOpen,
+    pastedReference,
+    clearPastedReference,
+    dropping,
+    dropProps,
+    openAddWith,
+    copyShownBibtex,
+    saveShownBibtex,
+    importPdf,
+    importBibliography,
+    attachPdf,
+    importingBibliography,
+    bibliographyProgress
+  } = useResearchLibraryIntake({
+    scope,
+    canImportFiles,
+    shownPapers,
+    openPaper,
+    onError: setActionError
+  })
 
   async function sendRequest(paper: LibraryPaper, request: ReadingRequest): Promise<string | null> {
     const file = libraryPaperPdfFile(paper)
@@ -166,66 +204,6 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
     )
   }
 
-  async function importPdf(): Promise<void> {
-    setActionError(null)
-    try {
-      const paper = await importPdfPaper(scope)
-      if (paper) {
-        openPaper(paper.id)
-      }
-    } catch (cause) {
-      setActionError(
-        extractIpcErrorMessage(
-          cause,
-          translate('research.library.page.importPdfFailed', 'The PDF was not imported.')
-        )
-      )
-    }
-  }
-
-  async function importBibliography(): Promise<void> {
-    setActionError(null)
-    setImportingBibliography(true)
-    try {
-      await importBibliographyWithToasts(scope, setBibliographyProgress)
-    } catch (cause) {
-      setActionError(
-        extractIpcErrorMessage(
-          cause,
-          translate(
-            'research.library.page.importBibliographyFailed',
-            'The bibliography was not imported.'
-          )
-        )
-      )
-    } finally {
-      setImportingBibliography(false)
-      setBibliographyProgress(null)
-    }
-  }
-
-  async function attachPdf(paper: LibraryPaper): Promise<void> {
-    setActionError(null)
-    try {
-      const result = await window.api.researchLibrary.importPdf({
-        workspacePath: scope.workspacePath
-      })
-      if (result.status === 'imported') {
-        await updateLibraryPaper(paper.id, (current) => ({
-          ...current,
-          pdfPath: result.relativePath
-        }))
-      }
-    } catch (cause) {
-      setActionError(
-        extractIpcErrorMessage(
-          cause,
-          translate('research.library.page.attachPdfFailed', 'The PDF was not attached.')
-        )
-      )
-    }
-  }
-
   async function savePaper(draft: PaperDraft): Promise<void> {
     if (mode === 'edit' && selectedPaper) {
       await updateLibraryPaper(selectedPaper.id, (current) => ({ ...current, ...draft }))
@@ -252,13 +230,20 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
       papers={papers}
       highlightCounts={highlightCounts}
       selectedPaperId={selectedPaper.id}
+      serverReachable={serverReachable}
       onSelect={openPaper}
+      onEdit={(paperId) => {
+        setSelectedPaperId(paperId)
+        setMode('edit')
+      }}
     />
   ) : null
   return (
     <section
-      className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
+      ref={root}
+      className="relative flex min-h-0 flex-1 flex-col bg-background text-foreground"
       aria-label={translate('research.library.page.label', 'Research library')}
+      {...dropProps}
     >
       <ResearchPageHeader
         title={translate('research.navigation.library', 'Library')}
@@ -286,10 +271,13 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
               canImportFiles={canImportFiles}
               importingBibliography={importingBibliography}
               bibliographyProgress={bibliographyProgress}
+              shownCount={shownPapers.length}
               onManual={() => setMode('new')}
               onImportBibliography={() => void importBibliography()}
               onImportPdf={() => void importPdf()}
-              onArxiv={() => setArxivOpen(true)}
+              onAdd={() => openAddWith(undefined)}
+              onCopyBibtex={copyShownBibtex}
+              onSaveBibtex={saveShownBibtex}
             />
           ) : null
         }
@@ -299,15 +287,15 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
           {errorMessage}
         </p>
       ) : null}
-      {!document ? (
+      {!document && loading ? (
+        <ResearchLibraryLoading />
+      ) : !document ? (
         <ResearchPageBody>
           <ResearchEmptyState
             icon={BookOpen}
             title={translate('research.navigation.library', 'Library')}
           >
-            {loading
-              ? translate('research.window.loading', 'Loading…')
-              : translate('research.library.page.unavailable', 'The library is unavailable.')}
+            {translate('research.library.page.unavailable', 'The library is unavailable.')}
           </ResearchEmptyState>
         </ResearchPageBody>
       ) : mode !== 'read' ? (
@@ -335,8 +323,10 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
               navigation={navigation}
               paperListOpen={listOpen}
               onTogglePaperList={() => setListOpen((value) => !value)}
+              serverReachable={serverReachable}
               onSelectionAction={handleSelection}
               onAttachPdf={canImportFiles ? () => attachPdf(selectedPaper) : null}
+              onEdit={() => setMode('edit')}
             />
           }
           panel={
@@ -364,14 +354,21 @@ function ResearchLibraryWorkspace({ scope }: { scope: LibraryScope }): React.JSX
       ) : (
         <ResearchLibraryEmptyPapers
           canImportFiles={canImportFiles}
-          onArxiv={() => setArxivOpen(true)}
+          onAdd={() => openAddWith(undefined)}
           onImportPdf={() => void importPdf()}
         />
       )}
-      <ResearchLibraryArxivDialog
+      {dropping ? <ResearchLibraryDropHint /> : null}
+      <ResearchLibraryAddDialog
         scope={scope}
-        open={arxivOpen}
-        onOpenChange={setArxivOpen}
+        open={addOpen}
+        initialReference={pastedReference}
+        onOpenChange={(next) => {
+          setAddOpen(next)
+          if (!next) {
+            clearPastedReference()
+          }
+        }}
         onOpenPaper={openPaper}
       />
     </section>

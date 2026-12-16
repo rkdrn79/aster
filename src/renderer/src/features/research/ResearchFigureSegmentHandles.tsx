@@ -8,6 +8,7 @@ import type { Point } from './research-figure-orthogonal-route'
 import { localPoints } from './research-figure-scene-updates'
 import type { CanvasViewport } from './ResearchFigureCanvasOverlays'
 import type { SettleScene } from './use-figure-inspector'
+import { translate } from '@/i18n/i18n'
 
 type View = {
   arrow: string
@@ -127,8 +128,14 @@ export function ResearchFigureSegmentHandles({
           <button
             key={handle.run}
             type="button"
-            aria-label="Connector segment: drag to move it sideways"
-            title="Drag to move this segment sideways; the connector stays at right angles"
+            aria-label={translate(
+              'research.figures.segment.aria',
+              'Connector segment: drag to move it sideways'
+            )}
+            title={translate(
+              'research.figures.segment.tip',
+              'Drag to move this segment sideways; the connector stays at right angles'
+            )}
             className="research-figure-gap-handle pointer-events-auto absolute"
             style={{
               left: left - (flat ? 8 : 2.5),

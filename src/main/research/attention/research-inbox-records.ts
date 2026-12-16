@@ -107,6 +107,7 @@ async function claimItems(
         key: file,
         ref: { file, count: entries.length },
         title: `${entries.length} number${entries.length === 1 ? '' : 's'} with no record in ${file}`,
+        words: { key: 'claim-unbacked', params: { count: entries.length, file } },
         at: '',
         record: { file, entries }
       })
@@ -185,6 +186,7 @@ export async function researchRecordInboxItems(
             key: skeleton.section,
             ref: { section: skeleton.section },
             title: `Confirm the ${skeleton.section} outline`,
+            words: { key: 'skeleton', params: { section: skeleton.section } },
             at: skeleton.updatedAt ?? '',
             record: skeleton
           })

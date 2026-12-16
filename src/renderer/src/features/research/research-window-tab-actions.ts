@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import type { Tab } from '../../../../shared/tab-types'
 import type { ResearchWindowFile } from '../../../../shared/research-window-actions'
+import { researchChatTabName, rememberClosedResearchChatName } from './research-chat-person-name'
 import { researchWindowSurfaceTarget } from './research-window-surface'
 
 type ChatTab = Pick<Tab, 'id' | 'entityId' | 'worktreeId'>
@@ -62,10 +63,18 @@ export function openInMainWindowEditor(
 
 export function closeChatTabHere(tab: ChatTab): boolean {
   const state = useAppStore.getState()
-  const open = (state.unifiedTabsByWorktree[tab.worktreeId] ?? []).some(
+  const open = (state.unifiedTabsByWorktree[tab.worktreeId] ?? []).find(
     (entry) => entry.id === tab.id && entry.entityId === tab.entityId
   )
-  return open && state.closeUnifiedTab(tab.id) !== null
+  if (!open) {
+    return false
+  }
+  // Why: results that wait for this chat are asked about by name, which only this tab knows.
+  const name = researchChatTabName(open)
+  if (name && open.contentType === 'agent-session') {
+    rememberClosedResearchChatName(open.entityId, name)
+  }
+  return state.closeUnifiedTab(tab.id) !== null
 }
 
 export function renameChatTabHere(tabId: string, label: string): void {

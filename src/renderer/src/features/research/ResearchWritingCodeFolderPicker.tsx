@@ -9,6 +9,7 @@ import { researchErrorText } from './research-error-text'
 import { researchRecords } from './research-host-record-routes'
 import { researchRecordsReachable, type ResearchRecordsOwner } from './research-host-records'
 import { writingCodeFolderInput } from './research-writing-quick-actions'
+import { translate } from '@/i18n/i18n'
 
 type Props = {
   owner: ResearchRecordsOwner
@@ -103,21 +104,26 @@ export function ResearchWritingCodeFolderPicker({
             title={disabledReason ?? undefined}
             disabled={sending || disabledReason !== null}
           >
-            {sending ? 'Sending…' : label}
+            {sending ? translate('research.writing.revise.sending', 'Sending…') : label}
           </ResearchChip>
         )}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72" data-writing-code-folders="">
         <div className="space-y-3 p-3">
           <div className="space-y-1">
-            <p className="text-[13px] font-medium">Code for the method</p>
+            <p className="text-[13px] font-medium">
+              {translate('research.writing.code.title', 'Code for the method')}
+            </p>
             <p className="text-xs text-muted-foreground">
-              The agent reads these folders and asks what the code cannot show.
+              {translate(
+                'research.writing.code.lead',
+                'The agent reads these folders and asks what the code cannot show.'
+              )}
             </p>
           </div>
           {folders === null ? (
             <p role="status" className="text-xs text-muted-foreground">
-              Listing folders…
+              {translate('research.writing.code.listing', 'Listing folders…')}
             </p>
           ) : folders.length ? (
             <ul className="scrollbar-sleek max-h-56 space-y-0.5 overflow-auto">
@@ -130,19 +136,27 @@ export function ResearchWritingCodeFolderPicker({
                     />
                     <span className="min-w-0 flex-1 truncate font-mono">{folder.path}</span>
                     <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
-                      {folder.files} files
+                      {translate('research.writing.code.files', '{{count}} files', {
+                        count: folder.files,
+                        defaultValue_one: '{{count}} file'
+                      })}
                     </span>
                   </label>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-muted-foreground">No code folders found; type one below.</p>
+            <p className="text-xs text-muted-foreground">
+              {translate('research.writing.code.none', 'No code folders found; type one below.')}
+            </p>
           )}
           <Input
             density="compact"
-            aria-label="Another folder"
-            placeholder="Another folder, e.g. src/model"
+            aria-label={translate('research.writing.code.anotherAria', 'Another folder')}
+            placeholder={translate(
+              'research.writing.code.another',
+              'Another folder, e.g. src/model'
+            )}
             value={other}
             onChange={(event) => setOther(event.target.value)}
           />
@@ -153,7 +167,9 @@ export function ResearchWritingCodeFolderPicker({
           ) : null}
           <div className="flex justify-end">
             <Button size="xs" disabled={sending || chosen.length === 0} onClick={() => void send()}>
-              {sending ? 'Sending…' : 'Send to Writing agent'}
+              {sending
+                ? translate('research.writing.revise.sending', 'Sending…')
+                : translate('research.writing.revise.send', 'Send to Writing agent')}
             </Button>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { resumeResearchLocation } from '@/features/research/research-history-store'
 import { useAppStore } from '@/store'
 import { activateAndRevealWorktree } from '@/lib/worktree-activation'
 import { track } from '@/lib/telemetry'
@@ -240,6 +241,8 @@ export async function openProjectDefaultCheckout({
     } else {
       activateAndRevealWorktree(defaultCheckout.id)
     }
+    // Why: in the Research layout a new project opens on its hub, not the Code layout.
+    resumeResearchLocation(defaultCheckout.id)
     return
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type React from 'react'
 import { toast } from 'sonner'
+import { useSidebarPanelHost } from './sidebar-panel-host'
 import { useAppStore } from '@/store'
 import { getShortcutPlatform } from '@/lib/shortcut-platform'
 import type { InlineInput } from './file-explorer-inline-input-row'
@@ -53,9 +54,13 @@ export function useFileExplorerKeys(opts: {
   scrollToIndex: (index: number) => void
   activeWorktreeId: string | null
 }): void {
-  const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
-  const rightSidebarTab = useAppStore((s) => s.rightSidebarTab)
+  const panelHost = useSidebarPanelHost()
+  const sidebarOpen = useAppStore((s) => s.rightSidebarOpen)
+  const sidebarTab = useAppStore((s) => s.rightSidebarTab)
   const rightSidebarExplorerView = useAppStore((s) => s.rightSidebarExplorerView)
+  // Why: hosted in a hub panel, the explorer takes its keys while that panel is on screen.
+  const rightSidebarOpen = panelHost ? panelHost.visible : sidebarOpen
+  const rightSidebarTab = panelHost ? 'explorer' : sidebarTab
   const keybindings = useAppStore((s) => s.keybindings)
 
   const rowProjectionRef = useRef(opts.rowProjection)

@@ -15,6 +15,7 @@ import { ResearchMetricCurve } from './ResearchMetricCurve'
 import { ResearchComparisonTable } from './ResearchComparisonTable'
 import { ResearchDetails, ResearchEmptyState } from './ResearchPageLayout'
 import { researchErrorText } from './research-error-text'
+import { useCompareSummaryMode } from './research-compare-export'
 import { metricGroupLabel } from './research-metric-label'
 
 function SettingsDiff({ entries }: { entries: ComparedRun[] }): React.JSX.Element {
@@ -118,7 +119,8 @@ export function ResearchExperimentWorkspaceCompare({
   onChooseRuns: () => void
 }): React.JSX.Element {
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null)
-  const [summaryMode, setSummaryMode] = useState<'last' | 'best'>('last')
+  const summaryMode = useCompareSummaryMode((state) => state.summaryMode)
+  const setSummaryMode = useCompareSummaryMode((state) => state.setSummaryMode)
   if (compared.length < 2) {
     return (
       <ResearchEmptyState

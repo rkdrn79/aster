@@ -33,6 +33,8 @@ type Props = {
   onEditingChange?: (editing: { base: string } | null) => void
   /** The reply slot this field edits, so a regroup never moves text that is being typed. */
   slot?: string | null
+  /** ⌘↵ (Ctrl+Enter): saves what was typed, then calls this with it. */
+  onSubmitShortcut?: (text: string) => void
 }
 
 type Draft = { base: string; text: string }
@@ -56,7 +58,8 @@ export function ResearchRebuttalDraftField({
   hideLabel = false,
   autoGrow = false,
   onEditingChange,
-  slot = null
+  slot = null,
+  onSubmitShortcut
 }: Props): React.JSX.Element {
   const id = useId()
   const [draft, setDraft] = useState<Draft>({ base: value, text: value })
@@ -84,25 +87,27 @@ export function ResearchRebuttalDraftField({
   }, [id, dirty, draft.base, slot])
   useEffect(() => () => setRebuttalFieldDirty(id, false), [id])
 
-  async function save(): Promise<void> {
+  /** True when nothing is left unsaved. */
+  async function save(): Promise<boolean> {
     if (timer.current !== null) {
       window.clearTimeout(timer.current)
       timer.current = null
     }
     const { text, base } = latest.current
     if (text === base) {
-      return
+      return true
     }
     setState('saving')
     const error = await saveRef.current(text, base)
     if (error) {
       setState({ error })
-      return
+      return false
     }
     setDraft((current) =>
       current.text === text ? { base: text, text } : { ...current, base: text }
     )
     setState('saved')
+    return true
   }
 
   useEffect(
@@ -164,6 +169,18 @@ export function ResearchRebuttalDraftField({
           timer.current = window.setTimeout(() => void save(), AUTOSAVE_MS)
         }}
         onBlur={() => void save()}
+        onKeyDown={(event) => {
+          if (
+            onSubmitShortcut &&
+            event.key === 'Enter' &&
+            (event.metaKey || event.ctrlKey) &&
+            !event.nativeEvent.isComposing
+          ) {
+            event.preventDefault()
+            const text = latest.current.text
+            void save().then((saved) => saved && onSubmitShortcut(text))
+          }
+        }}
       />
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-2xs text-muted-foreground">
         <span role={typeof state === 'object' ? 'alert' : 'status'} className="min-w-0 flex-1">

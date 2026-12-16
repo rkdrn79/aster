@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type { ExcalidrawImperativeAPI, LibraryItems } from '@excalidraw/excalidraw/types'
 import { figureSlug } from '../../../../research-harness/research-figures-model.mjs'
 import { selectedFigureElements } from './research-figure-requests'
@@ -91,7 +92,12 @@ export async function saveFigurePart(
   } else {
     const save = window.api.researchFigures?.saveUserPart
     if (!save) {
-      throw new Error('Update Aster to save parts for every project.')
+      throw new Error(
+        translate(
+          'research.figures.parts.updateSave',
+          'Update Aster to save parts for every project.'
+        )
+      )
     }
     written = await save({ name, library: text })
   }

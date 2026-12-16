@@ -7,6 +7,8 @@ import { requestVirtualizedScrollAnchorRecord } from '@/hooks/requestVirtualized
 import { showTerminalShortcutCaptureNotification } from '@/lib/terminal-shortcut-capture-notification'
 import { shouldShowWorktreeHistoryControls } from '../lib/titlebar-worktree-history-controls'
 import { goLayoutHistory } from '@/features/research/research-history-store'
+import { cycleResearchPanelTabOnHistoryChord } from '@/features/research/research-panel-tab-cycle'
+import { openResearchSidebarPanel } from '@/features/research/research-file-open'
 import { TOGGLE_WORKSPACE_BOARD_EVENT } from '../components/sidebar/useWorkspaceBoardPanel'
 import {
   getRenderedLineageChipKeys,
@@ -153,7 +155,10 @@ export function createAppCommandHandlers(
           actions.setRightSidebarTab(tab)
           actions.setRightSidebarOpen(true)
         })
-      : false
+      : researchPanelFor(actionId, tab === 'source-control' ? 'changes' : null)
+  // Why: a research page hides the right sidebar; its Files and Changes are the hub's panels.
+  const researchPanelFor = (id: KeybindingActionId, kind: 'files' | 'changes' | null): boolean =>
+    kind !== null && openResearchSidebarPanel(kind) && claim(id, () => undefined)
 
   return new Map<KeybindingActionId, () => boolean>([
     [
@@ -162,7 +167,12 @@ export function createAppCommandHandlers(
         if (creationLayoutActive || !shouldShowWorktreeHistoryControls(activeView)) {
           return false
         }
-        return claim('worktree.history.back', () => goLayoutHistory('back'))
+        // Why: with the keyboard in the research dock the same chord switches its tabs.
+        return claim('worktree.history.back', () => {
+          if (!cycleResearchPanelTabOnHistoryChord('back')) {
+            goLayoutHistory('back')
+          }
+        })
       }
     ],
     [
@@ -171,7 +181,12 @@ export function createAppCommandHandlers(
         if (creationLayoutActive || !shouldShowWorktreeHistoryControls(activeView)) {
           return false
         }
-        return claim('worktree.history.forward', () => goLayoutHistory('forward'))
+        // Why: with the keyboard in the research dock the same chord switches its tabs.
+        return claim('worktree.history.forward', () => {
+          if (!cycleResearchPanelTabOnHistoryChord('forward')) {
+            goLayoutHistory('forward')
+          }
+        })
       }
     ],
     ['sidebar.left.toggle', () => claim('sidebar.left.toggle', () => toggleLeftSidebar())],
@@ -303,7 +318,7 @@ export function createAppCommandHandlers(
       () =>
         canRevealRightSidebar
           ? claim('sidebar.explorer.toggle', () => actions.showRightSidebarFiles())
-          : false
+          : researchPanelFor('sidebar.explorer.toggle', 'files')
     ],
     [
       'sidebar.search.toggle',

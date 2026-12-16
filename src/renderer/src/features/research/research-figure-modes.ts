@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { writingAgentScopeKey } from '../../../../shared/research/research-conversation-context'
+import { translate } from '@/i18n/i18n'
 
 // The Figure agent's switches: careful drawing, references and a concept image. Each project keeps
 // its own choice; Settings → Research holds the defaults a project without one follows. Kept on
@@ -34,20 +35,33 @@ export const FIGURE_CAREFUL_ROUNDS = { min: 1, max: 10, standard: 3 } as const
 /** The two ways to use the concept image, with what each does. */
 export const FIGURE_CONCEPT_STYLES: readonly {
   id: FigureConceptStyle
-  label: string
-  detail: string
+  readonly label: string
+  readonly detail: string
 }[] = [
   {
     id: 'redraw',
-    label: 'Concept → redraw',
-    detail:
-      'Codex draws a concept image first; the agent redraws it as editable shapes and takes every word from the paper. With careful drawing it is one of the sketches.'
+    // Why getters: the text follows the language when it is read, not when the module loads.
+    get label() {
+      return translate('research.figures.modes.redraw', 'Concept → redraw')
+    },
+    get detail() {
+      return translate(
+        'research.figures.modes.redrawDetail',
+        'Codex draws a concept image first; the agent redraws it as editable shapes and takes every word from the paper. With careful drawing it is one of the sketches.'
+      )
+    }
   },
   {
     id: 'hybrid',
-    label: 'Hybrid art + vector text',
-    detail:
-      'Codex draws only the illustrative parts (3D scenes, objects, photo planes), without text; the agent lays out the figure and draws every word, arrow and count over them as editable vector.'
+    get label() {
+      return translate('research.figures.modes.hybrid', 'Hybrid art + vector text')
+    },
+    get detail() {
+      return translate(
+        'research.figures.modes.hybridDetail',
+        'Codex draws only the illustrative parts (3D scenes, objects, photo planes), without text; the agent lays out the figure and draws every word, arrow and count over them as editable vector.'
+      )
+    }
   }
 ]
 

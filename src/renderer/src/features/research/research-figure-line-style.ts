@@ -1,15 +1,51 @@
 import { newElementWith } from '@excalidraw/excalidraw'
 import type { Arrowhead, ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { FIGURE_UNITS_PER_POINT } from '../../../../research-harness/research-figures-model.mjs'
+import { translate } from '@/i18n/i18n'
 
 /** A line end as PowerPoint names them, and the Excalidraw arrowhead it draws. */
 export type LineEnd = 'none' | 'triangle' | 'open' | 'bar' | 'dot'
-export const LINE_ENDS: readonly { end: LineEnd; head: Arrowhead | null; label: string }[] = [
-  { end: 'none', head: null, label: 'No head' },
-  { end: 'triangle', head: 'triangle', label: 'Triangle head' },
-  { end: 'open', head: 'arrow', label: 'Open head' },
-  { end: 'bar', head: 'bar', label: 'Bar' },
-  { end: 'dot', head: 'dot', label: 'Dot' }
+// Why getters: the label follows the language when it is read, not when the module loads.
+export const LINE_ENDS: readonly {
+  end: LineEnd
+  head: Arrowhead | null
+  readonly label: string
+}[] = [
+  {
+    end: 'none',
+    head: null,
+    get label() {
+      return translate('research.figures.line.none', 'No head')
+    }
+  },
+  {
+    end: 'triangle',
+    head: 'triangle',
+    get label() {
+      return translate('research.figures.line.triangle', 'Triangle head')
+    }
+  },
+  {
+    end: 'open',
+    head: 'arrow',
+    get label() {
+      return translate('research.figures.line.open', 'Open head')
+    }
+  },
+  {
+    end: 'bar',
+    head: 'bar',
+    get label() {
+      return translate('research.figures.line.bar', 'Bar')
+    }
+  },
+  {
+    end: 'dot',
+    head: 'dot',
+    get label() {
+      return translate('research.figures.line.dot', 'Dot')
+    }
+  }
 ]
 
 const SHAPES = new Set(['rectangle', 'ellipse', 'diamond'])

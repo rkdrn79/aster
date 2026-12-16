@@ -137,6 +137,28 @@ function failedWatch(): ResearchWatch {
   }
 }
 
+/** A job watch whose wake-up was kept because its chat's tab was closed. */
+function parkedWatch(): ResearchWatch {
+  const watch = failedWatch()
+  const [event] = watch.fired
+  return {
+    ...watch,
+    id: 'w-parked12',
+    owner: { terminalHandle: null, paneKey: null, agentSessionId: 'chat-closed' },
+    fired: [
+      {
+        ...event,
+        delivery: {
+          ...event.delivery,
+          state: 'parked',
+          detail: "the owner chat's tab is closed",
+          parked: { reason: 'owner-closed', at: event.firedAt, notifiedAt: event.firedAt }
+        }
+      }
+    ]
+  }
+}
+
 async function seedRecords(): Promise<void> {
   await createExperiment(project, 'Main')
   const common = { experiment: 'main', rationale: 'why', command: 'python train.py' }
@@ -295,7 +317,7 @@ afterAll(async () => {
 beforeEach(() => {
   invalidateAuthorizedRootsCache()
   desktopAttached = false
-  watches = [failedWatch()]
+  watches = [failedWatch(), parkedWatch()]
 })
 
 describe('the research inbox on the host', () => {
@@ -327,6 +349,12 @@ describe('the research inbox on the host', () => {
         { experiment: 'main', proposal: 'proposal-4', server: 'Gamma' }
       ])
     )
+    expect(parsed.items.find((item) => item.kind === 'watch-parked')?.ref).toEqual({
+      owner: 'chat-closed',
+      chat: null,
+      jobs: 0,
+      runs: 1
+    })
     expect(parsed.items.find((item) => item.kind === 'remote-run-paused')?.ref).toEqual({
       run: 'main/far-1',
       server: 'Beta'
@@ -338,6 +366,51 @@ describe('the research inbox on the host', () => {
     // One workspace by its selector reads the same.
     expect((await attention.list(runtime, `id:${worktreeId}`)).items).toEqual(list.items)
     await expect(attention.list(runtime, project)).rejects.toThrow(/id:<worktree id>/u)
+  })
+
+  it("names the phrase behind every title the host built, and none behind a record's own", async () => {
+    const attention = service()
+    await seedSignals(attention)
+    const parsed = parseResearchInboxList(JSON.parse(JSON.stringify(await attention.list(runtime))))
+    const words = new Map(
+      parsed.items.map((item) => [item.kind, { key: item.titleKey, params: item.titleParams }])
+    )
+    expect(words.get('watch-failure')).toEqual({
+      key: 'watch-failure.run',
+      params: { run: 'main/seed-1' }
+    })
+    expect(words.get('watch-parked')).toEqual({ key: 'watch-parked', params: undefined })
+    expect(words.get('remote-run-paused')).toEqual({
+      key: 'remote-run-paused',
+      params: { run: 'main/far-1', server: 'Beta' }
+    })
+    expect(words.get('claim-unbacked')).toEqual({
+      key: 'claim-unbacked',
+      params: { count: 1, file: 'paper/main.tex' }
+    })
+    expect(words.get('skeleton')).toEqual({ key: 'skeleton', params: { section: 'intro' } })
+    expect(words.get('held-job')).toEqual({ key: 'held-job', params: { jobId: '4242' } })
+    expect(words.get('escalation')).toEqual({
+      key: 'escalation.rule-escalation',
+      params: undefined
+    })
+    // A proposal's, a plan's, a memory's, a claim's or a graph's title is its own text.
+    for (const kind of [
+      'proposal',
+      'placement',
+      'mirror',
+      'plan',
+      'memory',
+      'graph-node',
+      'graph-stuck',
+      'claim-mismatch'
+    ] as const) {
+      expect(words.get(kind)?.key, kind).toBeUndefined()
+    }
+    // The English words stay, for a phone that does not know the phrase.
+    expect(parsed.items.find((item) => item.kind === 'skeleton')?.title).toBe(
+      'Confirm the intro outline'
+    )
   })
 
   it('binds each item to exactly what its deciding method checks', async () => {
@@ -422,6 +495,8 @@ describe('the research inbox on the host', () => {
     const pushedKinds = new Set(first.map((item) => item.kind))
     expect(pushedKinds).toContain('held-job')
     expect(pushedKinds).toContain('mirror')
+    // A closed chat's waiting results reach the phone as their inbox item, batched like the rest.
+    expect(pushedKinds).toContain('watch-parked')
     // Escalations and watch problems push as notices; unbacked numbers never push.
     const notices: readonly ResearchInboxItemKind[] = [
       'escalation',

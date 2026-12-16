@@ -24,6 +24,7 @@ import { startPhoneTerminal } from './phone-workspace-actions'
 import { PHONE_TERMINAL_CHOICE, PhoneAgentChoiceList } from './PhoneAgentChoiceList'
 import { PhoneRow, PhoneScrollBody, PhoneSection } from './PhoneListLayout'
 import { phoneWorkspaceLabel, usePhoneProjects } from './use-phone-projects'
+import { translate } from '@/i18n/i18n'
 
 /** Pick a workspace and an agent the host can run, optionally a first message, then start. */
 export function PhoneNewAgentScreen({
@@ -107,11 +108,13 @@ export function PhoneNewAgentScreen({
             role="alert"
             className="mx-4 mt-5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3"
           >
-            <p className="text-[15px] font-medium text-destructive">Couldn’t start the agent</p>
+            <p className="text-[15px] font-medium text-destructive">
+              {translate('web.phone.newAgent.failed', 'Couldn’t start the agent')}
+            </p>
             <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{error}</p>
           </div>
         ) : null}
-        <PhoneSection label="Workspace">
+        <PhoneSection label={translate('web.phone.files.workspace', 'Workspace')}>
           <div className="p-3">
             <Select
               value={worktreeId ?? ''}
@@ -121,8 +124,13 @@ export function PhoneNewAgentScreen({
                 setError(null)
               }}
             >
-              <SelectTrigger className="w-full" aria-label="Workspace">
-                <SelectValue placeholder="Choose a workspace" />
+              <SelectTrigger
+                className="w-full"
+                aria-label={translate('web.phone.files.workspace', 'Workspace')}
+              >
+                <SelectValue
+                  placeholder={translate('web.phone.files.choose', 'Choose a workspace')}
+                />
               </SelectTrigger>
               <SelectContent>
                 {projects.flatMap((project) =>
@@ -138,8 +146,14 @@ export function PhoneNewAgentScreen({
           {entry && canBranch ? (
             <PhoneRow
               leading={<FolderPlus className="size-[18px]" aria-hidden />}
-              title="New workspace…"
-              subtitle={`A new worktree of ${entry.project.name}`}
+              title={translate('web.phone.newAgent.newWorkspace', 'New workspace…')}
+              subtitle={translate(
+                'web.phone.newAgent.newWorktree',
+                'A new worktree of {{project}}',
+                {
+                  project: entry.project.name
+                }
+              )}
               onClick={() => openResearchNewWorktree(entry.workspace)}
             />
           ) : null}
@@ -153,13 +167,18 @@ export function PhoneNewAgentScreen({
           }}
         />
         {isShell ? null : (
-          <PhoneSection label="First message (optional)">
+          <PhoneSection
+            label={translate('web.phone.newAgent.firstOptional', 'First message (optional)')}
+          >
             <div className="p-3">
               <Textarea
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
-                placeholder="What should the agent do?"
-                aria-label="First message"
+                placeholder={translate(
+                  'web.phone.newAgent.placeholder',
+                  'What should the agent do?'
+                )}
+                aria-label={translate('web.phone.newAgent.firstLabel', 'First message')}
                 rows={3}
                 className="min-h-24"
               />
@@ -174,7 +193,11 @@ export function PhoneNewAgentScreen({
           disabled={!entry || busy || (!isShell && !row)}
           onClick={() => void start()}
         >
-          {busy ? 'Starting…' : isShell ? 'Open terminal' : 'Start agent'}
+          {busy
+            ? translate('web.phone.newAgent.starting', 'Starting…')
+            : isShell
+              ? translate('web.phone.newAgent.openTerminal', 'Open terminal')
+              : translate('web.phone.newAgent.start', 'Start agent')}
         </Button>
       </div>
     </div>

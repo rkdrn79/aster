@@ -10,9 +10,18 @@ import {
   type WritingPaneVisibility
 } from './research-writing-pane-ratios'
 
-const PANE_LABELS = ['Agent', 'TeX', 'PDF'] as const
+// Why functions: the labels follow the interface language, which can change after this module loads.
+const paneLabels = (): readonly [string, string, string] => [
+  translate('research.writing.pane.agent', 'Agent'),
+  'TeX',
+  'PDF'
+]
 const PANES = ['agent', 'source', 'reader'] as const
-const PANE_TAB_LABELS = ['Writing agent', 'TeX source', 'PDF reader'] as const
+const paneTabLabels = (): readonly [string, string, string] => [
+  translate('research.writing.pane.agentTab', 'Writing agent'),
+  translate('research.writing.pane.sourceTab', 'TeX source'),
+  translate('research.writing.pane.readerTab', 'PDF reader')
+]
 
 /**
  * A narrow hub panel shows TeX or PDF, picked here in the dock tab bar instead of a full-width
@@ -42,8 +51,8 @@ export function ResearchWritingPaneSwitch({
             type="button"
             role="radio"
             aria-checked={active}
-            aria-label={PANE_TAB_LABELS[index]}
-            title={PANE_TAB_LABELS[index]}
+            aria-label={paneTabLabels()[index]}
+            title={paneTabLabels()[index]}
             tabIndex={active ? 0 : -1}
             data-state={active ? 'active' : 'inactive'}
             className={researchSegmentClass(active, 'px-2.5')}
@@ -64,7 +73,7 @@ export function ResearchWritingPaneSwitch({
               }
             }}
           >
-            {PANE_LABELS[index]}
+            {paneLabels()[index]}
           </button>
         )
       })}
@@ -91,7 +100,7 @@ export function ResearchWritingPaneTabs({
     <nav
       className="shrink-0 justify-center border-b border-border px-3 py-2"
       style={{ display: wide ? 'none' : 'flex' }}
-      aria-label="Writing panes"
+      aria-label={translate('research.writing.pane.group', 'Writing panes')}
     >
       <ResearchSegmentedTrack enabled={!wide} className="w-full max-w-md">
         {order
@@ -107,7 +116,7 @@ export function ResearchWritingPaneTabs({
                 className={researchSegmentClass(active, 'h-7 flex-1')}
                 onClick={() => onSelect(PANES[index])}
               >
-                {PANE_TAB_LABELS[index]}
+                {paneTabLabels()[index]}
               </button>
             )
           })}
@@ -146,7 +155,7 @@ export function ResearchWritingPanelToggles({
       className="items-center gap-0.5 rounded-lg bg-muted p-0.5"
       style={{ display: wide ? 'flex' : 'none' }}
       role="group"
-      aria-label="Writing panels"
+      aria-label={translate('research.writing.pane.toggles', 'Writing panels')}
     >
       {order
         .filter((index) => !withoutAgent || index !== 0)
@@ -162,7 +171,15 @@ export function ResearchWritingPanelToggles({
               aria-pressed={visiblePanes[index]}
               data-state={visiblePanes[index] ? 'on' : 'off'}
               aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
-              title={`${visiblePanes[index] ? 'Hide' : 'Show'} ${PANE_LABELS[index]}. Drag to reorder.`}
+              title={
+                visiblePanes[index]
+                  ? translate('research.writing.pane.hide', 'Hide {{pane}}. Drag to reorder.', {
+                      pane: paneLabels()[index]
+                    })
+                  : translate('research.writing.pane.show', 'Show {{pane}}. Drag to reorder.', {
+                      pane: paneLabels()[index]
+                    })
+              }
               disabled={visiblePanes[index] && openCount === 1}
               onClick={() => onToggle(index)}
               draggable={wide && Boolean(onReorder)}
@@ -204,7 +221,7 @@ export function ResearchWritingPanelToggles({
                 className="size-4 opacity-0 transition-opacity duration-(--duration-fast) group-hover/pane-toggle:opacity-50 group-focus-visible/pane-toggle:opacity-50"
                 aria-hidden
               />
-              {PANE_LABELS[index]}
+              {paneLabels()[index]}
             </button>
           </span>
         ))}

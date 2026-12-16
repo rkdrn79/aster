@@ -13,6 +13,7 @@ import {
   Pencil,
   Search,
   SquareTerminal,
+  Upload,
   Trash2
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -45,6 +46,7 @@ import {
   shouldShowViewFileAction
 } from './file-explorer-row-action-visibility'
 import { copyFileToOsClipboard, downloadRemoteFile } from './file-explorer-row-file-transfer'
+import { downloadFolderAsZip } from './file-explorer-folder-zip'
 
 const isMac = navigator.userAgent.includes('Mac')
 
@@ -66,6 +68,7 @@ type FileExplorerRowContextMenuProps = Pick<
   | 'connectionId'
   | 'runtimeDownloadContext'
   | 'supportsFolderDownload'
+  | 'folderZipContext'
   | 'canOpenInOrcaBrowser'
   | 'canCollapseFolderSubtree'
   | 'targetDir'
@@ -74,6 +77,7 @@ type FileExplorerRowContextMenuProps = Pick<
   | 'onViewFile'
   | 'onCopyPaths'
   | 'onStartNew'
+  | 'onUploadFiles'
   | 'onStartRename'
   | 'onDuplicate'
   | 'onAddFolderAsProject'
@@ -91,6 +95,7 @@ export function FileExplorerRowContextMenu({
   connectionId,
   runtimeDownloadContext,
   supportsFolderDownload,
+  folderZipContext,
   canOpenInOrcaBrowser,
   canCollapseFolderSubtree,
   targetDir,
@@ -99,6 +104,7 @@ export function FileExplorerRowContextMenu({
   onViewFile,
   onCopyPaths,
   onStartNew,
+  onUploadFiles,
   onStartRename,
   onDuplicate,
   onAddFolderAsProject,
@@ -143,6 +149,15 @@ export function FileExplorerRowContextMenu({
     }
     void downloadRemoteFile(node, downloadTarget)
   }, [connectionId, node, runtimeDownloadContext])
+  const handleDownloadZip = useCallback(() => {
+    if (folderZipContext) {
+      void downloadFolderAsZip({
+        context: folderZipContext,
+        folderPath: node.path,
+        folderName: node.name
+      })
+    }
+  }, [folderZipContext, node.name, node.path])
   const handleCopyFile = useCallback(() => {
     void copyFileToOsClipboard(node, connectionId)
   }, [connectionId, node])
@@ -161,6 +176,12 @@ export function FileExplorerRowContextMenu({
         <FolderPlus />
         {translate('auto.components.right.sidebar.FileExplorerRow.f61af83316', 'New folder')}
       </ContextMenuItem>
+      {onUploadFiles ? (
+        <ContextMenuItem onSelect={() => onUploadFiles(targetDir)}>
+          <Upload />
+          {translate('research.panels.files.upload', 'Upload files…')}
+        </ContextMenuItem>
+      ) : null}
       <ContextMenuSeparator />
       {showCopyFileAction && (
         <ContextMenuItem onSelect={handleCopyFile}>
@@ -260,6 +281,12 @@ export function FileExplorerRowContextMenu({
             : translate('auto.components.right.sidebar.FileExplorerRow.c2112579f6', 'Download')}
         </ContextMenuItem>
       )}
+      {node.isDirectory && folderZipContext ? (
+        <ContextMenuItem onSelect={handleDownloadZip}>
+          <Download />
+          {translate('research.panels.files.zip.menu', 'Download as zip')}
+        </ContextMenuItem>
+      ) : null}
       {canCollapseFolderSubtree && shouldShowCollapseFolderAction(node, isExpanded) && (
         <ContextMenuItem onSelect={onCollapseFolderSubtree}>
           <ListCollapse />

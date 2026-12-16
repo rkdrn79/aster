@@ -1,5 +1,6 @@
 import { TriangleAlert } from 'lucide-react'
 import { viewportBox, type CanvasViewport, type SceneBox } from './ResearchFigureCanvasOverlays'
+import { translate } from '@/i18n/i18n'
 
 /** An orange dashed page edge and a chip when something reaches past the print area. */
 export function ResearchFigurePageWarning({
@@ -28,11 +29,22 @@ export function ResearchFigurePageWarning({
         type="button"
         className="absolute z-10 flex items-center gap-1 rounded-md border border-status-warning-border bg-background px-2 py-0.5 text-xs text-status-warning shadow-xs hover:bg-status-warning-background focus-visible:outline-2 focus-visible:outline-ring"
         style={{ left: Math.max(8, box.x), top: Math.max(8, box.y + box.height + 8) }}
-        aria-label={`Select the ${count} ${count === 1 ? 'element' : 'elements'} outside the print area`}
+        aria-label={translate(
+          'research.figures.warning.selectAria',
+          'Select the {{count}} elements outside the print area',
+          { count, defaultValue_one: 'Select the {{count}} element outside the print area' }
+        )}
         onClick={onSelect}
       >
         <TriangleAlert className="size-4" aria-hidden />
-        {count === 1 ? '1 element' : `${count} elements`} outside the print area
+        {translate(
+          'research.figures.warning.outside',
+          '{{count}} elements outside the print area',
+          {
+            count,
+            defaultValue_one: '{{count}} element outside the print area'
+          }
+        )}
       </button>
     </>
   )

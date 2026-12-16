@@ -3,6 +3,7 @@ import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { Lock } from 'lucide-react'
 import { lockedSpots, unlockElements, type LockedSpot } from './research-figure-lock'
 import { viewportBox, type CanvasViewport } from './ResearchFigureCanvasOverlays'
+import { translate } from '@/i18n/i18n'
 
 /** The smallest locked thing under a scene point (a box on a locked panel wins over the panel). */
 function spotAt(spots: readonly LockedSpot[], x: number, y: number): LockedSpot | null {
@@ -70,8 +71,8 @@ export function ResearchFigureLockMark({
   return (
     <button
       type="button"
-      aria-label="Locked: click to unlock"
-      title="Locked: click to unlock (⌥⌘L)"
+      aria-label={translate('research.figures.lock.aria', 'Locked: click to unlock')}
+      title={translate('research.figures.lock.tip', 'Locked: click to unlock (⌥⌘L)')}
       className="research-canvas-island research-canvas-tool absolute z-[5] flex size-5 items-center justify-center rounded-md [&_svg]:size-2.5"
       // Why the top-left corner: badges sit on the top-right one.
       style={{ left: box.x - 10, top: box.y - 10 }}

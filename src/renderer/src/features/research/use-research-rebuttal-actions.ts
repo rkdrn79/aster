@@ -1,4 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import type {
   RebuttalAgentEditMode,
@@ -105,7 +106,7 @@ export function useResearchRebuttalActions(
 
   const askAgent = async (request: RebuttalAgentRequest): Promise<string | null> => {
     if (!snapshot) {
-      return 'Choose a rebuttal first.'
+      return translate('research.rebuttal.errors.chooseFirst', 'Choose a rebuttal first.')
     }
     const turn = newRebuttalTurnId()
     const summary = requestSummary(request)
@@ -137,7 +138,7 @@ export function useResearchRebuttalActions(
     request: ReviewerAgentRequest
   ): Promise<string | null> => {
     if (!snapshot) {
-      return 'Choose a rebuttal first.'
+      return translate('research.rebuttal.errors.chooseFirst', 'Choose a rebuttal first.')
     }
     const slug = snapshot.bundle.meta.slug
     const summary =
@@ -188,7 +189,13 @@ export function useResearchRebuttalActions(
       attempt(async () => {
         const failed = await acceptRebuttalProposals(owner, ids)
         if (failed.length) {
-          throw new Error(`Could not apply ${failed.join(', ')}; decide them one by one.`)
+          throw new Error(
+            translate(
+              'research.rebuttal.errors.applyFailed',
+              'Could not apply {{ids}}; decide them one by one.',
+              { ids: failed.join(', ') }
+            )
+          )
         }
       }),
     discardProposals: (ids: readonly string[]) =>
@@ -196,7 +203,11 @@ export function useResearchRebuttalActions(
         const failed = await discardRebuttalProposals(owner, ids)
         if (failed.length) {
           throw new Error(
-            `Could not undo ${failed.join(', ')}: those replies changed since. Use Versions.`
+            translate(
+              'research.rebuttal.errors.undoFailed',
+              'Could not undo {{ids}}: those replies changed since. Use Versions.',
+              { ids: failed.join(', ') }
+            )
           )
         }
       }),

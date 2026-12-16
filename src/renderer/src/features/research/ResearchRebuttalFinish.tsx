@@ -204,7 +204,11 @@ export function ResearchRebuttalFinish({
                     total: progress.total
                   })}
                 </p>
-                <CharMeter chars={progress.chars} limit={progress.limit} />
+                <CharMeter
+                  chars={progress.chars}
+                  limit={progress.limit}
+                  perComment={progress.perComment}
+                />
                 <Button size="xs" variant="ghost" onClick={() => onOpenReviewer(reviewer.id)}>
                   {translate('research.rebuttal.finish.open', 'Open')} <ArrowRight aria-hidden />
                 </Button>

@@ -12,6 +12,13 @@ import {
   type ResearchSlurmActionResult,
   type ResearchSlurmCancelParams
 } from '../../shared/research/research-slurm-actions'
+import {
+  buildSlurmJobLogCommand,
+  parseSlurmJobLogOutput,
+  researchSlurmJobLogParamsSchema,
+  type ResearchSlurmJobLogParams,
+  type ResearchSlurmJobLogResult
+} from '../../shared/research/research-slurm-job-log'
 import { knownSshHostPlatform } from '../ssh/ssh-host-platform-memo'
 import { mainProcessState } from '../startup/main-process-state'
 import {
@@ -85,12 +92,41 @@ export function cancelResearchSlurmJob({
   return runSlurmAction(targetId, dial, buildSlurmCancelCommand(jobId), parseSlurmCancelOutput)
 }
 
+/** Where the host says a job writes its output; reads only, and runs nothing of the job's. */
+export async function readResearchSlurmJobLog({
+  targetId,
+  jobId,
+  dial = false
+}: ResearchSlurmJobLogParams): Promise<ResearchSlurmJobLogResult> {
+  if (knownSshHostPlatform(targetId)?.os === 'win32') {
+    return { ok: false, message: UNSUPPORTED_HOST_MESSAGE }
+  }
+  const result = await runResearchComputeCommand(
+    targetId,
+    dial,
+    buildSlurmJobLogCommand(jobId),
+    SLURM_ACTION_TIMEOUT_MS
+  )
+  if (result.status === 'not-connected') {
+    return {
+      ok: false,
+      message: 'This host is not connected. Connect it or choose Read over ssh first.'
+    }
+  }
+  return result.status === 'ok'
+    ? parseSlurmJobLogOutput(result.stdout)
+    : { ok: false, message: result.message }
+}
+
 export function registerResearchComputeIpcHandlers(): void {
   ipcMain.handle('researchCompute:sample', (_event, input: unknown) =>
     sampleResearchComputeHost(researchComputeSampleParamsSchema.parse(input))
   )
   ipcMain.handle('researchCompute:cancelJob', (_event, input: unknown) =>
     cancelResearchSlurmJob(researchSlurmCancelParamsSchema.parse(input))
+  )
+  ipcMain.handle('researchCompute:jobLog', (_event, input: unknown) =>
+    readResearchSlurmJobLog(researchSlurmJobLogParamsSchema.parse(input))
   )
   ipcMain.handle('researchCompute:submitJob', (_event, input: unknown) =>
     submitResearchSlurmJobWithBudget(researchSlurmSubmitParamsSchema.parse(input))

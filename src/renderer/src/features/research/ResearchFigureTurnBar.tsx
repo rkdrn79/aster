@@ -1,13 +1,17 @@
 import { Eye, Undo2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { undoFigureTurn } from './research-figure-agent-actions'
 import { figureDiffCount, figureDiffText } from './research-figure-diff'
+import { FIGURE_MOD_KEY } from './research-figure-shortcuts'
 import {
   dismissFigureTurnBar,
   setFigureTurnChangesShown,
   useFigureTurnEntry
 } from './research-figure-turn'
 import type { FigureTarget } from './research-figures-export'
+
+const UNDO_KEYS = FIGURE_MOD_KEY === 'Cmd' ? '⌘' : 'Ctrl+'
 
 /**
  * Under the toolbar after an agent turn on this figure:
@@ -33,11 +37,13 @@ export function ResearchFigureTurnBar({
   return (
     <div
       role="region"
-      aria-label="Last agent turn"
+      aria-label={translate('research.figures.turn.region', 'Last agent turn')}
       className="research-pane-in flex h-10 shrink-0 items-center gap-2 border-b border-border px-3 text-xs"
     >
       <span className="shrink-0 text-xs font-medium text-foreground">
-        Agent{turn.phase === 'stopped' ? ' (stopped)' : ''}
+        {turn.phase === 'stopped'
+          ? translate('research.figures.turn.agentStopped', 'Agent (stopped)')
+          : translate('research.figures.turn.agent', 'Agent')}
       </span>
       <span className="min-w-0 truncate text-muted-foreground" title={turn.request}>
         {turn.request}
@@ -55,17 +61,21 @@ export function ResearchFigureTurnBar({
               aria-pressed={showChanges}
               onClick={() => setFigureTurnChangesShown(target, !showChanges)}
             >
-              <Eye aria-hidden /> Show changes
+              <Eye aria-hidden /> {translate('research.figures.turn.showChanges', 'Show changes')}
             </Button>
             <Button
               size="xs"
               variant="ghost"
               className="h-7"
               disabled={turn.beforeText === null}
-              title="Put the figure back as it was before this request"
+              title={translate(
+                'research.figures.turn.undoHint',
+                'Put the figure back as it was before this request ({{keys}}Z undoes it too)',
+                { keys: UNDO_KEYS }
+              )}
               onClick={() => void undoFigureTurn(target)}
             >
-              <Undo2 aria-hidden /> Undo turn
+              <Undo2 aria-hidden /> {translate('research.figures.turn.undo', 'Undo turn')}
             </Button>
           </>
         ) : null}
@@ -73,7 +83,7 @@ export function ResearchFigureTurnBar({
           size="icon-xs"
           variant="ghost"
           className="size-7"
-          aria-label="Close the turn summary"
+          aria-label={translate('research.figures.turn.close', 'Close the turn summary')}
           onClick={() => dismissFigureTurnBar(target)}
         >
           <X aria-hidden />

@@ -23,7 +23,7 @@ describe('Experiment plan', () => {
           handoff: { at: '2026-10-24T10:00:00Z', sessionId: 'session-1' }
         }),
         'handed-off',
-        'Handed to Workbench'
+        'Handed to a coding chat'
       ],
       [proposalRecord('p5', 'launched', { launchedRun: 'exp/cand-2' }), 'launched', 'Running'],
       [proposalRecord('p6', 'launched', { launchedRun: 'exp/unread' }), 'launched', 'Launched'],

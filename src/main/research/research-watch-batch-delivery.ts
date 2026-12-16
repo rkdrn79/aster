@@ -29,6 +29,7 @@ import {
 } from './research-watch-event-delivery'
 import {
   BatchPass,
+  isPersonReleasedEvent,
   notifyNewEvents,
   ownerGroup,
   withDelivery,
@@ -42,10 +43,18 @@ import {
 import {
   closeSweep,
   memberIds,
+  sentByPerson,
   settleSweepsForNotify,
-  startSweeps
+  startSweeps,
+  sweepGroups
 } from './research-watch-batch-sweeps'
 import { formatResearchSweepDelivery } from './research-watch-sweep-delivery'
+import { withResearchWatchHandover } from './research-watch-handover'
+import {
+  clearResearchWatchHandovers,
+  expireParkedResearchWatchEvents,
+  notifyParkedResearchWatchEvents
+} from './research-watch-parked-pass'
 
 export { triggeredResearchSweepWatchIds } from './research-watch-batch-sweeps'
 export {
@@ -62,7 +71,7 @@ function skipPendingForNotify(pass: BatchPass): void {
     if (watch.owner && !watch.sweep) {
       pass.patchWhere(
         watch.id,
-        (event) => event.delivery.state === 'pending',
+        (event) => event.delivery.state === 'pending' && !isPersonReleasedEvent(event),
         (event) =>
           withDelivery(event, {
             state: 'skipped',
@@ -123,6 +132,10 @@ function markWaiting(pass: BatchPass, group: OwnerGroup, reason: 'window' | 'rat
   }
 }
 
+function groupWatchIds(group: OwnerGroup): Set<string> {
+  return new Set([...group.refs.map((ref) => ref.watchId), ...group.sweeps.flatMap(memberIds)])
+}
+
 /** One message for everything the chat is owed: a single watch reads as it always did. */
 function groupText(pass: BatchPass, group: OwnerGroup): string {
   const sections: { firedMs: number; text: string }[] = []
@@ -147,11 +160,16 @@ function groupText(pass: BatchPass, group: OwnerGroup): string {
     })
   }
   sections.sort((a, b) => a.firedMs - b.firedMs)
-  return sections.length === 1
-    ? sections[0].text
-    : [`[Aster research watch] ${sections.length} updates:`, ...sections.map((s) => s.text)].join(
-        '\n\n'
-      )
+  const text =
+    sections.length === 1
+      ? sections[0].text
+      : [`[Aster research watch] ${sections.length} updates:`, ...sections.map((s) => s.text)].join(
+          '\n\n'
+        )
+  return withResearchWatchHandover(
+    text,
+    [...groupWatchIds(group)].map((id) => pass.byId.get(id)!)
+  )
 }
 
 function operationParts(group: OwnerGroup, pass: BatchPass): string[] {
@@ -195,6 +213,36 @@ async function flushGroup(pass: BatchPass, group: OwnerGroup): Promise<void> {
       closeSweep(pass, sweep)
     }
   }
+  if (outcome.state === 'delivered') {
+    clearResearchWatchHandovers(pass, groupWatchIds(group))
+  }
+}
+
+/**
+ * "Only notify me" wakes no agent on its own, but a closed chat's Reopen or Takeover is the
+ * person's instruction: what it released goes out as one wake-up per chat all the same.
+ */
+async function sendWhatThePersonReleased(pass: BatchPass): Promise<void> {
+  if (!pass.runtime) {
+    return
+  }
+  const groups = new Map<string, OwnerGroup>()
+  for (const sweepGroup of sweepGroups(pass).filter(sentByPerson)) {
+    const owner = sweepGroup.members.find((member) => member.owner)?.owner ?? null
+    ownerGroup(groups, owner)?.sweeps.push(sweepGroup)
+  }
+  for (const watch of pass.byId.values()) {
+    if (watch.owner && !watch.sweep && watch.fired.some(isPersonReleasedEvent)) {
+      watch.fired.forEach((event, index) => {
+        if (event.delivery.state === 'pending') {
+          ownerGroup(groups, watch.owner)?.refs.push({ watchId: watch.id, index })
+        }
+      })
+    }
+  }
+  for (const group of groups.values()) {
+    await flushGroup(pass, group)
+  }
 }
 
 function expireOld(pass: BatchPass, watch: ResearchWatch): void {
@@ -219,9 +267,12 @@ export async function deliverResearchWatches(
 ): Promise<ResearchWatchBatchResult> {
   const pass = new BatchPass(runtime, watches, now, options)
   await notifyNewEvents(pass)
+  expireParkedResearchWatchEvents(pass)
   if (options.mode === 'notify') {
+    await sendWhatThePersonReleased(pass)
     skipPendingForNotify(pass)
     await settleSweepsForNotify(pass)
+    await notifyParkedResearchWatchEvents(pass)
     return { watches: [...pass.byId.values()], cancelledIds: pass.cancelledIds }
   }
   const groups = new Map<string, OwnerGroup>()
@@ -265,5 +316,6 @@ export async function deliverResearchWatches(
     }
   }
   await pass.reportProblems()
+  await notifyParkedResearchWatchEvents(pass)
   return { watches: [...pass.byId.values()], cancelledIds: pass.cancelledIds }
 }

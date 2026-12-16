@@ -39,6 +39,7 @@ import { useResearchRecords } from './research-records-store'
 import { useResearchLibrary } from './research-library-store'
 import { researchConversationHome } from './research-conversation-home'
 import { ResearchChatBranchMenuItem } from './ResearchChatBranchMenuItem'
+import { ResearchChatExportMenuItems } from './ResearchChatSessionMenuItems'
 import { ResearchChatForkStatus } from './ResearchChatStatusBadge'
 import { researchChatAgent, researchChatAgentLabel } from './research-chat-agent'
 import { researchChatDisplayTitle } from './research-chat-label'
@@ -138,7 +139,7 @@ export function ResearchConversationRow({
                       ? 'Rebuttal'
                       : home.kind === 'figures'
                         ? 'Figures'
-                        : 'Workbench'
+                        : 'Chat'
             const name = candidate.customLabel ?? candidate.aiVaultTitle?.title ?? candidate.label
             return `- ${JSON.stringify(name)} · ${role}${experiment ? ` · Experiment ${JSON.stringify(experiment.name)}` : ''} · session ${candidate.entityId}`
           })
@@ -161,20 +162,40 @@ export function ResearchConversationRow({
       }
     )
     if (!saved) {
-      toast.error('The question draft could not be saved. Try typing it directly in the chat.')
+      toast.error(
+        translate(
+          'research.conversationRow.draftFailed',
+          'The question draft could not be saved. Try typing it directly in the chat.'
+        )
+      )
     }
   }
   async function remove(): Promise<void> {
     try {
       await deleteConversation(tab, hostId)
     } catch (cause) {
-      toast.error(`Conversation was not deleted. ${String(cause)}`)
+      toast.error(
+        translate('research.conversationRow.deleteFailed', 'Conversation was not deleted.'),
+        { description: String(cause) }
+      )
     }
   }
   return (
     // The options button floats inside the row's right edge, so every row (and its highlight)
     // runs the sidebar's full width; the label gives way only while the button shows.
-    <div ref={rootRef} className="group relative flex min-w-0 items-center">
+    <div
+      ref={rootRef}
+      className="group relative flex min-w-0 items-center"
+      onContextMenu={(event) => {
+        // Why: right-click offers the row's ⋯ menu, as every other tree row does.
+        if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) {
+          return
+        }
+        event.preventDefault()
+        setOpenedByKey(false)
+        setOptionsOpen(true)
+      }}
+    >
       <Button
         size="sm"
         variant={active ? 'secondary' : 'ghost'}
@@ -304,6 +325,7 @@ export function ResearchConversationRow({
                   {translate('research.conversationRow.askAgent', 'Ask an agent in this chat')}
                 </DropdownMenuItem>
                 <ResearchChatBranchMenuItem tab={tab} />
+                <ResearchChatExportMenuItems tab={tab} />
               </>
             ) : null}
             <DropdownMenuSeparator />

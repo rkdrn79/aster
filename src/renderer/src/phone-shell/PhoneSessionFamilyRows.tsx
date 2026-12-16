@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import type { PhoneSession } from './phone-sessions'
 import type { PhoneSessionFamily } from './phone-session-families'
 import { PhoneSessionRow } from './PhoneSessionRow'
+import { translate } from '@/i18n/i18n'
 
 const SUBAGENT_NOUN = { one: 'subagent', other: 'subagents' }
 
@@ -55,7 +56,9 @@ export function PhoneSessionFamilyRows({
       {expanded ? (
         <div
           role="group"
-          aria-label={`Subagents of ${session.title}`}
+          aria-label={translate('web.phone.session.subagentsOf', 'Subagents of {{title}}', {
+            title: session.title
+          })}
           className="ml-9 divide-y divide-border border-t border-border"
         >
           {subagents.map(row)}

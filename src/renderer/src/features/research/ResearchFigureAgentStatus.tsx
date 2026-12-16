@@ -11,6 +11,7 @@ import {
   useFigureTurnEntry
 } from './research-figure-turn'
 import type { FigureTarget } from './research-figures-export'
+import { translate } from '@/i18n/i18n'
 
 /**
  * The agent's progress on this figure, in the canvas's hint slot: Sending… → Reading… → Drawing ·
@@ -36,7 +37,7 @@ export function ResearchFigureAgentStatus({
     <div
       role="status"
       aria-live="polite"
-      aria-label="Figure agent status"
+      aria-label={translate('research.figures.status.region', 'Figure agent status')}
       className={cn(
         'surface-floating absolute top-16 left-1/2 z-20 flex h-8 max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-lg pr-1 pl-3 text-xs',
         turn.phase === 'failed' && 'ring-1 ring-destructive/40'
@@ -52,15 +53,18 @@ export function ResearchFigureAgentStatus({
         {turn.phase === 'done'
           ? changes === null
             ? ' · …'
-            : ` · ${changes} change${changes === 1 ? '' : 's'}`
+            : ` · ${translate('research.figures.status.changes', '{{count}} changes', {
+                count: changes,
+                defaultValue_one: '{{count}} change'
+              })}`
           : ''}
       </span>
       {active ? (
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label="Stop the agent"
-          title="Stop the agent"
+          aria-label={translate('research.figures.status.stop', 'Stop the agent')}
+          title={translate('research.figures.status.stop', 'Stop the agent')}
           onClick={() => stopFigureAgent()}
         >
           <Square className="fill-current" aria-hidden />
@@ -74,23 +78,23 @@ export function ResearchFigureAgentStatus({
             aria-pressed={showChanges}
             onClick={() => setFigureTurnChangesShown(target, !showChanges)}
           >
-            Show
+            {translate('research.figures.status.show', 'Show')}
           </Button>
           <Button size="xs" variant="ghost" onClick={() => void undoFigureTurn(target)}>
-            Undo
+            {translate('research.figures.status.undo', 'Undo')}
           </Button>
         </>
       ) : null}
       {turn.phase === 'stopped' || turn.phase === 'failed' ? (
         <Button size="xs" variant="ghost" onClick={() => void retryFigureTurn(target)}>
-          <RotateCcw aria-hidden /> Retry
+          <RotateCcw aria-hidden /> {translate('research.figures.status.retry', 'Retry')}
         </Button>
       ) : null}
       {active ? null : (
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label="Dismiss agent status"
+          aria-label={translate('research.figures.status.dismiss', 'Dismiss agent status')}
           onClick={() => dismissFigureTurnBar(target)}
         >
           <X aria-hidden />

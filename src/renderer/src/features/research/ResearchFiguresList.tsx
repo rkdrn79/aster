@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { FileText, PanelLeftClose, Plus } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { PanelLeftClose, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
@@ -15,8 +15,7 @@ import {
 import { figureFilePaths } from '../../../../research-harness/research-figures-model.mjs'
 import { plotFilePaths } from '../../../../research-harness/research-figures-plot-files.mjs'
 import { ResearchFigureDeleteDialog, ResearchFigureRenameDialog } from './ResearchFigureListDialogs'
-import { FigureFileSizeTile } from './ResearchFigureFileSizeTile'
-import { FigureThumbnailImage, ResearchFigureListItem } from './ResearchFigureListItem'
+import { ResearchFigureListItem } from './ResearchFigureListItem'
 import { ResearchPlotListItem } from './ResearchPlotListItem'
 import {
   useFigureListMeta,
@@ -30,66 +29,19 @@ import {
   type FigureSort
 } from './research-figure-list-model'
 import { figureUsageLines } from './research-figure-paper-block'
-import { largeFileBytes, limitThumbnailRead } from './research-figure-thumbnail-reads'
+import { largeFileBytes } from './research-figure-thumbnail-reads'
 import { setFiguresListMode } from './research-figures-layout-mode'
 import type { FigureSelection } from './research-figures-store'
 import { plotPaperState, usePlotPublish } from './research-plot-files'
 import { usePlotListState } from './research-plot-list-state'
-import { readProjectFile, type ProjectFileOwner } from './research-project-files'
+import type { ProjectFileOwner } from './research-project-files'
 import { useNearViewport } from './research-media-url'
 import { useFigureListActions } from './use-figure-list-actions'
-
-const thumbnails = new Map<string, string | null>()
-
-async function fileThumbnailUrl(owner: ProjectFileOwner, path: string): Promise<string | null> {
-  const file = await readProjectFile(owner, path)
-  if (!file.isBinary) {
-    return path.endsWith('.svg')
-      ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(file.content)}`
-      : null
-  }
-  return file.mimeType?.startsWith('image/') ? `data:${file.mimeType};base64,${file.content}` : null
-}
-
-/** A read-only image's preview, read once it nears the viewport; cached per file version. */
-function FileThumbnail({
-  owner,
-  path,
-  signature
-}: {
-  owner: ProjectFileOwner
-  path: string | null
-  signature: string
-}): React.JSX.Element {
-  const key = path ? `${path}|${signature}` : ''
-  const [thumbnailRef, near] = useNearViewport()
-  // Why: a multi-megabyte export would cost seconds on a slow link for a 64 px picture.
-  const largeBytes = largeFileBytes(signature)
-  const tooLarge = largeBytes !== null
-  const [loaded, setLoaded] = useState<{ key: string; url: string | null } | null>(null)
-  useEffect(() => {
-    if (!path || !near || tooLarge || thumbnails.has(key)) {
-      return
-    }
-    let live = true
-    void limitThumbnailRead(() => fileThumbnailUrl(owner, path))
-      .catch(() => null)
-      .then((url) => {
-        thumbnails.set(key, url)
-        if (live) {
-          setLoaded({ key, url })
-        }
-      })
-    return () => {
-      live = false
-    }
-  }, [owner, path, key, near, tooLarge])
-  if (largeBytes !== null) {
-    return <FigureFileSizeTile bytes={largeBytes} className="h-16 w-full" />
-  }
-  const url = thumbnails.get(key) ?? (loaded?.key === key ? loaded.url : null)
-  return <FigureThumbnailImage url={url} className="h-16 w-full" thumbnailRef={thumbnailRef} />
-}
+import { ResearchFiguresListBody } from './ResearchFiguresListBody'
+import { figureListRows, windowsFigureList, type FigureListRow } from './research-figure-list-rows'
+import { FigureDownloadContextMenu } from './ResearchFigureDownloadMenu'
+import { PlotMenuItems } from './ResearchPlotMenuItems'
+import { OtherFileEntry } from './ResearchFigureOtherFileEntry'
 
 type Props = {
   owner: ProjectFileOwner
@@ -195,25 +147,34 @@ function PlotEntry({
   const state = usePlotListState(owner, plot, signatures, near)
   const pngSignature = signatures[plotFilePaths(plot.folder, slug).png]
   return (
-    <ResearchPlotListItem
+    <FigureDownloadContextMenu
       owner={owner}
-      slug={slug}
-      state={state}
-      thumbnailRef={thumbnailRef}
-      largePngBytes={plot.png ? largeFileBytes(pngSignature) : null}
-      active={selected?.kind === 'plot' && selected.slug === slug}
-      usages={manuscriptText ? figureUsageLines(manuscriptText, slug) : []}
-      paperState={plotPaperState({
-        slug,
-        manuscript,
-        signatures,
-        publications,
-        scriptSha256: state?.scriptSha256 ?? null
-      })}
-      updatingPaper={publisher.publishing === slug}
-      onSelect={() => props.onSelect({ kind: 'plot', slug })}
-      onUpdatePaper={() => void publisher.publish(plot)}
-    />
+      subject={{ kind: 'plot', folder: plot.folder, slug }}
+      before={<PlotMenuItems owner={owner} folder={plot.folder} slug={slug} />}
+    >
+      <div>
+        <ResearchPlotListItem
+          owner={owner}
+          slug={slug}
+          state={state}
+          thumbnailRef={thumbnailRef}
+          largePngBytes={plot.png ? largeFileBytes(pngSignature) : null}
+          folder={plot.folder}
+          active={selected?.kind === 'plot' && selected.slug === slug}
+          usages={manuscriptText ? figureUsageLines(manuscriptText, slug) : []}
+          paperState={plotPaperState({
+            slug,
+            manuscript,
+            signatures,
+            publications,
+            scriptSha256: state?.scriptSha256 ?? null
+          })}
+          updatingPaper={publisher.publishing === slug}
+          onSelect={() => props.onSelect({ kind: 'plot', slug })}
+          onUpdatePaper={() => void publisher.publish(plot)}
+        />
+      </div>
+    </FigureDownloadContextMenu>
   )
 }
 
@@ -245,6 +206,71 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
     modified: mtime(signatures[plotFilePaths(plot.folder, plot.slug).script])
   }))
   const shownPlots = searchable ? filterFigures(plotEntries, query, sort) : plotEntries
+  const rows = figureListRows({
+    figures: shown.map((entry) => entry.figure),
+    plots: shownPlots.map((entry) => entry.plot),
+    others: listing.others,
+    shadowed: listing.shadowed
+  })
+  const renderRow = (row: FigureListRow): React.ReactNode => {
+    switch (row.kind) {
+      case 'figure':
+        return (
+          <FigureEntry
+            key={row.key}
+            props={props}
+            figure={row.figure}
+            query={query}
+            manuscriptText={text}
+            actions={actions}
+          />
+        )
+      case 'plot':
+        return (
+          <PlotEntry
+            key={row.key}
+            props={props}
+            plot={row.plot}
+            manuscriptText={text}
+            publisher={publisher}
+          />
+        )
+      case 'others-heading':
+        return (
+          <p
+            key={row.key}
+            className="col-span-full mt-3 px-2 text-2xs font-medium text-muted-foreground"
+          >
+            {translate('research.figures.list.others', 'Other figures · read-only')}
+          </p>
+        )
+      case 'other':
+        return (
+          <OtherFileEntry
+            key={row.key}
+            owner={owner}
+            entry={row.entry}
+            signature={signatures[`${row.entry.folder}/${row.entry.name}`]}
+            active={selected?.kind === 'file' && selected.name === row.entry.name}
+            onSelect={() => onSelect({ kind: 'file', name: row.entry.name })}
+          />
+        )
+      case 'shadowed':
+        return (
+          <p key={row.key} className="col-span-full px-2 py-1 text-2xs text-muted-foreground">
+            {translate(
+              'research.figures.list.shadowed',
+              '{{path}} is left as it is: {{folder}} has a figure with the same name.',
+              {
+                path: `${row.entry.folder}/${row.entry.slug}.excalidraw`,
+                folder:
+                  folder ?? translate('research.figures.list.folderFallback', 'the figures folder')
+              }
+            )}
+          </p>
+        )
+    }
+  }
   return (
     <nav
       aria-label={translate('research.navigation.figures', 'Figures')}
@@ -268,8 +294,8 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
             size="icon-sm"
             variant="ghost"
             className="shrink-0"
-            aria-label="Collapse figure list"
-            title="Collapse to thumbnails"
+            aria-label={translate('research.figures.list.collapse', 'Collapse figure list')}
+            title={translate('research.figures.list.collapseHint', 'Collapse to thumbnails')}
             onClick={() => setFiguresListMode('strip')}
           >
             <PanelLeftClose aria-hidden />
@@ -279,90 +305,34 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
       {searchable ? (
         <div className="flex shrink-0 items-center gap-1 px-3 pb-2">
           <Input
-            aria-label="Search figures"
-            placeholder="Search figures"
+            aria-label={translate('research.figures.list.search', 'Search figures')}
+            placeholder={translate('research.figures.list.search', 'Search figures')}
             value={query}
             className="h-7 min-w-0 flex-1"
             onChange={(event) => setQuery(event.target.value)}
           />
           <select
-            aria-label="Sort figures"
+            aria-label={translate('research.figures.list.sort', 'Sort figures')}
             value={sort}
             className="h-7 rounded-lg border border-border bg-background px-2 text-xs"
             onChange={(event) => setSort(event.target.value === 'name' ? 'name' : 'recent')}
           >
-            <option value="recent">Recent</option>
-            <option value="name">Name</option>
+            <option value="recent">
+              {translate('research.figures.list.sortRecent', 'Recent')}
+            </option>
+            <option value="name">{translate('research.figures.list.sortName', 'Name')}</option>
           </select>
         </div>
       ) : null}
-      <div
-        className={cn(
-          'scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3',
-          wide
-            ? 'grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] content-start gap-2'
-            : 'flex flex-col gap-1'
+      <ResearchFiguresListBody
+        rows={rows}
+        wide={Boolean(wide)}
+        windowed={windowsFigureList(
+          listing.figures.length + listing.plots.length + listing.others.length,
+          Boolean(query.trim())
         )}
+        renderRow={renderRow}
       >
-        {shown.map((entry) => (
-          <FigureEntry
-            key={entry.slug}
-            props={props}
-            figure={entry.figure}
-            query={query}
-            manuscriptText={text}
-            actions={actions}
-          />
-        ))}
-        {shownPlots.map((entry) => (
-          <PlotEntry
-            key={entry.slug}
-            props={props}
-            plot={entry.plot}
-            manuscriptText={text}
-            publisher={publisher}
-          />
-        ))}
-        {listing.others.length ? (
-          <p className="col-span-full mt-3 px-2 text-2xs font-medium text-muted-foreground">
-            Other figures · read-only
-          </p>
-        ) : null}
-        {listing.others.map((entry) => {
-          const active = selected?.kind === 'file' && selected.name === entry.name
-          return (
-            <button
-              key={entry.name}
-              type="button"
-              aria-current={active ? 'true' : undefined}
-              aria-label={`Open ${entry.name}`}
-              className={cn(
-                'flex flex-col gap-2 rounded-lg p-2 text-left text-xs transition-colors duration-(--duration-fast) hover:bg-accent/70',
-                active && 'bg-accent hover:bg-accent'
-              )}
-              onClick={() => onSelect({ kind: 'file', name: entry.name })}
-            >
-              {entry.kind === 'pdf' ? (
-                <span className="flex h-16 w-full items-center justify-center rounded-lg border border-border">
-                  <FileText className="size-5 text-muted-foreground" aria-hidden />
-                </span>
-              ) : (
-                <FileThumbnail
-                  owner={owner}
-                  path={`${entry.folder}/${entry.name}`}
-                  signature={signatures[`${entry.folder}/${entry.name}`] ?? ''}
-                />
-              )}
-              <span className="truncate">{entry.name}</span>
-            </button>
-          )
-        })}
-        {listing.shadowed.map((entry) => (
-          <p key={entry.slug} className="col-span-full px-2 py-1 text-2xs text-muted-foreground">
-            {entry.folder}/{entry.slug}.excalidraw is left as it is:{' '}
-            {folder ?? 'the figures folder'} has a figure with the same name.
-          </p>
-        ))}
         {!listing.figures.length && !listing.plots.length && !listing.others.length ? (
           <p className="col-span-full px-2 py-2 text-xs text-muted-foreground">
             {translate('research.figures.list.empty', 'No figures in {{folder}} yet.', {
@@ -371,7 +341,7 @@ export function ResearchFiguresList(props: Props): React.JSX.Element {
             })}
           </p>
         ) : null}
-      </div>
+      </ResearchFiguresListBody>
       {actions.rename ? (
         <ResearchFigureRenameDialog
           request={actions.rename}

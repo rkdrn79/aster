@@ -1,18 +1,28 @@
+import { translate } from '@/i18n/i18n'
 import { Button } from '@/components/ui/button'
 import { SAMPLE_RATING_FILTERS, type SampleRatingFilter } from './research-sample-rating-index'
 import { PairwiseRatingSummary, SingleRatingSummary } from './research-sample-rating-panel'
 import type { RatingMode, SampleRatingSession } from './research-sample-rating-session'
 
-const MODES: { value: RatingMode; label: string }[] = [
-  { value: 'view', label: 'Side by side' },
-  { value: 'single', label: 'Rate each' },
-  { value: 'ab', label: 'A/B' }
-]
-const FILTER_LABELS: Record<SampleRatingFilter, string> = {
-  all: 'All',
-  unrated: 'Unrated by me',
-  disagreements: 'User–agent disagreements',
-  bad: 'Rated bad'
+function ratingModes(): { value: RatingMode; label: string }[] {
+  return [
+    { value: 'view', label: translate('research.rating.mode.view', 'Side by side') },
+    { value: 'single', label: translate('research.rating.mode.single', 'Rate each') },
+    { value: 'ab', label: 'A/B' }
+  ]
+}
+
+function filterLabel(filter: SampleRatingFilter): string {
+  switch (filter) {
+    case 'all':
+      return translate('research.rating.filter.all', 'All')
+    case 'unrated':
+      return translate('research.rating.filter.unrated', 'Unrated by me')
+    case 'disagreements':
+      return translate('research.rating.filter.disagreements', 'User–agent disagreements')
+    case 'bad':
+      return translate('research.rating.filter.bad', 'Rated bad')
+  }
 }
 
 /** Mode, A/B pair and blind switch, sample filters, and the rating summary with n. */
@@ -25,8 +35,10 @@ export function SampleRatingToolbar({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Mode</span>
-        {MODES.map((option) => (
+        <span className="text-sm text-muted-foreground">
+          {translate('research.rating.mode.label', 'Mode')}
+        </span>
+        {ratingModes().map((option) => (
           <Button
             key={option.value}
             size="sm"
@@ -59,7 +71,9 @@ export function SampleRatingToolbar({
               ))}
             </select>
             <span className="text-sm text-muted-foreground">
-              against A: {pair.baseline.run.name}
+              {translate('research.rating.againstA', 'against A: {{name}}', {
+                name: pair.baseline.run.name
+              })}
             </span>
             <Button
               size="sm"
@@ -67,24 +81,35 @@ export function SampleRatingToolbar({
               aria-pressed={session.blind}
               onClick={() => session.setBlind((value) => !value)}
             >
-              Blind
+              {translate('research.rating.blind', 'Blind')}
             </Button>
           </>
         ) : null}
       </div>
       {!ratable.length ? (
         <p className="text-xs text-muted-foreground">
-          Rating needs Runs from a local research/ catalog project; these Runs stay side by side.
+          {translate(
+            'research.rating.needsCatalog',
+            'Rating needs Runs from a local research/ catalog project; these Runs stay side by side.'
+          )}
         </p>
       ) : pair && pair.baseline.run.id !== session.baselineRunId ? (
         <p className="text-xs text-muted-foreground">
-          The baseline is not a catalog Run, so A is {pair.baseline.run.name}.
+          {translate(
+            'research.rating.baselineNotCatalog',
+            'The baseline is not a catalog Run, so A is {{name}}.',
+            {
+              name: pair.baseline.run.name
+            }
+          )}
         </p>
       ) : null}
       {session.scope ? (
         <>
           <div className="flex flex-wrap items-center gap-1">
-            <span className="mr-1 text-sm text-muted-foreground">Show</span>
+            <span className="mr-1 text-sm text-muted-foreground">
+              {translate('research.rating.show', 'Show')}
+            </span>
             {SAMPLE_RATING_FILTERS.map((value) => (
               <Button
                 key={value}
@@ -93,7 +118,7 @@ export function SampleRatingToolbar({
                 aria-pressed={session.filter === value}
                 onClick={() => session.setFilter(value)}
               >
-                {FILTER_LABELS[value]}
+                {filterLabel(value)}
               </Button>
             ))}
           </div>
@@ -114,7 +139,9 @@ export function SampleRatingToolbar({
           )}
           {ratings.error ? (
             <p role="alert" className="text-xs text-destructive">
-              Ratings unavailable: {ratings.error}
+              {translate('research.rating.unavailable', 'Ratings unavailable: {{error}}', {
+                error: ratings.error
+              })}
             </p>
           ) : null}
         </>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { editor } from 'monaco-editor'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { ManuscriptRevisionDialog } from './ManuscriptRevisionDialog'
 import { useAppStore } from '@/store'
 import { useResearchRecords } from '@/features/research/research-records-store'
@@ -34,8 +35,9 @@ export function ManuscriptSelectionAction({
   const writingExperiment = useResearchRecords((state) =>
     selectWritingOwner(state.document, { workspaceId: worktreeId })
   )
+  // Why the hub too: Writing opens there as a panel, and its revise composer belongs with it.
   const isWritingManuscript =
-    activeView === 'research-writing' &&
+    (activeView === 'research-writing' || activeView === 'research-hub') &&
     writingExperiment !== null &&
     isWritingTeXFile(writingExperiment, worktreeId, filePath, relativePath)
 
@@ -46,7 +48,11 @@ export function ManuscriptSelectionAction({
     const captured = captureMonacoManuscriptSelection(editorInstance, filePath, relativePath)
     if (!captured) {
       toast.message(
-        `Select manuscript text (up to ${MAX_MANUSCRIPT_SELECTION_LENGTH.toLocaleString()} characters).`
+        translate(
+          'research.writing.selectText',
+          'Select manuscript text (up to {{max}} characters).',
+          { max: MAX_MANUSCRIPT_SELECTION_LENGTH.toLocaleString() }
+        )
       )
       return
     }
@@ -102,7 +108,9 @@ export function ManuscriptSelectionAction({
     }
     const action = editorInstance.addAction({
       id: 'aster.reviseManuscriptSelection',
-      label: isWritingManuscript ? 'Revise' : 'Ask agent to revise selection',
+      label: isWritingManuscript
+        ? translate('research.writing.pdf.revise', 'Revise')
+        : 'Ask agent to revise selection',
       contextMenuGroupId: 'navigation',
       contextMenuOrder: 1.5,
       run: openRevision
@@ -136,7 +144,7 @@ export function ManuscriptSelectionAction({
           onMouseDown={(event) => event.preventDefault()}
           onClick={openRevision}
         >
-          {isWritingManuscript ? 'Revise' : 'Ask agent'}
+          {isWritingManuscript ? translate('research.writing.pdf.revise', 'Revise') : 'Ask agent'}
         </button>
       ) : null}
       {isWritingManuscript && writingExperiment ? (

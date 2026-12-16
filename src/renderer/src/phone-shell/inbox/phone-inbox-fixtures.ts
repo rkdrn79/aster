@@ -34,6 +34,7 @@ const REFS = {
   'claim-unbacked': { file: 'paper/main.tex', count: 3 },
   skeleton: { section: 'INTRO' },
   'watch-failure': { watch: 'w-9', run: 'lora-rank/run-4' },
+  'watch-parked': { owner: 'session-closed', chat: 'Method section', jobs: 15, runs: 0 },
   escalation: {
     notice: 'notice-2',
     rule: 'loop-guard',
@@ -56,6 +57,7 @@ const TITLES: Record<ResearchInboxItemKind, string> = {
   'claim-unbacked': '3 numbers in paper/main.tex have no claim',
   skeleton: 'Introduction skeleton',
   'watch-failure': 'Watch w-9 could not wake its agent',
+  'watch-parked': 'Results waiting for a closed chat',
   escalation: 'The agent repeated a failing step',
   'held-job': 'Job 48213 waits for GPU budget',
   'remote-run-paused': 'Results return when your Mac reconnects'

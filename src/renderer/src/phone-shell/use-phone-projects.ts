@@ -4,6 +4,7 @@ import {
   type ResearchHomeProject,
   type ResearchHomeWorkspace
 } from '@/features/research/research-home-projects'
+import { translate } from '@/i18n/i18n'
 
 export type PhoneWorkspaceEntry = {
   project: ResearchHomeProject
@@ -31,7 +32,7 @@ export function usePhoneProjects(): {
 /** "project · workspace", or just the project when it has a single checkout. */
 export function phoneWorkspaceLabel(entry: PhoneWorkspaceEntry | undefined): string {
   if (!entry) {
-    return 'Workspace'
+    return translate('web.phone.files.workspace', 'Workspace')
   }
   return entry.project.workspaces.length > 1
     ? `${entry.project.name} · ${entry.workspace.name}`

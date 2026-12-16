@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { translate } from '@/i18n/i18n'
 import { researchErrorText } from '@/features/research/research-error-text'
 import type { RebuttalOwner } from '@/features/research/research-rebuttal-files'
 import { updateRebuttalClusters } from '@/features/research/research-rebuttal-mutations'
@@ -12,20 +13,25 @@ import type {
 } from '../../../research-harness/research-rebuttal-model.mjs'
 import { PhoneStatusPill, type PhoneStatusTone } from './PhoneListLayout'
 
-const STATUS: Record<RebuttalCluster['status'], { label: string; tone: PhoneStatusTone }> = {
-  todo: { label: 'To do', tone: 'attention' },
-  drafting: { label: 'Draft', tone: 'working' },
-  done: { label: 'Done', tone: 'success' }
+function statusPill(status: RebuttalCluster['status']): { label: string; tone: PhoneStatusTone } {
+  switch (status) {
+    case 'todo':
+      return { label: translate('web.phone.rebuttal.todo', 'To do'), tone: 'attention' }
+    case 'drafting':
+      return { label: translate('web.phone.rebuttal.drafting', 'Draft'), tone: 'working' }
+    case 'done':
+      return { label: translate('web.phone.rebuttal.done', 'Done'), tone: 'success' }
+  }
 }
 
 function authorLabel(cluster: RebuttalCluster): string | null {
   switch (cluster.author) {
     case 'agent':
-      return 'Drafted by the agent'
+      return translate('web.phone.rebuttal.byAgent', 'Drafted by the agent')
     case 'human':
-      return 'Written by you'
+      return translate('web.phone.rebuttal.byYou', 'Written by you')
     case 'both':
-      return 'You and the agent'
+      return translate('web.phone.rebuttal.byBoth', 'You and the agent')
     case null:
       return null
   }
@@ -44,12 +50,13 @@ export function PhoneRebuttalReply({
   owner: RebuttalOwner
   cluster: RebuttalCluster
   points: readonly RebuttalPoint[]
-  limit: number
+  /** Null on a one-page-PDF venue: no character limit. */
+  limit: number | null
 }): React.JSX.Element {
   const [draft, setDraft] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const status = STATUS[cluster.status]
+  const status = statusPill(cluster.status)
   const run = async (work: () => Promise<unknown>): Promise<void> => {
     setBusy(true)
     setError(null)
@@ -88,12 +95,21 @@ export function PhoneRebuttalReply({
       {draft === null ? (
         <div className="rounded-lg bg-editor-surface px-3 py-2.5">
           <p className="text-[15px] leading-relaxed whitespace-pre-wrap">
-            {cluster.response || 'No answer drafted yet.'}
+            {cluster.response || translate('web.phone.rebuttal.noAnswer', 'No answer drafted yet.')}
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
             {[
               authorLabel(cluster),
-              cluster.response ? `${cluster.response.length}/${limit} chars` : null
+              cluster.response
+                ? limit === null
+                  ? translate('web.phone.rebuttal.charsCount', '{{count}} chars', {
+                      count: cluster.response.length
+                    })
+                  : translate('web.phone.rebuttal.chars', '{{count}}/{{limit}} chars', {
+                      count: cluster.response.length,
+                      limit
+                    })
+                : null
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -103,7 +119,9 @@ export function PhoneRebuttalReply({
         <Textarea
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          aria-label={`Answer for ${cluster.id}`}
+          aria-label={translate('web.phone.rebuttal.answerFor', 'Answer for {{id}}', {
+            id: cluster.id
+          })}
           rows={6}
           className="min-h-32"
         />
@@ -123,12 +141,14 @@ export function PhoneRebuttalReply({
               onClick={() => setDraft(cluster.response)}
             >
               <Pencil aria-hidden />
-              Edit
+              {translate('web.phone.rebuttal.edit', 'Edit')}
             </Button>
             {cluster.status !== 'done' && cluster.response.trim() ? (
               <Button className="h-10 flex-1" disabled={busy} onClick={() => void markDone()}>
                 <Check aria-hidden />
-                {busy ? 'Saving…' : 'Accept'}
+                {busy
+                  ? translate('web.phone.saving', 'Saving…')
+                  : translate('web.phone.rebuttal.accept', 'Accept')}
               </Button>
             ) : null}
           </>
@@ -140,10 +160,12 @@ export function PhoneRebuttalReply({
               disabled={busy}
               onClick={() => setDraft(null)}
             >
-              Cancel
+              {translate('web.phone.cancel', 'Cancel')}
             </Button>
             <Button className="h-10 flex-1" disabled={busy} onClick={() => void save(draft)}>
-              {busy ? 'Saving…' : 'Save'}
+              {busy
+                ? translate('web.phone.saving', 'Saving…')
+                : translate('web.phone.save', 'Save')}
             </Button>
           </>
         )}

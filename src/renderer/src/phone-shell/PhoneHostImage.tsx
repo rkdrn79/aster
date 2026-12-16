@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom'
 import { ImageOff, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { readHostImage } from '@/web/web-research-images'
+import { PhoneShareImageButton } from './PhoneShareImageButton'
 import { PhoneZoomableImage } from './PhoneZoomableImage'
+import { translate } from '@/i18n/i18n'
 
 type HostImageRead =
   | { status: 'loading' }
@@ -23,7 +25,7 @@ export function useHostImage(
       return
     }
     let active = true
-    readHostImage(worktreeId, relativePath, { fresh: version !== undefined }).then(
+    readHostImage(worktreeId, relativePath, { version }).then(
       (src) => active && setRead({ key, value: { status: 'ready', src } }),
       (error: unknown) =>
         active &&
@@ -99,19 +101,20 @@ export function PhoneImageOverlay({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={translate('web.phoneInbox.close', 'Close')}
           className="flex size-11 items-center justify-center rounded-md active:bg-accent"
         >
           <X className="size-5" aria-hidden />
         </button>
         <p className="min-w-0 flex-1 truncate text-[15px] font-medium">{title}</p>
+        {read.status === 'ready' ? <PhoneShareImageButton src={read.src} path={path} /> : null}
       </div>
       <div className="flex min-h-0 flex-1 bg-white">
         {read.status === 'ready' ? (
           <PhoneZoomableImage src={read.src} alt={title} />
         ) : (
           <p className="m-auto px-8 text-center text-[13px] text-muted-foreground">
-            {read.status === 'error' ? read.message : 'Loading…'}
+            {read.status === 'error' ? read.message : translate('web.phone.loading', 'Loading…')}
           </p>
         )}
       </div>

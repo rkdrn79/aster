@@ -3,6 +3,7 @@ import { Film, Music } from 'lucide-react'
 import type { ResearchRunMediaItem } from '../../../shared/research/research-run-media'
 import { PhoneHostThumbnail, PhoneImageOverlay } from './PhoneHostImage'
 import { PhoneRow, PhoneSectionNote } from './PhoneListLayout'
+import { translate } from '@/i18n/i18n'
 
 const IMAGES_SHOWN = 12
 
@@ -11,7 +12,10 @@ function itemName(item: ResearchRunMediaItem): string {
 }
 
 function itemCaption(item: ResearchRunMediaItem): string {
-  return [itemName(item), item.step !== null ? `step ${item.step}` : null]
+  return [
+    itemName(item),
+    item.step !== null ? translate('web.phone.step', 'step {{step}}', { step: item.step }) : null
+  ]
     .filter(Boolean)
     .join(' · ')
 }
@@ -45,7 +49,11 @@ export function PhoneRunMedia({
 }): React.JSX.Element {
   const [open, setOpen] = useState<ResearchRunMediaItem | null>(null)
   if (items.length === 0) {
-    return <PhoneSectionNote>No images or samples recorded yet</PhoneSectionNote>
+    return (
+      <PhoneSectionNote>
+        {translate('web.phone.run.noMedia', 'No images or samples recorded yet')}
+      </PhoneSectionNote>
+    )
   }
   const ordered = newestMediaFirst(items)
   const images = ordered.filter((item) => item.kind === 'image')
@@ -88,7 +96,9 @@ export function PhoneRunMedia({
           title={itemName(item)}
           subtitle={[
             item.kind,
-            item.step !== null ? `step ${item.step}` : null,
+            item.step !== null
+              ? translate('web.phone.step', 'step {{step}}', { step: item.step })
+              : null,
             formatBytes(item.bytes)
           ]
             .filter(Boolean)
@@ -97,7 +107,10 @@ export function PhoneRunMedia({
       ))}
       {images.length > shown.length || truncated ? (
         <PhoneSectionNote>
-          {`The newest ${shown.length} of ${images.length}${truncated ? '+' : ''} images`}
+          {translate('web.phone.run.newestImages', 'The newest {{shown}} of {{total}} images', {
+            shown: shown.length,
+            total: `${images.length}${truncated ? '+' : ''}`
+          })}
         </PhoneSectionNote>
       ) : null}
       {open ? (

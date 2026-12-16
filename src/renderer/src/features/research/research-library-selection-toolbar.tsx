@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
 import { HIGHLIGHT_COLORS, type HighlightColor } from '../../../../shared/research/research-library'
 import { HIGHLIGHT_STYLES } from './research-library-paper-records'
+import { copyTextWithToast } from './research-save-to-computer'
 
 export type ReaderSelectionAction =
   | { kind: 'explain' | 'translate'; selection: PdfTextSelection }
@@ -155,7 +156,7 @@ export function ResearchLibrarySelectionToolbar({
           className="ml-auto size-7"
           aria-label={translate('research.library.selection.copy', 'Copy selected text')}
           onClick={() => {
-            void window.api.ui.writeClipboardText(selection.text)
+            void copyTextWithToast(selection.text)
             onClose()
           }}
         >

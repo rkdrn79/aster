@@ -3,6 +3,7 @@
 
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { isAgentSessionRewindTarget } from '../../../../shared/agent-session-rewind'
 import { readAgentJournalTurn } from '../../../../shared/agent-session-turn-record'
 import type { AgentJournalRenderItem } from '../../../../shared/agent-session-journal-types'
@@ -154,7 +155,12 @@ export function useResearchChatBranchSurface(
       }
       const resend = textOnly(item(id))
       if (resend === null) {
-        toast.message('This message has images, so it waits in the new chat to send')
+        toast.message(
+          translate(
+            'research.chatBranches.imagesWait',
+            'This message has images, so it waits in the new chat to send'
+          )
+        )
       }
       return resend === null ? edit(id) : { at: 'message', beforeItemId: id, resend }
     }

@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { dirname, resolve } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
 import { applyBackgroundActivationPolicy } from './foreground-activation-policy'
+import { chatDeepLink, type ChatDeepLink } from '../../shared/chat-share-link'
 import { skillShareDeepLink } from '../../shared/skill-share-link'
 
 /**
@@ -83,8 +84,14 @@ export function createDesktopHandoff(options: {
 /** Drains what the sidecar buffered from an open into the desktop app's launch arguments. */
 export function desktopHandoffArguments(pending: {
   skillShareDeepLinks: { consume: () => string | null }
+  chatDeepLinks: { consume: () => ChatDeepLink | null }
   osOpenedDocuments: { consume: () => string[] }
 }): string[] {
   const shareId = pending.skillShareDeepLinks.consume()
-  return [...(shareId ? [skillShareDeepLink(shareId)] : []), ...pending.osOpenedDocuments.consume()]
+  const chat = pending.chatDeepLinks.consume()
+  return [
+    ...(shareId ? [skillShareDeepLink(shareId)] : []),
+    ...(chat ? [chatDeepLink(chat)] : []),
+    ...pending.osOpenedDocuments.consume()
+  ]
 }

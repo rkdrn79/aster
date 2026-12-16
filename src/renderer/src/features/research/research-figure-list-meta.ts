@@ -18,6 +18,7 @@ import {
   readProjectText,
   type ProjectFileOwner
 } from './research-project-files'
+import { readProjectLargeText } from './research-project-images'
 
 export type FigureListMeta = FigureSceneMeta & { thumbnail: string | null }
 
@@ -125,7 +126,7 @@ function loadSceneHash(
     return known
   }
   const loading = limitThumbnailRead(() =>
-    readProjectText(owner, figureFilePaths(folder, slug).scene)
+    readProjectLargeText(owner, figureFilePaths(folder, slug).scene)
   ).then(sceneSha256, () => null)
   hashes.set(key, loading)
   void loading.then((hash) => settledHashes.set(key, hash))

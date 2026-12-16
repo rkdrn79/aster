@@ -90,6 +90,19 @@ export function researchRecordsPollMs(hostId: string, localMs: number): number {
   return hostId === LOCAL_EXECUTION_HOST_ID ? localMs : Math.max(localMs, REMOTE_POLL_FLOOR_MS)
 }
 
+/** Whether a failed read or write says the server was not reachable, rather than refusing it. */
+export function isHostUnreachableCause(cause: unknown): boolean {
+  if (cause instanceof ResearchHostOfflineError) {
+    return true
+  }
+  if (cause instanceof RuntimeRpcCallError) {
+    return OFFLINE_CODES.has(cause.code)
+  }
+  return /remote_runtime_unavailable|runtime_unavailable|runtime_manually_disconnected|runtime_timeout|runtime_environment_changed/.test(
+    cause instanceof Error ? cause.message : String(cause)
+  )
+}
+
 function hostFailure(cause: unknown): unknown {
   if (cause instanceof RuntimeRpcCallError) {
     if (OFFLINE_CODES.has(cause.code)) {

@@ -23,6 +23,7 @@ import { startProjectPdfRevision } from './research-writing-pdf-background-revis
 import { useResearchRecords } from './research-records-store'
 import { writingAgentScopeKey } from './research-conversation-home'
 import { requestWritingAgentFocus } from './research-writing-agent-focus'
+import { translate } from '@/i18n/i18n'
 
 export function ResearchWritingPdfReviseComposer({
   experiment,
@@ -44,10 +45,10 @@ export function ResearchWritingPdfReviseComposer({
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
   const location = useWritingPdfSourceLocation(
-    experiment.id,
-    source.pdfFile.relativePath,
-    selection,
-    !projectOnly
+    experiment,
+    projectOnly,
+    { pdfPath: source.pdfFile.relativePath, mainSourcePath: source.mainTeXFile.relativePath },
+    selection
   )
 
   async function send(): Promise<void> {
@@ -60,7 +61,12 @@ export function ResearchWritingPdfReviseComposer({
       workspace.workspaceId !== experiment.workspaceId ||
       workspace.hostId !== experiment.hostId
     ) {
-      setMessage('Return to this manuscript workspace before sending the revision.')
+      setMessage(
+        translate(
+          'research.writing.pdfRevise.workspace',
+          'Return to this manuscript workspace before sending the revision.'
+        )
+      )
       return
     }
     const boundSessionId = projectOnly
@@ -95,7 +101,10 @@ export function ResearchWritingPdfReviseComposer({
       )
     ) {
       setMessage(
-        'Save or resolve open TeX edits before sending; the PDF does not identify its source file.'
+        translate(
+          'research.writing.pdfRevise.unsaved',
+          'Save or resolve open TeX edits before sending; the PDF does not identify its source file.'
+        )
       )
       return
     }
@@ -136,19 +145,46 @@ export function ResearchWritingPdfReviseComposer({
       } else if (result.status === 'invalid') {
         setMessage(result.reason)
       } else if (result.status === 'unconfirmed') {
-        setMessage('Delivery could not be confirmed. Check the Writing chat before sending again.')
+        setMessage(
+          translate(
+            'research.writing.revise.unconfirmed',
+            'Delivery could not be confirmed. Check the Writing chat before sending again.'
+          )
+        )
       } else if (result.status === 'not-ready') {
-        setMessage('The Writing chat is not ready yet. Try again shortly.')
+        setMessage(
+          translate(
+            'research.writing.revise.notReady',
+            'The Writing chat is not ready yet. Try again shortly.'
+          )
+        )
       } else if (result.status === 'not-writable') {
-        setMessage('The Writing chat did not accept the request. Your instruction is still here.')
+        setMessage(
+          translate(
+            'research.writing.revise.notWritable',
+            'The Writing chat did not accept the request. Your instruction is still here.'
+          )
+        )
       } else {
-        setMessage('The Writing chat did not confirm this request. Check the chat before retrying.')
+        setMessage(
+          translate(
+            'research.writing.revise.noConfirm',
+            'The Writing chat did not confirm this request. Check the chat before retrying.'
+          )
+        )
       }
     } catch (cause) {
       setMessage(
         projectOnly && !check?.ok
-          ? `Could not start the revision on the project host. ${String(cause)}`
-          : 'Could not confirm delivery. Check the Writing chat before sending again.'
+          ? translate(
+              'research.writing.pdfRevise.hostFailed',
+              'Could not start the revision on the project host. {{reason}}',
+              { reason: String(cause) }
+            )
+          : translate(
+              'research.writing.revise.deliveryUnknown',
+              'Could not confirm delivery. Check the Writing chat before sending again.'
+            )
       )
     } finally {
       sendingRef.current = false
@@ -162,7 +198,7 @@ export function ResearchWritingPdfReviseComposer({
   return createPortal(
     <div
       role="dialog"
-      aria-label="Revise selected PDF text"
+      aria-label={translate('research.writing.pdfRevise.dialog', 'Revise selected PDF text')}
       className="fixed z-[100] flex max-h-[min(75vh,440px)] w-[min(28rem,calc(100vw-24px))] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
       style={{ left, top }}
       onKeyDown={(event) => {
@@ -174,30 +210,39 @@ export function ResearchWritingPdfReviseComposer({
     >
       <div className="flex items-center gap-2 border-b border-border px-3 py-3">
         <MessageSquareText className="size-4 text-muted-foreground" aria-hidden />
-        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">Revise PDF text</h2>
+        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">
+          {translate('research.writing.pdfRevise.title', 'Revise PDF text')}
+        </h2>
         <Button
           type="button"
           size="icon-xs"
           variant="ghost"
-          aria-label="Close PDF revision"
+          aria-label={translate('research.writing.pdfRevise.close', 'Close PDF revision')}
           onClick={onClose}
         >
           <X aria-hidden />
         </Button>
       </div>
       <div className="scrollbar-sleek min-h-0 space-y-3 overflow-y-auto p-3">
-        <p className="text-xs text-muted-foreground">Page {selection.pageNumber}</p>
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {translate('research.writing.pdfRevise.page', 'Page {{page}}', {
+            page: selection.pageNumber
+          })}
+        </p>
         <blockquote className="scrollbar-sleek max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-md border-l-2 border-primary/50 bg-muted/40 p-3 text-xs">
           {selection.text}
         </blockquote>
         <label className="block space-y-1 text-xs font-medium">
-          Instruction
+          {translate('research.writing.revise.instruction', 'Instruction')}
           <Textarea
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
             rows={3}
             autoFocus
-            placeholder="What should change in this passage?"
+            placeholder={translate(
+              'research.writing.revise.placeholder',
+              'What should change in this passage?'
+            )}
             disabled={sending}
           />
         </label>
@@ -207,13 +252,18 @@ export function ResearchWritingPdfReviseComposer({
             <span className="font-mono text-foreground">
               {location.ranges.map(formatPdfRevisionRange).join(', ')}
             </span>
-            {location.stale ? ' (edited since the last build)' : ''}
+            {location.stale
+              ? ` (${translate('research.writing.pdfRevise.stale', 'edited since the last build')})`
+              : ''}
           </p>
         ) : (
           <p className="text-xs text-muted-foreground">
             {location === 'finding'
-              ? 'Finding the TeX source…'
-              : 'Source line unknown; the agent will search for this passage.'}
+              ? translate('research.writing.pdfRevise.finding', 'Finding the TeX source…')
+              : translate(
+                  'research.writing.pdfRevise.unknown',
+                  'Source line unknown; the agent will search for this passage.'
+                )}
           </p>
         )}
         {message ? (
@@ -224,7 +274,7 @@ export function ResearchWritingPdfReviseComposer({
       </div>
       <div className="flex justify-end gap-2 border-t border-border px-3 py-3">
         <Button type="button" size="sm" variant="outline" onClick={onClose} disabled={sending}>
-          Cancel
+          {translate('research.writing.revise.cancel', 'Cancel')}
         </Button>
         <Button
           type="button"
@@ -232,7 +282,11 @@ export function ResearchWritingPdfReviseComposer({
           disabled={sending || location === 'finding' || !instruction.trim()}
           onClick={() => void send()}
         >
-          {sending ? 'Sending…' : projectOnly ? 'Start revision' : 'Send to Writing agent'}
+          {sending
+            ? translate('research.writing.revise.sending', 'Sending…')
+            : projectOnly
+              ? translate('research.writing.pdfRevise.start', 'Start revision')
+              : translate('research.writing.revise.send', 'Send to Writing agent')}
         </Button>
       </div>
     </div>,

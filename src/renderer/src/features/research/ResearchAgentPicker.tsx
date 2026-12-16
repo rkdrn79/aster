@@ -77,15 +77,21 @@ export function ResearchAgentPicker({
   size = 'sm',
   variant = 'outline',
   align = 'center',
-  className
+  className,
+  faceRef,
+  shortcut
 }: PickerItemsProps & {
   /** The list's heading, e.g. "Start a chat with". */
   label: string
   children: React.ReactNode
   size?: 'xs' | 'sm'
-  variant?: 'default' | 'outline' | 'ghost'
+  variant?: 'default' | 'outline' | 'ghost' | 'quiet'
   align?: 'start' | 'center' | 'end'
   className?: string
+  /** The face, so a shortcut can press it (⌘T in the hub) and get the same fallback. */
+  faceRef?: React.Ref<HTMLButtonElement>
+  /** The face's shortcut as the tooltip shows it, e.g. ⌘T in the hub. */
+  shortcut?: string | null
 }): React.JSX.Element {
   const model = useResearchAgentMenuModel(workspaceId)
   const [open, setOpen] = useState(false)
@@ -106,16 +112,22 @@ export function ResearchAgentPicker({
     // Why the wrapper owns the join: the two halves are plain buttons that meet in a shared edge.
     <div className="inline-flex items-center [&>button]:relative [&>button:first-child]:rounded-r-none [&>button:last-child]:-ml-px [&>button:last-child]:rounded-l-none [&>button:hover]:z-10 [&>button:focus-visible]:z-10">
       <Button
+        ref={faceRef}
         size={size}
         variant={variant}
         disabled={disabled}
         className={className}
         title={
           agentName
-            ? translate('research.hub.startWithAgent', 'Start a chat with {{agent}}', {
-                agent: agentName
-              })
-            : undefined
+            ? [
+                translate('research.hub.startWithAgent', 'Start a chat with {{agent}}', {
+                  agent: agentName
+                }),
+                shortcut
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : (shortcut ?? undefined)
         }
         onClick={() => (agent ? onPick(agent) : setOpen(true))}
       >

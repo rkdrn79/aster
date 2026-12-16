@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
@@ -7,6 +7,9 @@ import type { MetricEvent } from './research-source-reader'
 import { chartSegments, emaSmooth, lastEventAtRepeatedX } from './research-metric-chart'
 import { metricColumnDecimals } from './research-metric-column-format'
 import { ResearchMetricChartPlot, SeriesSwatch, type PlotSeries } from './ResearchMetricChartPlot'
+import { ChartExportButton, ChartExportContextMenu } from './ResearchChartExportMenu'
+import { chartPng } from './research-chart-image'
+import { safeDownloadName } from './research-save-to-computer'
 
 type CurveSeries = { id: string; name: string; events: MetricEvent[] }
 
@@ -45,6 +48,7 @@ export function ResearchMetricCurve({
   const [logY, setLogY] = useState(false)
   const [smoothing, setSmoothing] = useState<Smoothing>('off')
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
+  const plotRef = useRef<HTMLDivElement | null>(null)
 
   const prepared = useMemo(() => {
     const lead = series.some((entry) => entry.id === leadId) ? leadId : series[0]?.id
@@ -78,6 +82,23 @@ export function ResearchMetricCurve({
           ? null
           : entry.raw.map((segment) => emaSmooth(segment, SMOOTHING[smoothing]))
     }))
+
+  const exportSource = {
+    png: async () => {
+      const plot = plotRef.current?.querySelector<SVGSVGElement>('svg[role="img"]')
+      if (!plot) {
+        throw new Error(translate('research.chart.notShown', 'The chart is not on screen.'))
+      }
+      return chartPng(plot, {
+        title: `${valueLabel} · ${xLabel}`,
+        legend: visible.map((entry) => ({ name: entry.name, color: entry.color, dash: entry.dash }))
+      })
+    },
+    fileName: `${safeDownloadName(
+      series.length === 1 ? `${series[0]?.name ?? 'run'}-${valueLabel}` : `compare-${valueLabel}`,
+      'chart'
+    )}.png`
+  }
 
   if (!pointCount) {
     return (
@@ -142,15 +163,20 @@ export function ResearchMetricCurve({
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
+        {visible.length ? <ChartExportButton source={exportSource} /> : null}
       </div>
       {visible.length ? (
-        <ResearchMetricChartPlot
-          series={visible}
-          xLabel={xLabel}
-          valueLabel={valueLabel}
-          logY={logY && canLog}
-          decimals={metricColumnDecimals(allValues)}
-        />
+        <ChartExportContextMenu source={exportSource}>
+          <div ref={plotRef}>
+            <ResearchMetricChartPlot
+              series={visible}
+              xLabel={xLabel}
+              valueLabel={valueLabel}
+              logY={logY && canLog}
+              decimals={metricColumnDecimals(allValues)}
+            />
+          </div>
+        </ChartExportContextMenu>
       ) : (
         <p className="rounded-lg bg-muted/60 p-6 text-center text-xs text-muted-foreground dark:bg-muted/45">
           {translate(

@@ -119,7 +119,7 @@ export function saveLastResearchLocation(location: ResearchLocation): void {
   try {
     localStorage.setItem(LAST_LOCATION_KEY, JSON.stringify(saved))
   } catch {
-    // Why: a full storage only means the project reopens on its Workbench.
+    // Why: a full storage only means the project reopens on its hub.
   }
 }
 
@@ -159,5 +159,7 @@ export async function applyResearchLocation(
     }
     return
   }
-  openResearchView(location.view)
+  // Why the hub: a project's terminals, files and changes are its panels; the Code layout's
+  // view is never a place the Research layout goes back to.
+  openResearchView(location.view === 'terminal' ? 'research-hub' : location.view)
 }

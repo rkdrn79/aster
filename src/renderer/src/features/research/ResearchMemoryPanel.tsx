@@ -1,27 +1,38 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { Clipboard, FileText } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import type { ResearchMemoryList } from '../../../../shared/research/research-memory'
+import type {
+  ResearchMemoryList,
+  ResearchMemoryRecord
+} from '../../../../shared/research/research-memory'
 import { useChatCardPoll } from './chat-cards/use-chat-card-poll'
 import { useResearchChatCardStore } from './chat-cards/research-chat-card-store'
 import { HistoryMemoryRow, RememberedMemoryRow, WaitingMemoryRow } from './ResearchMemoryRows'
 import { researchErrorText } from './research-error-text'
 import {
+  isResearchHostOffline,
   researchRecordsPollMs,
   researchRecordsReachable,
   type ResearchRecordsOwner
 } from './research-host-records'
+import { memoryRecordMatches, memoryRecordsMarkdown } from './research-memory-copy'
 import { listResearchMemory } from './research-memory-actions'
-import { useResearchPanelHost } from './research-panel-host'
+import { useResearchPanelHost, useResearchPanelMenuItems } from './research-panel-host'
 import { ResearchPanelToolbar } from './ResearchPanelToolbar'
+import { copyTextWithToast, saveTextWithToast } from './research-save-to-computer'
 import { RAISED_CARD, SECTION_TITLE } from './research-surface-classes'
 import { selectResearchWorkspaceContext } from './research-workspace-context'
 
 const MEMORY_POLL_MS = 15_000
 const HISTORY_SHOWN = 30
+/** The filter appears once the list is long enough to need one. */
+const FILTER_FROM = 8
 
-type MemoryRead = { list: ResearchMemoryList | null; problem: string | null }
+type MemoryRead = { list: ResearchMemoryList | null; problem: string | null; offline: boolean }
 
 function Section({
   title,
@@ -43,20 +54,50 @@ function Section({
   )
 }
 
+/** The records in the three groups the panel shows, newest history first. */
+function groupRecords(records: readonly ResearchMemoryRecord[]): {
+  waiting: ResearchMemoryRecord[]
+  remembered: ResearchMemoryRecord[]
+  history: ResearchMemoryRecord[]
+} {
+  return {
+    waiting: records.filter((record) => record.state === 'pending' || record.state === 'deferred'),
+    remembered: records
+      .filter((record) => record.state === 'approved' && !record.retired)
+      .sort((left, right) => Number(right.pinned) - Number(left.pinned)),
+    history: records
+      .filter((record) => record.retired)
+      .sort((left, right) =>
+        (right.retired?.at ?? right.updatedAt).localeCompare(left.retired?.at ?? left.updatedAt)
+      )
+  }
+}
+
 function Body({
   list,
-  owner
+  owner,
+  query
 }: {
   list: ResearchMemoryList
   owner: ResearchRecordsOwner
+  query: string
 }): React.JSX.Element {
-  const waiting = list.records.filter(
-    (record) => record.state === 'pending' || record.state === 'deferred'
-  )
-  const remembered = list.records
-    .filter((record) => record.state === 'approved' && !record.retired)
-    .sort((left, right) => Number(right.pinned) - Number(left.pinned))
-  const history = list.records.filter((record) => record.retired)
+  const [allHistory, setAllHistory] = useState(false)
+  const matching = query.trim()
+    ? list.records.filter((record) => memoryRecordMatches(record, query))
+    : list.records
+  const { waiting, remembered, history } = groupRecords(matching)
+  const searching = query.trim().length > 0
+  const shownHistory = allHistory || searching ? history : history.slice(0, HISTORY_SHOWN)
+  if (searching && matching.length === 0) {
+    return (
+      <p role="status" className="text-xs text-muted-foreground">
+        {translate('research.memory.noMatch', 'No memory matches “{{query}}”', {
+          query: query.trim()
+        })}
+      </p>
+    )
+  }
   return (
     <div className="space-y-5">
       {waiting.length ? (
@@ -74,25 +115,27 @@ function Body({
           ))}
         </Section>
       ) : null}
-      <Section
-        title={translate('research.memory.remembered', 'Remembered')}
-        count={remembered.length}
-      >
-        {remembered.length ? (
-          remembered.map((record) => (
-            <RememberedMemoryRow key={record.id} record={record} owner={owner} />
-          ))
-        ) : (
-          <li className="py-3 text-xs text-muted-foreground">
-            {translate(
-              'research.memory.empty',
-              'Nothing yet. Agents propose dead ends, server facts, lessons and decisions as they work.'
-            )}
-          </li>
-        )}
-      </Section>
+      {searching && remembered.length === 0 ? null : (
+        <Section
+          title={translate('research.memory.remembered', 'Remembered')}
+          count={remembered.length}
+        >
+          {remembered.length ? (
+            remembered.map((record) => (
+              <RememberedMemoryRow key={record.id} record={record} owner={owner} />
+            ))
+          ) : (
+            <li className="py-3 text-xs text-muted-foreground">
+              {translate(
+                'research.memory.empty',
+                'Nothing yet. Agents propose dead ends, server facts, lessons and decisions as they work.'
+              )}
+            </li>
+          )}
+        </Section>
+      )}
       {history.length ? (
-        <details className="group space-y-1">
+        <details className="group space-y-1" open={searching || undefined}>
           <summary
             className={`${SECTION_TITLE} flex cursor-pointer items-baseline gap-2 px-1 select-none`}
           >
@@ -102,12 +145,47 @@ function Body({
             </span>
           </summary>
           <ul className={`${RAISED_CARD} divide-y divide-foreground/6 px-4`}>
-            {history.slice(0, HISTORY_SHOWN).map((record) => (
+            {shownHistory.map((record) => (
               <HistoryMemoryRow key={`${record.id}.r${record.revision}`} record={record} />
             ))}
           </ul>
+          {history.length > shownHistory.length ? (
+            <p className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
+              {translate(
+                'research.memory.historyShown',
+                'Showing the latest {{shown}} of {{total}}',
+                {
+                  shown: shownHistory.length,
+                  total: history.length
+                }
+              )}
+              <Button size="xs" variant="ghost" onClick={() => setAllHistory(true)}>
+                {translate('research.memory.historyAll', 'Show all')}
+              </Button>
+            </p>
+          ) : null}
         </details>
       ) : null}
+    </div>
+  )
+}
+
+/** Three quiet bars where the list will land, so the panel does not jump when the read arrives. */
+function MemorySkeleton(): React.JSX.Element {
+  return (
+    <div role="status" aria-busy="true" className="space-y-2">
+      <span className="sr-only">
+        {translate('research.memory.loading', 'Reading project memory…')}
+      </span>
+      <div className="h-4 w-24 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+      <div className={`${RAISED_CARD} space-y-3 px-4 py-3`}>
+        {[0, 1, 2].map((row) => (
+          <div key={row} className="space-y-1.5">
+            <div className="h-3.5 w-full animate-pulse rounded bg-muted motion-reduce:animate-none" />
+            <div className="h-3 w-2/3 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -133,10 +211,14 @@ export function ResearchMemoryPanel(): React.JSX.Element {
     (): Promise<MemoryRead> =>
       owner
         ? listResearchMemory(owner, 'all').then(
-            (list) => ({ list, problem: null }),
-            (cause: unknown) => ({ list: null, problem: researchErrorText(cause) })
+            (list) => ({ list, problem: null, offline: false }),
+            (cause: unknown) => ({
+              list: null,
+              problem: researchErrorText(cause),
+              offline: isResearchHostOffline(cause)
+            })
           )
-        : Promise.resolve({ list: null, problem: null }),
+        : Promise.resolve({ list: null, problem: null, offline: false }),
     [owner]
   )
   const polled = useChatCardPoll(
@@ -146,6 +228,7 @@ export function ResearchMemoryPanel(): React.JSX.Element {
   )
   const list = polled?.list ?? null
   const counts = list?.counts
+  const [query, setQuery] = useState('')
   const summary = useMemo(
     () =>
       counts
@@ -161,6 +244,56 @@ export function ResearchMemoryPanel(): React.JSX.Element {
     'research.memory.intro',
     'Reviewed facts agents carry between sessions. You decide what stays.'
   )
+  const remembered = useMemo(() => (list ? groupRecords(list.records).remembered : []), [list])
+  const copyAll = (): void =>
+    void copyTextWithToast(
+      memoryRecordsMarkdown(translate('research.memory.title', 'Project memory'), remembered),
+      'Markdown'
+    )
+  const saveAll = (): void =>
+    void saveTextWithToast(
+      memoryRecordsMarkdown(translate('research.memory.title', 'Project memory'), remembered),
+      'project-memory.md',
+      'text/markdown;charset=utf-8'
+    )
+  // Why the tab's ⋯ menu: the panel has no room for a row of its own.
+  useResearchPanelMenuItems([
+    {
+      id: 'copy-all',
+      label: translate('research.memory.copyAll', 'Copy remembered as Markdown'),
+      icon: Clipboard,
+      disabled: remembered.length === 0,
+      onSelect: copyAll
+    },
+    {
+      id: 'save-all',
+      label: translate('research.memory.saveAll', 'Save remembered as Markdown…'),
+      icon: FileText,
+      disabled: remembered.length === 0,
+      onSelect: saveAll
+    }
+  ])
+  const filter =
+    list && list.records.length >= FILTER_FROM ? (
+      <label className="flex items-center">
+        <span className="sr-only">{translate('research.memory.filter', 'Filter memory')}</span>
+        <Input
+          type="search"
+          density="compact"
+          value={query}
+          placeholder={translate('research.memory.filterPlaceholder', 'Filter')}
+          className="h-6 w-28"
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && query) {
+              // Why: Esc clears what was typed, as in a search field.
+              event.preventDefault()
+              setQuery('')
+            }
+          }}
+        />
+      </label>
+    ) : null
   return (
     <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
       {inPanel ? (
@@ -168,17 +301,21 @@ export function ResearchMemoryPanel(): React.JSX.Element {
         <>
           <h2 className="sr-only">{translate('research.memory.title', 'Project memory')}</h2>
           <ResearchPanelToolbar order={10}>
+            {filter}
             <span className="px-1 text-xs tabular-nums text-muted-foreground" title={intro}>
               {summary ?? intro}
             </span>
           </ResearchPanelToolbar>
         </>
       ) : (
-        <header className="space-y-0.5">
-          <h2 className="text-sm font-medium">
-            {translate('research.memory.title', 'Project memory')}
-          </h2>
-          <p className="text-xs tabular-nums text-muted-foreground">{summary ?? intro}</p>
+        <header className="flex items-start justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-medium">
+              {translate('research.memory.title', 'Project memory')}
+            </h2>
+            <p className="text-xs tabular-nums text-muted-foreground">{summary ?? intro}</p>
+          </div>
+          {filter}
         </header>
       )}
       {!owner ? (
@@ -189,15 +326,23 @@ export function ResearchMemoryPanel(): React.JSX.Element {
           )}
         </p>
       ) : polled?.problem ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {polled.problem}
-        </p>
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+        >
+          <span>{polled.problem}</span>
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => useResearchChatCardStore.getState().refreshSources()}
+          >
+            {translate('research.memory.retry', 'Try again')}
+          </Button>
+        </div>
       ) : list ? (
-        <Body list={list} owner={owner} />
+        <Body list={list} owner={owner} query={query} />
       ) : (
-        <p role="status" className="text-sm text-muted-foreground">
-          {translate('research.memory.loading', 'Reading project memory…')}
-        </p>
+        <MemorySkeleton />
       )}
     </div>
   )

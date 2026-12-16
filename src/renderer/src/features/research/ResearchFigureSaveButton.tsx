@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 
 /** "2s ago", "4m ago", "1h ago". */
 export function savedAgoText(elapsedMs: number): string {
   const seconds = Math.max(0, Math.round(elapsedMs / 1000))
   if (seconds < 60) {
-    return `${seconds}s ago`
+    return translate('research.figures.save.secondsAgo', '{{count}}s ago', { count: seconds })
   }
   const minutes = Math.floor(seconds / 60)
-  return minutes < 60 ? `${minutes}m ago` : `${Math.floor(minutes / 60)}h ago`
+  return minutes < 60
+    ? translate('research.figures.save.minutesAgo', '{{count}}m ago', { count: minutes })
+    : translate('research.figures.save.hoursAgo', '{{count}}h ago', {
+        count: Math.floor(minutes / 60)
+      })
 }
 
 function useSecondTicks(active: boolean): number {
@@ -42,22 +47,38 @@ export function ResearchFigureSaveButton({
   const now = useSecondTicks(!dirty && savedAt !== null)
   const label =
     busy === 'saving'
-      ? 'Saving…'
+      ? translate('research.figures.save.saving', 'Saving…')
       : busy === 'exporting'
-        ? 'Exporting…'
+        ? translate('research.figures.save.exporting', 'Exporting…')
         : dirty
-          ? 'Save'
+          ? translate('research.figures.save.save', 'Save')
           : savedAt === null
-            ? 'Saved'
-            : `Saved · ${savedAgoText(Math.max(0, now - savedAt))}`
+            ? translate('research.figures.ui.FigureSaveButton.cbdae975', 'Saved')
+            : translate('research.figures.save.savedAgo', 'Saved · {{when}}', {
+                when: savedAgoText(Math.max(0, now - savedAt))
+              })
   return (
     <Button
       size="xs"
       variant={dirty ? 'secondary' : 'ghost'}
       disabled={busy !== null}
       className="h-7 w-36 shrink-0 justify-start"
-      aria-label={dirty ? 'Save now (edits also save by themselves)' : label}
-      title={dirty ? 'Edits save by themselves after 1.5 s; ⌘S saves now' : 'Saved'}
+      aria-label={
+        dirty
+          ? translate(
+              'research.figures.ui.FigureSaveButton.b03ec1f7',
+              'Save now (edits also save by themselves)'
+            )
+          : label
+      }
+      title={
+        dirty
+          ? translate(
+              'research.figures.ui.FigureSaveButton.c76030f2',
+              'Edits save by themselves after 1.5 s; ⌘S saves now'
+            )
+          : translate('research.figures.ui.FigureSaveButton.cbdae975', 'Saved')
+      }
       onClick={onSave}
     >
       <Save aria-hidden />

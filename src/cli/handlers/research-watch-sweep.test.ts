@@ -132,4 +132,78 @@ describe('research watch sweeps on the command line', () => {
       'Pass a watch or sweep id, or --all.'
     )
   })
+
+  it('says a watch was reused when the chat already watched the job, so the agent ends its turn', async () => {
+    const existing = summary('w-aaaaaaaaaa', '1537')
+    await run(['research', 'watch', '--job', '1537', '--on', 'exit'], {
+      watch: existing,
+      warnings: [],
+      reused: true
+    } satisfies ResearchRunWatchCreated)
+    expect(stdout).toContain(
+      'Reused: this chat already watches SLURM job 1537 (local) as w-aaaaaaaaaa on exit, so no new watch was made.'
+    )
+    expect(stdout).toContain('end your turn')
+  })
+
+  it('names the plain watches a new sweep replaced, and a reused sweep', async () => {
+    const sweep = { id: 's-abc1234567', until: ['all-exit' as const], size: 2 }
+    const members = [
+      summary('w-aaaaaaaaaa', '4242', { sweep }),
+      summary('w-bbbbbbbbbb', '4243', { sweep })
+    ]
+    await run(['research', 'watch', '--job', '4242,4243', '--on', 'all-exit'], {
+      watch: members[0],
+      warnings: [],
+      sweep: { id: sweep.id, until: sweep.until, members },
+      replaced: ['w-cccccccccc']
+    } satisfies ResearchRunWatchCreated)
+    expect(stdout).toContain(
+      'Cancelled w-cccccccccc: they watched the same jobs for this chat, and this sweep now wakes you for them.'
+    )
+    stdout = ''
+    await run(['research', 'watch', '--job', '4242,4243', '--on', 'all-exit'], {
+      watch: members[0],
+      warnings: [],
+      sweep: { id: sweep.id, until: sweep.until, members },
+      reused: true
+    } satisfies ResearchRunWatchCreated)
+    expect(stdout).toContain(
+      'Reused: this chat already watches these 2 jobs as sweep s-abc1234567 until all-exit'
+    )
+  })
+
+  it('lists a parked event with what the person can do about it', async () => {
+    const parked = summary('w-aaaaaaaaaa', '1590', {
+      state: 'done',
+      fired: [
+        {
+          condition: 'exit',
+          implicit: true,
+          firedAt: '2026-12-14T10:00:00.000Z',
+          evidence: 'SLURM job COMPLETED',
+          delivery: {
+            state: 'parked',
+            attempts: 1,
+            lastAttemptAt: '2026-12-14T10:00:05.000Z',
+            deliveredAt: null,
+            detail:
+              "the owner chat's tab is closed; kept until you reopen it or another chat takes over"
+          }
+        }
+      ]
+    })
+    await run(['research', 'watch', 'list'], { watches: [parked] })
+    expect(stdout).toContain('[parked: the owner chat')
+    expect(stdout).toContain('the person reopens it or lets another chat take over')
+  })
+
+  it('lists a duplicate Aster cancelled with the watch it duplicated', async () => {
+    const duplicate = summary('w-bbbbbbbbbb', '1537', {
+      state: 'cancelled',
+      cancelledReason: 'duplicate of w-aaaaaaaaaa'
+    })
+    await run(['research', 'watch', 'list', '--all'], { watches: [duplicate] })
+    expect(stdout).toContain('cancelled by Aster: duplicate of w-aaaaaaaaaa')
+  })
 })

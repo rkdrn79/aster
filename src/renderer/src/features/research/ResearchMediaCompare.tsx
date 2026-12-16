@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react'
+import { translate } from '@/i18n/i18n'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -105,13 +106,25 @@ export function ResearchMediaCompare({
     : []
 
   return (
-    <section className="space-y-3" aria-label="Media comparison">
-      <h2 className="text-xs font-medium text-muted-foreground">Media</h2>
+    <section
+      className="space-y-3"
+      aria-label={translate('research.mediaCompare.label', 'Media comparison')}
+    >
+      <h2 className="text-xs font-medium text-muted-foreground">
+        {translate('research.mediaCompare.heading', 'Media')}
+      </h2>
       {failed.map((run) => {
         const read = reads.get(run.id)
         return read?.status === 'error' ? (
           <p key={run.id} className="text-xs text-destructive">
-            {run.name}: media unavailable. {read.error}
+            {translate(
+              'research.mediaCompare.unavailable',
+              '{{name}}: media unavailable. {{error}}',
+              {
+                name: run.name,
+                error: read.error
+              }
+            )}
           </p>
         ) : null
       })}
@@ -127,34 +140,47 @@ export function ResearchMediaCompare({
                 }
               }}
             >
-              <SelectTrigger size="sm" aria-label="Media label" className="min-w-40">
+              <SelectTrigger
+                size="sm"
+                aria-label={translate('research.mediaCompare.labelPicker', 'Media label')}
+                className="min-w-40"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {labels.map((entry, index) => (
                   <SelectItem key={entry.label ?? '\u0000'} value={String(index)}>
-                    {entry.label ?? 'Unlabeled'}
+                    {entry.label ?? translate('research.mediaCompare.unlabeled', 'Unlabeled')}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           ) : (
-            <span className="text-sm font-medium">{current.label ?? 'Unlabeled'}</span>
+            <span className="text-sm font-medium">
+              {current.label ?? translate('research.mediaCompare.unlabeled', 'Unlabeled')}
+            </span>
           )}
           <ResearchMediaStepPicker
             steps={current.steps}
             value={key.step}
-            label={`${current.label ?? 'Unlabeled'} step`}
+            label={translate('research.mediaCompare.stepOf', '{{label}} step', {
+              label: current.label ?? translate('research.mediaCompare.unlabeled', 'Unlabeled')
+            })}
             onChange={(step) => choose({ label: key.label, step })}
           />
         </div>
       ) : null}
       {columns.length > 1 && !labels.some((entry) => entry.sharedSteps.length) ? (
         <p className="text-xs text-muted-foreground">
-          These Runs share no media label and step, so each column shows what its Run has here.
+          {translate(
+            'research.mediaCompare.noShared',
+            'These Runs share no media label and step, so each column shows what its Run has here.'
+          )}
         </p>
       ) : current && key && columns.length > 1 && !current.sharedSteps.includes(key.step) ? (
-        <p className="text-xs text-muted-foreground">Not every Run has media at this step</p>
+        <p className="text-xs text-muted-foreground">
+          {translate('research.mediaCompare.notEvery', 'Not every Run has media at this step')}
+        </p>
       ) : null}
       {columns.length ? (
         <div className="scrollbar-sleek overflow-x-auto pb-2">
@@ -165,7 +191,11 @@ export function ResearchMediaCompare({
                   <span className="truncate text-sm font-medium" title={run.name}>
                     {run.name}
                   </span>
-                  {run.id === baselineRunId ? <Badge variant="outline">Baseline</Badge> : null}
+                  {run.id === baselineRunId ? (
+                    <Badge variant="outline">
+                      {translate('research.runs.baseline', 'Baseline')}
+                    </Badge>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -191,7 +221,7 @@ export function ResearchMediaCompare({
                       key={`${run.id}\u0000empty`}
                       className="flex min-h-16 items-center justify-center rounded-md border border-dashed border-border p-2 text-xs text-muted-foreground"
                     >
-                      Nothing here at this step
+                      {translate('research.mediaCompare.nothingHere', 'Nothing here at this step')}
                     </p>
                   )
                 })}
@@ -206,14 +236,24 @@ export function ResearchMediaCompare({
           variant="ghost"
           onClick={() => setRowLimit((limit) => limit + ROWS_PER_PAGE)}
         >
-          {rowEntries.length - rowLimit} more
+          {translate('research.mediaCompare.more', '{{count}} more', {
+            count: rowEntries.length - rowLimit
+          })}
         </Button>
       ) : null}
       {[
         unindexed.length
-          ? `Not compared: ${runNames(unindexed)}. Media is indexed for local research/ catalog Runs.`
+          ? translate(
+              'research.mediaCompare.notCompared',
+              'Not compared: {{names}}. Media is indexed for local research/ catalog Runs.',
+              { names: runNames(unindexed) }
+            )
           : null,
-        empty.length ? `No media recorded: ${runNames(empty)}.` : null
+        empty.length
+          ? translate('research.mediaCompare.noneRecorded', 'No media recorded: {{names}}.', {
+              names: runNames(empty)
+            })
+          : null
       ].map((note) =>
         note ? (
           <p key={note} className="text-xs text-muted-foreground">

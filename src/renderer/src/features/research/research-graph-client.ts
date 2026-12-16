@@ -1,6 +1,5 @@
 import { translate } from '@/i18n/i18n'
-import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
-import { structuredAgentSessionTargetForHost } from '@/runtime/structured-agent-session-owner'
+import { callResearchHost } from './research-host-records'
 import type {
   GraphNodeState,
   GraphState,
@@ -16,22 +15,11 @@ import type {
 
 export type ResearchGraphScope = { hostId: string; workspaceId: string }
 
-function target(scope: ResearchGraphScope) {
-  const found = structuredAgentSessionTargetForHost(scope.hostId)
-  if (!found) {
-    throw new Error(translate('research.graph.noHost', 'The project’s host is not connected.'))
-  }
-  return found
-}
-
 type GraphChange = { graph: GraphView }
 
 export async function listResearchGraphs(scope: ResearchGraphScope): Promise<GraphView[]> {
-  const result = await callRuntimeRpc<{ graphs?: GraphView[] }>(
-    target(scope),
-    'researchGraph.list',
-    { worktree: `id:${scope.workspaceId}` }
-  )
+  // Why callResearchHost: a server that is not connected answers "Server not connected" there.
+  const result = await callResearchHost<{ graphs?: GraphView[] }>(scope, 'researchGraph.list', {})
   return Array.isArray(result.graphs) ? result.graphs : []
 }
 
@@ -39,8 +27,7 @@ export async function decideResearchGraphNode(
   scope: ResearchGraphScope,
   input: { graph: string; node: string; decision: 'approved' | 'rejected'; note: string | null }
 ): Promise<GraphView> {
-  const result = await callRuntimeRpc<GraphChange>(target(scope), 'researchGraph.decide', {
-    worktree: `id:${scope.workspaceId}`,
+  const result = await callResearchHost<GraphChange>(scope, 'researchGraph.decide', {
     id: input.graph,
     node: input.node,
     decision: input.decision,
@@ -53,8 +40,7 @@ export async function retryResearchGraphNode(
   scope: ResearchGraphScope,
   input: { graph: string; node: string }
 ): Promise<GraphView> {
-  const result = await callRuntimeRpc<GraphChange>(target(scope), 'researchGraph.retry', {
-    worktree: `id:${scope.workspaceId}`,
+  const result = await callResearchHost<GraphChange>(scope, 'researchGraph.retry', {
     id: input.graph,
     node: input.node
   })
@@ -65,8 +51,7 @@ export async function cancelResearchGraphNode(
   scope: ResearchGraphScope,
   input: { graph: string; node: string }
 ): Promise<GraphView> {
-  const result = await callRuntimeRpc<GraphChange>(target(scope), 'researchGraph.cancel', {
-    worktree: `id:${scope.workspaceId}`,
+  const result = await callResearchHost<GraphChange>(scope, 'researchGraph.cancel', {
     id: input.graph,
     node: input.node,
     reason: null

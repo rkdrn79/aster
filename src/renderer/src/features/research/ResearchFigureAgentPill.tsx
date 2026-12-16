@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { ArrowUp, PanelRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useResearchFigures } from './research-figures-store'
-import { FIGURE_COMPOSER_PLACEHOLDER } from './ResearchFigureAgentPane'
+import { figureComposerPlaceholder } from './ResearchFigureAgentPane'
+import { translate } from '@/i18n/i18n'
 
 type PillProps = {
   /** Resolves to an error message, or null once the agent has it. */
@@ -39,7 +40,13 @@ function FigurePill({ onSend, onExpand }: PillProps): React.JSX.Element {
       return
     }
     setText('')
-    setNote({ error: false, text: 'Sent. The agent works in the background; open it to follow.' })
+    setNote({
+      error: false,
+      text: translate(
+        'research.figures.pill.sent',
+        'Sent. The agent works in the background; open it to follow.'
+      )
+    })
   }
 
   return (
@@ -49,9 +56,9 @@ function FigurePill({ onSend, onExpand }: PillProps): React.JSX.Element {
         onSubmit={(event) => void submit(event)}
       >
         <input
-          aria-label="Ask the Figure agent"
+          aria-label={translate('research.figures.pill.ask', 'Ask the Figure agent')}
           className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground"
-          placeholder={FIGURE_COMPOSER_PLACEHOLDER}
+          placeholder={figureComposerPlaceholder()}
           value={text}
           disabled={!onSend}
           onChange={(event) => {
@@ -62,7 +69,7 @@ function FigurePill({ onSend, onExpand }: PillProps): React.JSX.Element {
         <Button
           type="submit"
           size="icon-xs"
-          aria-label="Send to the Figure agent"
+          aria-label={translate('research.figures.pill.send', 'Send to the Figure agent')}
           disabled={!onSend || !text.trim() || sending}
         >
           <ArrowUp aria-hidden />
@@ -71,8 +78,8 @@ function FigurePill({ onSend, onExpand }: PillProps): React.JSX.Element {
           type="button"
           size="icon-xs"
           variant="ghost"
-          aria-label="Open the agent pane"
-          title="Open the agent pane (⌘\)"
+          aria-label={translate('research.figures.pill.open', 'Open the agent pane')}
+          title={translate('research.figures.pill.openTip', 'Open the agent pane (⌘\\)')}
           onClick={onExpand}
         >
           <PanelRight aria-hidden />

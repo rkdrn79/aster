@@ -9,7 +9,12 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { describeFigureChange, type FigureMergeConflict } from './research-figure-merge'
+import {
+  describeFigureChange,
+  localizedFigureChange,
+  type FigureMergeConflict
+} from './research-figure-merge'
+import { translate } from '@/i18n/i18n'
 
 type Choice = 'mine' | 'agent'
 
@@ -35,27 +40,36 @@ export function ResearchFigureMergeReview({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {conflicts.length === 1
-              ? 'You and the agent changed the same element'
-              : `You and the agent changed the same ${conflicts.length} elements`}
+            {translate(
+              'research.figures.merge.title',
+              'You and the agent changed the same {{count}} elements',
+              {
+                count: conflicts.length,
+                defaultValue_one: 'You and the agent changed the same element'
+              }
+            )}
           </DialogTitle>
           <DialogDescription>
-            Everything else is merged already. Pick which version to keep for each; the figure is
-            saved once you apply.
+            {translate(
+              'research.figures.merge.body',
+              'Everything else is merged already. Pick which version to keep for each; the figure is saved once you apply.'
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-1 text-xs">
-          <span className="mr-auto text-muted-foreground">Keep for all:</span>
+          <span className="mr-auto text-muted-foreground">
+            {translate('research.figures.merge.keepAll', 'Keep for all:')}
+          </span>
           <Button size="xs" variant="outline" onClick={() => all('mine')}>
-            Mine
+            {translate('research.figures.merge.mine', 'Mine')}
           </Button>
           <Button size="xs" variant="outline" onClick={() => all('agent')}>
-            Agent&apos;s
+            {translate('research.figures.merge.agents', 'Agent’s')}
           </Button>
         </div>
         <ul
           className="scrollbar-sleek max-h-72 space-y-1 overflow-y-auto"
-          aria-label="Overlapping edits"
+          aria-label={translate('research.figures.merge.overlap', 'Overlapping edits')}
         >
           {conflicts.map((conflict) => (
             <li
@@ -67,13 +81,28 @@ export function ResearchFigureMergeReview({
                   {conflict.label}
                 </span>
                 <span className="block truncate text-muted-foreground">
-                  You: {describeFigureChange(conflict.base, conflict.mine)}
-                  {conflict.companions.length ? ` (+${conflict.companions.length} with it)` : ''} ·
-                  Agent: {describeFigureChange(conflict.base, conflict.agent)}
+                  {translate('research.figures.merge.you', 'You: {{what}}', {
+                    what: localizedFigureChange(describeFigureChange(conflict.base, conflict.mine))
+                  })}
+                  {conflict.companions.length
+                    ? ` ${translate('research.figures.merge.withIt', '(+{{count}} with it)', {
+                        count: conflict.companions.length
+                      })}`
+                    : ''}{' '}
+                  ·{' '}
+                  {translate('research.figures.merge.agent', 'Agent: {{what}}', {
+                    what: localizedFigureChange(describeFigureChange(conflict.base, conflict.agent))
+                  })}
                 </span>
               </span>
               <RadioGroup
-                aria-label={`Keep which version of ${conflict.label}`}
+                aria-label={translate(
+                  'research.figures.merge.keepWhich',
+                  'Keep which version of {{label}}',
+                  {
+                    label: conflict.label
+                  }
+                )}
                 className="flex shrink-0"
                 value={choiceFor(conflict.id)}
                 onValueChange={(value) =>
@@ -84,10 +113,18 @@ export function ResearchFigureMergeReview({
                 }
               >
                 <label className="flex items-center gap-1">
-                  <RadioGroupItem value="mine" aria-label="Mine" /> Mine
+                  <RadioGroupItem
+                    value="mine"
+                    aria-label={translate('research.figures.merge.mine', 'Mine')}
+                  />{' '}
+                  {translate('research.figures.merge.mine', 'Mine')}
                 </label>
                 <label className="flex items-center gap-1">
-                  <RadioGroupItem value="agent" aria-label="Agent's" /> Agent&apos;s
+                  <RadioGroupItem
+                    value="agent"
+                    aria-label={translate('research.figures.merge.agents', 'Agent’s')}
+                  />{' '}
+                  {translate('research.figures.merge.agents', 'Agent’s')}
                 </label>
               </RadioGroup>
             </li>
@@ -95,7 +132,7 @@ export function ResearchFigureMergeReview({
         </ul>
         <DialogFooter>
           <Button size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
-            Later
+            {translate('research.figures.merge.later', 'Later')}
           </Button>
           <Button
             size="sm"
@@ -107,7 +144,7 @@ export function ResearchFigureMergeReview({
               )
             }
           >
-            Apply and save
+            {translate('research.figures.merge.apply', 'Apply and save')}
           </Button>
         </DialogFooter>
       </DialogContent>

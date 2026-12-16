@@ -15,7 +15,7 @@ export const ResearchWorkersListParams = z.object({
 
 /** What a person-started worker works on, per kind (`RESEARCH_PERSON_WORKER_KINDS`). */
 export const ResearchWorkerTarget = z.discriminatedUnion('kind', [
-  /** Implement an approved `needsCode` proposal in a Workbench chat. */
+  /** Implement an approved `needsCode` proposal in a coding chat. */
   z.object({
     kind: z.literal('implement'),
     experiment,

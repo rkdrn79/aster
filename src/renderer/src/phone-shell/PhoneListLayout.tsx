@@ -1,14 +1,24 @@
+import { useContext, useRef } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PhonePullIndicator, PhoneRefreshContext, usePullToRefresh } from './phone-pull-refresh'
 
 /** A full-height scrolling screen body that keeps clear of the side safe areas. */
 export function PhoneScrollBody({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const scroller = useRef<HTMLDivElement>(null)
+  // Why context: a tab screen says what pulling it down reloads; a pushed screen says nothing.
+  const refresh = useContext(PhoneRefreshContext)
+  const { pull, refreshing } = usePullToRefresh(scroller, refresh)
   return (
-    <div
-      className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto overscroll-contain pr-[env(safe-area-inset-right)] pb-8 pl-[env(safe-area-inset-left)]"
-      data-phone-scroll-body=""
-    >
-      {children}
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={scroller}
+        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto overscroll-contain pr-[env(safe-area-inset-right)] pb-8 pl-[env(safe-area-inset-left)]"
+        data-phone-scroll-body=""
+      >
+        {children}
+      </div>
+      <PhonePullIndicator pull={pull} refreshing={refreshing} />
     </div>
   )
 }

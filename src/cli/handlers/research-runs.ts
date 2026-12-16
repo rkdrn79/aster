@@ -48,6 +48,9 @@ function formatWatch(watch: ResearchRunWatchSummary): string {
   if (watch.lastError) {
     lines.push(`  last read failed: ${watch.lastError}`)
   }
+  if (watch.cancelledReason) {
+    lines.push(`  cancelled by Aster: ${watch.cancelledReason}`)
+  }
   for (const event of watch.fired) {
     lines.push(
       `  fired ${event.implicit ? 'ended' : event.condition} at ${event.firedAt}: ${event.evidence} [${event.delivery.state}${
@@ -58,17 +61,41 @@ function formatWatch(watch: ResearchRunWatchSummary): string {
   if (watch.fired.some((event) => event.delivery.state === 'held')) {
     lines.push(`  Wake the agent now: ${CLI_NAME} research watch wake ${watch.id}`)
   }
+  if (watch.fired.some((event) => event.delivery.state === 'parked')) {
+    lines.push(
+      '  Its chat was closed: the person reopens it or lets another chat take over (in Aster).'
+    )
+  }
   return lines.join('\n')
+}
+
+function formatReused(created: ResearchRunWatchCreated): string {
+  const { sweep } = created
+  const what = sweep
+    ? `these ${sweep.members.length} ${created.watch.kind === 'job' ? 'jobs' : 'Runs'} as sweep ${sweep.id} until ${sweep.until.join(', ')}`
+    : `${watchedThing(created.watch)} (${created.watch.host}) as ${created.watch.id} on ${created.watch.conditions.join(', ')}`
+  return [
+    `Reused: this chat already watches ${what}, so no new watch was made.`,
+    `It wakes you once when it fires. ${RESEARCH_WATCH_CREATED_NOTE}`
+  ].join('\n')
 }
 
 function formatCreated(created: ResearchRunWatchCreated): string {
   const { sweep } = created
+  if (created.reused) {
+    return formatReused(created)
+  }
   if (sweep) {
     return [
       `Watching ${sweep.members.length} ${created.watch.kind === 'job' ? 'jobs' : 'Runs'} as sweep ${sweep.id} until ${sweep.until.join(', ')}: ${sweep.members.map((member) => member.id).join(', ')}.`,
       created.watch.owner
         ? `One wake-up for the whole set. ${RESEARCH_WATCH_CREATED_NOTE}`
         : 'No agent will be woken; Aster sends a desktop notification when a member ends.',
+      ...(created.replaced?.length
+        ? [
+            `Cancelled ${created.replaced.join(', ')}: they watched the same jobs for this chat, and this sweep now wakes you for them.`
+          ]
+        : []),
       ...created.warnings
     ].join('\n')
   }

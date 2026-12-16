@@ -91,6 +91,16 @@ export function papersFromBibtex(
   return incoming
 }
 
+/** The project's .bib file, relative to the project, or null when it has none yet. */
+export async function findProjectBibliographyPath(scope: LibraryScope): Promise<string | null> {
+  for (const candidate of BIBLIOGRAPHY_CANDIDATES) {
+    if (await researchFileExists(scope, resolveRuntimePath(scope.workspacePath, candidate))) {
+      return candidate
+    }
+  }
+  return null
+}
+
 export type BibliographyImportProgress = { completed: number; total: number; downloaded: number }
 
 export async function importProjectBibliography(
@@ -107,14 +117,7 @@ export async function importProjectBibliography(
   malformed: number
   truncated: boolean
 }> {
-  const path = await (async () => {
-    for (const candidate of BIBLIOGRAPHY_CANDIDATES) {
-      if (await researchFileExists(scope, resolveRuntimePath(scope.workspacePath, candidate))) {
-        return candidate
-      }
-    }
-    return null
-  })()
+  const path = await findProjectBibliographyPath(scope)
   if (!path) {
     throw new Error(
       translate(

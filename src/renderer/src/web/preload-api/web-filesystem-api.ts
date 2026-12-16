@@ -30,6 +30,9 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
     prepareDroppedPaths: async () => {
       throw new Error('Preparing dropped file paths is not supported in the web client')
     },
+    undoDeletePath: async () => {
+      throw new Error('Undoing a delete is not supported in the web client')
+    },
     readFileChunk: async ({ filePath, offset, length }) => {
       const file = await resolveRuntimeFilePath(filePath)
       return callRuntimeResult('files.readChunk', {

@@ -51,6 +51,9 @@ export type ResearchWatchDeliveryResult =
   | { state: 'retry'; detail: string; waitingFor?: 'busy' }
   /** Nothing was typed, and no retry would change that. */
   | { state: 'failed'; detail: string }
+  /** Nothing was typed: the owner chat's tab is closed though the chat exists. It waits for the
+   *  person, who reopens that chat or has another take over. */
+  | { state: 'parked'; detail: string; reason: 'owner-closed' }
 
 const SETTLE_WAIT_MS = 2_000
 

@@ -7,6 +7,7 @@ import {
   FileText,
   FlaskConical,
   Hash,
+  MessageSquareOff,
   Pause,
   Quote,
   Server,
@@ -18,7 +19,12 @@ import { useTranslation } from 'react-i18next'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchInboxItemKind } from '../../../../shared/research/research-inbox'
-import { phoneInboxKindLabel, phoneInboxPlace, type PhoneInboxEntry } from './phone-inbox-model'
+import {
+  phoneInboxItemTitle,
+  phoneInboxKindLabel,
+  phoneInboxPlace,
+  type PhoneInboxEntry
+} from './phone-inbox-model'
 import { phoneInboxWaitingText } from './PhoneInboxSheet'
 
 const KIND_ICONS: Record<ResearchInboxItemKind, LucideIcon> = {
@@ -33,6 +39,7 @@ const KIND_ICONS: Record<ResearchInboxItemKind, LucideIcon> = {
   'claim-unbacked': Hash,
   skeleton: FileText,
   'watch-failure': BellOff,
+  'watch-parked': MessageSquareOff,
   escalation: TriangleAlert,
   'held-job': Pause,
   'remote-run-paused': CloudOff
@@ -73,7 +80,9 @@ export function PhoneInboxRow({
         <Icon className="size-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 block text-base leading-snug font-medium">{item.title}</span>
+        <span className="line-clamp-2 block text-base leading-snug font-medium">
+          {phoneInboxItemTitle(item)}
+        </span>
         <span className="mt-0.5 block truncate text-[13px] leading-snug text-muted-foreground tabular-nums">
           {[phoneInboxKindLabel(item.kind), phoneInboxWaitingText(item.at, now)].join(' · ')}
         </span>

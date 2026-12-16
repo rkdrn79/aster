@@ -9,16 +9,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { translate } from '@/i18n/i18n'
 import type { ResearchComputeSample } from '../../../../shared/research/research-compute-probe'
 import { buildSlurmSubmitCommand } from '../../../../shared/research/research-slurm-actions'
 import { matchResearchComputeFolder } from '../../../../shared/research/research-compute-folder-match'
@@ -30,6 +21,7 @@ import { asterSlurmJobComment } from '../../../../shared/research/research-gpu-p
 import { formatSlurmTimestamp } from './research-compute-format'
 import type { ResearchComputeWorkspace } from './research-compute-workspaces'
 import { chooseResearchGpuPlacement } from './research-gpu-placement'
+import { ResearchSlurmJobFields } from './ResearchSlurmJobFields'
 import { ResearchSlurmPlacementFields } from './ResearchSlurmPlacementFields'
 import {
   DEFAULT_PARTITION,
@@ -120,11 +112,20 @@ function SubmitDialogBody({
 
   async function run(testOnly: boolean): Promise<void> {
     if (placementMode === 'auto' && !placement) {
-      setOutcome({ ok: false, text: 'No linked host has a verified GPU budget for this project.' })
+      setOutcome({
+        ok: false,
+        text: translate(
+          'research.slurmSubmit.noBudgetHost',
+          'No linked host has a verified GPU budget for this project.'
+        )
+      })
       return
     }
     if (!request) {
-      setOutcome({ ok: false, text: problem ?? 'Check the job fields.' })
+      setOutcome({
+        ok: false,
+        text: problem ?? translate('research.slurmSubmit.checkFields', 'Check the job fields.')
+      })
       return
     }
     setBusy(testOnly ? 'check' : 'submit')
@@ -139,17 +140,41 @@ function SubmitDialogBody({
       })
       if (result.ok && !testOnly) {
         toast.success(
-          result.held ? result.message : `Submitted job ${result.jobId} on ${host.label}`
+          result.held
+            ? result.message
+            : translate('research.slurmSubmit.submitted', 'Submitted job {{id}} on {{host}}', {
+                id: result.jobId,
+                host: host.label
+              })
         )
         onSubmitted(host.targetId)
         onClose()
         return
       }
       const estimate = result.estimate
+      const where = [estimate?.nodes, estimate?.partition].filter(Boolean).join(', ')
       setOutcome({
         ok: result.ok,
         text: estimate
-          ? `Estimated start ${formatSlurmTimestamp(estimate.startTime)}${estimate.nodes ? ` on ${estimate.nodes}` : ''}${estimate.partition ? ` (${estimate.partition})` : ''}. No job was created.${verdict.hold ? ` Under your GPU limits it would wait held: ${verdict.reason}` : ''}`
+          ? [
+              translate(
+                'research.slurmSubmit.estimate',
+                'Estimated start {{time}}{{where}}. No job was created.',
+                {
+                  time: formatSlurmTimestamp(estimate.startTime),
+                  where: where ? ` (${where})` : ''
+                }
+              ),
+              verdict.hold
+                ? translate(
+                    'research.slurmSubmit.wouldHold',
+                    'Under your GPU limits it would wait held: {{reason}}',
+                    { reason: verdict.reason }
+                  )
+                : ''
+            ]
+              .filter(Boolean)
+              .join(' ')
           : result.message
       })
     } catch (cause) {
@@ -162,10 +187,12 @@ function SubmitDialogBody({
   return (
     <DialogContent className="sm:max-w-2xl" scrollable>
       <DialogHeader>
-        <DialogTitle>New SLURM job</DialogTitle>
+        <DialogTitle>{translate('research.slurmSubmit.title', 'New SLURM job')}</DialogTitle>
         <DialogDescription>
-          Runs sbatch on the host as you. Check start time asks the scheduler for an estimate
-          without creating a job.
+          {translate(
+            'research.slurmSubmit.description',
+            'Runs sbatch on the host as you. Check start time asks the scheduler for an estimate without creating a job.'
+          )}
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-4 text-xs sm:grid-cols-2">
@@ -192,93 +219,11 @@ function SubmitDialogBody({
           linkedProjects={linkedProjects}
           placement={placement}
         />
-        <div className="space-y-2 sm:col-span-2">
-          <ToggleGroup
-            type="single"
-            variant="segmented"
-            size="xs"
-            spacing={1}
-            value={fields.runKind}
-            aria-label="What to run"
-            onValueChange={(next) => {
-              if (next === 'script' || next === 'command') {
-                set({ runKind: next })
-              }
-            }}
-          >
-            <ToggleGroupItem value="script">Batch script</ToggleGroupItem>
-            <ToggleGroupItem value="command">Command</ToggleGroupItem>
-          </ToggleGroup>
-          {fields.runKind === 'script' ? (
-            <Input
-              value={fields.scriptPath}
-              onChange={(event) => set({ scriptPath: event.target.value })}
-              placeholder="scripts/train.sbatch"
-              aria-label="Batch script path"
-            />
-          ) : (
-            <Textarea
-              value={fields.command}
-              onChange={(event) => set({ command: event.target.value })}
-              placeholder="python train.py --config configs/lora.yaml"
-              aria-label="Command"
-              rows={3}
-              variant="code"
-              className="resize-y"
-            />
-          )}
-          <p className="text-muted-foreground">
-            {fields.runKind === 'script'
-              ? 'Relative to the working directory. Fields you leave empty keep the script’s #SBATCH lines.'
-              : 'sbatch --wrap runs this with /bin/sh in the working directory.'}
+        <ResearchSlurmJobFields fields={fields} partitions={partitions} set={set} />
+        <div className="space-y-1 sm:col-span-2">
+          <p className="font-medium">
+            {translate('research.slurmSubmit.runsOn', 'Runs on {{host}}', { host: host.label })}
           </p>
-        </div>
-        <div className="space-y-1 sm:col-span-2">
-          <p className="font-medium">Partition</p>
-          <Select value={fields.partition} onValueChange={(partition) => set({ partition })}>
-            <SelectTrigger className="w-full" aria-label="Partition">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={DEFAULT_PARTITION}>Cluster default</SelectItem>
-              {partitions.map((partition) => (
-                <SelectItem key={partition.partition} value={partition.partition}>
-                  {partition.partition} · {partition.gpuUnallocated} of {partition.gpuTotal} GPUs
-                  unallocated · {partition.pendingJobs} pending
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {(
-          [
-            ['gpus', 'GPUs', '1'],
-            ['cpusPerTask', 'CPUs per task', '8'],
-            ['memory', 'Memory', '64G'],
-            ['timeLimit', 'Time limit', '1-00:00:00']
-          ] as const
-        ).map(([key, label, placeholder]) => (
-          <label key={key} className="space-y-1 font-medium">
-            {label}
-            <Input
-              value={fields[key]}
-              onChange={(event) => set({ [key]: event.target.value })}
-              placeholder={placeholder}
-              className="mt-1"
-            />
-          </label>
-        ))}
-        <label className="space-y-1 font-medium sm:col-span-2">
-          Job name
-          <Input
-            value={fields.jobName}
-            onChange={(event) => set({ jobName: event.target.value })}
-            placeholder="Script or command name when empty"
-            className="mt-1"
-          />
-        </label>
-        <div className="space-y-1 sm:col-span-2">
-          <p className="font-medium">Runs on {host.label}</p>
           <pre className="scrollbar-sleek max-h-28 overflow-auto whitespace-pre-wrap break-all rounded-md border border-border bg-muted/40 p-3 font-mono text-muted-foreground">
             {request
               ? buildSlurmSubmitCommand(request, false, {
@@ -288,12 +233,24 @@ function SubmitDialogBody({
               : problem}
           </pre>
           <p className="text-muted-foreground">
-            {project ? `Counts toward ${project.projectName}. ` : 'Not in an open project folder. '}
+            {project
+              ? translate('research.slurmSubmit.countsToward', 'Counts toward {{project}}.', {
+                  project: project.projectName
+                })
+              : translate('research.slurmSubmit.noProject', 'Not in an open project folder.')}{' '}
             {host.budget
               ? verdict.hold
-                ? `Over your GPU limits, so it waits held: ${verdict.reason}`
-                : `Fits your GPU limits (${host.budget.usedGpus} of ${host.budget.maxGpus} in use).`
-              : 'No GPU limits are set for this host.'}
+                ? translate(
+                    'research.slurmSubmit.overLimits',
+                    'Over your GPU limits, so it waits held: {{reason}}',
+                    { reason: verdict.reason }
+                  )
+                : translate(
+                    'research.slurmSubmit.fitsLimits',
+                    'Fits your GPU limits ({{used}} of {{max}} in use).',
+                    { used: host.budget.usedGpus, max: host.budget.maxGpus }
+                  )
+              : translate('research.slurmSubmit.noLimits', 'No GPU limits are set for this host.')}
           </p>
         </div>
         {outcome ? (
@@ -307,20 +264,24 @@ function SubmitDialogBody({
       </div>
       <DialogFooter>
         <Button variant="ghost" onClick={onClose} disabled={busy !== null}>
-          Close
+          {translate('research.slurmSubmit.close', 'Close')}
         </Button>
         <Button
           variant="outline"
           onClick={() => void run(true)}
           disabled={busy !== null || (placementMode === 'auto' && !placement)}
         >
-          {busy === 'check' ? 'Checking…' : 'Check start time'}
+          {busy === 'check'
+            ? translate('research.slurmSubmit.checking', 'Checking…')
+            : translate('research.slurmSubmit.check', 'Check start time')}
         </Button>
         <Button
           onClick={() => void run(false)}
           disabled={busy !== null || (placementMode === 'auto' && !placement)}
         >
-          {busy === 'submit' ? 'Submitting…' : 'Submit job'}
+          {busy === 'submit'
+            ? translate('research.slurmSubmit.submitting', 'Submitting…')
+            : translate('research.slurmSubmit.submit', 'Submit job')}
         </Button>
       </DialogFooter>
     </DialogContent>

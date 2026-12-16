@@ -4,6 +4,7 @@ import { parseExecutionHostId } from '../../../../shared/execution-host'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { openResearchView } from './research-navigation'
 import { openEditorForWriting } from './research-writing-editor-ownership'
+import { openFileInResearchHub } from './research-file-open'
 import type { ManuscriptFile } from './research-writing-source'
 import { researchWindowSurfaceTarget } from './research-window-surface'
 import { openInMainWindowEditor } from './research-window-tab-actions'
@@ -31,6 +32,14 @@ export function openManuscriptInEditor(
   const state = useAppStore.getState()
   if (!state.setActiveWorktree(experiment.workspaceId, host.id)) {
     return 'Could not open the linked workspace.'
+  }
+  if (
+    openFileInResearchHub(
+      experiment.workspaceId,
+      besidePdf ? [editorFile(besidePdf), editorFile(file)] : [editorFile(file)]
+    )
+  ) {
+    return null
   }
   const existingTabs = state.unifiedTabsByWorktree[experiment.workspaceId] ?? []
   const sourceTab = existingTabs.find(

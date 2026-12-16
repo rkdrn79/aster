@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { translate } from '@/i18n/i18n'
 import { formatMetricInColumn } from './research-metric-column-format'
 import {
   downsampleForDisplay,
@@ -195,7 +196,11 @@ export function ResearchMetricChartPlot({
       ref={containerRef}
       tabIndex={0}
       role="group"
-      aria-label={`${valueLabel} over ${xLabel}. Arrow keys read values at each ${xLabel}.`}
+      aria-label={translate(
+        'research.chart.groupLabel',
+        '{{value}} over {{axis}}. Arrow keys read values at each {{axis}}.',
+        { value: valueLabel, axis: xLabel }
+      )}
       onKeyDown={onKeyDown}
       onBlur={() => fromKeyboard && setActiveX(null)}
       className="relative rounded-xl bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/30"
@@ -204,7 +209,9 @@ export function ResearchMetricChartPlot({
         width={width}
         height={HEIGHT}
         role="img"
-        aria-label={`Metric curve over ${xLabel}`}
+        aria-label={translate('research.chart.svgLabel', 'Metric curve over {{axis}}', {
+          axis: xLabel
+        })}
         className="block max-w-full select-none text-muted-foreground tabular-nums"
       >
         {frame.yTicks.map((tick, index) => {
@@ -336,7 +343,8 @@ export function ResearchMetricChartPlot({
                 </span>
                 {raw && point ? (
                   <span className="tabular-nums text-muted-foreground">
-                    raw {formatMetricInColumn(raw.value, decimals)}
+                    {translate('research.chart.raw', 'raw')}{' '}
+                    {formatMetricInColumn(raw.value, decimals)}
                   </span>
                 ) : null}
                 <span className="ml-auto max-w-40 truncate pl-2 text-muted-foreground">

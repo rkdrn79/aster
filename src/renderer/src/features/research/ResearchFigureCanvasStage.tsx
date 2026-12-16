@@ -35,6 +35,7 @@ import { useFigureMathEditing } from './use-figure-math-editing'
 import { useFigurePainterPointer } from './use-figure-painter'
 import { useFigurePanelMarquee } from './use-figure-panel-marquee'
 import { FIGURE_MOD_KEY, registerFigureCanvasShortcut } from './research-figure-shortcuts'
+import { translate } from '@/i18n/i18n'
 
 // Why before any canvas draws: Excalidraw names a text's font from this table on every paint.
 registerPaperFonts(FONT_FAMILY)
@@ -175,7 +176,10 @@ export function ResearchFigureCanvasStage(props: Props): React.JSX.Element {
         }}
         onPointerMove={lockHover.onPointerMove}
         onPointerLeave={lockHover.onPointerLeave}
-        onKeyUpCapture={inspector.noteInteraction}
+        onKeyUpCapture={(event) => {
+          settling.nudgeKeyUp(event)
+          inspector.noteInteraction()
+        }}
         // Why: Excalidraw caches where its canvas sits; panes and banners move it without a resize.
         onPointerEnter={() => apiRef.current?.refresh()}
         onDoubleClickCapture={(event) => {
@@ -232,7 +236,10 @@ export function ResearchFigureCanvasStage(props: Props): React.JSX.Element {
         <ResearchFigureVisionPreview />
         <div
           role="toolbar"
-          aria-label="Figure insert tools"
+          aria-label={translate(
+            'research.figures.ui.FigureCanvasStage.075dc917',
+            'Figure insert tools'
+          )}
           aria-orientation="vertical"
           // Why light in either theme: it floats on the paper beside Excalidraw's own palette.
           className="research-canvas-island absolute top-[60px] left-4 z-[4] flex flex-col gap-0.5 rounded-xl p-1"
@@ -240,8 +247,14 @@ export function ResearchFigureCanvasStage(props: Props): React.JSX.Element {
           <button
             type="button"
             className={CANVAS_TOOL}
-            aria-label="New math label (M)"
-            title="New math label (M)"
+            aria-label={translate(
+              'research.figures.ui.FigureCanvasStage.1f13d632',
+              'New math label (M)'
+            )}
+            title={translate(
+              'research.figures.ui.FigureCanvasStage.1f13d632',
+              'New math label (M)'
+            )}
             onClick={() => void math.newMath()}
           >
             <Sigma aria-hidden />
@@ -249,9 +262,12 @@ export function ResearchFigureCanvasStage(props: Props): React.JSX.Element {
           <button
             type="button"
             className={CANVAS_TOOL}
-            aria-label="Insert a part (I)"
+            aria-label={translate(
+              'research.figures.ui.FigureCanvasStage.e084811e',
+              'Insert a part (I)'
+            )}
             aria-expanded={insert.open}
-            title="Insert a part (I)"
+            title={translate('research.figures.ui.FigureCanvasStage.e084811e', 'Insert a part (I)')}
             onClick={() => insert.setOpen(!insert.open)}
           >
             <Shapes aria-hidden />
@@ -259,9 +275,17 @@ export function ResearchFigureCanvasStage(props: Props): React.JSX.Element {
           <button
             type="button"
             className={CANVAS_TOOL}
-            aria-label={`Inspector (${INSPECTOR_CHORD})`}
+            aria-label={translate(
+              'research.figures.ui.FigureCanvasStage.d4c06688',
+              'Inspector ({{value0}})',
+              { value0: INSPECTOR_CHORD }
+            )}
             aria-pressed={inspector.visible}
-            title={`Inspector: role, badge, place and size (${INSPECTOR_CHORD})`}
+            title={translate(
+              'research.figures.ui.FigureCanvasStage.b230bb1f',
+              'Inspector: role, badge, place and size ({{value0}})',
+              { value0: INSPECTOR_CHORD }
+            )}
             onClick={inspector.toggle}
           >
             <PanelRight aria-hidden />
@@ -270,7 +294,7 @@ export function ResearchFigureCanvasStage(props: Props): React.JSX.Element {
         {insert.open ? (
           <div
             role="dialog"
-            aria-label="Insert"
+            aria-label={translate('research.figures.ui.FigureCanvasStage.832f76d7', 'Insert')}
             className="research-panel-in-left surface-floating absolute top-[60px] left-[60px] z-20 flex h-[min(440px,calc(100%-80px))] w-[316px] flex-col overflow-hidden rounded-2xl"
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
@@ -281,11 +305,16 @@ export function ResearchFigureCanvasStage(props: Props): React.JSX.Element {
             }}
           >
             <div className="flex h-10 shrink-0 items-center pr-2 pl-3 text-[13px] font-medium">
-              <span className="flex-1">Insert</span>
+              <span className="flex-1">
+                {translate('research.figures.ui.FigureCanvasStage.832f76d7', 'Insert')}
+              </span>
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label="Close Insert"
+                aria-label={translate(
+                  'research.figures.ui.FigureCanvasStage.2698bf20',
+                  'Close Insert'
+                )}
                 onClick={() => {
                   insert.setOpen(false)
                   focusCanvas()
@@ -328,13 +357,18 @@ export function ResearchFigureCanvasStage(props: Props): React.JSX.Element {
             }}
             onClick={() => void math.typesetSelectedText()}
           >
-            <Sigma aria-hidden /> Typeset as math
+            <Sigma aria-hidden />{' '}
+            {translate('research.figures.ui.FigureCanvasStage.9c777349', 'Typeset as math')}
           </button>
         ) : null}
         {math.open ? (
           <ResearchFigureMathPopover
             key={math.open.key}
-            title={math.open.target.kind === 'edit' ? 'Edit math' : 'New math'}
+            title={
+              math.open.target.kind === 'edit'
+                ? translate('research.figures.ui.FigureCanvasStage.b9363378', 'Edit math')
+                : translate('research.figures.ui.FigureCanvasStage.1606d0a6', 'New math')
+            }
             initial={math.open.initial}
             initialPreview={math.open.preview}
             inks={math.open.inks}

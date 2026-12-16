@@ -8,6 +8,7 @@ import {
   decideMemory,
   editMemory,
   listMemory,
+  restoreMemory,
   retireMemory,
   showMemory,
   sweepMemory
@@ -359,6 +360,59 @@ test('editing keeps every revision in history; pin, keep and retire work on appr
     assert.equal(retired.record.retired.code, 'operator_request')
     assert.equal((await listMemory(project, { view: 'approved' })).records.length, 0)
     assert.equal((await listMemory(project, { view: 'history' })).records.length, 2)
+  })
+})
+
+test('restore undoes a retire as it was, and refuses what is not a retired record', async () => {
+  await withProject(async (project) => {
+    const { record } = await propose(project, {
+      type: 'dead-end',
+      summary: 'Cosine restarts did not help r8',
+      scope: 'experiment:lora-rank'
+    })
+    await editMemory(
+      project,
+      { id: record.id, summary: 'Cosine restarts did not help r8 or r16' },
+      { now: after(1) }
+    )
+    const pinned = await editMemory(project, { id: record.id, pinned: true }, { now: after(2) })
+    await retireMemory(project, { id: record.id }, { now: after(3) })
+    const restored = await restoreMemory(project, { id: record.id })
+    assert.deepEqual(restored.record, { ...pinned.record, retired: null })
+    const shown = await showMemory(project, record.id)
+    assert.equal(shown.location, 'records')
+    assert.deepEqual(
+      shown.revisions.map((revision) => revision.retired.reason),
+      ['edited']
+    )
+    await assert.rejects(restoreMemory(project, { id: record.id }), /already back in memory/u)
+    await assert.rejects(restoreMemory(project, { id: 'mem-99' }), /no longer a retired record/u)
+    // Only a retire comes back: an edited, rejected or superseded revision stays in History.
+    const waiting = (
+      await propose(project, {
+        type: 'decision',
+        summary: 'Freeze the tokenizer across all Experiments'
+      })
+    ).record
+    await decideMemory(
+      project,
+      { id: waiting.id, decision: 'rejected', reason: 'duplicate', by: 'user' },
+      { now: after(4) }
+    )
+    await assert.rejects(restoreMemory(project, { id: waiting.id }), /no longer a retired record/u)
+    // A record that now says the same thing keeps the retired one in History.
+    await retireMemory(project, { id: record.id }, { now: after(5) })
+    const twin = (
+      await propose(project, {
+        type: 'dead-end',
+        summary: 'Cosine restarts did not help r8 or r16'
+      })
+    ).record
+    await assert.rejects(
+      restoreMemory(project, { id: record.id }),
+      (error) => error.code === 'refused_duplicate' && error.message.includes(twin.id)
+    )
+    assert.equal((await showMemory(project, record.id)).location, 'history')
   })
 })
 

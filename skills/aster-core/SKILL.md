@@ -44,7 +44,7 @@ Open a reference as `references/<topic>.md` beside this file, or run `aster skil
 | A command or edit was blocked, warned or denied; which rules exist                   | `references/rules-and-escapes.md`                |
 | Read a Run's log, find an error across Runs, rebuild a digest                        | `references/logs-by-excerpt.md`                  |
 | Report a result, record a finding, rate samples, or propose a Run                    | `references/quality-and-proposals.md`            |
-| Aster started you as an Experiment agent, or a Workbench chat got a proposal         | `references/experiment-agent.md`                 |
+| Aster started you as an Experiment agent, or a coding chat got a proposal            | `references/experiment-agent.md`                 |
 
 Start a fresh project with `init` (see `references/records-and-layout.md`); `aster-research-adopt` and `aster-research-loop` are user-invoked.
 

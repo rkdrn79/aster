@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { translate } from '@/i18n/i18n'
 import {
   RESEARCH_GPU_PRIORITIES,
   type ResearchGpuPolicy,
@@ -38,10 +39,15 @@ type ProjectRow = {
   priority: ResearchGpuPriority
 }
 
-const PRIORITY_LABELS: Record<ResearchGpuPriority, string> = {
-  high: 'High',
-  normal: 'Normal',
-  low: 'Low'
+function priorityLabel(priority: ResearchGpuPriority): string {
+  switch (priority) {
+    case 'high':
+      return translate('research.gpuLimits.priorityHigh', 'High')
+    case 'normal':
+      return translate('research.gpuLimits.priorityNormal', 'Normal')
+    case 'low':
+      return translate('research.gpuLimits.priorityLow', 'Low')
+  }
 }
 
 function parseCount(value: string): number | null | 'invalid' {
@@ -93,7 +99,11 @@ function LimitsBody({
       await onSave(next)
       onClose()
     } catch (cause) {
-      setError(`GPU limits were not saved. ${String(cause)}`)
+      setError(
+        translate('research.gpuLimits.saveFailed', 'GPU limits were not saved. {{reason}}', {
+          reason: String(cause)
+        })
+      )
       setSaving(false)
     }
   }
@@ -101,14 +111,25 @@ function LimitsBody({
   function save(): void {
     const max = parseCount(maxGpus)
     if (max === null || max === 'invalid') {
-      setError('Enter your max GPUs on this host as a whole number.')
+      setError(
+        translate(
+          'research.gpuLimits.maxInvalid',
+          'Enter your max GPUs on this host as a whole number.'
+        )
+      )
       return
     }
     const projects: ResearchGpuProjectPolicy[] = []
     for (const row of rows) {
       const cap = parseCount(row.cap)
       if (cap === 'invalid') {
-        setError(`${row.projectName}: the cap must be a whole number, or empty for none.`)
+        setError(
+          translate(
+            'research.gpuLimits.capInvalid',
+            '{{project}}: the cap must be a whole number, or empty for none.',
+            { project: row.projectName }
+          )
+        )
         return
       }
       projects.push({
@@ -134,15 +155,21 @@ function LimitsBody({
   return (
     <DialogContent className="sm:max-w-xl" scrollable>
       <DialogHeader>
-        <DialogTitle>GPU limits on {target.hostLabel}</DialogTitle>
+        <DialogTitle>
+          {translate('research.gpuLimits.title', 'GPU limits on {{host}}', {
+            host: target.hostLabel
+          })}
+        </DialogTitle>
         <DialogDescription>
-          Jobs submitted here that would pass these limits wait in the queue. While the app is open,
-          they are released by priority, then age, as GPUs free up.
+          {translate(
+            'research.gpuLimits.description',
+            'Jobs submitted here that would pass these limits wait in the queue. While the app is open, they are released by priority, then age, as GPUs free up.'
+          )}
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-4 text-xs">
         <label className="block space-y-1 font-medium">
-          Your max GPUs on this host
+          {translate('research.gpuLimits.maxLabel', 'Your max GPUs on this host')}
           <Input
             value={maxGpus}
             onChange={(event) => setMaxGpus(event.target.value)}
@@ -156,10 +183,13 @@ function LimitsBody({
             checked={autoRelease}
             onCheckedChange={(checked) => setAutoRelease(checked === true)}
           />
-          Release held jobs automatically when they fit
+          {translate(
+            'research.gpuLimits.autoRelease',
+            'Release held jobs automatically when they fit'
+          )}
         </label>
         <div className="space-y-2">
-          <p className="font-medium">Projects</p>
+          <p className="font-medium">{translate('research.gpuLimits.projects', 'Projects')}</p>
           {rows.length ? (
             <div className="divide-y divide-border rounded-lg border border-border">
               {rows.map((row) => (
@@ -168,8 +198,10 @@ function LimitsBody({
                   <Input
                     value={row.cap}
                     onChange={(event) => update(row.projectKey, { cap: event.target.value })}
-                    placeholder="No cap"
-                    aria-label={`${row.projectName} max GPUs`}
+                    placeholder={translate('research.gpuLimits.noCap', 'No cap')}
+                    aria-label={translate('research.gpuLimits.maxOf', '{{project}} max GPUs', {
+                      project: row.projectName
+                    })}
                     className="w-24"
                   />
                   <Select
@@ -181,13 +213,22 @@ function LimitsBody({
                       }
                     }}
                   >
-                    <SelectTrigger className="w-28" aria-label={`${row.projectName} priority`}>
+                    <SelectTrigger
+                      className="w-28"
+                      aria-label={translate(
+                        'research.gpuLimits.priorityOf',
+                        '{{project}} priority',
+                        {
+                          project: row.projectName
+                        }
+                      )}
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {RESEARCH_GPU_PRIORITIES.map((priority) => (
                         <SelectItem key={priority} value={priority}>
-                          {PRIORITY_LABELS[priority]}
+                          {priorityLabel(priority)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -197,8 +238,10 @@ function LimitsBody({
             </div>
           ) : (
             <p className="text-muted-foreground">
-              No open project has a folder on this host yet. Link one under Linked project folders
-              to give it a cap and priority.
+              {translate(
+                'research.gpuLimits.noProjects',
+                'No open project has a folder on this host yet. Link one under Linked project folders to give it a cap and priority.'
+              )}
             </p>
           )}
         </div>
@@ -213,18 +256,23 @@ function LimitsBody({
           <Button
             variant="ghost"
             className="sm:mr-auto"
-            title="Held jobs on this host are released"
+            title={translate(
+              'research.gpuLimits.removeHint',
+              'Held jobs on this host are released'
+            )}
             disabled={saving}
             onClick={() => void persist({ schemaVersion: 1, ...others })}
           >
-            Remove limits
+            {translate('research.gpuLimits.remove', 'Remove limits')}
           </Button>
         ) : null}
         <Button variant="ghost" onClick={onClose} disabled={saving}>
-          Cancel
+          {translate('research.gpuLimits.cancel', 'Cancel')}
         </Button>
         <Button onClick={save} disabled={saving}>
-          {saving ? 'Saving…' : 'Save limits'}
+          {saving
+            ? translate('research.gpuLimits.saving', 'Saving…')
+            : translate('research.gpuLimits.save', 'Save limits')}
         </Button>
       </DialogFooter>
     </DialogContent>

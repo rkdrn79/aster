@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Highlighter, Lightbulb, LocateFixed, Trash2 } from 'lucide-react'
+import { Copy, Highlighter, Lightbulb, LocateFixed, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { translate } from '@/i18n/i18n'
@@ -8,8 +8,10 @@ import type { PaperHighlight } from '../../../../shared/research/research-librar
 import {
   HIGHLIGHT_STYLES,
   removePaperHighlight,
+  restorePaperHighlight,
   updatePaperHighlight
 } from './research-library-paper-records'
+import { copyTextWithToast } from './research-save-to-computer'
 
 function HighlightNote({ highlight }: { highlight: PaperHighlight }): React.JSX.Element {
   const [editing, setEditing] = useState(false)
@@ -125,6 +127,7 @@ export function ResearchLibraryHighlights({
                 size="icon-xs"
                 variant="ghost"
                 aria-label={translate('research.library.highlights.goTo', 'Go to highlight')}
+                title={translate('research.library.highlights.goTo', 'Go to highlight')}
                 onClick={() => onNavigate(highlight)}
               >
                 <LocateFixed aria-hidden />
@@ -149,16 +152,43 @@ export function ResearchLibraryHighlights({
               <Button
                 size="icon-xs"
                 variant="ghost"
+                aria-label={translate('research.library.highlights.copy', 'Copy highlight')}
+                title={translate('research.library.highlights.copy', 'Copy highlight')}
+                onClick={() => void copyTextWithToast(highlight.text)}
+              >
+                <Copy aria-hidden />
+              </Button>
+              <Button
+                size="icon-xs"
+                variant="ghost"
                 aria-label={translate('research.library.highlights.delete', 'Delete highlight')}
+                title={translate('research.library.highlights.delete', 'Delete highlight')}
                 onClick={() =>
-                  void removePaperHighlight(highlight.id).catch((cause: unknown) =>
-                    toast.error(
-                      translate(
-                        'research.library.highlights.deleteFailed',
-                        'Highlight was not deleted'
-                      ),
-                      { description: String(cause) }
-                    )
+                  void removePaperHighlight(highlight.id).then(
+                    () =>
+                      toast(translate('research.library.highlights.deleted', 'Highlight deleted'), {
+                        action: {
+                          label: translate('research.library.remove.undo', 'Undo'),
+                          onClick: () =>
+                            void restorePaperHighlight(highlight).catch((cause: unknown) =>
+                              toast.error(
+                                translate(
+                                  'research.library.remove.undoFailed',
+                                  "Couldn't bring it back"
+                                ),
+                                { description: String(cause) }
+                              )
+                            )
+                        }
+                      }),
+                    (cause: unknown) =>
+                      toast.error(
+                        translate(
+                          'research.library.highlights.deleteFailed',
+                          'Highlight was not deleted'
+                        ),
+                        { description: String(cause) }
+                      )
                   )
                 }
               >

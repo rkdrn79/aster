@@ -78,6 +78,7 @@ import {
   openResearchExperimentChat,
   openResearchExperiments,
   openResearchProjectHub,
+  openResearchProjectPanel,
   openResearchSpace,
   openResearchTreeHome,
   openResearchTerminalAgent,
@@ -238,6 +239,15 @@ describe('opening a space', () => {
       }
     )
     expect(calls.order.at(-2)).toBe('enter:wt-a2')
+  })
+})
+
+describe('opening a panel that has no sidebar row', () => {
+  it('shows the Graph and Project memory in the project dock, then its hub', () => {
+    openResearchProjectPanel(PROJECT_A, { kind: 'graph' })
+    openResearchProjectPanel(PROJECT_A, { kind: 'memory' })
+    expect(kinds('project-a')).toEqual(['graph', 'memory'])
+    expect(calls.order.at(-1)).toBe('view:research-hub')
   })
 })
 

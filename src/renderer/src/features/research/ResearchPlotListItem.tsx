@@ -1,9 +1,11 @@
 import { Check, ChartLine, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { FigurePaperState } from '../../../../research-harness/research-figures-locations.mjs'
 import { FigureFileSizeTile } from './ResearchFigureFileSizeTile'
 import { FigureListBadge, FigureThumbnailImage, figurePaperIssue } from './ResearchFigureListItem'
+import { figureDragFile, useDragOut } from './research-drag-out'
 import { useFigureAgentEditing } from './research-figure-turn'
 import { plotRunHint, type PlotState } from './research-plot-files'
 import type { ProjectFileOwner } from './research-project-files'
@@ -12,7 +14,7 @@ import type { ProjectFileOwner } from './research-project-files'
 export function PlotTag(): React.JSX.Element {
   return (
     <span className="inline-flex h-4 shrink-0 items-center rounded-sm border border-border px-1 text-2xs leading-none text-muted-foreground">
-      Plot
+      {translate('research.figures.plot.tag', 'Plot')}
     </span>
   )
 }
@@ -24,6 +26,7 @@ export function ResearchPlotListItem({
   state,
   thumbnailRef,
   largePngBytes = null,
+  folder,
   active,
   usages,
   paperState,
@@ -39,6 +42,8 @@ export function ResearchPlotListItem({
   thumbnailRef?: (element: Element | null) => void
   /** The preview's size when it is too large to read for the list; it shows as a tile. */
   largePngBytes?: number | null
+  /** The plot's own folder, where its files are. */
+  folder: string
   active: boolean
   /** Manuscript lines that include it. */
   usages: readonly number[]
@@ -48,6 +53,9 @@ export function ResearchPlotListItem({
   onUpdatePaper: () => void
 }): React.JSX.Element {
   const editing = useFigureAgentEditing(owner, slug)
+  const dragOut = useDragOut(owner, `${folder}/${slug}|${state?.run ?? ''}`, () =>
+    figureDragFile(owner, { kind: 'plot', folder, slug })
+  )
   const runHint = state ? plotRunHint(state.run) : null
   const paperIssue = figurePaperIssue(paperState)
   const canUpdate = paperIssue !== null && state?.run === 'current'
@@ -61,8 +69,9 @@ export function ResearchPlotListItem({
       <button
         type="button"
         aria-current={active ? 'true' : undefined}
-        aria-label={`Open plot ${slug}`}
-        className="flex flex-col gap-2 rounded-lg text-left outline-none"
+        aria-label={translate('research.figures.list.openPlot', 'Open plot {{slug}}', { slug })}
+        data-figure-row=""
+        className="flex flex-col gap-2 rounded-lg text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
         onClick={onSelect}
       >
         {largePngBytes === null ? (
@@ -70,6 +79,7 @@ export function ResearchPlotListItem({
             url={state?.png}
             icon={ChartLine}
             thumbnailRef={thumbnailRef}
+            dragOut={dragOut}
             className={cn('h-16 w-full', active && 'border-foreground/25 shadow-raised')}
           />
         ) : (
@@ -90,12 +100,14 @@ export function ResearchPlotListItem({
         <span className="flex flex-wrap gap-1 px-0.5">
           {usages.length ? (
             <FigureListBadge tone="ok">
-              <Check className="size-4" aria-hidden /> In paper
+              <Check className="size-4" aria-hidden />{' '}
+              {translate('research.figures.badge.inPaper', 'In paper')}
             </FigureListBadge>
           ) : null}
           {editing ? (
             <FigureListBadge tone="busy">
-              <Loader2 className="size-4 animate-spin" aria-hidden /> Agent editing
+              <Loader2 className="size-4 animate-spin" aria-hidden />{' '}
+              {translate('research.figures.badge.agentEditing', 'Agent editing')}
             </FigureListBadge>
           ) : null}
           {runHint ? <FigureListBadge tone="warn">{runHint}</FigureListBadge> : null}
@@ -107,11 +119,17 @@ export function ResearchPlotListItem({
           size="xs"
           variant="outline"
           className="ml-0.5 self-start"
-          aria-label={`Update ${slug} in paper`}
+          aria-label={translate(
+            'research.figures.list.updateInPaperFor',
+            'Update {{title}} in paper',
+            { title: slug }
+          )}
           disabled={updatingPaper}
           onClick={onUpdatePaper}
         >
-          {updatingPaper ? 'Updating…' : 'Update in paper'}
+          {updatingPaper
+            ? translate('research.figures.list.updating', 'Updating…')
+            : translate('research.figures.list.updateInPaper', 'Update in paper')}
         </Button>
       ) : null}
     </div>

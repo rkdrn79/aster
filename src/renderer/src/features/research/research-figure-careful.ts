@@ -6,6 +6,7 @@ import {
   writeProjectText,
   type ProjectFileOwner
 } from './research-project-files'
+import { translate } from '@/i18n/i18n'
 
 // Careful drawing's record of one figure, as `figures careful` writes it beside the figure:
 // `.careful/<slug>.json` (sketches, the choice, each art director round), the sketches in
@@ -253,17 +254,29 @@ export async function writeCarefulCriticFailure(
 /** Where careful drawing is: what the panel says above its details. */
 export function carefulPhase(record: CarefulRecord, pick: 'agent' | 'person'): string {
   if (record.done) {
-    return `Finished after ${String(record.reviews.length)} art director round${record.reviews.length === 1 ? '' : 's'}`
+    return translate(
+      'research.figures.careful.finished',
+      'Finished after {{count}} art director rounds',
+      {
+        count: record.reviews.length,
+        defaultValue_one: 'Finished after {{count}} art director round'
+      }
+    )
   }
   if (!record.chose && record.sketches.length === 0) {
-    return 'Sketching 3–4 compositions'
+    return translate('research.figures.careful.sketching', 'Sketching 3–4 compositions')
   }
   if (!record.chose) {
-    return pick === 'person' ? 'Pick a sketch' : 'Choosing a sketch'
+    return pick === 'person'
+      ? translate('research.figures.careful.pickSketch', 'Pick a sketch')
+      : translate('research.figures.careful.choosing', 'Choosing a sketch')
   }
   if (record.reviews.at(-1)?.verdict === 'ship') {
-    return 'The art director says ship'
+    return translate('research.figures.careful.ship', 'The art director says ship')
   }
   const next = Math.min(record.reviews.length + 1, record.rounds)
-  return `Art director · round ${String(next)} of ${String(record.rounds)}`
+  return translate('research.figures.careful.round', 'Art director · round {{round}} of {{max}}', {
+    round: next,
+    max: record.rounds
+  })
 }

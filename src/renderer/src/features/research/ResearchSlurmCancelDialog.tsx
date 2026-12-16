@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { translate } from '@/i18n/i18n'
 import type { ResearchComputeJobEntry } from './research-compute-usage'
 import { isRunningSlurmState } from './research-compute-usage'
 
@@ -42,7 +43,12 @@ function CancelDialogBody({
         setCancelling(false)
         return
       }
-      toast.success(`Cancel requested for job ${job.jobId} on ${hostLabel}`)
+      toast.success(
+        translate('research.slurmCancel.requested', 'Cancel requested for job {{id}} on {{host}}', {
+          id: job.jobId,
+          host: hostLabel
+        })
+      )
       onCancelled(targetId)
       onClose()
     } catch (cause) {
@@ -54,12 +60,21 @@ function CancelDialogBody({
   return (
     <DialogContent size="compact">
       <DialogHeader>
-        <DialogTitle>Cancel job {job.jobId}?</DialogTitle>
+        <DialogTitle>
+          {translate('research.slurmCancel.title', 'Cancel job {{id}}?', { id: job.jobId })}
+        </DialogTitle>
         <DialogDescription>
-          {job.name} on {hostLabel} ·{' '}
+          {translate('research.slurmCancel.jobOnHost', '{{name}} on {{host}}', {
+            name: job.name,
+            host: hostLabel
+          })}{' '}
+          ·{' '}
           {running
-            ? 'It is running. scancel stops it now, and work it has not saved is lost.'
-            : 'It leaves the queue and will not start.'}
+            ? translate(
+                'research.slurmCancel.running',
+                'It is running. scancel stops it now, and work it has not saved is lost.'
+              )
+            : translate('research.slurmCancel.pending', 'It leaves the queue and will not start.')}
         </DialogDescription>
       </DialogHeader>
       {error ? (
@@ -69,10 +84,12 @@ function CancelDialogBody({
       ) : null}
       <DialogFooter>
         <Button variant="ghost" onClick={onClose} disabled={cancelling}>
-          Keep job
+          {translate('research.slurmCancel.keep', 'Keep job')}
         </Button>
         <Button variant="destructive" onClick={() => void cancel()} disabled={cancelling}>
-          {cancelling ? 'Cancelling…' : 'Cancel job'}
+          {cancelling
+            ? translate('research.slurmCancel.cancelling', 'Cancelling…')
+            : translate('research.slurmCancel.cancel', 'Cancel job')}
         </Button>
       </DialogFooter>
     </DialogContent>

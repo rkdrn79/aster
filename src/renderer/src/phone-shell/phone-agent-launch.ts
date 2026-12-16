@@ -8,6 +8,7 @@ import {
   phoneAgentLaunchFailureText,
   phoneChatLaunchFailureText
 } from './phone-agent-launch-failure'
+import { translate } from '@/i18n/i18n'
 
 export type PhoneLaunchableAgentRow = Exclude<NewTabAgentMenuRow, { kind: 'chat-unavailable' }>
 
@@ -76,7 +77,11 @@ export async function launchPhoneAgent(args: {
   if (!result) {
     return {
       status: 'failed',
-      message: `Aster couldn’t build a launch command for ${label}.`
+      message: translate(
+        'web.phone.launch.noCommand',
+        'Aster couldn’t build a launch command for {{agent}}.',
+        { agent: label }
+      )
     }
   }
   if (result.surface.kind !== 'host-published') {
@@ -100,7 +105,14 @@ export async function launchPhoneAgent(args: {
         : { status: 'failed', message: phoneChatLaunchFailureText(settlement.error, label) }
     }
     if (settlement.kind === 'cancelled') {
-      return { status: 'failed', message: `The ${label} chat was cancelled before it started.` }
+      return {
+        status: 'failed',
+        message: translate(
+          'web.phone.launch.chatCancelled',
+          'The {{agent}} chat was cancelled before it started.',
+          { agent: label }
+        )
+      }
     }
     // Why: without the chat's own tab the phone would open whatever the workspace shows.
     if (settlement.kind === 'structured' || settlement.kind === 'visibility-unknown') {

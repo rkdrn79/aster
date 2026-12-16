@@ -4,6 +4,7 @@ import type { Tab } from '../../../../shared/tab-types'
 import { splitAsterContext } from '../../../../shared/aster-context-block'
 import { defaultAgentChatLabel } from '../../../../shared/agent-session-chat-label'
 import { translate } from '@/i18n/i18n'
+import { researchChatTabName } from './research-chat-person-name'
 
 // Why bounded: a remote host publishes the chat's tab after it answers; a host that never does
 // must not leave a store subscription behind.
@@ -83,6 +84,22 @@ export function nameResearchChat(
       nameTab(tab.id, label)
     }
   })
+}
+
+/**
+ * Gives a chat that was just opened again the name its person had given it, once its tab is
+ * there. A tab that already has a name keeps it.
+ */
+export async function restoreResearchChatName(
+  workspaceId: string,
+  sessionId: string,
+  label: string
+): Promise<void> {
+  const tab = await whenSessionTab(workspaceId, sessionId)
+  // Why not when it already reads so: a name the chat got on its own should keep following it.
+  if (tab && !tab.customLabel && researchChatTabName(tab) !== label) {
+    nameTab(tab.id, label)
+  }
 }
 
 /**

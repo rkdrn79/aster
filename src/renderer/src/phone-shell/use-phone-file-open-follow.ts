@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { canOpenMarkdownPreview } from '@/components/editor/markdown-preview-controls'
 import { usePhoneNavigation } from './phone-navigation-store'
+import { translate } from '@/i18n/i18n'
 
 function showsFile(state: Pick<AppState, 'activeTabType'>): boolean {
   return state.activeTabType === 'editor' || state.activeTabType === 'browser'
@@ -56,7 +57,9 @@ export function usePhoneFileOpenFollow(): void {
       usePhoneNavigation.getState().push({
         kind: 'workbench',
         target: { kind: 'file', worktreeId, fileId },
-        title: file ? relativePath.slice(slash + 1) || relativePath : 'Preview',
+        title: file
+          ? relativePath.slice(slash + 1) || relativePath
+          : translate('web.phone.preview', 'Preview'),
         subtitle: slash > 0 ? relativePath.slice(0, slash) : undefined
       })
     })

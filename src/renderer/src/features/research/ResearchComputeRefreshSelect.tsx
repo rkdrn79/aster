@@ -5,8 +5,9 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { translate } from '@/i18n/i18n'
 import {
-  COMPUTE_REFRESH_INTERVAL_OPTIONS,
+  computeRefreshIntervalOptions,
   writeComputeRefreshInterval
 } from './research-compute-refresh-interval'
 
@@ -27,12 +28,15 @@ export function ResearchComputeRefreshSelect({
         onChange(ms)
       }}
     >
-      <SelectTrigger size="sm" aria-label="Auto-refresh interval">
+      <SelectTrigger
+        size="sm"
+        aria-label={translate('research.computePage.refreshSelect.label', 'Auto-refresh interval')}
+      >
         <SelectValue />
       </SelectTrigger>
       {/* Why popper: item-aligned opens over the header and scrolls the first options out of view. */}
       <SelectContent position="popper" align="end">
-        {COMPUTE_REFRESH_INTERVAL_OPTIONS.map((option) => (
+        {computeRefreshIntervalOptions().map((option) => (
           <SelectItem key={option.ms} value={String(option.ms)}>
             {option.label}
           </SelectItem>

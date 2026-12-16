@@ -7,6 +7,7 @@ import { researchMirrorStore } from '../mirror/research-mirror-store'
 import { auditResearchHostClaims, scanResearchHostClaims } from '../research-host-records-paper'
 import type { ResearchProjectRoot } from '../research-project-files'
 import { readResearchRunWatches } from '../research-run-watch-store'
+import { researchWatchOwnerChatName } from '../research-watch-owner-chat'
 import { onResearchAttention } from './research-attention-signals'
 import { createResearchAttentionStateStore } from './research-attention-state'
 import {
@@ -54,6 +55,7 @@ export function researchAttention(): ResearchAttentionService {
           : isDesktopBrowserBridgeHostEnabled() &&
             getDesktopBrowserBridgeRegistry(runtime).hasResearchAttachment(),
       claims: cachedClaims(),
+      chatName: researchWatchOwnerChatName,
       now: () => new Date()
     })
     onResearchAttention((signal) => {

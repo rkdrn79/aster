@@ -77,12 +77,17 @@ describe('media:remoteUrl', () => {
     if (typeof result !== 'object' || result === null) {
       throw new Error('Expected a media grant')
     }
-    const mediaUrl: unknown = Reflect.get(result, 'mediaUrl')
-    const mimeType: unknown = Reflect.get(result, 'mimeType')
-    const size: unknown = Reflect.get(result, 'size')
-    if (typeof mediaUrl !== 'string' || typeof mimeType !== 'string' || typeof size !== 'number') {
+    if (
+      !('mediaUrl' in result) ||
+      typeof result.mediaUrl !== 'string' ||
+      !('mimeType' in result) ||
+      typeof result.mimeType !== 'string' ||
+      !('size' in result) ||
+      typeof result.size !== 'number'
+    ) {
       throw new Error('Expected a media grant')
     }
+    const { mediaUrl, mimeType, size } = result
     return { mediaUrl, mimeType, size }
   }
 

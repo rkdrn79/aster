@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatHours, planApproved } from '@/features/research/research-plan-view-state'
 import { cn } from '@/lib/utils'
-import { HOST_UPDATE_NEEDED_TEXT } from '@/web/web-research-decisions'
+import { translate } from '@/i18n/i18n'
+import { hostUpdateNeededText } from '@/web/web-research-decisions'
 import {
   PhoneEmptyState,
   PhoneRow,
@@ -29,19 +30,22 @@ function ComputeSection({ state }: { state: PhonePlanState }): React.JSX.Element
     totals.totalGpuHours > totals.budget.gpuHours + 1e-9
   const parsed = Number(hours)
   return (
-    <PhoneSection label="Compute">
+    <PhoneSection label={translate('web.phone.plan.compute', 'Compute')}>
       <PhoneRow
         title={
           <span className={cn('tabular-nums', over && 'text-destructive')}>
-            {`${formatHours(totals.totalGpuHours)} of ${totals.budget.stated ? formatHours(totals.budget.gpuHours) : '?'} GPU-h kept`}
+            {translate('web.phone.plan.kept', '{{kept}} of {{total}} GPU-h kept', {
+              kept: formatHours(totals.totalGpuHours),
+              total: totals.budget.stated ? formatHours(totals.budget.gpuHours) : '?'
+            })}
           </span>
         }
         subtitle={
           totals.budget.stated
             ? over
-              ? 'Over your compute: cut more, or state more below'
-              : 'Fits your compute'
-            : 'State your compute before approving'
+              ? translate('web.phone.plan.over', 'Over your compute: cut more, or state more below')
+              : translate('web.phone.plan.fits', 'Fits your compute')
+            : translate('web.phone.plan.stateFirst', 'State your compute before approving')
         }
       />
       <div className="flex items-center gap-2 px-4 py-3">
@@ -51,8 +55,12 @@ function ComputeSection({ state }: { state: PhonePlanState }): React.JSX.Element
           min={0}
           value={hours}
           onChange={(event) => setHours(event.target.value)}
-          placeholder={totals.budget.stated ? 'New GPU-hours' : 'GPU-hours you have'}
-          aria-label="Your compute in GPU-hours"
+          placeholder={
+            totals.budget.stated
+              ? translate('web.phone.plan.newHours', 'New GPU-hours')
+              : translate('web.phone.plan.haveHours', 'GPU-hours you have')
+          }
+          aria-label={translate('web.phone.plan.computeAria', 'Your compute in GPU-hours')}
           className="h-10 flex-1"
         />
         <Button
@@ -61,7 +69,9 @@ function ComputeSection({ state }: { state: PhonePlanState }): React.JSX.Element
           disabled={state.busy !== null || !hours.trim() || !Number.isFinite(parsed) || parsed < 0}
           onClick={() => void state.stateBudget(parsed).then(() => setHours(''))}
         >
-          {state.busy === 'budget' ? 'Saving…' : 'State'}
+          {state.busy === 'budget'
+            ? translate('web.phone.saving', 'Saving…')
+            : translate('web.phone.plan.state', 'State')}
         </Button>
       </div>
     </PhoneSection>
@@ -80,8 +90,11 @@ export function PhonePlanScreen({
   const { overview } = state
   if (state.status === 'update-needed') {
     return (
-      <PhoneEmptyState icon={FileWarning} title="Server update needed">
-        {HOST_UPDATE_NEEDED_TEXT}
+      <PhoneEmptyState
+        icon={FileWarning}
+        title={translate('web.phone.updateNeeded', 'Server update needed')}
+      >
+        {hostUpdateNeededText()}
       </PhoneEmptyState>
     )
   }
@@ -89,7 +102,11 @@ export function PhonePlanScreen({
     return (
       <PhoneEmptyState
         icon={ClipboardList}
-        title={state.status === 'loading' ? 'Reading the plan…' : 'Plan could not be read'}
+        title={
+          state.status === 'loading'
+            ? translate('web.phone.plan.reading', 'Reading the plan…')
+            : translate('web.phone.plan.readFailed', 'Plan could not be read')
+        }
       >
         {state.error}
       </PhoneEmptyState>
@@ -102,13 +119,17 @@ export function PhonePlanScreen({
         <div className="flex items-center gap-2">
           <PhoneStatusPill tone={approvedRevision ? 'success' : 'attention'}>
             {approvedRevision
-              ? 'Approved'
+              ? translate('web.phone.plan.approved', 'Approved')
               : overview.plan.status === 'submitted'
-                ? 'Waiting for you'
-                : 'Draft'}
+                ? translate('web.phone.plan.waitingYou', 'Waiting for you')
+                : translate('web.phone.plan.draft', 'Draft')}
           </PhoneStatusPill>
           <span className="text-[13px] text-muted-foreground">
-            {`Revision ${overview.plan.revision} · ${overview.cells.length} runs`}
+            {translate('web.phone.plan.revisionRuns', 'Revision {{revision}} · {{count}} runs', {
+              revision: overview.plan.revision,
+              count: overview.cells.length,
+              defaultValue_one: 'Revision {{revision}} · {{count}} run'
+            })}
           </span>
         </div>
         {overview.plan.method ? (
@@ -132,7 +153,10 @@ export function PhonePlanScreen({
         <PhoneSection>
           <PhoneSectionNote>
             {state.approved ??
-              'This revision is approved. Its runs wait for your approval in Needs you.'}
+              translate(
+                'web.phone.plan.approvedNote',
+                'This revision is approved. Its runs wait for your approval in Needs you.'
+              )}
           </PhoneSectionNote>
         </PhoneSection>
       ) : (
@@ -147,7 +171,11 @@ export function PhonePlanScreen({
             disabled={state.busy !== null || state.blockers.length > 0}
             onClick={() => void state.approve()}
           >
-            {state.busy === 'approve' ? 'Approving…' : `Approve revision ${overview.plan.revision}`}
+            {state.busy === 'approve'
+              ? translate('web.phone.plan.approving', 'Approving…')
+              : translate('web.phone.plan.approve', 'Approve revision {{revision}}', {
+                  revision: overview.plan.revision
+                })}
           </Button>
         </div>
       )}

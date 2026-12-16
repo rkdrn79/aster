@@ -17,6 +17,7 @@ import { terminalPreviewUnavailableMessage } from './terminal-preview-unavailabl
 import { getBuiltinTheme, resolveEffectiveTerminalAppearance } from '@/lib/terminal-theme'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
+import { translate } from '@/i18n/i18n'
 import { createPreviewGridClaim } from './preview-grid-claim'
 import { createPreviewBoxFit } from './preview-terminal-box-fit'
 import {
@@ -32,6 +33,10 @@ const PREVIEW_SCROLLBACK_BUFFER_ROWS = 1000
 const FALLBACK_COLS = 80
 const FALLBACK_ROWS = 24
 const RESYNC_RETRY_DELAY_MS = 150
+// Below this the text is hard to read, so the preview says why and offers to fit.
+const SCALED_NOTICE_BELOW = 0.9
+// A frame that must be scaled is held back this long for the grid claim to land first.
+const SHARP_FRAME_WAIT_MS = 1_200
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
@@ -49,15 +54,31 @@ function clamp(value: number, min: number, max: number): number {
 export function AgentTerminalPreview({
   ptyId,
   terminalInput = null,
-  className
+  className,
+  scrollbackRows = PREVIEW_SCROLLBACK_ROWS,
+  onTerminal,
+  onCommand
 }: {
   ptyId: string
   /** Host-input facts relayed with the card; null routes bytes by client OS. */
   terminalInput?: DashboardCardTerminalInput | null
   className?: string
+  /** How many rows above the screen the first snapshot carries (a panel wants more than a peek). */
+  scrollbackRows?: number
+  /** The live xterm once it is open (null when it goes away), for find, copy and save. */
+  onTerminal?: (terminal: Terminal | null) => void
+  /** Find and clear chords typed in the terminal; without it they are swallowed. */
+  onCommand?: (command: 'search' | 'clear') => void
 }): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
+  const scrollbackRowsRef = useRef(scrollbackRows)
+  const onTerminalRef = useRef(onTerminal)
+  const onCommandRef = useRef(onCommand)
+  const claimRef = useRef<{ claimNow: () => void } | null>(null)
+  // The scale the frame is shown at (1 = full size), for the "fit to this panel" notice.
+  const [scale, setScale] = useState(1)
+  const [frameShown, setFrameShown] = useState(false)
   const settings = useAppStore((state) => state.settings)
   const systemPrefersDark = useSystemPrefersDark()
   const macOptionAsAlt = useEffectiveMacOptionAsAlt(settings?.terminalMacOptionAsAlt)
@@ -93,11 +114,15 @@ export function AgentTerminalPreview({
     settingsRef.current = settings
     macOptionAsAltRef.current = macOptionAsAlt
     terminalInputRef.current = terminalInput
-  }, [settings, macOptionAsAlt, terminalInput])
+    scrollbackRowsRef.current = scrollbackRows
+    onTerminalRef.current = onTerminal
+    onCommandRef.current = onCommand
+  }, [settings, macOptionAsAlt, terminalInput, scrollbackRows, onTerminal, onCommand])
 
   // Font changes retain the replay-driven fit, grid claim and input-owner reset.
   useEffect(() => {
     setPtyGone(false)
+    setScale(1)
     const container = containerRef.current
     if (!container) {
       return
@@ -119,13 +144,44 @@ export function AgentTerminalPreview({
     let retryTimer: ReturnType<typeof setTimeout> | null = null
     const pendingLivePayloads: Extract<TerminalPreviewDataPayload, { type: 'data' }>[] = []
 
-    const boxFit = createPreviewBoxFit({ container, getTerminal: () => terminal })
+    // Why held back: the terminal opens at the PTY's own grid and the claim for this box lands a
+    // moment later, so a frame that must be scaled would flash small before it snaps to size.
+    let sharpFrameShown = false
+    const showFrame = (): void => {
+      if (!sharpFrameShown) {
+        sharpFrameShown = true
+        container.style.visibility = ''
+        setFrameShown(true)
+      }
+    }
+    setFrameShown(false)
+    container.style.visibility = 'hidden'
+    const sharpFrameTimer = setTimeout(showFrame, SHARP_FRAME_WAIT_MS)
+    const boxFit = createPreviewBoxFit({
+      container,
+      getTerminal: () => terminal,
+      onScale: (next) => {
+        if (next >= 1) {
+          showFrame()
+        } else if (next < SCALED_NOTICE_BELOW) {
+          gridClaim.reclaimIfScaled()
+        }
+        setScale(Math.round(next * 100) / 100)
+      }
+    })
 
     const gridClaim = createPreviewGridClaim({
       ptyId,
       container,
-      getTerminal: () => terminal
+      getTerminal: () => terminal,
+      // Why only a failed claim: a landed one repaints the frame at the new grid, which shows it.
+      onSettled: (applied) => {
+        if (!applied) {
+          showFrame()
+        }
+      }
     })
+    claimRef.current = gridClaim
     // Box growth/shrink (window resize) changes the reachable grid.
     const boxResizeObserver =
       typeof ResizeObserver === 'undefined'
@@ -190,13 +246,15 @@ export function AgentTerminalPreview({
           answersQueries: false,
           getSettings: () => settingsRef.current,
           getMacOptionAsAlt: () => macOptionAsAltRef.current,
-          getTerminalInput: () => terminalInputRef.current
+          getTerminalInput: () => terminalInputRef.current,
+          onCommand: (command) => onCommandRef.current?.(command)
         })
         if (!standalone) {
           return
         }
         terminal = standalone.terminal
         terminalRef.current = terminal
+        onTerminalRef.current?.(terminal)
       } else if (replaceExisting) {
         // Why: keep the old frame visible during capture, then atomically replace it once the authoritative snapshot arrives.
         terminal.resize(
@@ -243,6 +301,7 @@ export function AgentTerminalPreview({
       standalone = null
       terminal = null
       terminalRef.current = null
+      onTerminalRef.current?.(null)
       void previewApi.unsubscribe(ptyId)
     }
 
@@ -254,7 +313,7 @@ export function AgentTerminalPreview({
       refreshInFlight = true
       // Why: a failed or absent transport must show the unavailable message, not a blank dialog.
       const connection = await previewApi
-        .connect(ptyId, { scrollbackRows: PREVIEW_SCROLLBACK_ROWS })
+        .connect(ptyId, { scrollbackRows: scrollbackRowsRef.current })
         .catch(() => null)
       if (disposed) {
         return
@@ -288,6 +347,9 @@ export function AgentTerminalPreview({
 
     return () => {
       disposed = true
+      clearTimeout(sharpFrameTimer)
+      container.style.visibility = ''
+      claimRef.current = null
       boxFit.dispose()
       if (retryTimer) {
         clearTimeout(retryTimer)
@@ -347,6 +409,21 @@ export function AgentTerminalPreview({
       >
         <div ref={containerRef} className="origin-bottom-left" />
       </div>
+      {!ptyGone && frameShown && scale < SCALED_NOTICE_BELOW ? (
+        <button
+          type="button"
+          className="absolute right-2 bottom-2 rounded-md border border-border bg-popover/95 px-2 py-1 text-xs text-muted-foreground shadow-floating backdrop-blur-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          title={translate(
+            'components.terminalPreview.scaledHint',
+            'Another view holds this terminal at a larger size, so the text is scaled down. Fit it to this panel.'
+          )}
+          onClick={() => claimRef.current?.claimNow()}
+        >
+          {translate('components.terminalPreview.scaledFit', 'Scaled to {{percent}}% · Fit', {
+            percent: Math.round(scale * 100)
+          })}
+        </button>
+      ) : null}
     </div>
   )
 }

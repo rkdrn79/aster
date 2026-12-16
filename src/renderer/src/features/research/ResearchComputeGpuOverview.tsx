@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { RAISED_CARD } from './research-surface-classes'
 import type { ResearchGpuHostBudget } from '../../../../shared/research/research-gpu-budget'
@@ -8,6 +9,7 @@ import type { ResearchComputeHostInput } from './research-compute-usage'
 import { ResearchGpuLimitsDialog } from './ResearchGpuLimitsDialog'
 import { summarizeSlurmHost, type ResearchSlurmHostSummary } from './research-slurm-summary'
 import { ResearchGpuFillBar } from './ResearchGpuFillBar'
+import { formatGpuCount } from './research-compute-format'
 
 type OverviewCard = {
   targetId: string
@@ -30,13 +32,32 @@ function overviewCard({
     return {
       targetId,
       hostLabel,
-      source: `SLURM · ${summary.schedulableNodeCount} of ${summary.nodeCount} nodes ready`,
+      source: translate(
+        'research.computePage.overview.slurmSource',
+        'SLURM · {{ready}} of {{total}} nodes ready',
+        { ready: summary.schedulableNodeCount, total: summary.nodeCount }
+      ),
       allocated: summary.gpuAllocated,
       total: summary.gpuTotal,
       lines: [
-        `${summary.gpuUnallocated} unallocated on ready nodes · ${summary.runningJobs} running · ${summary.pendingJobs} pending${
-          summary.pendingGpus ? ` (${summary.pendingGpus} GPUs requested)` : ''
-        }`,
+        [
+          translate(
+            'research.computePage.overview.slurmLine',
+            '{{free}} unallocated on ready nodes · {{running}} running · {{pending}} pending',
+            {
+              free: summary.gpuUnallocated,
+              running: summary.runningJobs,
+              pending: summary.pendingJobs
+            }
+          ),
+          summary.pendingGpus
+            ? translate('research.computePage.overview.requested', '({{gpus}} requested)', {
+                gpus: formatGpuCount(summary.pendingGpus)
+              })
+            : null
+        ]
+          .filter(Boolean)
+          .join(' '),
         summary.byGpuType
           .map((entry) => `${entry.type} ${entry.allocated}/${entry.total}`)
           .join(' · ')
@@ -54,7 +75,13 @@ function overviewCard({
       source: 'nvidia-smi',
       allocated: busy,
       total: sample.gpu.devices.length,
-      lines: [`${sample.gpu.devices.length - busy} with no compute process observed`],
+      lines: [
+        translate(
+          'research.computePage.overview.idleGpus',
+          '{{count}} with no compute process observed',
+          { count: sample.gpu.devices.length - busy }
+        )
+      ],
       nodes: [],
       slurm: false
     }
@@ -76,23 +103,35 @@ function BudgetRow({
     <div className="flex items-center gap-3 rounded-lg bg-muted/60 px-3 py-2 text-xs dark:bg-muted/45">
       {budget ? (
         <>
-          <span className="shrink-0 font-medium">Your budget</span>
+          <span className="shrink-0 font-medium">
+            {translate('research.computePage.overview.budget', 'Your budget')}
+          </span>
           <ResearchGpuFillBar
             className="flex-1"
             used={Math.min(budget.usedGpus, budget.maxGpus)}
             total={budget.maxGpus}
-            label={`${hostLabel}: ${budget.usedGpus} of your ${budget.maxGpus} GPUs`}
+            label={translate(
+              'research.computePage.overview.budgetLabel',
+              '{{host}}: {{used}} of your {{max}} GPUs',
+              { host: hostLabel, used: budget.usedGpus, max: budget.maxGpus }
+            )}
           />
           <span className="shrink-0 tabular-nums">
             {budget.usedGpus} / {budget.maxGpus}
-            {budget.held.length ? ` · ${budget.held.length} held` : ''}
+            {budget.held.length
+              ? ` · ${translate('research.computePage.overview.held', '{{count}} held', { count: budget.held.length })}`
+              : ''}
           </span>
         </>
       ) : (
-        <span className="flex-1 text-muted-foreground">No GPU limits set for you here</span>
+        <span className="flex-1 text-muted-foreground">
+          {translate('research.computePage.overview.noLimits', 'No GPU limits set for you here')}
+        </span>
       )}
       <Button variant="ghost" size="xs" onClick={onEdit}>
-        {budget ? 'Edit limits' : 'Set limits'}
+        {budget
+          ? translate('research.computePage.overview.editLimits', 'Edit limits')
+          : translate('research.computePage.overview.setLimits', 'Set limits')}
       </Button>
     </div>
   )
@@ -117,8 +156,13 @@ export function ResearchComputeGpuOverview({
     return null
   }
   return (
-    <section className="space-y-2" aria-label="GPU allocation">
-      <h2 className="text-[15px] font-medium">GPU allocation</h2>
+    <section
+      className="space-y-2"
+      aria-label={translate('research.computePage.overview.title', 'GPU allocation')}
+    >
+      <h2 className="text-[15px] font-medium">
+        {translate('research.computePage.overview.title', 'GPU allocation')}
+      </h2>
       <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => (
           <article key={card.targetId} className={cn(RAISED_CARD, 'space-y-3 p-4')}>
@@ -131,10 +175,17 @@ export function ResearchComputeGpuOverview({
                 className="flex-1"
                 used={card.allocated}
                 total={card.total}
-                label={`${card.hostLabel}: ${card.allocated} of ${card.total} GPUs in use`}
+                label={translate(
+                  'research.computePage.overview.inUseLabel',
+                  '{{host}}: {{used}} of {{total}} GPUs in use',
+                  { host: card.hostLabel, used: card.allocated, total: card.total }
+                )}
               />
               <span className="text-sm font-medium tabular-nums">
-                {card.allocated} / {card.total} GPUs
+                {translate('research.computePage.overview.inUse', '{{used}} / {{total}} GPUs', {
+                  used: card.allocated,
+                  total: card.total
+                })}
               </span>
             </div>
             {card.slurm && onSavePolicy ? (
@@ -152,7 +203,9 @@ export function ResearchComputeGpuOverview({
             {card.nodes.length ? (
               <ul
                 className="grid grid-cols-2 gap-x-4 gap-y-1 pt-1 text-2xs"
-                aria-label={`${card.hostLabel} nodes`}
+                aria-label={translate('research.computePage.overview.nodes', '{{host}} nodes', {
+                  host: card.hostLabel
+                })}
               >
                 {card.nodes.map((node) => (
                   <li
@@ -169,9 +222,24 @@ export function ResearchComputeGpuOverview({
                       used={node.gpuUsed}
                       total={node.gpuTotal}
                       unavailable={!node.schedulable}
-                      label={`${node.name}: ${node.gpuUsed} of ${node.gpuTotal} GPUs allocated${
-                        node.schedulable ? '' : `, ${node.state}`
-                      }`}
+                      label={
+                        node.schedulable
+                          ? translate(
+                              'research.computePage.overview.nodeAllocated',
+                              '{{name}}: {{used}} of {{total}} GPUs allocated',
+                              { name: node.name, used: node.gpuUsed, total: node.gpuTotal }
+                            )
+                          : translate(
+                              'research.computePage.overview.nodeAllocatedState',
+                              '{{name}}: {{used}} of {{total}} GPUs allocated, {{state}}',
+                              {
+                                name: node.name,
+                                used: node.gpuUsed,
+                                total: node.gpuTotal,
+                                state: node.state
+                              }
+                            )
+                      }
                     />
                     <span className="w-12 shrink-0 truncate text-right tabular-nums">
                       {node.schedulable

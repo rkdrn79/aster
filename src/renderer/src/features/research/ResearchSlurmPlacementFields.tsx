@@ -8,6 +8,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { translate } from '@/i18n/i18n'
 import type { GpuPlacement } from './research-gpu-placement'
 import type { ResearchComputeWorkspace } from './research-compute-workspaces'
 
@@ -47,43 +48,58 @@ export function ResearchSlurmPlacementFields({
           size="xs"
           spacing={1}
           value={placementMode}
-          aria-label="Host placement"
+          aria-label={translate('research.slurmSubmit.placement', 'Host placement')}
           onValueChange={(next) => {
             if (next === 'manual' || next === 'auto') {
               setPlacementMode(next)
             }
           }}
         >
-          <ToggleGroupItem value="manual">Choose host</ToggleGroupItem>
-          <ToggleGroupItem value="auto">Auto place</ToggleGroupItem>
+          <ToggleGroupItem value="manual">
+            {translate('research.slurmSubmit.chooseHost', 'Choose host')}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="auto">
+            {translate('research.slurmSubmit.autoPlace', 'Auto place')}
+          </ToggleGroupItem>
         </ToggleGroup>
         <p className="text-muted-foreground">
-          Auto place picks a linked folder within your GPU limits. Files must already be on the
-          host.
+          {translate(
+            'research.slurmSubmit.autoPlaceHint',
+            'Auto place picks a linked folder within your GPU limits. Files must already be on the host.'
+          )}
         </p>
       </div>
       {placementMode === 'manual' ? (
         <>
           <div className="space-y-1">
-            <p className="font-medium">Host</p>
+            <p className="font-medium">{translate('research.slurmSubmit.host', 'Host')}</p>
             <HostCombobox
               value={hostId}
               onChange={setHostId}
               options={hosts.map((entry) => ({ id: entry.targetId, label: entry.label }))}
-              ariaLabel="Host"
+              ariaLabel={translate('research.slurmSubmit.host', 'Host')}
               className="w-full"
             />
           </div>
           <div className="space-y-1">
-            <p className="font-medium">Project folder</p>
+            <p className="font-medium">
+              {translate('research.slurmSubmit.projectFolder', 'Project folder')}
+            </p>
             <Select
               value={roots.some((root) => root.path === workDir) ? workDir : ''}
               onValueChange={setWorkDir}
               disabled={!roots.length}
             >
-              <SelectTrigger className="w-full" aria-label="Project folder">
+              <SelectTrigger
+                className="w-full"
+                aria-label={translate('research.slurmSubmit.projectFolder', 'Project folder')}
+              >
                 <SelectValue
-                  placeholder={roots.length ? 'Choose a project' : 'No linked folders'}
+                  placeholder={
+                    roots.length
+                      ? translate('research.slurmSubmit.chooseProject', 'Choose a project')
+                      : translate('research.slurmSubmit.noFolders', 'No linked folders')
+                  }
                 />
               </SelectTrigger>
               <SelectContent>
@@ -96,7 +112,7 @@ export function ResearchSlurmPlacementFields({
             </Select>
           </div>
           <label className="space-y-1 font-medium sm:col-span-2">
-            Working directory
+            {translate('research.slurmSubmit.workDir', 'Working directory')}
             <Input
               value={workDir}
               onChange={(event) => setWorkDir(event.target.value)}
@@ -107,10 +123,20 @@ export function ResearchSlurmPlacementFields({
         </>
       ) : (
         <div className="space-y-1 sm:col-span-2">
-          <p className="font-medium">Project to place</p>
+          <p className="font-medium">
+            {translate('research.slurmSubmit.projectToPlace', 'Project to place')}
+          </p>
           <Select value={autoProjectKey} onValueChange={setAutoProjectKey}>
-            <SelectTrigger className="w-full" aria-label="Project to place">
-              <SelectValue placeholder="Choose a linked project" />
+            <SelectTrigger
+              className="w-full"
+              aria-label={translate('research.slurmSubmit.projectToPlace', 'Project to place')}
+            >
+              <SelectValue
+                placeholder={translate(
+                  'research.slurmSubmit.chooseLinkedProject',
+                  'Choose a linked project'
+                )}
+              />
             </SelectTrigger>
             <SelectContent>
               {linkedProjects.map(([key, name]) => (
@@ -122,8 +148,17 @@ export function ResearchSlurmPlacementFields({
           </Select>
           <p className="text-muted-foreground">
             {placement
-              ? `${placement.label} · ${placement.workDir}${placement.held ? ` · waits held: ${placement.reason}` : ''}`
-              : 'Link this project on a readable host and set its GPU limits first.'}
+              ? `${placement.label} · ${placement.workDir}${
+                  placement.held
+                    ? ` · ${translate('research.slurmSubmit.waitsHeld', 'waits held: {{reason}}', {
+                        reason: placement.reason
+                      })}`
+                    : ''
+                }`
+              : translate(
+                  'research.slurmSubmit.linkFirst',
+                  'Link this project on a readable host and set its GPU limits first.'
+                )}
           </p>
         </div>
       )}

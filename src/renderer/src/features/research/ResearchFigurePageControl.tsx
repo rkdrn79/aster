@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { useFigureEditorHandle } from './research-figure-editor-handle'
 import { applyPageSize, fitPageHeight } from './research-figure-page-apply'
@@ -53,15 +54,25 @@ function PageSizeForm({
       }}
     >
       <div className="space-y-2">
-        <Label htmlFor="figure-page-width">Width</Label>
-        <div role="radiogroup" aria-label="Page width" className="flex flex-wrap gap-1">
+        <Label htmlFor="figure-page-width">
+          {translate('research.figures.ui.FigurePageControl.fc3b689f', 'Width')}
+        </Label>
+        <div
+          role="radiogroup"
+          aria-label={translate('research.figures.ui.FigurePageControl.0068d2a7', 'Page width')}
+          className="flex flex-wrap gap-1"
+        >
           {PAGE_WIDTHS.map((entry) => (
             <button
               key={entry.id}
               type="button"
               role="radio"
               aria-checked={widthIn === entry.widthIn}
-              aria-label={`${entry.label} column, ${entry.widthIn} in`}
+              aria-label={translate(
+                'research.figures.page.columnAria',
+                '{{label}} column, {{inches}} in',
+                { label: entry.label, inches: entry.widthIn }
+              )}
               className={cn(
                 'h-6 rounded-md border border-border px-3 text-xs transition-colors duration-(--duration-fast) hover:bg-accent',
                 widthIn === entry.widthIn && 'border-foreground/70 bg-accent'
@@ -73,29 +84,44 @@ function PageSizeForm({
           ))}
           <Input
             id="figure-page-width"
-            aria-label="Custom width in inches"
+            aria-label={translate(
+              'research.figures.ui.FigurePageControl.a86c4e10',
+              'Custom width in inches'
+            )}
             className="h-6 w-16"
             value={width}
             onChange={(event) => setWidth(event.target.value)}
           />
         </div>
         <select
-          aria-label="Venue preset"
+          aria-label={translate('research.figures.ui.FigurePageControl.ce6c6fac', 'Venue preset')}
           value=""
           className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs"
           onChange={(event) => event.target.value && setWidth(event.target.value)}
         >
-          <option value="">Venue preset…</option>
+          <option value="">
+            {translate('research.figures.ui.FigurePageControl.5cef81e9', 'Venue preset…')}
+          </option>
           {PAGE_VENUES.flatMap((venue) => [
             ...(venue.single
               ? [
                   <option key={`${venue.id}-single`} value={venue.single}>
-                    {venue.label} · column {venue.single} in
+                    {translate(
+                      'research.figures.page.venueColumn',
+                      '{{venue}} · column {{inches}} in',
+                      { venue: venue.label, inches: venue.single }
+                    )}
                   </option>
                 ]
               : []),
             <option key={`${venue.id}-double`} value={venue.double}>
-              {venue.label} · {venue.single ? 'full width' : 'text width'} {venue.double} in
+              {translate('research.figures.page.venueWide', '{{venue}} · {{kind}} {{inches}} in', {
+                venue: venue.label,
+                inches: venue.double,
+                kind: venue.single
+                  ? translate('research.figures.page.fullWidth', 'full width')
+                  : translate('research.figures.page.textWidth', 'text width')
+              })}
             </option>
           ])}
         </select>
@@ -103,13 +129,27 @@ function PageSizeForm({
       {widthChanged ? (
         <div
           role="radiogroup"
-          aria-label="When the width changes"
+          aria-label={translate(
+            'research.figures.ui.FigurePageControl.6cc7a5a3',
+            'When the width changes'
+          )}
           className="flex flex-col gap-1 text-xs"
         >
           {(
             [
-              ['keep', 'Keep content size', 'centre the drawing on the new page'],
-              ['scale', 'Scale (keep text pt)', 'shapes grow or shrink, text stays the same size']
+              [
+                'keep',
+                translate('research.figures.page.keep', 'Keep content size'),
+                translate('research.figures.page.keepDetail', 'centre the drawing on the new page')
+              ],
+              [
+                'scale',
+                translate('research.figures.page.scale', 'Scale (keep text pt)'),
+                translate(
+                  'research.figures.page.scaleDetail',
+                  'shapes grow or shrink, text stays the same size'
+                )
+              ]
             ] as const
           ).map(([value, label, detail]) => (
             <label key={value} className="flex cursor-pointer items-start gap-2">
@@ -132,7 +172,9 @@ function PageSizeForm({
       ) : null}
       <div className="flex items-end gap-2">
         <div className="space-y-2">
-          <Label htmlFor="figure-page-height">Height</Label>
+          <Label htmlFor="figure-page-height">
+            {translate('research.figures.ui.FigurePageControl.d5bb7643', 'Height')}
+          </Label>
           <Input
             id="figure-page-height"
             className="h-7 w-20"
@@ -144,7 +186,10 @@ function PageSizeForm({
           type="button"
           size="xs"
           variant="outline"
-          aria-label="Fit the page height to the drawing"
+          aria-label={translate(
+            'research.figures.ui.FigurePageControl.ce761447',
+            'Fit the page height to the drawing'
+          )}
           onClick={() => {
             const api = useFigureEditorHandle.getState().handle?.api
             if (api && fitPageHeight(api) !== null) {
@@ -152,7 +197,7 @@ function PageSizeForm({
             }
           }}
         >
-          Fit to content
+          {translate('research.figures.ui.FigurePageControl.e81706d2', 'Fit to content')}
         </Button>
       </div>
       {warning ? (
@@ -162,10 +207,10 @@ function PageSizeForm({
       ) : null}
       <div className="flex justify-end gap-1">
         <Button type="button" size="xs" variant="ghost" onClick={onDone}>
-          Cancel
+          {translate('research.figures.ui.FigurePageControl.9cb17cb7', 'Cancel')}
         </Button>
         <Button type="submit" size="xs" disabled={!changed}>
-          Apply
+          {translate('research.figures.ui.FigurePageControl.dddbc50d', 'Apply')}
         </Button>
       </div>
     </form>
@@ -192,8 +237,10 @@ export function ResearchFigurePageControl({
           size="xs"
           variant="secondary"
           className="h-7"
-          aria-label={`Page size ${pageSizeText(page.widthIn, page.heightIn)}`}
-          title={warning ?? 'Printed page size'}
+          aria-label={translate('research.figures.page.sizeAria', 'Page size {{size}}', {
+            size: pageSizeText(page.widthIn, page.heightIn)
+          })}
+          title={warning ?? translate('research.figures.page.printedSize', 'Printed page size')}
         >
           {warning ? <TriangleAlert className="text-status-warning" aria-hidden /> : null}
           <span className="tabular-nums">{pageSizeText(page.widthIn, page.heightIn)}</span>

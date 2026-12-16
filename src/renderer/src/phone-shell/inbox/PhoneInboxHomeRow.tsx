@@ -5,7 +5,7 @@ import { translate } from '@/i18n/i18n'
 import { listPairedHosts } from '@/web/web-paired-hosts'
 import { PhoneRow, PhoneSection } from '../PhoneListLayout'
 import { usePhoneNavigation } from '../phone-navigation-store'
-import { groupPhoneInbox, type PhoneInboxEntry } from './phone-inbox-model'
+import { groupPhoneInbox, phoneInboxItemTitle, type PhoneInboxEntry } from './phone-inbox-model'
 import { usePhoneInbox, usePhoneInboxEntries } from './phone-inbox-store'
 
 /**
@@ -47,7 +47,7 @@ export function PhoneInboxHomeRow({
             })}
           </span>
         }
-        subtitle={first?.item.title}
+        subtitle={first ? phoneInboxItemTitle(first.item) : undefined}
         onClick={() => selectTab('inbox')}
       />
     </PhoneSection>

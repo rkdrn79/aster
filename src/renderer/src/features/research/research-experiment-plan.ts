@@ -65,7 +65,7 @@ export function planItemStatusLabel(status: PlanItemStatus): string {
     case 'needs-code':
       return translate('research.notebook.plan.status.needsCode', 'Needs code')
     case 'handed-off':
-      return translate('research.notebook.plan.status.handedOff', 'Handed to Workbench')
+      return translate('research.notebook.plan.status.handedOff', 'Handed to a coding chat')
     case 'launched':
       return runStateLabel(status.state ?? 'unknown')
     case 'rejected':

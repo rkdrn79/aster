@@ -1,9 +1,22 @@
 import { ipcRenderer } from 'electron'
 
-type ResearchSynctexPdfTarget = {
-  experimentId: string
-  /** The compiled PDF, relative to the Experiment workspace. */
+/** A project's workspace, on this computer or on a paired Aster server. */
+export type ResearchSynctexWorkspace = {
+  hostId: string
+  workspaceId: string
+  workspacePath: string
+}
+
+/** Whose PDF it is: an Experiment on this computer, or a project's workspace (no Experiment, or a server). */
+export type ResearchSynctexOwner =
+  | { experimentId: string; workspace?: undefined }
+  | { workspace: ResearchSynctexWorkspace; experimentId?: undefined }
+
+type ResearchSynctexPdfTarget = ResearchSynctexOwner & {
+  /** The compiled PDF, relative to the workspace. */
   pdfPath: string
+  /** The main .tex it was built from: on a server opened through a symlink, it finds the real folder. */
+  mainSourcePath?: string
 }
 
 /** A box in PDF points, measured from the page's top-left corner. */
@@ -16,7 +29,12 @@ export type ResearchSynctexSourceParams = ResearchSynctexPdfTarget & {
   y: number
 }
 
-type ResearchSynctexFailure = { status: 'unavailable' | 'no-match' | 'error'; message: string }
+export type ResearchSynctexFailure = {
+  status: 'unavailable' | 'no-match' | 'error'
+  message: string
+  /** Set when the project's server could not be reached, so the page can say so quietly. */
+  reason?: 'server-offline'
+}
 
 export type ResearchSynctexSourceResult =
   | { status: 'ok'; sourcePath: string; line: number }

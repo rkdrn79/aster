@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { CaptureUpdateAction, getCommonBounds, newElementWith } from '@excalidraw/excalidraw'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import {
@@ -8,7 +9,6 @@ import {
 import { areaNeighbours } from '../../../../research-harness/research-figures-lint.mjs'
 import type { FigureSwatch } from '../../../../research-harness/research-figures-style.mjs'
 import {
-  FIGURE_QUICK_ACTIONS,
   buildFigureAreaPrompt,
   buildFigureQuickPrompt,
   buildFigureSelectionPrompt,
@@ -27,13 +27,18 @@ import {
 } from './research-figure-prompt-context'
 import { attachFigureTurnSession, beginFigureTurn, failFigureTurn } from './research-figure-turn'
 import { warmFigureCritic } from './research-figure-critic'
+import { actionLabel } from './research-figure-quick-actions'
 import { RESEARCH_SKILLS } from './research-skill-pointers'
+import { figureDidNotOpenText } from './research-figure-texts'
 
 export { figurePromptContext, type FigureRequestHost } from './research-figure-prompt-context'
 
 export async function saveFirst(host: FigureRequestHost): Promise<string | null> {
   if (host.api && !(await host.save())) {
-    return 'The figure could not be saved, so the agent would not see it. Resolve the message above first.'
+    return translate(
+      'research.figures.requests.saveFirst',
+      'The figure could not be saved, so the agent would not see it. Resolve the message above first.'
+    )
   }
   return null
 }
@@ -81,9 +86,9 @@ export async function sendFigureQuickRequest(
   request: FigureQuickRequest
 ): Promise<string | null> {
   if (!FIGURE_REQUESTS_WITHOUT_FIGURE.has(request) && !start.api) {
-    return 'Open a figure first.'
+    return translate('research.figures.quick.openFirst', 'Open a figure first.')
   }
-  const label = FIGURE_QUICK_ACTIONS.find((entry) => entry.request === request)?.label ?? request
+  const label = actionLabel(request)
   // Why no question with variants: they go to .variants/, so the figure itself stays as it is.
   const variants =
     useFigureVariantsMode.getState().on &&
@@ -97,7 +102,7 @@ export async function sendFigureQuickRequest(
     return null
   }
   if (confirmed === 'failed') {
-    return 'The new figure did not open. Open it from the list and try again.'
+    return figureDidNotOpenText()
   }
   const host = confirmed
   const failure = await saveFirst(host)
@@ -120,7 +125,9 @@ export async function sendFigureQuickRequest(
       ? await writeFigureSketches(host.api, host.target, images)
       : []
   const sendFailure = await sendTrackedFigurePrompt(host, {
-    request: variants ? `${label} (three variants)` : label,
+    request: variants
+      ? translate('research.figures.quick.threeVariants', '{{label}} (three variants)', { label })
+      : label,
     prompt: buildFigureQuickPrompt(figurePromptContext(host), request, sketches, variants),
     before
   })
@@ -139,7 +146,7 @@ export async function sendFigureAreaRequest(
   const { api, target } = host
   const frame = api?.getSceneElements().find((element) => element.id === frameId)
   if (!api || !target || frame?.type !== 'frame') {
-    return 'The area is gone. Draw it again.'
+    return translate('research.figures.requests.areaGone', 'The area is gone. Draw it again.')
   }
   const before = figureBeforeSend(host)
   api.updateScene({
@@ -168,7 +175,9 @@ export async function sendFigureAreaRequest(
     touching.filter((entry) => entry.type === 'image').map((entry) => entry.id)
   )
   return sendTrackedFigurePrompt(host, {
-    request: `Generate in area: ${prompt}`,
+    request: translate('research.figures.requests.areaRequest', 'Generate in area: {{prompt}}', {
+      prompt
+    }),
     before,
     prompt: buildFigureAreaPrompt(figurePromptContext(host), {
       prompt,
@@ -223,7 +232,10 @@ export async function sendFigureSelectionRequest(
   const { api } = host
   const selected = api ? selectedFigureElements(api) : []
   if (!api || !selected.length) {
-    return 'Select the elements to ask about first.'
+    return translate(
+      'research.figures.requests.selectFirst',
+      'Select the elements to ask about first.'
+    )
   }
   const failure = await saveFirst(host)
   if (failure) {

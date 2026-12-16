@@ -55,14 +55,20 @@ export function computeProbeFolders(workspaces: readonly ResearchComputeWorkspac
  * What this window's preload offers. Why: in dev the renderer hot-reloads ahead of main and
  * preload, and a paired client can be newer than its host; a missing bridge method hides its UI.
  */
-export function computeBridgeCapabilities(): { jobs: boolean; links: boolean; gpuPolicy: boolean } {
+export function computeBridgeCapabilities(): {
+  jobs: boolean
+  jobLog: boolean
+  links: boolean
+  gpuPolicy: boolean
+} {
   // Why: the web client's fallback proxy makes every bridge method look callable.
   if (isWebClientLocation()) {
-    return { jobs: false, links: false, gpuPolicy: false }
+    return { jobs: false, jobLog: false, links: false, gpuPolicy: false }
   }
   const api: Partial<Window['api']['researchCompute']> = window.api.researchCompute ?? {}
   return {
     jobs: typeof api.submitJob === 'function' && typeof api.cancelJob === 'function',
+    jobLog: typeof api.jobLog === 'function',
     links: typeof api.readLinks === 'function' && typeof api.saveLinks === 'function',
     gpuPolicy: typeof api.readGpuPolicy === 'function' && typeof api.saveGpuPolicy === 'function'
   }

@@ -17,7 +17,9 @@ vi.mock('@/runtime/runtime-file-import-client', () => ({
 vi.mock('./file-explorer-operation-owner', () => ({
   captureFileExplorerOperationGuard: mocks.captureGuard
 }))
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
+vi.mock('sonner', () => ({
+  toast: { error: vi.fn(), loading: () => 'progress', success: vi.fn(), dismiss: vi.fn() }
+}))
 
 type Scope = { worktreeId: string; worktreePath: string; displayRootPath: string }
 type Row = { path: string; dropDir: string }
@@ -27,7 +29,7 @@ const clearDrag = vi.fn()
 const setSelected = vi.fn()
 
 function Explorer({ scope, rows }: { scope: Scope; rows: Row[] }): React.JSX.Element {
-  const ownerRef = useFileExplorerImport({
+  const { ownerRef } = useFileExplorerImport({
     ...scope,
     refreshDir,
     clearNativeDragState: clearDrag,
@@ -174,7 +176,7 @@ describe('file explorer OS file drops', () => {
   it('refuses while the files view is hidden', () => {
     const hidden = { worktreeId: 'wt-b', worktreePath: null, displayRootPath: '/repo/app' }
     function HiddenExplorer(): React.JSX.Element {
-      const ownerRef = useFileExplorerImport({
+      const { ownerRef } = useFileExplorerImport({
         ...hidden,
         refreshDir,
         clearNativeDragState: clearDrag,
@@ -212,7 +214,7 @@ describe('internal explorer row drags under the OS-drop owner', () => {
     )
   }
   function ExplorerWithRow({ onMoveDrop }: { onMoveDrop: (source: string, dir: string) => void }) {
-    const ownerRef = useFileExplorerImport({
+    const { ownerRef } = useFileExplorerImport({
       ...SCOPE_B,
       refreshDir,
       clearNativeDragState: clearDrag,

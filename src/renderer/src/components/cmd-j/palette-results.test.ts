@@ -203,10 +203,12 @@ function throwingSettingsResult(): CmdJSettingsResult {
     icon: Settings,
     sectionId: 'general',
     order: 0,
+    titleKeywords: [],
+    contentKeywords: [],
     get configKeywords(): string[] {
       throw new Error('rejected palette queries must not scan settings keywords')
     }
-  } as CmdJSettingsResult
+  }
 }
 
 function throwingActionResult(): CmdJActionResult {
@@ -386,6 +388,85 @@ describe('Cmd+J palette middle-band ranking', () => {
     expect(rankMiddle('font term')[0]).toMatchObject({
       id: 'settings:terminal',
       qualityClass: 'partial-evidence'
+    })
+  })
+
+  describe('a name outranks a keyword', () => {
+    // Why a fixture: the rule is about where a word was found, not about any one page's name.
+    const page: CmdJQuickAction = {
+      id: 'page',
+      kind: 'action',
+      title: 'Gallery',
+      description: 'The page.',
+      icon: Globe,
+      verbKeywords: ['go to', 'open', 'pictures'],
+      isAvailable: available,
+      run: noopRun
+    }
+    const mentioning: SettingsNavSection = {
+      id: 'models',
+      title: 'Models',
+      description: 'Pick models.',
+      icon: Settings,
+      searchEntries: [
+        {
+          title: 'Model choice',
+          keywords: ['gallery', 'galleries', 'pictures'],
+          targetSectionId: 'model-choice'
+        },
+        { title: 'Gallery tips' }
+      ],
+      group: 'workflows'
+    }
+    const rank = (query: string) =>
+      rankCmdJMiddleResults({
+        query,
+        settingsResults: buildCmdJSettingsResults([mentioning]),
+        actionResults: buildCmdJActionResults([page])
+      })
+
+    it('ranks an action by its title even when its keywords leave the title out', () => {
+      expect(rank('gallery')[0]).toMatchObject({ id: 'page', qualityClass: 'exact-intent' })
+      expect(rank('galle')[0]).toMatchObject({ id: 'page', qualityClass: 'visible-prefix' })
+      expect(rank('open gallery')[0]).toMatchObject({ id: 'page', qualityClass: 'exact-intent' })
+    })
+
+    it('puts a title ahead of a Settings keyword, whatever the word', () => {
+      // The pane that lists a `Gallery tips` setting comes next, the row that lists the word last.
+      expect(rank('gallery').map((row) => row.id)).toEqual([
+        'page',
+        'settings:models',
+        'settings:models:model-choice'
+      ])
+      expect(rank('galle').map((row) => row.id)[0]).toBe('page')
+    })
+
+    it('keeps a keyword-only Settings hit findable and marks it as evidence', () => {
+      const [only] = rankCmdJMiddleResults({
+        query: 'galleries',
+        settingsResults: buildCmdJSettingsResults([mentioning]),
+        actionResults: buildCmdJActionResults([page])
+      })
+      expect(only).toMatchObject({
+        id: 'settings:models:model-choice',
+        qualityClass: 'exact-evidence'
+      })
+      expect(rank('galleri')).toMatchObject([
+        { id: 'settings:models:model-choice', qualityClass: 'partial-evidence' }
+      ])
+    })
+
+    it('still ranks a Settings row by its own title and its pane name first', () => {
+      expect(rank('model choice')[0]).toMatchObject({
+        id: 'settings:models:model-choice',
+        qualityClass: 'exact-intent'
+      })
+      expect(rank('models')[0]).toMatchObject({ id: 'settings:models' })
+      // The title of a setting inside a pane finds the pane, behind rows named exactly that.
+      expect(rank('gallery tips')[0]).toMatchObject({
+        id: 'settings:models',
+        qualityClass: 'exact-intent'
+      })
     })
   })
 

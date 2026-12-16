@@ -8,6 +8,7 @@ import {
   readProjectText,
   writeProjectText
 } from './research-project-files'
+import { translate } from '@/i18n/i18n'
 
 /** Whether the quick actions ask for three variants instead of changing the figure. */
 export const useFigureVariantsMode = create<{ on: boolean }>(() => ({ on: false }))
@@ -63,7 +64,9 @@ export async function adoptFigureVariant(
   const failure = await restoreFigureText(
     target,
     variant.text,
-    `Before adopting variant ${variant.name.slice(1)}`
+    translate('research.figures.history.beforeAdopting', 'Before adopting variant {{n}}', {
+      n: variant.name.slice(1)
+    })
   )
   if (!failure) {
     await discardFigureVariants(target).catch(() => undefined)

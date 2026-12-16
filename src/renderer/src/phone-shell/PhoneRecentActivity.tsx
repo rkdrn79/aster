@@ -9,6 +9,7 @@ import { PhoneRunRow } from './PhoneRunRow'
 import { openPhoneRun } from './PhoneRunsScreen'
 import { PhoneSessionRow } from './PhoneSessionRow'
 import { phoneWorkspaceLabel, type PhoneWorkspaceEntry } from './use-phone-projects'
+import { translate } from '@/i18n/i18n'
 
 const SHOWN = 4
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
@@ -39,7 +40,7 @@ export function PhoneRecentActivity({
   }
   const several = projects.length > 1
   return (
-    <PhoneSection label="Recent activity">
+    <PhoneSection label={translate('web.phone.recent', 'Recent activity')}>
       {items.map((item) => {
         if (item.kind === 'session') {
           const { session } = item

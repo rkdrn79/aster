@@ -11,6 +11,7 @@ import {
   pasteSelectionStyle,
   useFigurePainter
 } from './use-figure-painter'
+import { translate } from '@/i18n/i18n'
 
 const isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform)
 const chord = (key: string): string => (isMac ? `⌥⌘${key}` : `Ctrl+Alt+${key}`)
@@ -46,14 +47,20 @@ export function InspectorPaintSection({
           ) : null
         }
       >
-        Style
+        {translate('research.figures.paint.style', 'Style')}
       </InspectorHeading>
       <div className="flex flex-wrap items-center gap-0.5 px-2">
         <button
           type="button"
           aria-pressed={armed !== null}
-          aria-label="Format painter: click paints the next thing; double-click keeps painting until Esc"
-          title="Format painter: click paints the next thing; double-click keeps painting until Esc"
+          aria-label={translate(
+            'research.figures.paint.painterTip',
+            'Format painter: click paints the next thing; double-click keeps painting until Esc'
+          )}
+          title={translate(
+            'research.figures.paint.painterTip',
+            'Format painter: click paints the next thing; double-click keeps painting until Esc'
+          )}
           className="flex h-7 items-center gap-2 rounded-lg px-2 text-xs text-foreground transition-colors duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-accent [&_svg]:size-4 [&_svg]:text-muted-foreground"
           onClick={(event) => {
             const api = context.api()
@@ -68,17 +75,24 @@ export function InspectorPaintSection({
           }}
           onDoubleClick={withApi((api) => armPainter(api, 'sticky'))}
         >
-          <Paintbrush aria-hidden /> Painter
+          <Paintbrush aria-hidden /> {translate('research.figures.paint.painter', 'Painter')}
         </button>
-        <InspectorAction label={`Copy style (${chord('C')})`} onClick={withApi(copySelectionStyle)}>
-          <Copy aria-hidden /> Copy
+        <InspectorAction
+          label={translate('research.figures.paint.copyTip', 'Copy style ({{keys}})', {
+            keys: chord('C')
+          })}
+          onClick={withApi(copySelectionStyle)}
+        >
+          <Copy aria-hidden /> {translate('research.figures.paint.copy', 'Copy')}
         </InspectorAction>
         <InspectorAction
-          label={`Paste style (${chord('V')})`}
+          label={translate('research.figures.paint.pasteTip', 'Paste style ({{keys}})', {
+            keys: chord('V')
+          })}
           disabled={!copy}
           onClick={withApi((api) => pasteSelectionStyle(api, context.commit))}
         >
-          <ClipboardPaste aria-hidden /> Paste
+          <ClipboardPaste aria-hidden /> {translate('research.figures.paint.paste', 'Paste')}
         </InspectorAction>
       </div>
     </div>
@@ -112,11 +126,17 @@ export function ResearchFigurePainterPill(): React.JSX.Element | null {
     >
       <Paintbrush aria-hidden />
       {armed === 'sticky'
-        ? 'Painting style: click things to paint them · Esc stops'
-        : 'Click a thing to paint the copied style · Esc cancels'}
+        ? translate(
+            'research.figures.paint.stickyPill',
+            'Painting style: click things to paint them · Esc stops'
+          )
+        : translate(
+            'research.figures.paint.oncePill',
+            'Click a thing to paint the copied style · Esc cancels'
+          )}
       <button
         type="button"
-        aria-label="Stop painting"
+        aria-label={translate('research.figures.paint.stop', 'Stop painting')}
         className="research-canvas-tool flex size-5 items-center justify-center rounded-md"
         onClick={disarmPainter}
       >

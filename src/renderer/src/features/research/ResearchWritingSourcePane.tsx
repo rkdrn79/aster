@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { FolderTree, LocateFixed } from 'lucide-react'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
@@ -8,6 +8,8 @@ import { useAppStore } from '@/store'
 import { useResearchPanelHost } from './research-panel-host'
 import { ResearchPanelToolbar, ResearchToolbarIconButton } from './ResearchPanelToolbar'
 import { ResearchWritingFileExplorer } from './ResearchWritingFileExplorer'
+import { ResearchWritingOutline } from './ResearchWritingOutline'
+import { useWritingOutline } from './use-writing-outline'
 import { ResearchWritingFileTreeSplit } from './ResearchWritingFileTreeSplit'
 import { writingFileRoot } from './research-writing-file-tree'
 import {
@@ -25,6 +27,8 @@ type Props = {
   onSelectFile: (relativePath: string) => void
   /** SyncTeX forward search from the editor's cursor line. */
   onShowInPdf?: (relativePath: string, line: number) => void
+  /** The file's word count, for the panel's menu; null while it is unknown. */
+  onWordCount?: (summary: { words: number; file: string } | null) => void
   visible: boolean
 }
 
@@ -35,13 +39,26 @@ export function ResearchWritingSourcePane({
   editorBinding,
   onSelectFile,
   onShowInPdf,
+  onWordCount,
   visible
 }: Props): React.JSX.Element {
   const mainSourcePath = rootFile?.relativePath ?? sourceFile.relativePath
   const [chosenFilesOpen, setChosenFilesOpen] = useState(() => readWritingFilesOpen(experiment.id))
   const filesWorthShowing = useWritingFilesWorthShowing(experiment, writingFileRoot(mainSourcePath))
-  // Until the user picks, open the tree only when there is more than one file to choose from.
-  const filesOpen = chosenFilesOpen ?? filesWorthShowing ?? false
+  const outline = useWritingOutline(experiment, sourceFile, editorBinding?.fileId ?? null, visible)
+  const sections = outline.outline?.items.filter((item) => item.kind === 'heading').length ?? 0
+  // Until the user picks, open the column when there is more than one file to choose from, or the
+  // paper has enough sections for the outline to help.
+  const filesOpen = chosenFilesOpen ?? (sections >= 3 ? true : filesWorthShowing) ?? false
+  const words = outline.outline?.words ?? null
+  const sourceName = sourceFile.relativePath
+  useEffect(() => {
+    onWordCount?.(words === null ? null : { words, file: sourceName })
+    return () => onWordCount?.(null)
+  }, [onWordCount, words, sourceName])
+  const cursorLine = useAppStore((state) =>
+    editorBinding ? state.editorCursorLine[editorBinding.fileId] : undefined
+  )
   const editorTabId = useAppStore((state) =>
     editorBinding
       ? state.unifiedTabsByWorktree[experiment.workspaceId]?.find(
@@ -57,6 +74,10 @@ export function ResearchWritingSourcePane({
     saveWritingFilesOpen(experiment.id, !filesOpen)
     setChosenFilesOpen(!filesOpen)
   }
+  const cursorToPdfLabel = translate('research.writing.cursorToPdf', 'Show cursor line in PDF')
+  const filesLabel = filesOpen
+    ? translate('research.writing.sideHide', 'Hide files and outline')
+    : translate('research.writing.sideShow', 'Show files and outline')
   const showInPdf =
     onShowInPdf && editorBinding
       ? () =>
@@ -66,6 +87,13 @@ export function ResearchWritingSourcePane({
           )
       : null
 
+  const goToLine = (line: number): void =>
+    useAppStore.getState().setPendingEditorReveal({
+      filePath: sourceFile.absolutePath,
+      line,
+      column: 1,
+      matchLength: 0
+    })
   return (
     // Why the class: its fade replays each time the pane is shown again.
     <div
@@ -80,17 +108,13 @@ export function ResearchWritingSourcePane({
             {showInPdf ? (
               <ResearchToolbarIconButton
                 icon={LocateFixed}
-                label="Show cursor line in PDF"
+                label={cursorToPdfLabel}
                 onClick={showInPdf}
               />
             ) : null}
             <ResearchToolbarIconButton
               icon={FolderTree}
-              label={
-                filesOpen
-                  ? translate('research.writing.texFilesHide', 'Hide TeX files')
-                  : translate('research.writing.texFilesShow', 'Show TeX files')
-              }
+              label={filesLabel}
               pressed={filesOpen}
               onClick={toggleFiles}
             />
@@ -114,8 +138,8 @@ export function ResearchWritingSourcePane({
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label="Show cursor line in PDF"
-                title="Show cursor line in PDF"
+                aria-label={cursorToPdfLabel}
+                title={cursorToPdfLabel}
                 onClick={showInPdf}
               >
                 <LocateFixed aria-hidden />
@@ -125,9 +149,10 @@ export function ResearchWritingSourcePane({
               size="xs"
               variant={filesOpen ? 'secondary' : 'ghost'}
               aria-pressed={filesOpen}
+              title={filesLabel}
               onClick={toggleFiles}
             >
-              Files
+              {translate('research.writing.filesButton', 'Files')}
             </Button>
           </div>
         </div>
@@ -136,12 +161,27 @@ export function ResearchWritingSourcePane({
         experimentId={experiment.id}
         filesOpen={filesOpen}
         fileTree={
-          <ResearchWritingFileExplorer
-            experiment={experiment}
-            mainSourcePath={mainSourcePath}
-            activeSourcePath={sourceFile.relativePath}
-            onSelectFile={onSelectFile}
-          />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className="flex max-h-[45%] min-h-0 shrink-0 flex-col">
+              <ResearchWritingFileExplorer
+                experiment={experiment}
+                mainSourcePath={mainSourcePath}
+                activeSourcePath={sourceFile.relativePath}
+                onSelectFile={onSelectFile}
+              />
+            </div>
+            <ResearchWritingOutline
+              state={outline}
+              fileLabel={sourceFile.relativePath}
+              mainSourcePath={mainSourcePath}
+              cursorLine={cursorLine}
+              onGoToLine={goToLine}
+              onSelectFile={onSelectFile}
+              onShowInPdf={
+                onShowInPdf ? (line) => onShowInPdf(sourceFile.relativePath, line) : undefined
+              }
+            />
+          </div>
         }
         editor={
           editorBinding ? (
@@ -156,7 +196,7 @@ export function ResearchWritingSourcePane({
             />
           ) : (
             <p role="alert" className="p-4 text-sm text-muted-foreground">
-              Opening editor…
+              {translate('research.writing.openingEditor', 'Opening editor…')}
             </p>
           )
         }

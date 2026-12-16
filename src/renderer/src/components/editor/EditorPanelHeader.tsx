@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ArrowDown, ArrowUp, Columns2, Eye, FileText, ListTree, Rows2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Columns2, Eye, FileText, ListTree, Lock, Rows2 } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { useVisibleWorktreeDiffComments } from '../diff-comments/use-visible-worktree-diff-comments'
 import type { OpenFile } from '@/store/slices/editor'
@@ -21,6 +21,8 @@ import { ShortcutKeyCombo } from '@/components/ShortcutKeyCombo'
 import type { ArtifactWriteRequest } from '../../../../shared/artifacts'
 import { ArtifactPublishButton } from '@/components/artifacts/ArtifactPublishButton'
 import { editorArtifactSourceKey } from './editor-artifact-upload'
+import { EditorSoftLockNotice } from './EditorSoftLockNotice'
+import { useSoftLockReason } from './editor-soft-lock'
 
 type EditorPanelHeaderProps = {
   activeFile: OpenFile
@@ -103,6 +105,7 @@ export function EditorPanelHeader({
     () => diffComments.filter((comment) => comment.filePath === activeFile.relativePath),
     [activeFile.relativePath, diffComments]
   )
+  const softLock = useSoftLockReason(activeFile)
   const { changeCount, goToPreviousDiff, goToNextDiff } = useDiffNavigation()
   const previousChangeShortcut = useShortcutKeyDetails('editor.previousChange')
   const nextChangeShortcut = useShortcutKeyDetails('editor.nextChange')
@@ -118,6 +121,21 @@ export function EditorPanelHeader({
           onOpenMarkdownPreview={onOpenMarkdownPreview}
         />
       )}
+      {softLock && !isDiffSurface ? (
+        <EditorSoftLockNotice file={activeFile} reason={softLock} compact={inline} />
+      ) : activeFile.readOnly === true && !isDiffSurface ? (
+        // Why shown: a read-only file refuses typing with only a toast, so say so up front.
+        <span
+          title={translate(
+            'components.editor.readOnlyHint',
+            'Read only: this file cannot be edited here'
+          )}
+          className="flex shrink-0 items-center gap-1 px-1 text-xs text-muted-foreground"
+        >
+          <Lock size={12} aria-hidden />
+          {translate('components.editor.readOnly', 'Read only')}
+        </span>
+      ) : null}
       {canOpenPreviewToSide && (
         <TooltipProvider delayDuration={300}>
           <Tooltip>

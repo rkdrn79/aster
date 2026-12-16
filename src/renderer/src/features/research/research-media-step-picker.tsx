@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { mediaStepText, type MediaStep } from './research-media-groups'
@@ -31,7 +32,7 @@ export function ResearchMediaStepPicker({
             aria-pressed={step === value}
             onClick={() => onChange(step)}
           >
-            {step === null ? 'No step' : step}
+            {step === null ? translate('research.media.noStep', 'No step') : step}
           </Button>
         ))}
       </div>
@@ -44,7 +45,7 @@ export function ResearchMediaStepPicker({
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label="Previous step"
+        aria-label={translate('research.media.previousStep', 'Previous step')}
         disabled={index === 0}
         onClick={() => move(-1)}
       >
@@ -63,14 +64,18 @@ export function ResearchMediaStepPicker({
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label="Next step"
+        aria-label={translate('research.media.nextStep', 'Next step')}
         disabled={index === steps.length - 1}
         onClick={() => move(1)}
       >
         <ChevronRight />
       </Button>
       <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-        {mediaStepText(value)} · {index + 1} of {steps.length}
+        {mediaStepText(value)} ·{' '}
+        {translate('research.media.stepPosition', '{{position}} of {{total}}', {
+          position: index + 1,
+          total: steps.length
+        })}
       </span>
     </div>
   )

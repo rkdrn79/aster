@@ -10,6 +10,7 @@ import {
   type FigureModesSaved,
   type FigureSketchPick
 } from './research-figure-modes'
+import { translate } from '@/i18n/i18n'
 
 // What the Figure agent's switches need from this computer: the reference folder (where it is,
 // whether it exists, what it holds) and whether Codex can draw a concept image here.
@@ -46,7 +47,9 @@ export const useFigureReferenceLibrary = create<LibraryState>(() => ({
   concept: null
 }))
 
-const NO_BRIDGE = 'This build cannot read the reference folder.'
+function noBridge(): string {
+  return translate('research.figures.refs.noBridge', 'This build cannot read the reference folder.')
+}
 
 function errorText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -58,7 +61,7 @@ let loading: Promise<void> | null = null
 export function loadFigureReferenceLibrary(): Promise<void> {
   const api = window.api.researchFigures
   if (!api?.referenceLibrary) {
-    useFigureReferenceLibrary.setState({ loaded: true, error: NO_BRIDGE })
+    useFigureReferenceLibrary.setState({ loaded: true, error: noBridge() })
     return Promise.resolve()
   }
   const folder = readFigureModesSaved().folder ?? null
@@ -96,7 +99,10 @@ export async function loadFigureConceptSupport(refresh = false): Promise<void> {
   const check = window.api.researchFigures?.codexImageGeneration
   if (!check) {
     useFigureReferenceLibrary.setState({
-      concept: { available: false, reason: 'This build cannot check for Codex.' }
+      concept: {
+        available: false,
+        reason: translate('research.figures.refs.noCodex', 'This build cannot check for Codex.')
+      }
     })
     return
   }
@@ -111,10 +117,10 @@ export async function loadFigureConceptSupport(refresh = false): Promise<void> {
 export async function addFigureReferenceFile(file: File): Promise<string | null> {
   const add = window.api.researchFigures?.addReference
   if (!add) {
-    return NO_BRIDGE
+    return noBridge()
   }
   if (!/^image\/(png|jpeg)$/.test(file.type)) {
-    return 'Choose a PNG or JPEG image.'
+    return translate('research.figures.refs.pngOrJpeg', 'Choose a PNG or JPEG image.')
   }
   try {
     const bytes = new Uint8Array(await file.arrayBuffer())

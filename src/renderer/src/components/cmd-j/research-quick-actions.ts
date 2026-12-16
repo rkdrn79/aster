@@ -31,11 +31,19 @@ import {
 } from '@/features/research/research-home-projects'
 import type { ResearchPageShortcut } from '@/features/research/research-page-shortcut-order'
 import {
+  openResearchFolderPage,
   openResearchProjectFromStore,
   openResearchProjectPage
 } from '@/features/research/research-page-shortcuts'
 import { openResearchExperiment } from '@/features/research/research-sidebar-open'
 import { useResearchRecords } from '@/features/research/research-records-store'
+import { destination, listed } from './research-quick-action-builders'
+import {
+  researchPanelDockToggleAction,
+  researchProjectPanelActions,
+  type ResearchPaletteDock
+} from './research-panel-quick-actions'
+import { useResearchPanelDockLayout } from '@/features/research/research-panel-dock-store'
 import type { CmdJQuickAction } from './quick-actions'
 
 export type ResearchPaletteInputs = {
@@ -45,44 +53,14 @@ export type ResearchPaletteInputs = {
   insideProject: boolean
   /** The open project; a page opens as a panel of its hub, as the sidebar's rows do. */
   activeProject?: ResearchHomeProject | null
-}
-
-function destination(
-  id: string,
-  title: string,
-  description: string,
-  icon: LucideIcon,
-  keywords: string[],
-  go: () => void | Promise<void>
-): CmdJQuickAction {
-  return {
-    id: `research:${id}`,
-    kind: 'action',
-    title,
-    description,
-    icon,
-    verbKeywords: ['go to', 'open', 'research', ...keywords],
-    isAvailable: () => ({ available: true }),
-    run: async () => {
-      await go()
-      return { status: 'ok' }
-    }
-  }
+  /** The open project's panel dock, when it has panels to fold or unfold. */
+  dock?: ResearchPaletteDock | null
 }
 
 function openSettings(): void {
   const state = useAppStore.getState()
   state.openSettingsTarget({ pane: 'research', repoId: null })
   state.openSettingsPage()
-}
-
-/** Marks a destination as one of the rows that head the empty palette. */
-function listed(
-  action: CmdJQuickAction,
-  listKind: NonNullable<CmdJQuickAction['listKind']>,
-  tail?: string
-): CmdJQuickAction {
-  return tail ? { ...action, listKind, tail } : { ...action, listKind }
 }
 
 /**
@@ -134,28 +112,23 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
     )
   ]
   if (inputs.insideProject) {
-    const open =
-      (target: ResearchPageShortcut, fallback: Parameters<typeof openResearchView>[0]) => () => {
-        const project = inputs.activeProject ?? openResearchProjectFromStore()
-        if (project) {
-          openResearchProjectPage(project, target)
-        } else {
-          openResearchView(fallback)
-        }
+    const open = (target: ResearchPageShortcut) => () => {
+      const project = inputs.activeProject ?? openResearchProjectFromStore()
+      if (project) {
+        openResearchProjectPage(project, target)
+      } else {
+        openResearchFolderPage(target)
       }
+    }
     const page = (
       id: string,
       title: string,
       description: string,
       icon: LucideIcon,
       keywords: string[],
-      target: ResearchPageShortcut,
-      fallback: Parameters<typeof openResearchView>[0]
+      target: ResearchPageShortcut
     ): CmdJQuickAction =>
-      listed(
-        destination(id, title, description, icon, keywords, open(target, fallback)),
-        'research-page'
-      )
+      listed(destination(id, title, description, icon, keywords, open(target)), 'research-page')
     actions.push(
       page(
         'hub',
@@ -163,8 +136,7 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
         translate('research.palette.chats', 'The project’s agent chat, with panels beside it'),
         MessageSquareText,
         ['chat', 'hub', 'agent', 'panels'],
-        'chat',
-        'research-hub'
+        'chat'
       ),
       page(
         'experiments',
@@ -172,8 +144,7 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
         translate('research.palette.experiments', 'This project’s Experiments'),
         FlaskConical,
         ['runs'],
-        'experiments',
-        'research-experiments'
+        'experiments'
       ),
       page(
         'writing',
@@ -181,8 +152,7 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
         translate('research.palette.writing', 'The paper and LaTeX source'),
         PenLine,
         ['paper'],
-        'writing',
-        'research-writing'
+        'writing'
       ),
       page(
         'figures',
@@ -193,8 +163,7 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
         ),
         Shapes,
         ['figure', 'diagram', 'excalidraw', 'plot'],
-        'figures',
-        'research-figures'
+        'figures'
       ),
       page(
         'rebuttal',
@@ -202,8 +171,7 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
         translate('research.palette.rebuttal', 'Reviews, responses and the rebuttal PDF'),
         MessageSquareReply,
         ['reviews', 'openreview'],
-        'rebuttal',
-        'research-rebuttal'
+        'rebuttal'
       ),
       page(
         'library',
@@ -211,19 +179,21 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
         translate('research.palette.library', 'Papers and reading'),
         BookOpen,
         ['papers', 'read'],
-        'library',
-        'research-library'
+        'library'
       ),
       page(
         'terminal',
         'Terminal',
         translate('research.palette.terminal', 'Terminal agents beside the chat'),
         SquareTerminal,
-        ['terminal', 'workbench', 'agents', 'shell'],
-        'terminal',
+        ['terminal', 'agents', 'shell', 'code'],
         'terminal'
       )
     )
+    actions.push(...researchProjectPanelActions(inputs.activeProject))
+    if (inputs.dock) {
+      actions.push(researchPanelDockToggleAction(inputs.dock))
+    }
     for (const experiment of inputs.experiments) {
       actions.push(
         destination(
@@ -276,6 +246,12 @@ export function useResearchQuickActions(): CmdJQuickAction[] {
   const activeHostId = useAppStore((state) => state.activeWorkspaceExecutionHostId)
   const document = useResearchRecords((state) => state.document)
   const projects = useResearchHomeProjects()
+  const keybindings = useAppStore((state) => state.keybindings)
+  const activeProject = findResearchActiveProject(projects, workspaceId, activeHostId).project
+  const projectKey = activeProject?.key ?? workspaceId
+  const dockLayout = useResearchPanelDockLayout(projectKey)
+  const panelCount = Object.keys(dockLayout.panels).length
+  const collapsed = dockLayout.collapsed
   useTranslation()
   const language = i18n.language
   return useMemo(() => {
@@ -294,7 +270,21 @@ export function useResearchQuickActions(): CmdJQuickAction[] {
       projects,
       experiments,
       insideProject,
-      activeProject: findResearchActiveProject(projects, workspaceId, activeHostId).project
+      activeProject: findResearchActiveProject(projects, workspaceId, activeHostId).project,
+      dock: projectKey && panelCount > 0 ? { projectKey, panelCount, collapsed, keybindings } : null
     })
-  }, [activeHostId, document, enabled, hostId, insideProject, language, projects, workspaceId])
+  }, [
+    activeHostId,
+    collapsed,
+    document,
+    enabled,
+    hostId,
+    insideProject,
+    keybindings,
+    language,
+    panelCount,
+    projectKey,
+    projects,
+    workspaceId
+  ])
 }

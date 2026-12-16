@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { RefreshCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import {
   CONFERENCE_SOURCES,
@@ -80,19 +81,24 @@ export function ResearchDeadlineCatalog({
   return (
     <aside
       className="flex min-h-0 flex-col border-t border-border md:border-l md:border-t-0"
-      aria-label="Conferences"
+      aria-label={translate('research.deadlinesPage.catalog.label', 'Conferences')}
     >
       <div className="space-y-2 px-3 pt-3">
         <p className="px-1 text-xs font-medium text-muted-foreground">
-          Conferences · {tracked.size} tracked
+          {translate('research.deadlinesPage.catalog.heading', 'Conferences · {{count}} tracked', {
+            count: tracked.size
+          })}
         </p>
         <label className="flex items-center gap-2">
           <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search ICML, NeurIPS…"
-            aria-label="Search conferences"
+            placeholder={translate(
+              'research.deadlinesPage.catalog.searchPlaceholder',
+              'Search ICML, NeurIPS…'
+            )}
+            aria-label={translate('research.deadlinesPage.catalog.search', 'Search conferences')}
           />
         </label>
         <ResearchDeadlineFilterBar filters={filters} onChange={onFiltersChange} />
@@ -118,23 +124,35 @@ export function ResearchDeadlineCatalog({
         ) : (
           <p className="px-3 py-4 text-sm text-muted-foreground">
             {summaries.length
-              ? 'No conferences match these filters.'
+              ? translate(
+                  'research.deadlinesPage.catalog.noMatch',
+                  'No conferences match these filters.'
+                )
               : refreshing
-                ? 'Downloading the conference list…'
-                : 'The conference list has not been downloaded yet.'}
+                ? translate(
+                    'research.deadlinesPage.downloadingList',
+                    'Downloading the conference list…'
+                  )
+                : translate(
+                    'research.deadlinesPage.catalog.notDownloaded',
+                    'The conference list has not been downloaded yet.'
+                  )}
           </p>
         )}
       </div>
       <footer className="px-3 pt-1 pb-3 text-2xs text-muted-foreground">
         {failed.length ? (
           <p className="mb-1 text-status-warning">
-            {failed.map((entry) => CONFERENCE_SOURCES[entry.source].name).join(', ')} could not be
-            updated; showing the last copy.
+            {translate(
+              'research.deadlinesPage.catalog.sourcesFailed',
+              '{{sources}} could not be updated; showing the last copy.',
+              { sources: failed.map((entry) => CONFERENCE_SOURCES[entry.source].name).join(', ') }
+            )}
           </p>
         ) : null}
         <div className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate">
-            Data:{' '}
+            {translate('research.deadlinesPage.catalog.data', 'Data:')}{' '}
             {(['ccfddl', 'huggingface'] as const).map((source, index) => (
               <span key={source}>
                 {index ? ' + ' : ''}
@@ -154,7 +172,10 @@ export function ResearchDeadlineCatalog({
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label="Refresh conference list"
+            aria-label={translate(
+              'research.deadlinesPage.catalog.refresh',
+              'Refresh conference list'
+            )}
             disabled={refreshing}
             onClick={onRefresh}
           >

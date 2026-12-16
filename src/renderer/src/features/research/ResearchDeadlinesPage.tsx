@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { getIntlLocale } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import type { SubmissionStatus } from '../../../../shared/research/conference-deadlines'
 import { useConferenceDeadlines } from './conference-deadlines-store'
 import { deadlineRowId } from './research-deadline-agenda'
@@ -98,9 +98,17 @@ export function ResearchDeadlinesPage(): React.JSX.Element {
     actions.setStatus(editionId, series, status)
     // Why: the row leaves the Deadlines tab, so say where it went instead of letting it vanish.
     if (status === 'submitted' && before === 'none' && tab === 'deadline') {
-      toast(`${title} moved to After submission`, {
-        action: { label: 'Show', onClick: () => setTab('after-submission') }
-      })
+      toast(
+        translate('research.deadlinesPage.page.moved', '{{title}} moved to After submission', {
+          title
+        }),
+        {
+          action: {
+            label: translate('research.deadlinesPage.page.show', 'Show'),
+            onClick: () => setTab('after-submission')
+          }
+        }
+      )
     }
   }
 
@@ -114,28 +122,46 @@ export function ResearchDeadlinesPage(): React.JSX.Element {
   }
 
   const blockingMessage = needsRestart
-    ? 'Restart the app to load deadlines.'
+    ? translate('research.deadlinesPage.page.restart', 'Restart the app to load deadlines.')
     : !tracking
       ? loading
-        ? 'Loading tracked deadlines…'
-        : (error ?? 'Tracked deadlines are unavailable.')
+        ? translate('research.deadlinesPage.page.loading', 'Loading tracked deadlines…')
+        : (error ??
+          translate(
+            'research.deadlinesPage.page.unavailable',
+            'Tracked deadlines are unavailable.'
+          ))
       : browsing && !catalog
         ? refreshing
-          ? 'Downloading the conference list…'
-          : 'Refresh the conference list on the right to browse it.'
+          ? translate('research.deadlinesPage.downloadingList', 'Downloading the conference list…')
+          : translate(
+              'research.deadlinesPage.page.refreshHint',
+              'Refresh the conference list on the right to browse it.'
+            )
         : null
 
   return (
     <section
       className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
-      aria-label="Deadlines"
+      aria-label={translate('research.navigation.deadlines', 'Deadlines')}
     >
       <ResearchPageHeader
-        title="Deadlines"
+        title={translate('research.navigation.deadlines', 'Deadlines')}
         context={
           next
-            ? `Next: ${next.title} ${next.label} · ${formatCountdown(next.epochMs, now)}`
-            : 'Track conference dates in your time zone'
+            ? translate(
+                'research.deadlinesPage.page.next',
+                'Next: {{title}} {{label}} · {{countdown}}',
+                {
+                  title: next.title,
+                  label: next.label,
+                  countdown: formatCountdown(next.epochMs, now)
+                }
+              )
+            : translate(
+                'research.deadlinesPage.page.subtitle',
+                'Track conference dates in your time zone'
+              )
         }
         actions={
           <>
@@ -152,7 +178,7 @@ export function ResearchDeadlinesPage(): React.JSX.Element {
               disabled={!tracking}
               onClick={() => setDialog({ prefill: null })}
             >
-              <Plus aria-hidden /> Add deadline
+              <Plus aria-hidden /> {translate('research.deadlinesPage.addDeadline', 'Add deadline')}
             </Button>
           </>
         }
@@ -165,7 +191,9 @@ export function ResearchDeadlinesPage(): React.JSX.Element {
       {refreshError ? (
         <p role="status" className="border-b border-border px-6 py-2 text-xs text-muted-foreground">
           {refreshError}
-          {catalog ? ' Showing the last downloaded list.' : ''}
+          {catalog
+            ? ` ${translate('research.deadlinesPage.page.lastList', 'Showing the last downloaded list.')}`
+            : ''}
         </p>
       ) : null}
       {/* Why: stacked on a phone, the schedule and catalog scroll as one page instead of two short panes. */}

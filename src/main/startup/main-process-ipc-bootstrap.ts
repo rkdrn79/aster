@@ -27,6 +27,7 @@ import { registerResearchRatingsIpcHandlers } from '../research/research-ratings
 import { registerResearchOrganizeIpcHandlers } from '../research/research-organize-ipc'
 import { registerResearchMediaIpcHandlers } from '../research/research-media-ipc'
 import { registerRemoteMediaIpcHandlers } from '../media/remote-media-ipc'
+import { registerRemoteFileIpcHandlers } from '../media/remote-file-ipc'
 import { registerResearchAnalysisIpcHandlers } from '../research/research-analysis-ipc'
 import { registerConferenceDeadlinesIpcHandlers } from '../research/conference-deadlines-ipc'
 import { registerResearchLibraryIpcHandlers } from '../research/research-library-ipc'
@@ -54,6 +55,7 @@ export function registerMainProcessIpcHandlers(): void {
   registerResearchOrganizeIpcHandlers()
   registerResearchMediaIpcHandlers()
   registerRemoteMediaIpcHandlers()
+  registerRemoteFileIpcHandlers()
   registerResearchAnalysisIpcHandlers()
   registerConferenceDeadlinesIpcHandlers()
   registerResearchLibraryIpcHandlers()
@@ -125,6 +127,7 @@ export function registerMainProcessIpcHandlers(): void {
     state.pendingOpenSettings.matches(event.sender.id, { consume: true })
   )
   ipcMain.handle('ui:consumePendingSkillShare', () => state.skillShareDeepLinks.consume())
+  ipcMain.handle('ui:consumePendingChatLink', () => state.chatDeepLinks.consume())
   // Why: the renderer pulls this once its ui:openMarkdownFiles listener attaches, so a
   // cold-start "Open With" queued before mount still opens. The pull doubles as the proof
   // that the listener is live, which is what lets main start pushing.

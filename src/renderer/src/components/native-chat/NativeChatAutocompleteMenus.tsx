@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react'
-import { Package, RotateCcw } from 'lucide-react'
+import { ChartLine, FlaskConical, Package, RotateCcw } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { SkillSourceKind } from '../../../../shared/skills'
@@ -343,6 +343,7 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
   return (
     <PickerListbox id={listboxId}>
       {files.map((path, index) => {
+        const record = mention.research?.get(path)
         return (
           <PickerOptionButton
             key={path}
@@ -351,11 +352,40 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
             activeItemRef={activeItemRef}
             onChoose={() => onChoose(path)}
           >
-            <FileTypeIcon
-              filePath={path}
-              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-            />
-            <FilenameFirstPath path={path} />
+            {record ? (
+              <>
+                {record.kind === 'experiment' ? (
+                  <FlaskConical
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  />
+                ) : (
+                  <ChartLine aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                )}
+                <span className="flex min-w-0 items-baseline gap-2" title={path}>
+                  <span className="truncate">{record.label}</span>
+                  <span className="shrink-0 truncate text-xs text-muted-foreground">
+                    {record.kind === 'experiment'
+                      ? translate('components.native-chat.composer.mentionExperiment', 'Experiment')
+                      : record.parent
+                        ? translate(
+                            'components.native-chat.composer.mentionRunIn',
+                            'Run · {{experiment}}',
+                            { experiment: record.parent }
+                          )
+                        : translate('components.native-chat.composer.mentionRun', 'Run')}
+                  </span>
+                </span>
+              </>
+            ) : (
+              <>
+                <FileTypeIcon
+                  filePath={path}
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                />
+                <FilenameFirstPath path={path} />
+              </>
+            )}
           </PickerOptionButton>
         )
       })}

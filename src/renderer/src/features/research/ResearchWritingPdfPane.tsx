@@ -1,32 +1,30 @@
 /* oxlint-disable react-doctor/no-adjust-state-on-prop-change -- Why: the PDF reader refreshes bytes after a selected manuscript or build changes. */
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { Download, FilePenLine, RefreshCw } from 'lucide-react'
-import { toast } from 'sonner'
+import { FilePenLine } from 'lucide-react'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { Button } from '@/components/ui/button'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { basename } from '@/lib/path'
-import { extractIpcErrorMessage } from '@/lib/ipc-error'
 import type { PdfNavigationRequest } from '@/components/editor/pdf-navigation'
 import type { PdfPagePoint } from '@/components/editor/pdf-page-point'
 import type { PdfTextSelection } from '@/components/editor/pdf-text-selection'
 import { useAppStore } from '@/store'
 import { useResearchPanelHost } from './research-panel-host'
-import { ResearchPanelToolbar, ResearchToolbarIconButton } from './ResearchPanelToolbar'
+import { useWritingPdfSynctex, type WritingPdfSourceLookup } from './research-writing-pdf-synctex'
+import { ResearchWritingBuildBanners } from './ResearchWritingBuildBanners'
+import { ResearchWritingPdfBar } from './ResearchWritingPdfBar'
+import { ResearchWritingPdfContextMenu } from './ResearchWritingPdfMenu'
 import { resolveManuscriptFile, type ManuscriptFile } from './research-writing-source'
 import { openManuscriptPdf, type ManuscriptPdfSource } from './research-pdf-file'
-import { encodeBase64Bytes } from '@/lib/fast-base64'
+import { downloadProjectFile, runDownloadWithToast } from './research-figure-download'
+import { askWritingAgentToFixBuild } from './research-writing-build-fix'
 import { ResearchWritingPdfReviseComposer } from './research-writing-pdf-revise-composer'
 import { useWritingCompile } from './research-writing-compile'
-import {
-  ResearchWritingCompileLogDialog,
-  ResearchWritingCompileStatus
-} from './ResearchWritingCompileLog'
+import { compileLogProblems } from './research-writing-compile-log'
+import { ResearchWritingCompileLogDialog } from './ResearchWritingCompileLog'
+import { useResearchWritingCompileKey } from './use-research-writing-compile-key'
 
 const PdfViewer = lazy(() => import('@/components/editor/PdfViewer'))
-
-/** A request to show where a TeX line was typeset; each new object is looked up once. */
-export type WritingPdfSourceLookup = { sourcePath: string; line: number; requestId: number }
 
 export function ResearchWritingPdfPane({
   experiment,
@@ -36,10 +34,11 @@ export function ResearchWritingPdfPane({
   visible,
   onSourceJump,
   onOpenSource,
+  onAgentAsked,
   sourceLookup = null
 }: {
   experiment: ExperimentRecord
-  /** A project without Experiments: no SyncTeX, compiled by path. */
+  /** A project without Experiments: compiled by path, its SyncTeX keyed by the workspace. */
   projectOnly?: boolean
   rootFile: ManuscriptFile
   sourceCandidate?: ManuscriptFile | null
@@ -48,6 +47,8 @@ export function ResearchWritingPdfPane({
   onSourceJump?: (relativePath: string, line: number) => void
   /** Opens a TeX file at a line, e.g. from a build error. */
   onOpenSource?: (relativePath: string, line: number) => void
+  /** A request went to the Writing agent: show its chat. */
+  onAgentAsked?: () => void
   /** SyncTeX forward search: scroll to and flash where this TeX line was typeset. */
   sourceLookup?: WritingPdfSourceLookup | null
 }): React.JSX.Element {
@@ -67,6 +68,8 @@ export function ResearchWritingPdfPane({
   const [pdfSelection, setPdfSelection] = useState<PdfTextSelection | null>(null)
   const [revisionSelection, setRevisionSelection] = useState<PdfTextSelection | null>(null)
   const [navigation, setNavigation] = useState<PdfNavigationRequest | null>(null)
+  // Where the last right-click landed on a page, for "Show in TeX source".
+  const [contextPoint, setContextPoint] = useState<PdfPagePoint | null>(null)
   const pdfReadGeneration = useRef(0)
   const dirtyTeXFiles = useAppStore(
     (state) =>
@@ -89,8 +92,8 @@ export function ResearchWritingPdfPane({
     }
   })
   const compiling = build.compiling
-  const synctexAvailable =
-    !projectOnly && experiment.hostId === 'local' && Boolean(window.api.researchSynctex)
+  const paneRef = useRef<HTMLDivElement>(null)
+  useResearchWritingCompileKey(paneRef, () => void build.compile())
   const pdfFile = useMemo(() => {
     if (!manuscriptSourcePath) {
       return null
@@ -103,6 +106,15 @@ export function ResearchWritingPdfPane({
       return null
     }
   }, [workspacePath, manuscriptSourcePath, manuscriptPdfPath, compiledPdfPath])
+  const synctex = useWritingPdfSynctex({
+    record: experiment,
+    projectOnly,
+    pdfPath: pdfFile?.relativePath ?? null,
+    mainSourcePath: rootFile.relativePath,
+    sourceLookup,
+    onNavigate: setNavigation
+  })
+  const synctexAvailable = synctex.available
 
   useEffect(() => {
     setCompiledPdfPath(null)
@@ -115,42 +127,6 @@ export function ResearchWritingPdfPane({
     // Why: a remounted viewer would replay the last forward search on a different build.
     setNavigation(null)
   }, [pdfFile?.absolutePath, pdfRefreshKey])
-
-  useEffect(() => {
-    if (!sourceLookup) {
-      return
-    }
-    if (!pdfFile || !synctexAvailable || !window.api.researchSynctex?.pdfAt) {
-      toast.message('Compile the PDF first to find this line in it')
-      return
-    }
-    let live = true
-    void window.api.researchSynctex
-      .pdfAt({
-        experimentId: experiment.id,
-        pdfPath: pdfFile.relativePath,
-        sourcePath: sourceLookup.sourcePath,
-        line: sourceLookup.line
-      })
-      .then((result) => {
-        if (!live) {
-          return
-        }
-        if (result.status === 'ok') {
-          setNavigation({
-            pageNumber: result.pageNumber,
-            boxes: result.boxes,
-            requestId: sourceLookup.requestId
-          })
-        } else {
-          toast.message(result.message)
-        }
-      })
-    return () => {
-      live = false
-    }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- each request is looked up once; a rebuilt PDF must not replay an older one.
-  }, [sourceLookup])
 
   useEffect(() => {
     const generation = ++pdfReadGeneration.current
@@ -189,16 +165,8 @@ export function ResearchWritingPdfPane({
   }, [hostId, workspaceId, workspacePath, pdfFile, pdfRefreshKey])
 
   async function jumpToSource(point: PdfPagePoint): Promise<void> {
-    if (!pdfFile || !onSourceJump) {
-      return
-    }
-    const result = await window.api.researchSynctex.sourceAt({
-      experimentId: experiment.id,
-      pdfPath: pdfFile.relativePath,
-      ...point
-    })
-    if (result.status !== 'ok') {
-      toast.message(result.message)
+    const result = onSourceJump ? await synctex.findSource(point) : null
+    if (!onSourceJump || !result) {
       return
     }
     // A double-click also selects a word; drop it so the Revise prompt does not pop up.
@@ -212,122 +180,81 @@ export function ResearchWritingPdfPane({
       return
     }
     setDownloading(true)
-    try {
-      const result = await window.api.fs.saveDownloadedFile({
-        suggestedName: basename(pdfFile.relativePath),
-        content: encodeBase64Bytes(await pdf.whole()),
-        encoding: 'base64'
-      })
-      if (!result.canceled) {
-        toast.success(`Saved ${basename(result.destinationPath)}`)
-      }
-    } catch (cause) {
-      toast.error(extractIpcErrorMessage(cause, 'Could not save the PDF.'))
-    } finally {
-      setDownloading(false)
+    // Why a file copy and not the open viewer's bytes: main copies a local file, or reads a
+    // server's in parallel blocks, so a large PDF never crosses the page as base64.
+    await runDownloadWithToast(() =>
+      downloadProjectFile(
+        { hostId, workspaceId, workspacePath },
+        pdfFile.relativePath,
+        basename(pdfFile.relativePath)
+      )
+    )
+    setDownloading(false)
+  }
+
+  const owner = { hostId, workspaceId, workspacePath }
+  const problems = useMemo(
+    () => compileLogProblems(build.log, rootFile.relativePath),
+    [build.log, rootFile.relativePath]
+  )
+  const headingHint = `${translate('research.writing.pdf.selectHint', 'Select PDF text to Revise')}${
+    synctexAvailable
+      ? `. ${translate(
+          'research.writing.pdf.jumpHint',
+          'Double-click a spot to jump to its line in the TeX source'
+        )}`
+      : ''
+  }`
+
+  async function askAgentToFixBuild(
+    found: Parameters<typeof askWritingAgentToFixBuild>[1]
+  ): Promise<string | null> {
+    const failureText = await askWritingAgentToFixBuild(experiment, found, build.log)
+    if (!failureText) {
+      onAgentAsked?.()
     }
+    return failureText
   }
 
   const inPanel = panelHost !== null
-  const pdfTitle = `${pdfFile?.relativePath ?? 'No PDF selected'}${lastBuiltAt ? ` · built ${new Date(lastBuiltAt).toLocaleTimeString(getIntlLocale())}` : ''}`
+  const pdfTitle = `${pdfFile?.relativePath ?? translate('research.writing.pdf.none', 'No PDF selected')}${
+    lastBuiltAt
+      ? ` · ${translate('research.writing.pdf.builtAt', 'built {{time}}', {
+          time: new Date(lastBuiltAt).toLocaleTimeString(getIntlLocale())
+        })}`
+      : ''
+  }`
+  const downloadLabel = downloading
+    ? translate('research.writing.pdf.saving', 'Saving…')
+    : translate('research.writing.pdf.download', 'Download PDF')
   return (
     <div
+      ref={paneRef}
       className="research-pane-in min-h-0 min-w-0 flex-col"
       style={{ display: visible ? 'flex' : 'none' }}
     >
-      {inPanel ? (
-        // Why in the tab bar: in a panel the page starts right under the tabs.
-        visible ? (
-          <ResearchPanelToolbar order={0}>
-            <ResearchToolbarIconButton
-              icon={Download}
-              label={downloading ? 'Saving…' : 'Download PDF'}
-              disabled={!pdf || !pdfFile || pdfLoading || compiling || downloading}
-              onClick={() => void downloadPdf()}
-            />
-            <ResearchToolbarIconButton
-              icon={RefreshCw}
-              label="Refresh PDF"
-              disabled={pdfLoading}
-              onClick={() => setPdfRefreshKey((value) => value + 1)}
-            />
-            <Button
-              size="bar"
-              variant="outline"
-              disabled={compiling}
-              title={pdfTitle}
-              onClick={() => void build.compile()}
-            >
-              {compiling ? 'Compiling…' : translate('research.writing.compile', 'Compile')}
-            </Button>
-          </ResearchPanelToolbar>
-        ) : null
-      ) : (
-        <div className="@container flex shrink-0 items-center justify-between gap-2 h-9 border-b border-border px-3">
-          <div className="flex min-w-0 items-baseline gap-2">
-            <h2 className="shrink-0 text-[13px] font-medium" title="Select PDF text to Revise">
-              PDF
-            </h2>
-            <span className="truncate font-mono text-2xs text-muted-foreground" title={pdfTitle}>
-              {pdfFile?.relativePath.split('/').at(-1) ?? 'No PDF selected'}
-            </span>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              size="xs"
-              variant="ghost"
-              disabled={!pdf || !pdfFile || pdfLoading || compiling || downloading}
-              aria-label={downloading ? 'Saving…' : 'Download PDF'}
-              title="Download PDF"
-              onClick={() => void downloadPdf()}
-            >
-              <Download aria-hidden />
-              <span className="hidden @md:inline">{downloading ? 'Saving…' : 'Download PDF'}</span>
-            </Button>
-            <Button size="xs" disabled={compiling} onClick={() => void build.compile()}>
-              {compiling ? 'Compiling…' : 'Compile PDF'}
-            </Button>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label="Refresh PDF"
-              disabled={pdfLoading}
-              onClick={() => setPdfRefreshKey((value) => value + 1)}
-            >
-              <RefreshCw aria-hidden />
-            </Button>
-          </div>
-        </div>
-      )}
-      {compiling ? (
-        <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
-          <ResearchWritingCompileStatus log={build.log} startedAt={build.startedAt} />
-          <Button size="xs" variant="ghost" onClick={() => setLogOpen(true)}>
-            Log
-          </Button>
-          {build.canCancel ? (
-            <Button size="xs" variant="outline" onClick={build.cancel}>
-              Cancel
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-      {build.error && !compiling ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2 border-b border-border px-3 py-2 text-xs text-destructive"
-        >
-          <p className="min-w-0 flex-1">
-            {build.error}
-            {pdf ? ' Showing the previous PDF.' : ''}
-          </p>
-          {build.log ? (
-            <Button size="xs" variant="outline" onClick={() => setLogOpen(true)}>
-              View log
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <ResearchWritingPdfBar
+        inPanel={inPanel}
+        visible={visible}
+        fileName={pdfFile?.relativePath.split('/').at(-1) ?? null}
+        title={pdfTitle}
+        headingHint={headingHint}
+        downloadLabel={downloadLabel}
+        downloadDisabled={!pdf || !pdfFile || pdfLoading || compiling || downloading}
+        refreshDisabled={pdfLoading}
+        compiling={compiling}
+        onDownload={() => void downloadPdf()}
+        onRefresh={() => setPdfRefreshKey((value) => value + 1)}
+        onCompile={() => void build.compile()}
+      />
+      <ResearchWritingBuildBanners
+        build={build}
+        problems={problems}
+        hasPdf={pdf !== null}
+        dirtyTeXFiles={dirtyTeXFiles}
+        onViewLog={() => setLogOpen(true)}
+        onOpenSource={onOpenSource}
+      />
       <ResearchWritingCompileLogDialog
         open={logOpen}
         onOpenChange={setLogOpen}
@@ -336,40 +263,69 @@ export function ResearchWritingPdfPane({
         error={build.error}
         mainSourcePath={rootFile.relativePath}
         onOpenSource={onOpenSource}
+        onAskAgent={askAgentToFixBuild}
       />
-      {dirtyTeXFiles > 0 ? (
-        <p role="status" className="border-b border-border px-3 py-2 text-xs text-muted-foreground">
-          {dirtyTeXFiles} unsaved TeX file{dirtyTeXFiles === 1 ? '' : 's'}. Save before compiling.
-        </p>
-      ) : null}
       <div className="relative min-h-0 flex-1">
         {pdf && pdfFile ? (
-          <Suspense
-            fallback={<p className="p-4 text-xs text-muted-foreground">Loading PDF viewer…</p>}
+          <ResearchWritingPdfContextMenu
+            owner={owner}
+            pdfPath={pdfFile.relativePath}
+            contextPoint={contextPoint}
+            selectedText={pdfSelection?.text ?? null}
+            canJump={Boolean(onSourceJump && synctexAvailable)}
+            busy={pdfLoading || compiling || downloading}
+            compiling={compiling}
+            onJump={(point) => void jumpToSource(point)}
+            onDownload={() => void downloadPdf()}
+            onCompile={() => void build.compile()}
           >
-            <PdfViewer
-              source={pdf}
-              filePath={pdfFile.absolutePath}
-              preferenceKey={`${experiment.workspaceId}:${pdfFile.relativePath}`}
-              scrollCacheKey={`${experiment.workspaceId}:${pdfFile.relativePath}`}
-              onTextSelection={setPdfSelection}
-              navigation={navigation}
-              onPageDoubleClick={
-                onSourceJump && synctexAvailable ? (point) => void jumpToSource(point) : undefined
+            <Suspense
+              fallback={
+                <p className="p-4 text-xs text-muted-foreground">
+                  {translate('research.writing.pdf.loadingViewer', 'Loading PDF viewer…')}
+                </p>
               }
-            />
-          </Suspense>
+            >
+              <PdfViewer
+                source={pdf}
+                filePath={pdfFile.absolutePath}
+                preferenceKey={`${experiment.workspaceId}:${pdfFile.relativePath}`}
+                scrollCacheKey={`${experiment.workspaceId}:${pdfFile.relativePath}`}
+                onTextSelection={setPdfSelection}
+                navigation={navigation}
+                onPageDoubleClick={
+                  onSourceJump && synctexAvailable ? (point) => void jumpToSource(point) : undefined
+                }
+                onPageContextMenu={setContextPoint}
+              />
+            </Suspense>
+          </ResearchWritingPdfContextMenu>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
             <FilePenLine className="size-6 text-muted-foreground" aria-hidden />
             <p className="text-sm font-medium">
-              {pdfLoading ? 'Loading compiled PDF…' : 'No compiled PDF yet'}
+              {pdfLoading
+                ? translate('research.writing.pdf.loading', 'Loading compiled PDF…')
+                : translate('research.writing.pdf.noneYet', 'No compiled PDF yet')}
             </p>
             <p className="max-w-sm text-xs text-muted-foreground">
               {pdfError && !/(ENOENT|no such file)/i.test(pdfError)
                 ? pdfError
-                : `Compile ${basename(rootFile.relativePath)} to see it here.`}
+                : translate(
+                    'research.writing.pdf.compileToSee',
+                    'Compile {{file}} to see it here.',
+                    {
+                      file: basename(rootFile.relativePath)
+                    }
+                  )}
             </p>
+            {!pdfLoading ? (
+              <Button size="sm" disabled={compiling} onClick={() => void build.compile()}>
+                {compiling
+                  ? translate('research.writing.pdf.compiling', 'Compiling…')
+                  : translate('research.writing.pdf.compilePdf', 'Compile PDF')}
+              </Button>
+            ) : null}
           </div>
         )}
         {pdfSelection && !revisionSelection && pdfFile ? (
@@ -386,7 +342,7 @@ export function ResearchWritingPdfPane({
               setPdfSelection(null)
             }}
           >
-            Revise
+            {translate('research.writing.pdf.revise', 'Revise')}
           </Button>
         ) : null}
         {revisionSelection && pdfFile ? (

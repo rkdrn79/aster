@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { create } from 'zustand'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import {
@@ -16,6 +17,7 @@ import {
   writeProjectText,
   type ProjectFileOwner
 } from './research-project-files'
+import { figuresFolderUnknownText } from './research-figure-texts'
 
 /** What to do with a request that redraws a figure that already has a drawing. */
 export type FigureOverwriteChoice = 'new' | 'redraw' | 'cancel'
@@ -64,7 +66,7 @@ export async function createFigureFromText(
 ): Promise<string> {
   const { folder, listing } = useResearchFigures.getState()
   if (!folder) {
-    throw new Error('The figures folder is not known yet.')
+    throw new Error(figuresFolderUnknownText())
   }
   const taken = new Set(listing.figures.map((entry) => entry.slug))
   await ensureFigureWorkFolder(owner, folder)
@@ -82,7 +84,9 @@ export async function createFigureFromText(
       taken.add(slug)
     }
   }
-  throw new Error('No free name for the new figure.')
+  throw new Error(
+    translate('research.figures.overwrite.noName', 'No free name for the new figure.')
+  )
 }
 
 /** Resolves once the editor shows `slug`, or null after a few seconds. */

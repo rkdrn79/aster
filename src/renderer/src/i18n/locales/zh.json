@@ -18514,7 +18514,7 @@
         "send": "发送",
         "noPty": "没有实时终端，请切回终端以重新连接。",
         "locked": "输入正被另一台设备占用。",
-        "placeholder": "随心输入，@ 引用文件，/ 使用命令",
+        "placeholder": "随心输入，@ 引用文件和实验，/ 使用命令",
         "loadingFiles": "正在加载文件...",
         "noFiles": "没有匹配的文件",
         "filesLoadFailed": "无法加载文件",
@@ -20655,6 +20655,12 @@
       "loadingSettings": "正在加载设置…",
       "loading": "正在加载语言…",
       "saving": "正在保存语言…"
+    }
+  },
+  "research": {
+    "relativeTime": {
+      "justNow": "刚刚",
+      "recently": "最近"
     }
   }
 }

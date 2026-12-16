@@ -83,17 +83,20 @@ export function ResearchHomeDeadlines(): React.JSX.Element {
     [catalog, now, tracking, upcoming.length]
   )
   const status = desktopOnly
-    ? 'Available in the desktop app.'
+    ? translate('research.deadlinesPage.home.desktopOnly', 'Available in the desktop app.')
     : needsRestart
-      ? 'Restart Aster to load deadlines.'
+      ? translate('research.deadlinesPage.home.restart', 'Restart Aster to load deadlines.')
       : !tracking
         ? loading || !error
-          ? 'Loading deadlines…'
+          ? translate('research.deadlinesPage.home.loading', 'Loading deadlines…')
           : error
         : !catalog
           ? refreshing
-            ? 'Loading the conference list…'
-            : 'Conference dates are unavailable. Open Deadlines to refresh.'
+            ? translate('research.deadlinesPage.home.loadingList', 'Loading the conference list…')
+            : translate(
+                'research.deadlinesPage.home.unavailable',
+                'Conference dates are unavailable. Open Deadlines to refresh.'
+              )
           : null
 
   return (
@@ -129,9 +132,14 @@ export function ResearchHomeDeadlines(): React.JSX.Element {
         <div className="space-y-2 px-4 pb-4 text-xs">
           <p className="text-muted-foreground">
             {tracking?.trackedSeries.length
-              ? 'No upcoming tracked deadlines.'
-              : 'Nothing tracked yet.'}
-            {suggestions.length ? ' Coming up:' : ''}
+              ? translate(
+                  'research.deadlinesPage.home.noUpcoming',
+                  'No upcoming tracked deadlines.'
+                )
+              : translate('research.deadlinesPage.home.nothingTracked', 'Nothing tracked yet.')}
+            {suggestions.length
+              ? ` ${translate('research.deadlinesPage.home.comingUp', 'Coming up:')}`
+              : ''}
           </p>
           {suggestions.length ? (
             <ul className="space-y-1">
@@ -146,11 +154,17 @@ export function ResearchHomeDeadlines(): React.JSX.Element {
                     size="xs"
                     variant="ghost"
                     disabled={actions.saving}
-                    aria-label={`Track ${summary.title}`}
+                    aria-label={translate(
+                      'research.deadlinesPage.home.trackOne',
+                      'Track {{title}}',
+                      {
+                        title: summary.title
+                      }
+                    )}
                     onClick={() => actions.toggleSeries(summary.series)}
                   >
                     <Plus aria-hidden />
-                    Track
+                    {translate('research.deadlinesPage.home.track', 'Track')}
                   </Button>
                 </li>
               ))}
@@ -161,7 +175,7 @@ export function ResearchHomeDeadlines(): React.JSX.Element {
             variant="outline"
             onClick={() => openResearchHome('research-deadlines')}
           >
-            Track conferences
+            {translate('research.deadlinesPage.home.trackConferences', 'Track conferences')}
           </Button>
         </div>
       )}

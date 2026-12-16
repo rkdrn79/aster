@@ -35,8 +35,13 @@ export type ResearchRunWatchSummary = {
   notify: 'self' | 'none'
   /** The agent it wakes, e.g. `terminal term_ab12` or `chat 5f3c…`; null for none. */
   owner: string | null
+  /** The owner chat's name as its host recorded it; absent for a terminal, an unnamed chat, and
+   *  from older hosts. */
+  ownerName?: string | null
   message: string | null
   state: 'active' | 'done' | 'cancelled'
+  /** Why Aster cancelled it on its own (`duplicate of w-…`); absent from older hosts. */
+  cancelledReason?: string | null
   /** Set on a sweep's members: they report to one wake-up. Absent from older hosts. */
   sweep?: { id: string; until: ResearchSweepCondition[]; size: number } | null
   createdAt: string
@@ -120,6 +125,12 @@ export type ResearchRunWatchCreated = {
   /** The watch, or a sweep's first member. */
   watch: ResearchRunWatchSummary
   warnings: string[]
+  /** The same chat already watched this for the same conditions: that watch (or sweep) is
+   *  answered and nothing new was made. Absent from older hosts. */
+  reused?: boolean
+  /** Plain watches of the same chat on the sweep's jobs for their end alone, cancelled because
+   *  the new sweep wakes it for them. */
+  replaced?: string[]
   /** Set when `--job a,b,c` / `--run x,y` made a sweep: its members and what wakes the agent. */
   sweep?: {
     id: string

@@ -75,4 +75,19 @@ export function registerResearchMemoryIpcHandlers(): void {
         })
       )
   )
+  handle(
+    'researchMemory:restore',
+    idSchema.strict(),
+    async (input): Promise<ResearchMemoryRecordResult> =>
+      researchMemoryRecordResultSchema.parse(
+        await callHarness(
+          STORE,
+          'restoreMemory',
+          await authorizedProjectPath(input.workspacePath),
+          {
+            id: input.id
+          }
+        )
+      )
+  )
 }

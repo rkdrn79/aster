@@ -24,6 +24,8 @@ vi.mock('./research-project-files', () => {
   }
   return {
     base64ToBytes: (content: string) => Uint8Array.from(Buffer.from(content, 'base64')),
+    projectAbsolutePath: (owner: { workspacePath: string }, path: string) =>
+      `${owner.workspacePath}/${path}`,
     readProjectText: async (_owner: unknown, path: string) => String(read(path)),
     readProjectFile: async (_owner: unknown, path: string) => {
       const value = read(path)

@@ -9,12 +9,40 @@ import {
   moveResearchPanelToNeighbourInLayout,
   moveResearchPanelToNewColumnInLayout,
   openResearchPanelInLayout,
+  researchPanelIsOpenInLayout,
   resizeResearchPanelColumnsInLayout,
+  setResearchPanelDockCollapsedInLayout,
   setResearchPanelDockWidthInLayout,
+  type ResearchPanel,
   type ResearchPanelDockLayout,
+  type ResearchPanelOpenResult,
   type ResearchPanelRequest
 } from './research-panel-dock-layout'
+import {
+  closeOtherResearchPanelsInLayout,
+  closeResearchPanelsInLayout,
+  closeResearchPanelsToTheRightInLayout,
+  evenResearchPanelColumnsInLayout,
+  moveResearchPanelBesideColumnInLayout,
+  moveResearchPanelInLayout,
+  reopenResearchPanelInLayout
+} from './research-panel-dock-layout-edit'
 import { parseResearchPanelDockLayout } from './research-panel-dock-layout-parse'
+import {
+  askBeforeClosingResearchEditorPanel,
+  releaseResearchEditorFilesOfClosedPanels,
+  researchEditorPanelHoldsUnsavedFile
+} from './research-editor-panel-close'
+import {
+  closedResearchPanels,
+  closedResearchPanelsBetween,
+  editorFileSnapshot,
+  forgetClosedResearchPanels,
+  rememberClosedResearchPanels,
+  type ClosedResearchEditorFile,
+  type ClosedResearchPanel
+} from './research-panel-closed-stack'
+import { askToMakeRoomInResearchDock } from './research-panel-dock-full'
 
 export const RESEARCH_PANEL_DOCK_STORAGE_KEY = 'aster.research-panel-dock.v1'
 const MAX_PROJECTS = 100
@@ -118,6 +146,26 @@ export function useResearchPanelDockLayout(projectKey: string | null): ResearchP
   )
 }
 
+/** Editor panels waiting on their file's save prompt: the file is gone by the time they close. */
+const filesAwaitingClose = new Map<string, ClosedResearchEditorFile>()
+
+function closingEditorFile(panel: ResearchPanel): ClosedResearchEditorFile | undefined {
+  const waiting = filesAwaitingClose.get(panel.id)
+  if (waiting) {
+    filesAwaitingClose.delete(panel.id)
+    return waiting
+  }
+  const file = useAppStore.getState().openFiles.find((entry) => entry.id === panel.target)
+  return file ? editorFileSnapshot(file) : undefined
+}
+
+function holdFileWhileAsking(panel: ResearchPanel): void {
+  const file = useAppStore.getState().openFiles.find((entry) => entry.id === panel.target)
+  if (file) {
+    filesAwaitingClose.set(panel.id, editorFileSnapshot(file))
+  }
+}
+
 function update(
   projectKey: string | null,
   change: (layout: ResearchPanelDockLayout) => ResearchPanelDockLayout
@@ -131,7 +179,49 @@ function update(
   if (next === current) {
     return
   }
-  useResearchPanelDock.setState({ layouts: persistLayout(layouts, projectKey, next) })
+  // Why before the files are released: an Editor panel comes back by reopening its file.
+  const closed = closedResearchPanelsBetween(current, next, closingEditorFile)
+  const saved = persistLayout(layouts, projectKey, next)
+  useResearchPanelDock.setState({ layouts: saved })
+  rememberClosedResearchPanels(projectKey, closed)
+  // Why: an Editor panel is a view of an open file; once no panel shows it, the file closes too
+  // instead of lingering as a tab of the hidden Code layout.
+  releaseResearchEditorFilesOfClosedPanels(current, next, saved)
+}
+
+/** A full dock lets a hidden tab go only when that does not close a file with unsaved edits. */
+function canEvict(panel: ResearchPanel): boolean {
+  return !researchEditorPanelHoldsUnsavedFile(panel, useResearchPanelDock.getState().layouts)
+}
+
+/**
+ * Applies an open (new or reopened) to the dock. When the dock is full of unsaved files it opens
+ * nothing and asks the person to close the oldest one; `retry` runs once that file has closed.
+ */
+function openInDock(
+  projectKey: string | null,
+  kind: ResearchPanelRequest['kind'],
+  open: (layout: ResearchPanelDockLayout) => ResearchPanelOpenResult,
+  retry: () => void
+): string | null {
+  let opened: string | null = null
+  let blockedBy: string | null = null
+  update(projectKey, (layout) => {
+    const result = open(layout)
+    if (result.id === null) {
+      blockedBy = result.blockedBy
+      return layout
+    }
+    opened = result.id
+    return result.layout
+  })
+  const blocked = blockedBy ? researchPanelDockLayout(projectKey).panels[blockedBy] : undefined
+  if (blocked) {
+    askToMakeRoomInResearchDock(blocked, kind, () =>
+      closeResearchPanel(blocked.id, { projectKey }, retry)
+    )
+  }
+  return opened
 }
 
 let followingOtherWindows = false
@@ -170,17 +260,110 @@ export function openResearchPanel(
   options?: DockOptions & { placement?: 'tab' | 'side' }
 ): string | null {
   const projectKey = projectKeyFor(options)
-  let opened: string | null = null
-  update(projectKey, (layout) => {
-    const result = openResearchPanelInLayout(layout, request, createPanelId, options?.placement)
-    opened = result.id
-    return result.layout
-  })
-  return opened
+  return openInDock(
+    projectKey,
+    request.kind,
+    (layout) =>
+      openResearchPanelInLayout(layout, request, createPanelId, options?.placement, canEvict),
+    () => openResearchPanel(request, { ...options, projectKey })
+  )
 }
 
-export function closeResearchPanel(id: string, options?: DockOptions): void {
-  update(projectKeyFor(options), (layout) => closeResearchPanelInLayout(layout, id))
+/** True when a closed panel is open again already (for a file: a panel shows that file). */
+function closedPanelIsOpen(layout: ResearchPanelDockLayout, entry: ClosedResearchPanel): boolean {
+  if (entry.kind !== 'editor') {
+    return researchPanelIsOpenInLayout(layout, entry)
+  }
+  const file = entry.file
+  const open = file
+    ? useAppStore
+        .getState()
+        .openFiles.find(
+          (candidate) =>
+            candidate.filePath === file.filePath &&
+            candidate.worktreeId === file.worktreeId &&
+            candidate.mode === file.mode
+        )
+    : undefined
+  return (
+    open !== undefined && researchPanelIsOpenInLayout(layout, { kind: 'editor', target: open.id })
+  )
+}
+
+/** What ⌘⇧T in the dock would bring back: the newest closed panel that is not open again. */
+export function nextClosedResearchPanel(
+  projectKey: string | null
+): { index: number; entry: ClosedResearchPanel } | null {
+  const layout = researchPanelDockLayout(projectKey)
+  const stack = closedResearchPanels(projectKey)
+  const index = stack.findIndex((entry) => !closedPanelIsOpen(layout, entry))
+  return index === -1 ? null : { index, entry: stack[index] }
+}
+
+/**
+ * Opens the project's last closed panel again where it sat (⌘⇧T in the dock, or `+ Panel`). One
+ * that is open again already is skipped, so the key always brings back something.
+ */
+export function reopenClosedResearchPanel(options?: DockOptions): string | null {
+  const projectKey = projectKeyFor(options)
+  if (!projectKey) {
+    return null
+  }
+  const next = nextClosedResearchPanel(projectKey)
+  if (!next) {
+    forgetClosedResearchPanels(projectKey, closedResearchPanels(projectKey).length)
+    return null
+  }
+  forgetClosedResearchPanels(projectKey, next.index + 1)
+  const { entry } = next
+  const target =
+    entry.kind === 'editor' && entry.file
+      ? // Why reopen the file: an Editor panel's file closed with it and comes back under a new id.
+        useAppStore
+          .getState()
+          .openFile(entry.file, { preview: false, focusEditor: false, selection: 'none' })
+      : entry.target
+  const closed = { ...entry, target }
+  return openInDock(
+    projectKey,
+    entry.kind,
+    (layout) => reopenResearchPanelInLayout(layout, closed, createPanelId, canEvict),
+    () => openResearchPanel({ kind: closed.kind, target }, { projectKey })
+  )
+}
+
+/** Points an open panel at another object (a terminal picked from its list), in place. */
+export function retargetResearchPanel(
+  id: string,
+  target: string | null,
+  options?: DockOptions
+): void {
+  update(projectKeyFor(options), (layout) => {
+    const panel = layout.panels[id]
+    if (!panel || panel.target === target) {
+      return layout
+    }
+    return {
+      ...layout,
+      panels: { ...layout.panels, [id]: { ...panel, target, revision: panel.revision + 1 } }
+    }
+  })
+}
+
+/** Closes a panel; `onClosed` runs once it has (after an unsaved file's save prompt, if any). */
+export function closeResearchPanel(id: string, options?: DockOptions, onClosed?: () => void): void {
+  const projectKey = projectKeyFor(options)
+  const close = (): void => {
+    update(projectKey, (layout) => closeResearchPanelInLayout(layout, id))
+    onClosed?.()
+  }
+  const { layouts } = useResearchPanelDock.getState()
+  const panel = projectKey ? layouts[projectKey]?.panels[id] : undefined
+  if (panel && askBeforeClosingResearchEditorPanel(panel, layouts, close)) {
+    holdFileWhileAsking(panel)
+    return
+  }
+  close()
 }
 
 export function activateResearchPanel(id: string, options?: DockOptions): void {
@@ -203,6 +386,81 @@ export function moveResearchPanelToNeighbour(
   )
 }
 
+/**
+ * Closes several tabs in one change. An Editor panel whose file has unsaved edits stays and asks
+ * first, as closing it alone does, and closes once the file is saved or discarded.
+ */
+function closeResearchPanelsAskingFirst(
+  projectKey: string | null,
+  change: (layout: ResearchPanelDockLayout, keep: ReadonlySet<string>) => ResearchPanelDockLayout
+): void {
+  const { layouts } = useResearchPanelDock.getState()
+  const current = projectKey ? layouts[projectKey] : undefined
+  if (!projectKey || !current) {
+    return
+  }
+  const projected = change(current, new Set())
+  const after = { ...layouts, [projectKey]: projected }
+  const byFile = new Map<string, string[]>()
+  for (const panel of Object.values(current.panels)) {
+    if (!(panel.id in projected.panels) && panel.kind === 'editor' && panel.target) {
+      byFile.set(panel.target, [...(byFile.get(panel.target) ?? []), panel.id])
+    }
+  }
+  const keep = new Set<string>()
+  for (const ids of byFile.values()) {
+    // Why one ask per file: the save prompt answers for the file, so every panel on it waits.
+    const close = (): void =>
+      update(projectKey, (layout) => closeResearchPanelsInLayout(layout, ids))
+    if (askBeforeClosingResearchEditorPanel(current.panels[ids[0]], after, close)) {
+      ids.forEach((id) => {
+        keep.add(id)
+        holdFileWhileAsking(current.panels[id])
+      })
+    }
+  }
+  update(projectKey, (layout) => change(layout, keep))
+}
+
+export function closeOtherResearchPanels(id: string, options?: DockOptions): void {
+  closeResearchPanelsAskingFirst(projectKeyFor(options), (layout, keep) =>
+    closeOtherResearchPanelsInLayout(layout, id, keep)
+  )
+}
+
+export function closeResearchPanelsToTheRight(id: string, options?: DockOptions): void {
+  closeResearchPanelsAskingFirst(projectKeyFor(options), (layout, keep) =>
+    closeResearchPanelsToTheRightInLayout(layout, id, keep)
+  )
+}
+
+/** Drops a tab among the tabs of a column (its own, to reorder, or another, to move it there). */
+export function moveResearchPanel(
+  id: string,
+  columnId: string,
+  index: number,
+  options?: DockOptions
+): void {
+  update(projectKeyFor(options), (layout) => moveResearchPanelInLayout(layout, id, columnId, index))
+}
+
+/** Drops a tab on a column's edge: it becomes a column of its own on that side. */
+export function moveResearchPanelBesideColumn(
+  id: string,
+  beside: string,
+  side: 'before' | 'after',
+  options?: DockOptions
+): void {
+  update(projectKeyFor(options), (layout) =>
+    moveResearchPanelBesideColumnInLayout(layout, id, beside, side, createPanelId)
+  )
+}
+
+/** Puts the columns back to an even share of the dock (a double click on their gap). */
+export function evenResearchPanelColumns(options?: DockOptions): void {
+  update(projectKeyFor(options), evenResearchPanelColumnsInLayout)
+}
+
 export function resizeResearchPanelColumns(
   weights: readonly number[],
   options?: DockOptions
@@ -212,4 +470,11 @@ export function resizeResearchPanelColumns(
 
 export function setResearchPanelDockWidth(width: number | null, options?: DockOptions): void {
   update(projectKeyFor(options), (layout) => setResearchPanelDockWidthInLayout(layout, width))
+}
+
+/** Folds the project's dock away (the chat takes the width) or back; kept across restarts. */
+export function setResearchPanelDockCollapsed(collapsed: boolean, options?: DockOptions): void {
+  update(projectKeyFor(options), (layout) =>
+    setResearchPanelDockCollapsedInLayout(layout, collapsed)
+  )
 }

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   CaptureUpdateAction,
   convertToExcalidrawElements,
@@ -55,7 +56,7 @@ export async function applyFigureMath(
 ): Promise<void> {
   const image = api.getSceneElements().find((element) => element.id === imageId)
   if (image?.type !== 'image') {
-    throw new Error('The math label is gone.')
+    throw new Error(translate('research.figures.math.gone', 'The math label is gone.'))
   }
   const before = await readMathOf(api, image)
   const typeset = await typesetFigureMath(next.tex, next.size, next.color)

@@ -3,6 +3,27 @@ import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { PAGE_FRAME_ID } from '../../../../research-harness/research-figures-model.mjs'
 import { attachmentOf, readAsterMath } from './research-figure-element-meta'
 import { isPanelElement } from './research-figure-panel-fit'
+import { translate } from '@/i18n/i18n'
+
+/** What a row with no words of its own is called. */
+function layerKindName(kind: LayerKind): string {
+  switch (kind) {
+    case 'box':
+      return translate('research.figures.layers.box', 'box')
+    case 'panel':
+      return translate('research.figures.layers.panel', 'panel')
+    case 'arrow':
+      return translate('research.figures.layers.arrow', 'arrow')
+    case 'text':
+      return translate('research.figures.layers.text', 'text')
+    case 'picture':
+      return translate('research.figures.layers.picture', 'picture')
+    case 'math':
+      return translate('research.figures.layers.math', 'math')
+    case 'other':
+      return translate('research.figures.layers.other', 'other')
+  }
+}
 
 export type LayerKind = 'box' | 'panel' | 'arrow' | 'text' | 'picture' | 'math' | 'other'
 export type LayerPart = { id: string; name: string; kind: LayerKind; editingGroupId: string }
@@ -152,20 +173,35 @@ export function layerRows(elements: readonly ExcalidrawElement[]): LayerRow[] {
     if (kind === 'arrow' && !label && primary.type === 'arrow') {
       const from = primary.startBinding?.elementId
       const to = primary.endBinding?.elementId
-      label = from && to ? `${name(from)} → ${name(to)}` : 'arrow'
+      label =
+        from && to
+          ? `${name(from)} → ${name(to)}`
+          : translate('research.figures.layers.arrow', 'arrow')
     }
     return {
       key,
       ids: members.map((member) => member.id),
       group: members[0].groupIds.at(-1) === key,
       kind,
-      name: (kind === 'panel' ? `${label || 'panel'} (panel)` : label) || kind,
+      name:
+        (kind === 'panel'
+          ? translate('research.figures.layers.panelNamed', '{{name}} (panel)', {
+              name: label || translate('research.figures.layers.panel', 'panel')
+            })
+          : label) || layerKindName(kind),
       fill: SHAPES.has(primary.type) ? primary.backgroundColor : null,
       locked: members.every((member) => member.locked) && !hidden,
       hidden,
       parts: parts.map((part) => ({
         id: part.id,
-        name: `${part.type === 'text' ? 'label' : 'math'}: ${words(part)}`,
+        name:
+          part.type === 'text'
+            ? translate('research.figures.layers.partLabel', 'label: {{words}}', {
+                words: words(part)
+              })
+            : translate('research.figures.layers.partMath', 'math: {{words}}', {
+                words: words(part)
+              }),
         kind: kindOf(part),
         editingGroupId: part.groupIds[0] ?? key
       })),

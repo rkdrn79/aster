@@ -1,7 +1,7 @@
 import { Plus, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { getIntlLocale } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
 import { ResearchComputeRefreshSelect } from './ResearchComputeRefreshSelect'
@@ -64,24 +64,44 @@ export function ResearchComputeHeaderActions({
     <>
       {lastCapturedAt ? (
         <span className="text-xs text-muted-foreground">
-          Updated {new Date(lastCapturedAt).toLocaleTimeString(getIntlLocale())}
+          {translate('research.computePage.header.updated', 'Updated {{time}}', {
+            time: new Date(lastCapturedAt).toLocaleTimeString(getIntlLocale())
+          })}
         </span>
       ) : null}
       <ResearchComputeRefreshSelect
         intervalMs={refreshIntervalMs}
         onChange={onRefreshIntervalChange}
       />
-      <DisabledReason reason={readable ? null : 'Select a connected host first'}>
+      <DisabledReason
+        reason={
+          readable
+            ? null
+            : translate(
+                'research.computePage.header.selectHostFirst',
+                'Select a connected host first'
+              )
+        }
+      >
         <Button variant="outline" size="sm" disabled={!readable || refreshing} onClick={onRefresh}>
           <RefreshCw aria-hidden className={cn(refreshing && 'animate-spin')} />
-          Refresh
+          {translate('research.computePage.header.refresh', 'Refresh')}
         </Button>
       </DisabledReason>
       {canSubmitJobs ? (
-        <DisabledReason reason={hasSlurmHost ? null : 'New jobs need a connected Slurm host'}>
+        <DisabledReason
+          reason={
+            hasSlurmHost
+              ? null
+              : translate(
+                  'research.computePage.header.needSlurmHost',
+                  'New jobs need a connected Slurm host'
+                )
+          }
+        >
           <Button size="sm" disabled={!hasSlurmHost} onClick={onNewJob}>
             <Plus aria-hidden />
-            New job
+            {translate('research.computePage.header.newJob', 'New job')}
           </Button>
         </DisabledReason>
       ) : null}

@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import {
+  RESEARCH_WATCH_PARKED_ACTIONS,
+  researchExpectedHashSchema
+} from '../research/research-inbox'
 import { OptionalBoolean, OptionalString, requiredString } from './rpc-param-primitives'
 
 /** How a CLI caller names one Run: `<experiment>/<run-id>` inside a project on a host. */
@@ -38,7 +42,26 @@ export const ResearchRunWatchListParams = z.object({
   /** Only watches on this SLURM job id. */
   job: OptionalString,
   /** Include finished and cancelled watches from the last week. */
-  all: OptionalBoolean
+  all: OptionalBoolean,
+  /** Only watches that wake this chat (its session id); older hosts ignore it. */
+  owner: OptionalString
+})
+
+/** The person's answer to wake-ups parked for a closed chat (inbox kind `watch-parked`). */
+export const ResearchRunWatchParkedParams = z.object({
+  /** The project, as `id:<worktreeId>`: only its watches move or go. */
+  worktree: z.string().min(1).max(4096),
+  /** The closed chat's session id (`ref.owner`). */
+  owner: requiredString('Missing the closed chat'),
+  /** `reopen` puts that chat back and sends there; `takeover` moves everything to `to`. */
+  action: z.enum(RESEARCH_WATCH_PARKED_ACTIONS),
+  /** The chat that takes over (`takeover` only). */
+  to: OptionalString,
+  /** The closed chat's name as the person knows it (their rename), for the line that tells the
+   *  chat taking over where the results came from. Absent: the host's own record of the name. */
+  ownerName: OptionalString,
+  /** The item's hash as the person saw it; a changed item is refused. */
+  expectedHash: researchExpectedHashSchema
 })
 
 export const ResearchRunWatchWakeParams = z.object({

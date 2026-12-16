@@ -1,10 +1,21 @@
 import React from 'react'
-import { Ellipsis, FolderCog, ListCollapse, Loader2, RefreshCw } from 'lucide-react'
+import {
+  Download,
+  Ellipsis,
+  FilePlus,
+  FolderCog,
+  FolderPlus,
+  ListCollapse,
+  Loader2,
+  RefreshCw,
+  Upload
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
@@ -12,6 +23,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { WorktreeOpenInMenuItems } from '@/components/sidebar/WorktreeOpenInMenu'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
+import { basename } from '@/lib/path'
+import { downloadFolderAsZip } from './file-explorer-folder-zip'
+import { buildFolderZipContext } from './folder-zip-context'
 
 type FileExplorerToolbarProps = {
   repoName: string
@@ -33,6 +47,9 @@ type FileExplorerToolbarProps = {
   onToggleGitIgnoredFiles: () => void
   showDotfiles: boolean
   onToggleDotfiles: () => void
+  /** New file, New folder and Upload files… at the top of the tree, in the actions menu. */
+  onStartNew?: (type: 'file' | 'folder') => void
+  onUploadFiles?: () => void
   /** Only the actions, for a host bar that already names the project. */
   inline?: boolean
 }
@@ -54,8 +71,19 @@ export function FileExplorerToolbar({
   onToggleGitIgnoredFiles,
   showDotfiles,
   onToggleDotfiles,
+  onStartNew,
+  onUploadFiles,
   inline = false
 }: FileExplorerToolbarProps): React.JSX.Element {
+  // Why: zips the whole project, and only where its owner is known and a save dialog exists.
+  const folderZipContext = ownerUnresolved
+    ? null
+    : buildFolderZipContext({
+        worktreeId: workspaceId ?? null,
+        worktreePath,
+        ownerRuntimeEnvironmentId: runtimeEnvironmentId ?? null,
+        sshConnectionId: connectionId
+      })
   return (
     <div
       className={
@@ -171,6 +199,39 @@ export function FileExplorerToolbar({
           </TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end" className="min-w-[12rem]">
+          {onStartNew ? (
+            <DropdownMenuItem onSelect={() => onStartNew('file')}>
+              <FilePlus />
+              {translate('auto.components.right.sidebar.FileExplorerRow.37c875d827', 'New file')}
+            </DropdownMenuItem>
+          ) : null}
+          {onStartNew ? (
+            <DropdownMenuItem onSelect={() => onStartNew('folder')}>
+              <FolderPlus />
+              {translate('auto.components.right.sidebar.FileExplorerRow.f61af83316', 'New folder')}
+            </DropdownMenuItem>
+          ) : null}
+          {onUploadFiles ? (
+            <DropdownMenuItem onSelect={onUploadFiles}>
+              <Upload />
+              {translate('research.panels.files.upload', 'Upload files…')}
+            </DropdownMenuItem>
+          ) : null}
+          {folderZipContext ? (
+            <DropdownMenuItem
+              onSelect={() =>
+                void downloadFolderAsZip({
+                  context: folderZipContext,
+                  folderPath: worktreePath,
+                  folderName: basename(worktreePath) || repoName
+                })
+              }
+            >
+              <Download />
+              {translate('research.panels.files.zip.menu', 'Download as zip')}
+            </DropdownMenuItem>
+          ) : null}
+          {onStartNew || onUploadFiles || folderZipContext ? <DropdownMenuSeparator /> : null}
           <DropdownMenuCheckboxItem checked={showDotfiles} onCheckedChange={onToggleDotfiles}>
             {translate(
               'auto.components.right.sidebar.FileExplorerToolbar.78f133232c',

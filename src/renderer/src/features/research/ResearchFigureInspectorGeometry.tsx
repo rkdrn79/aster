@@ -9,10 +9,11 @@ import {
   selectionUnits,
   setUnitBox,
   spaceEvenly,
-  translate
+  translate as translateElements
 } from './research-figure-geometry-edit'
 import type { InspectorContext } from './research-figure-inspector-registry'
 import { InspectorAction, InspectorHeading, InspectorNumber } from './ResearchFigureInspectorParts'
+import { translate } from '@/i18n/i18n'
 
 type Unit = 'pt' | 'in'
 const SCALE: Record<Unit, number> = { pt: FIGURE_UNITS_PER_POINT, in: FIGURE_UNITS_PER_INCH }
@@ -47,7 +48,9 @@ export function InspectorGeometrySection({
       const target = value * scale + (field === 'x' ? origin.x : origin.y)
       const ids = new Set(units.flatMap((entry) => entry.members.map((member) => member.id)))
       const delta = target - box[field]
-      context.commit(translate(current, ids, field === 'x' ? delta : 0, field === 'y' ? delta : 0))
+      context.commit(
+        translateElements(current, ids, field === 'x' ? delta : 0, field === 'y' ? delta : 0)
+      )
     } else if (one) {
       context.commit(setUnitBox(current, one, { [field]: Math.max(1, value * scale) }))
     }
@@ -59,7 +62,11 @@ export function InspectorGeometrySection({
     <div>
       <InspectorHeading
         aside={
-          <div role="radiogroup" aria-label="Units" className="flex text-2xs">
+          <div
+            role="radiogroup"
+            aria-label={translate('research.figures.geometry.units', 'Units')}
+            className="flex text-2xs"
+          >
             {(['pt', 'in'] as const).map((entry) => (
               <button
                 key={entry}
@@ -75,7 +82,7 @@ export function InspectorGeometrySection({
           </div>
         }
       >
-        Position and size
+        {translate('research.figures.geometry.heading', 'Position and size')}
       </InspectorHeading>
       <div className="grid grid-cols-2 gap-1 px-3">
         <InspectorNumber
@@ -115,7 +122,7 @@ export function InspectorGeometrySection({
       </div>
       <div className="flex flex-wrap gap-0.5 px-2 pt-1">
         <InspectorAction
-          label="Match width"
+          label={translate('research.figures.geometry.matchWidth', 'Match width')}
           disabled={units.length < 2}
           onClick={() => {
             const elements = scene()
@@ -124,10 +131,10 @@ export function InspectorGeometrySection({
             }
           }}
         >
-          <MoveHorizontal aria-hidden /> Match W
+          <MoveHorizontal aria-hidden /> {translate('research.figures.geometry.matchW', 'Match W')}
         </InspectorAction>
         <InspectorAction
-          label="Match height"
+          label={translate('research.figures.geometry.matchHeight', 'Match height')}
           disabled={units.length < 2}
           onClick={() => {
             const elements = scene()
@@ -136,10 +143,10 @@ export function InspectorGeometrySection({
             }
           }}
         >
-          <MoveVertical aria-hidden /> Match H
+          <MoveVertical aria-hidden /> {translate('research.figures.geometry.matchH', 'Match H')}
         </InspectorAction>
         <InspectorAction
-          label="Space evenly, 8 pt apart"
+          label={translate('research.figures.geometry.spaceTip', 'Space evenly, 8 pt apart')}
           disabled={units.length < 2}
           onClick={() => {
             const elements = scene()
@@ -148,7 +155,8 @@ export function InspectorGeometrySection({
             }
           }}
         >
-          <AlignHorizontalSpaceBetween aria-hidden /> Space 8 pt
+          <AlignHorizontalSpaceBetween aria-hidden />{' '}
+          {translate('research.figures.geometry.space', 'Space 8 pt')}
         </InspectorAction>
       </div>
     </div>

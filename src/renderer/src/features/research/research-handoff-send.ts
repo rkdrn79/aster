@@ -61,8 +61,8 @@ export type WorkbenchHandoff =
   | { ok: false; message: string }
 
 /**
- * "Implement in Workbench": sends the approved `needsCode` proposal's task packet to the Workbench
- * chat linked to this Experiment, or to a new Workbench chat it links, then records the handoff.
+ * "Implement": sends the approved `needsCode` proposal's task packet to the coding chat linked to
+ * this Experiment, or to a new coding chat it links, then records the handoff.
  */
 export async function handProposalToWorkbench(
   experiment: ExperimentRecord,
@@ -72,7 +72,7 @@ export async function handProposalToWorkbench(
   const slug = researchRecordsSlug(experiment)
   const records = useResearchRecords.getState().document
   if (!slug || !records) {
-    return { ok: false, message: 'Reload Aster to hand proposals to Workbench.' }
+    return { ok: false, message: 'Reload Aster to hand proposals to a coding chat.' }
   }
   try {
     const packet = buildWorkbenchTaskPacket({

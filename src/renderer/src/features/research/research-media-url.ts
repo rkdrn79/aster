@@ -8,7 +8,7 @@ import {
   RESEARCH_MEDIA_NEEDS_PAIRED_SERVER,
   researchRemoteMediaAddress
 } from './research-file-reader'
-import { requestRemoteMediaUrl } from '@/runtime/runtime-media-url'
+import { requestRemoteImageUrl, requestRemoteMediaUrl } from '@/runtime/runtime-media-url'
 
 /** Where a media path is read from: the Run's workspace on its host. */
 export type ResearchMediaSource = Pick<
@@ -37,16 +37,24 @@ async function fetchRemoteMediaUrl(
   return { url: granted.url, kind, bytes: granted.size }
 }
 
+/** A Run's image on its server: main's cached whole-file read when it can, else the bounded read. */
+async function fetchRemoteImageUrl(
+  source: ResearchMediaSource,
+  path: string
+): Promise<ResearchMediaUrl> {
+  const address = researchRemoteMediaAddress(source, path)
+  const granted = address ? await requestRemoteImageUrl(address).catch(() => null) : null
+  if (granted) {
+    return { url: granted.url, kind: 'image', bytes: 0 }
+  }
+  return { url: await readResearchImageBlobUrl(source, path), kind: 'image', bytes: 0 }
+}
+
 function fetchMediaUrl(source: ResearchMediaSource, path: string): Promise<ResearchMediaUrl> {
   if (source.hostId !== 'local') {
     const kind = mediaFileType(path)?.kind
     if (kind === 'image') {
-      // Why: the media protocol streams video and audio; remote images keep the bounded runtime read.
-      return readResearchImageBlobUrl(source, path).then((url) => ({
-        url,
-        kind: 'image',
-        bytes: 0
-      }))
+      return fetchRemoteImageUrl(source, path)
     }
     return kind === 'video' || kind === 'audio'
       ? fetchRemoteMediaUrl(source, path, kind)

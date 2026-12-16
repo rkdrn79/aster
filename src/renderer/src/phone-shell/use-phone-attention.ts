@@ -22,6 +22,7 @@ import {
 import { listPhoneRuns, type PhoneRunSummary } from './phone-run-summaries'
 import { phoneSessionNeedsYou, type PhoneSession } from './phone-sessions'
 import { phoneWorkspaceLabel, usePhoneProjects } from './use-phone-projects'
+import { translate } from '@/i18n/i18n'
 
 const RUNNING_RUN_REREAD_MS = 60_000
 const NOTICE_DURATION_MS = 8_000
@@ -48,10 +49,19 @@ function announceRun(summary: PhoneRunSummary): void {
   const failed = summary.run.state === 'failed'
   toast(summary.run.name || summary.run.id, {
     id: `phone-run-${phoneRunKey(summary)}`,
-    description: `${failed ? 'Run failed' : 'Run finished'} · ${summary.experimentName}`,
+    description: failed
+      ? translate('web.phone.attention.runFailed', 'Run failed · {{name}}', {
+          name: summary.experimentName
+        })
+      : translate('web.phone.attention.runFinished', 'Run finished · {{name}}', {
+          name: summary.experimentName
+        }),
     position: 'top-center',
     duration: NOTICE_DURATION_MS,
-    action: { label: 'Open', onClick: () => openPhoneRunFromNotice(summary) }
+    action: {
+      label: translate('web.phone.attention.open', 'Open'),
+      onClick: () => openPhoneRunFromNotice(summary)
+    }
   })
 }
 
@@ -102,11 +112,13 @@ export function usePhoneAttention(sessions: readonly PhoneSession[]): void {
       const workspaceLabel = phoneWorkspaceLabel(workspaceLabelsRef.current.get(session.worktreeId))
       toast(session.title, {
         id: `phone-needs-you-${phoneSessionKey(session)}`,
-        description: `Needs you · ${workspaceLabel}`,
+        description: translate('web.phone.attention.needsYou', 'Needs you · {{workspace}}', {
+          workspace: workspaceLabel
+        }),
         position: 'top-center',
         duration: NOTICE_DURATION_MS,
         action: {
-          label: 'Open',
+          label: translate('web.phone.attention.open', 'Open'),
           onClick: () => openPhoneSessionFromNotice(session, workspaceLabel)
         }
       })

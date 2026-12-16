@@ -89,6 +89,35 @@ export function buildEditCards(blocks: NativeChatBlock[]): EditCardModel {
   return { editCards, consumedResults }
 }
 
+/**
+ * The files each landed edit tool call changed (Claude's Edit, Write, a patch), with the result block
+ * that settled it. A turn's changed-files summary counts these beside the journal's Diff envelopes.
+ */
+export function buildEditToolSummaries(blocks: NativeChatBlock[]): Map<
+  NativeChatToolCallBlock,
+  {
+    files: NativeChatEditFile[]
+    key: string
+    result: NativeChatToolResultBlock | undefined
+  }
+> {
+  const summaries = new Map<
+    NativeChatToolCallBlock,
+    { files: NativeChatEditFile[]; key: string; result: NativeChatToolResultBlock | undefined }
+  >()
+  for (const [index, pair] of pairToolBlocks(blocks).entries()) {
+    const call = pair.call
+    if (!call || !isEditToolName(call.name)) {
+      continue
+    }
+    const files = normalizedToolEditFiles(call, pair.result)
+    if (files && files.length > 0) {
+      summaries.set(call, { files, key: `${call.name}:${index}`, result: pair.result })
+    }
+  }
+  return summaries
+}
+
 const diffSummaries = new WeakMap<
   NativeChatBlock,
   {

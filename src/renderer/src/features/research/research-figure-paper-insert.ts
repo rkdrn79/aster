@@ -23,6 +23,7 @@ import {
   type ProjectFileOwner
 } from './research-project-files'
 import type { FigureTarget } from './research-figures-export'
+import { translate } from '@/i18n/i18n'
 
 /** The chat pane's panel, whose text holds the agent's replies (see research-figure-side-panel). */
 const AGENT_PANEL_ID = 'figure-side-panel-agent'
@@ -126,16 +127,34 @@ export async function insertFigureInPaper(input: {
   await writeProjectText(owner, manuscript, inserted.text, text)
   const firstLine = input.block.split('\n')[0] ?? ''
   revealManuscriptLine(owner, manuscript, inserted.line, firstLine.length)
-  toast.success(`Inserted at line ${inserted.line} of ${manuscript.split('/').pop()}.`, {
-    action: {
-      label: 'Undo',
-      onClick: () =>
-        void writeProjectText(owner, manuscript, text, inserted.text)
-          .then(() => published?.undo())
-          .then(
-            () => toast('Figure removed from the manuscript.'),
-            () => toast.error('The manuscript changed since; remove the figure by hand')
-          )
+  toast.success(
+    translate('research.figures.insertPaper.done', 'Inserted at line {{line}} of {{file}}.', {
+      line: inserted.line,
+      file: manuscript.split('/').pop()
+    }),
+    {
+      action: {
+        label: translate('research.figures.actions.undo', 'Undo'),
+        onClick: () =>
+          void writeProjectText(owner, manuscript, text, inserted.text)
+            .then(() => published?.undo())
+            .then(
+              () =>
+                toast(
+                  translate(
+                    'research.figures.insertPaper.removed',
+                    'Figure removed from the manuscript.'
+                  )
+                ),
+              () =>
+                toast.error(
+                  translate(
+                    'research.figures.insertPaper.changed',
+                    'The manuscript changed since; remove the figure by hand'
+                  )
+                )
+            )
+      }
     }
-  })
+  )
 }

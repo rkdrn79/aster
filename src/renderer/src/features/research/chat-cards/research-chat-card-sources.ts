@@ -7,6 +7,7 @@ import type {
 import type { WritingSkeleton } from '../../../../../shared/research/research-writing-results'
 import type { ResearchRunWatchSummary } from '../../../../../shared/research/research-run-agent-status'
 import type { ResearchMemoryList } from '../../../../../shared/research/research-memory'
+import { groupResearchParkedWatches } from '../../../../../shared/research/research-watch-parked'
 import { slotText } from '../../../../../research-harness/research-rebuttal-records.mjs'
 import type { ResearchConversationHome } from '../research-conversation-home'
 import { figureDiffCount } from '../research-figure-diff'
@@ -23,10 +24,17 @@ function timeOf(iso: string | null | undefined, fallback: number): number {
   return Number.isNaN(time) ? fallback : time
 }
 
+/** An approved Run that needs a code change and has not been handed to a coding chat yet. */
+export function proposalAwaitsImplementation(proposal: ResearchProposal): boolean {
+  return proposal.state === 'approved' && proposal.needsCode && proposal.handoff === null
+}
+
 /**
- * A pending proposal is a Run waiting for approval; one decided stays out. One that carries a
- * mirror request asks the person to register the server once, so it is a mirror card; one that
- * carries a placement (a Run to go to another server) asks where, so it is a placement card.
+ * A pending proposal is a Run waiting for approval; one decided stays out, except one approved
+ * that still waits for "Implement", so the person implements it where they approved it. One that
+ * carries a mirror request asks the person to register the server once, so it is a mirror card;
+ * one that carries a placement (a Run to go to another server) asks where, so it is a placement
+ * card.
  */
 export function proposalCards(
   lists: readonly { experiment: ExperimentRecord; proposals: readonly ResearchProposal[] }[],
@@ -38,7 +46,7 @@ export function proposalCards(
 )[] {
   return lists.flatMap(({ experiment, proposals }) =>
     proposals
-      .filter((proposal) => proposal.state === 'pending')
+      .filter((proposal) => proposal.state === 'pending' || proposalAwaitsImplementation(proposal))
       .map((proposal) => {
         const at = timeOf(proposal.at, now)
         const { placement, mirror } = proposal
@@ -219,20 +227,65 @@ export function watchCards(
     if (!watchBelongsHere(watch, input.sessionId, input.openSessionIds, input.adoptsOrphans)) {
       return []
     }
-    return watch.fired
-      .filter((event) => GAVE_UP.has(event.delivery.state))
-      .map((event) => ({
-        id: `watch:${watch.id}:${event.firedAt}`,
-        kind: 'watch' as const,
-        at: timeOf(event.firedAt, now),
-        data: {
-          watch,
-          firedAt: event.firedAt,
-          condition: event.condition,
-          reason: event.delivery.detail
-        }
-      }))
+    return (
+      watch.fired
+        // A result kept for a closed chat that then expired was already its own card.
+        .filter((event) => GAVE_UP.has(event.delivery.state) && !event.delivery.parked)
+        .map((event) => ({
+          id: `watch:${watch.id}:${event.firedAt}`,
+          kind: 'watch' as const,
+          at: timeOf(event.firedAt, now),
+          data: {
+            watch,
+            firedAt: event.firedAt,
+            condition: event.condition,
+            reason: event.delivery.detail
+          }
+        }))
+    )
   })
+}
+
+/** The closed chat a summary's `chat <id>` owner names. */
+function chatOwnerOf(watch: ResearchRunWatchSummary): string | null {
+  return /^chat (.+)$/.exec(watch.owner ?? '')?.[1] ?? null
+}
+
+/**
+ * Results kept for chats whose tab was closed: one card per closed chat, however many jobs, Runs
+ * and sweeps it waited on. The id changes when more results join, so a dismissed card asks again.
+ */
+export function watchParkedCards(
+  watches: readonly ResearchRunWatchSummary[],
+  input: { sessionId: string; openSessionIds: ReadonlySet<string>; adoptsOrphans: boolean },
+  now = Date.now()
+): ResearchChatCardOf<'watch-parked'>[] {
+  const here = watches.filter((watch) =>
+    watchBelongsHere(watch, input.sessionId, input.openSessionIds, input.adoptsOrphans)
+  )
+  const groups = groupResearchParkedWatches(
+    here.map((watch) => ({
+      id: watch.id,
+      kind: watch.kind,
+      target: `${watch.targetId ?? ''}:${watch.projectPath}:${watch.run}`,
+      ownerSessionId: chatOwnerOf(watch),
+      sweepId: watch.sweep?.id ?? null,
+      fired: watch.fired
+    }))
+  )
+  return groups.map((group) => ({
+    id: `watch-parked:${group.owner}:${group.events.length}:${group.at}`,
+    kind: 'watch-parked' as const,
+    at: timeOf(group.at, now),
+    data: {
+      owner: group.owner,
+      ownerName:
+        here.find((watch) => chatOwnerOf(watch) === group.owner && watch.ownerName)?.ownerName ??
+        null,
+      jobs: group.jobs,
+      runs: group.runs
+    }
+  }))
 }
 
 /** What a chat is asked about: which kinds of card, and the one Experiment a proposal may be of. */
@@ -256,6 +309,7 @@ const EVERY_KIND: readonly ResearchChatCardKind[] = [
   'skeleton',
   'memory',
   'watch',
+  'watch-parked',
   'graph',
   'graph-node'
 ]
@@ -270,7 +324,7 @@ export function researchChatCardScopeForHome(
 ): ResearchChatCardScope {
   // A graph, like a watch, belongs to the chat that set it up, whatever its page.
   const only = (...kinds: ResearchChatCardKind[]): ReadonlySet<ResearchChatCardKind> =>
-    new Set([...kinds, 'watch', 'graph', 'graph-node'])
+    new Set([...kinds, 'watch', 'watch-parked', 'graph', 'graph-node'])
   switch (home.kind) {
     case 'experiment':
       return {

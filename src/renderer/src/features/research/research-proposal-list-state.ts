@@ -128,7 +128,7 @@ export type ResearchProposalDecisions = {
   resend: (proposal: ResearchProposal) => void
   /** Hands an approved config-only proposal to the Experiment's docked chat to launch. */
   sendToExperimentChat: (proposal: ResearchProposal) => void
-  /** "Implement in Workbench" for an approved `needsCode` proposal. */
+  /** "Implement" for an approved `needsCode` proposal: a coding chat takes it. */
   handToWorkbench: (proposal: ResearchProposal, findings: readonly ResearchFinding[]) => void
 }
 

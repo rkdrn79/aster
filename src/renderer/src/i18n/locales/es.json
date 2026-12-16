@@ -18509,7 +18509,7 @@
         "send": "Enviar",
         "noPty": "No hay terminal activa: vuelva a alternar para volver a conectarse.",
         "locked": "La entrada está retenida por otro dispositivo.",
-        "placeholder": "Pregunta lo que quieras, @ para referenciar archivos, / para comandos",
+        "placeholder": "Pregunta lo que quieras, @ para referenciar archivos y experimentos, / para comandos",
         "loadingFiles": "Cargando archivos...",
         "noFiles": "No hay archivos coincidentes",
         "filesLoadFailed": "No se pudieron cargar los archivos",
@@ -20643,6 +20643,12 @@
       "loadingSettings": "Cargando configuración…",
       "loading": "Cargando idioma…",
       "saving": "Guardando idioma…"
+    }
+  },
+  "research": {
+    "relativeTime": {
+      "justNow": "ahora mismo",
+      "recently": "recientemente"
     }
   }
 }

@@ -12,6 +12,7 @@ import {
   type FigureListing,
   type FigurePublication
 } from '../../../../research-harness/research-figures-locations.mjs'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
 import { figureFileText } from './research-figure-document'
 import { withFigureTitle } from './research-figure-list-model'
 import { ensureFigureWorkFolder, readFigureListing } from './research-figure-listing'
@@ -39,6 +40,7 @@ export {
   stillListed,
   type FigureSelection
 } from './research-figure-selection'
+import { figureFileNameHintText, figuresFolderUnknownText } from './research-figure-texts'
 
 type FiguresState = {
   ownerKey: string | null
@@ -78,6 +80,9 @@ const INITIAL: FiguresState = {
 }
 const SELECTED_KEY = 'aster.research-figures-selected.v1'
 const REFRESH_MS = 3000
+// Why slower for a server: each pass lists several folders over the tunnel. The open figure keeps
+// its own, faster sync, so this only decides how soon a new figure appears in the list.
+const REMOTE_REFRESH_MS = 10_000
 export const DEFAULT_MANUSCRIPT = 'paper/main.tex'
 
 export const useResearchFigures = create<FiguresState>(() => INITIAL)
@@ -288,8 +293,16 @@ export function useFigureListAutoRefresh(owner: ProjectFileOwner | null): void {
     if (!owner) {
       return
     }
-    const check = (): void => void refreshFigureList(owner).catch(() => undefined)
-    const timer = window.setInterval(check, REFRESH_MS)
+    // Why not hidden: a minimised window reads nothing; focus brings the list up to date again.
+    const check = (): void => {
+      if (document.visibilityState !== 'hidden') {
+        void refreshFigureList(owner).catch(() => undefined)
+      }
+    }
+    const timer = window.setInterval(
+      check,
+      owner.hostId === LOCAL_EXECUTION_HOST_ID ? REFRESH_MS : REMOTE_REFRESH_MS
+    )
     window.addEventListener('focus', check)
     return () => {
       window.clearInterval(timer)
@@ -310,10 +323,10 @@ export async function createFigure(
 ): Promise<void> {
   const { folder } = useResearchFigures.getState()
   if (!folder) {
-    throw new Error('The figures folder is not known yet.')
+    throw new Error(figuresFolderUnknownText())
   }
   if (!isFigureSlug(slug)) {
-    throw new Error('Use letters, digits and dashes for the file name.')
+    throw new Error(figureFileNameHintText())
   }
   const path = figureFilePaths(folder, slug).scene
   try {

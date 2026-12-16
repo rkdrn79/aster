@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type { FigureElement } from '../../../../research-harness/research-figures-model.mjs'
 
 /** What a write did to a figure, by element id. */
@@ -90,11 +91,21 @@ export function figureDiffCount(diff: FigureElementDiff): number {
 /** "18 added · 4 changed · 3 removed", leaving out the zeros. */
 export function figureDiffText(diff: FigureElementDiff): string {
   const parts = [
-    diff.added.length ? `${diff.added.length} added` : '',
-    diff.changed.length ? `${diff.changed.length} changed` : '',
-    diff.removed.length ? `${diff.removed.length} removed` : ''
+    diff.added.length
+      ? translate('research.figures.diff.added', '{{count}} added', { count: diff.added.length })
+      : '',
+    diff.changed.length
+      ? translate('research.figures.diff.changed', '{{count}} changed', {
+          count: diff.changed.length
+        })
+      : '',
+    diff.removed.length
+      ? translate('research.figures.diff.removed', '{{count}} removed', {
+          count: diff.removed.length
+        })
+      : ''
   ].filter(Boolean)
-  return parts.length ? parts.join(' · ') : 'no changes'
+  return parts.length ? parts.join(' · ') : translate('research.figures.diff.none', 'no changes')
 }
 
 /** A short human name for an element: its text, its box's label, its group's label, or its id. */

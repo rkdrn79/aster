@@ -7,12 +7,14 @@ import {
   useResearchRebuttal
 } from '@/features/research/research-rebuttal-store'
 import { rebuttalOwnerKey } from '@/features/research/research-rebuttal-files'
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type {
   RebuttalBundle,
   RebuttalCluster,
   RebuttalPoint
 } from '../../../research-harness/research-rebuttal-model.mjs'
+import { rebuttalCharLimits } from '../../../research-harness/research-rebuttal-venues.mjs'
 import { PhoneEmptyState, PhoneScrollBody, PhoneSection, PhoneSectionNote } from './PhoneListLayout'
 import { PhoneRebuttalReply } from './PhoneRebuttalReply'
 import { usePhoneProjectOwner } from './use-phone-figures'
@@ -90,14 +92,20 @@ export function PhoneRebuttalScreen({ worktreeId }: { worktreeId: string }): Rea
         icon={MessagesSquare}
         title={
           state.error && mine
-            ? 'Couldn’t read the rebuttal'
+            ? translate('web.phone.rebuttal.readFailed', 'Couldn’t read the rebuttal')
             : done
-              ? 'No rebuttal yet'
-              : 'Reading the rebuttal…'
+              ? translate('web.phone.rebuttal.none', 'No rebuttal yet')
+              : translate('web.phone.rebuttal.reading', 'Reading the rebuttal…')
         }
       >
         {mine
-          ? (state.error ?? (done ? 'Start one in the desktop app from its reviews.' : null))
+          ? (state.error ??
+            (done
+              ? translate(
+                  'web.phone.rebuttal.noneHint',
+                  'Start one in the desktop app from its reviews.'
+                )
+              : null))
           : null}
       </PhoneEmptyState>
     )
@@ -107,7 +115,8 @@ export function PhoneRebuttalScreen({ worktreeId }: { worktreeId: string }): Rea
   const chosen = reviewer ?? reviewers[0]?.id ?? GENERAL
   const groups = reviewerGroups(bundle, chosen)
   const opening = reviewers.find((entry) => entry.id === chosen)?.opening ?? ''
-  const limit = chosen === GENERAL ? bundle.meta.limits.generalChars : bundle.meta.limits.replyChars
+  const limits = rebuttalCharLimits(bundle.meta)
+  const limit = (chosen === GENERAL ? limits.general : limits.reply).limit
   const waiting = snapshot.proposals.filter((proposal) => !proposal.applied).length
   return (
     <PhoneScrollBody>
@@ -124,33 +133,60 @@ export function PhoneRebuttalScreen({ worktreeId }: { worktreeId: string }): Rea
           ))}
         </div>
       ) : null}
-      <div className="flex gap-2 overflow-x-auto px-4 pt-4" role="group" aria-label="Reviewers">
+      <div
+        className="flex gap-2 overflow-x-auto px-4 pt-4"
+        role="group"
+        aria-label={translate('web.phone.rebuttal.reviewers', 'Reviewers')}
+      >
         {reviewers.map((entry) => (
           <Chip key={entry.id} selected={entry.id === chosen} onClick={() => setReviewer(entry.id)}>
             {entry.label || entry.id}
           </Chip>
         ))}
         <Chip selected={chosen === GENERAL} onClick={() => setReviewer(GENERAL)}>
-          General
+          {translate('web.phone.rebuttal.general', 'General')}
         </Chip>
       </div>
       {snapshot.issues.length ? (
-        <PhoneSectionNote>{`Read-only until these files are fixed: ${snapshot.issues.join(' ')}`}</PhoneSectionNote>
+        <PhoneSectionNote>
+          {translate(
+            'web.phone.rebuttal.readOnly',
+            'Read-only until these files are fixed: {{issues}}',
+            {
+              issues: snapshot.issues.join(' ')
+            }
+          )}
+        </PhoneSectionNote>
       ) : null}
       {waiting ? (
         <PhoneSectionNote>
-          {`${waiting} agent ${waiting === 1 ? 'change waits' : 'changes wait'} for review on the desktop.`}
+          {translate(
+            'web.phone.rebuttal.waiting',
+            '{{count}} agent changes wait for review on the desktop.',
+            {
+              count: waiting,
+              defaultValue_one: '{{count}} agent change waits for review on the desktop.'
+            }
+          )}
         </PhoneSectionNote>
       ) : null}
       {opening ? (
-        <PhoneSection label="Opening">
+        <PhoneSection label={translate('web.phone.rebuttal.opening', 'Opening')}>
           <p className="px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap">{opening}</p>
         </PhoneSection>
       ) : null}
-      <PhoneSection label={chosen === GENERAL ? 'General response' : `Points and answers`}>
+      <PhoneSection
+        label={
+          chosen === GENERAL
+            ? translate('web.phone.rebuttal.generalResponse', 'General response')
+            : translate('web.phone.rebuttal.points', 'Points and answers')
+        }
+      >
         {groups.length === 0 ? (
           <PhoneSectionNote>
-            {chosen === GENERAL ? 'No general answers yet' : 'No points split from this review yet'}
+            {chosen === GENERAL
+              ? translate('web.phone.rebuttal.noGeneral', 'No general answers yet')
+              : translate('web.phone.rebuttal.noPoints', 'No points split from this review yet')}
           </PhoneSectionNote>
         ) : null}
         {groups.map(({ cluster, points }) => (

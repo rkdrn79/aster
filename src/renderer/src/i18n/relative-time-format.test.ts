@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { mockIntlLocale } = vi.hoisted(() => ({ mockIntlLocale: { value: 'en' } }))
 
-vi.mock('./i18n', () => ({ getIntlLocale: () => mockIntlLocale.value }))
+vi.mock('./i18n', () => ({
+  getIntlLocale: () => mockIntlLocale.value,
+  translate: (key: string, fallback: string) =>
+    key === 'research.relativeTime.justNow' && mockIntlLocale.value === 'ko' ? '방금' : fallback
+}))
 
 import {
   formatUiRelativeTime,
@@ -44,6 +48,16 @@ describe('formatUiRelativeTime', () => {
     expect(formatUiRelativeTime(-5 * 60_000)).toBe('5 minutes ago')
     expect(formatUiRelativeTime(-3 * 3_600_000)).toBe('3 hours ago')
     expect(formatUiRelativeTime(-2 * 86_400_000)).toBe('2 days ago')
+  })
+
+  it('reads "just now" under a minute instead of Intl\'s "this minute" / "현재 분"', () => {
+    expect(formatUiRelativeTime(-20_000)).toBe('just now')
+    expect(formatUiRelativeTime(10_000)).toBe('just now')
+    expect(formatUiRelativeTime(0)).toBe('just now')
+    mockIntlLocale.value = 'ko'
+    expect(formatUiRelativeTime(-20_000)).toBe('방금')
+    expect(formatUiRelativeTime(-40_000)).toBe('1분 전')
+    expect(formatUiRelativeTime(-2 * 60_000)).toBe('2분 전')
   })
 
   it('formats future deltas', () => {

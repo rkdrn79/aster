@@ -19,7 +19,7 @@ export function decideProposal(
   }
 ): Promise<unknown>
 
-/** The person's handoff of an approved `needsCode` proposal to a Workbench chat. */
+/** The person's handoff of an approved `needsCode` proposal to a coding chat. */
 export function handoffProposal(
   projectPath: string,
   input: { experiment?: string | null; id: string; sessionId: string | null; by: 'user' }
@@ -35,7 +35,7 @@ export function addProposal(
     command: string
     cwd?: string | null
     placement?: unknown
-    /** The Run needs code changes, so a Workbench chat implements it after the hand-off. */
+    /** The Run needs code changes, so a coding chat implements it after the hand-off. */
     needsCode?: boolean
     mirror?: unknown
   }

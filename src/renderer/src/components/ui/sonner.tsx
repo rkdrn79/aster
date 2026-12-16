@@ -5,14 +5,20 @@ import {
   OctagonXIcon,
   TriangleAlertIcon
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
+import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
 
 const TOAST_BOTTOM_OFFSET =
   'var(--aster-toast-bottom-offset, calc(2.5rem + env(safe-area-inset-bottom, 0px)))'
 
-const Toaster = ({ ...props }: ToasterProps) => {
+const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
   const theme = useAppStore((s) => s.settings?.theme) || 'system'
+  const { i18n } = useTranslation()
+  // Why: Korean breaks lines at spaces, as Latin does; the browser's default also breaks between
+  // syllables, which splits a word in two ("있/어서") when a toast wraps.
+  const keepWords = /^ko(-|$)/i.test(i18n?.language ?? '')
 
   return (
     <Sonner
@@ -27,6 +33,15 @@ const Toaster = ({ ...props }: ToasterProps) => {
       offset={{ bottom: TOAST_BOTTOM_OFFSET }}
       mobileOffset={{ bottom: TOAST_BOTTOM_OFFSET }}
       className="toaster group"
+      // Why merged: the app's own call sites pass toastOptions too, and spreading props last would
+      // replace this whole object.
+      toastOptions={{
+        ...toastOptions,
+        classNames: {
+          ...toastOptions?.classNames,
+          content: cn(toastOptions?.classNames?.content, keepWords && 'break-keep') || undefined
+        }
+      }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

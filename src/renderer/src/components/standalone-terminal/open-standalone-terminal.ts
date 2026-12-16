@@ -40,6 +40,8 @@ export type StandaloneTerminalArgs = {
   getSettings: () => GlobalSettings | null
   getMacOptionAsAlt: () => MacOptionAsAlt
   getTerminalInput: () => DashboardCardTerminalInput | null
+  /** Find and clear chords, for a host that offers them; otherwise they are swallowed. */
+  onCommand?: (command: 'search' | 'clear') => void
 }
 
 export type StandaloneTerminal = {
@@ -104,6 +106,7 @@ export function openStandaloneTerminal(args: StandaloneTerminalArgs): Standalone
     pasteClipboardText: (activeElement, source) => void pasteClipboardText(activeElement, source),
     // Why: route through terminal.input so the chord's bytes carry core's user-input signal, like typed keys.
     sendInput: (data) => terminal.input(data),
+    onCommand: args.onCommand,
     getShortcutContext: () => ({
       clientPlatform: getShortcutPlatform(),
       macOptionAsAlt: args.getMacOptionAsAlt(),

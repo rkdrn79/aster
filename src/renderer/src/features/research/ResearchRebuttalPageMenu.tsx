@@ -7,9 +7,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import type { RebuttalAgentEditMode } from '../../../../research-harness/research-rebuttal-model.mjs'
+import { RebuttalExportItems } from './ResearchRebuttalMenus'
+import type { RebuttalSnapshot } from './research-rebuttal-snapshot'
 
 function agentEditModes(): readonly { mode: RebuttalAgentEditMode; label: string; hint: string }[] {
   return [
@@ -32,16 +35,19 @@ function agentEditModes(): readonly { mode: RebuttalAgentEditMode; label: string
   ]
 }
 
-/** Settings for this rebuttal that the person rarely changes. */
+/** Taking every reply out, and the settings for this rebuttal that the person rarely changes. */
 export function ResearchRebuttalPageMenu({
   agentEdits,
   readOnly,
   onAgentEditsChange,
+  snapshot,
   compact = false
 }: {
   agentEdits: RebuttalAgentEditMode
   readOnly: boolean
   onAgentEditsChange: (mode: RebuttalAgentEditMode) => void
+  /** The rebuttal whose replies the export items take out. */
+  snapshot: RebuttalSnapshot
   /** In a hub panel's tab bar, beside the panel's own "⋯": a settings icon tells them apart. */
   compact?: boolean
 }): React.JSX.Element {
@@ -52,13 +58,18 @@ export function ResearchRebuttalPageMenu({
         <Button
           size={compact ? 'icon-bar' : 'icon-xs'}
           variant={compact ? 'quiet' : 'ghost'}
-          aria-label={translate('research.rebuttal.menu.settings', 'Rebuttal settings')}
-          title={translate('research.rebuttal.menu.settings', 'Rebuttal settings')}
+          aria-label={translate('research.rebuttal.menu.settings', 'Rebuttal options')}
+          title={translate('research.rebuttal.menu.settings', 'Rebuttal options')}
         >
           {compact ? <Settings2 aria-hidden /> : <MoreHorizontal aria-hidden />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuLabel>
+          {translate('research.rebuttal.menu.replies', 'All replies')}
+        </DropdownMenuLabel>
+        <RebuttalExportItems snapshot={snapshot} />
+        <DropdownMenuSeparator />
         <DropdownMenuLabel>
           {translate('research.rebuttal.menu.agentEdits', 'Agent edits')}
         </DropdownMenuLabel>

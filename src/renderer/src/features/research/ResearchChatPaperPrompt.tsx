@@ -10,6 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { translate } from '@/i18n/i18n'
 import type { NativeChatLiveSession } from '@/components/native-chat/native-chat-live-session-contract'
 import { extractIpcErrorMessage } from '@/lib/ipc-error'
 import {
@@ -20,6 +21,8 @@ import {
 } from './research-chat-papers-actions'
 import {
   CHAT_PAPER_MODES,
+  chatPaperModeLabel,
+  chatPaperModeMenuLabel,
   chooseChatPaperMode,
   type ChatPaperMode
 } from './research-chat-papers-mode'
@@ -35,6 +38,10 @@ const AGENT_NAMES: Record<string, string> = {
   'claude-code': 'Claude',
   codex: 'Codex',
   'gemini-cli': 'Gemini'
+}
+
+function libraryNotSavedText(): string {
+  return translate('research.library.chatPapers.notSaved', 'The Library could not be saved.')
 }
 
 function yearSuffix(candidate: ChatPaperCandidate): string {
@@ -54,9 +61,11 @@ function detailLine(candidate: ChatPaperCandidate): string {
       ? `DOI ${draft.doi}`
       : draft.venue
   const asked = request
-    ? `asked by ${request.agent ? (AGENT_NAMES[request.agent] ?? request.agent) : 'an agent'}${
-        request.note ? `: ${request.note}` : ''
-      }`
+    ? translate('research.library.chatPapers.askedBy', 'asked by {{agent}}', {
+        agent: request.agent
+          ? (AGENT_NAMES[request.agent] ?? request.agent)
+          : translate('research.library.chatPapers.anAgent', 'an agent')
+      }) + (request.note ? `: ${request.note}` : '')
     : null
   return [source, authors, asked].filter(Boolean).join(' · ')
 }
@@ -95,16 +104,17 @@ export function ResearchChatPaperPrompt({
 }
 
 function ChatPapersModeMenu({ mode }: { mode: ChatPaperMode }): React.JSX.Element {
-  const label = CHAT_PAPER_MODES.find((entry) => entry.id === mode)?.label ?? 'Ask'
+  const label = chatPaperModeLabel(mode)
+  const menuName = translate('research.library.chatPapers.menu', 'Papers mentioned in chat')
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="icon-xs" variant="ghost" aria-label={`Papers mentioned in chat: ${label}`}>
+        <Button size="icon-xs" variant="ghost" aria-label={`${menuName}: ${label}`}>
           <SlidersHorizontal aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
-        <DropdownMenuLabel>Papers mentioned in chat</DropdownMenuLabel>
+        <DropdownMenuLabel>{menuName}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={mode}
           onValueChange={(value) => {
@@ -116,12 +126,15 @@ function ChatPapersModeMenu({ mode }: { mode: ChatPaperMode }): React.JSX.Elemen
         >
           {CHAT_PAPER_MODES.map((entry) => (
             <DropdownMenuRadioItem key={entry.id} value={entry.id}>
-              {entry.menuLabel}
+              {chatPaperModeMenuLabel(entry.id)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
         <p className="px-2 pt-1 pb-2 text-2xs leading-4 text-muted-foreground">
-          For every project. Also in Settings, under Research.
+          {translate(
+            'research.library.chatPapers.menuHint',
+            'For every project. Also in Settings, under Research.'
+          )}
         </p>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -151,8 +164,8 @@ function PaperPrompt({
     try {
       await addChatPapers(context, pending, 'person')
     } catch (cause) {
-      toast.error('Papers were not added', {
-        description: extractIpcErrorMessage(cause, 'The Library could not be saved.')
+      toast.error(translate('research.library.chatPapers.addFailed', 'Papers were not added'), {
+        description: extractIpcErrorMessage(cause, libraryNotSavedText())
       })
     } finally {
       setBusy(false)
@@ -161,7 +174,11 @@ function PaperPrompt({
 
   return (
     <section
-      aria-label={single ? 'New paper in this chat' : 'New papers in this chat'}
+      aria-label={
+        single
+          ? translate('research.library.chatPapers.newOne', 'New paper in this chat')
+          : translate('research.library.chatPapers.newMany', 'New papers in this chat')
+      }
       data-research-chat-paper-prompt={pending.length}
       className="@container rounded-lg bg-card px-3 py-2 text-xs shadow-raised animate-pop-in [--pop-from-y:4px] motion-reduce:animate-none"
     >
@@ -173,12 +190,20 @@ function PaperPrompt({
             <p className="line-clamp-2">
               {single ? (
                 <>
-                  <span className="text-muted-foreground">New paper: </span>
+                  <span className="text-muted-foreground">
+                    {translate('research.library.chatPapers.newPaper', 'New paper:')}{' '}
+                  </span>
                   <span className="font-medium">{single.draft.title}</span>
                   {yearSuffix(single)}
                 </>
               ) : (
-                <span className="font-medium">{pending.length} new papers in this chat</span>
+                <span className="font-medium">
+                  {translate(
+                    'research.library.chatPapers.countNew',
+                    '{{count}} new papers in this chat',
+                    { count: pending.length }
+                  )}
+                </span>
               )}
             </p>
             {single ? (
@@ -187,7 +212,9 @@ function PaperPrompt({
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <Button size="xs" disabled={busy} onClick={() => void add()}>
-              {busy ? 'Adding…' : 'Add to Library'}
+              {busy
+                ? translate('research.library.arxiv.adding', 'Adding…')
+                : translate('research.library.chatPapers.addToLibrary', 'Add to Library')}
             </Button>
             <Button
               size="xs"
@@ -200,17 +227,20 @@ function PaperPrompt({
                 )
               }
             >
-              Not now
+              {translate('research.library.chatPapers.notNow', 'Not now')}
             </Button>
             {mode === 'auto' ? null : (
               <Button
                 size="xs"
                 variant="ghost"
                 disabled={busy}
-                title="Add these, and add papers mentioned in chats from now on"
+                title={translate(
+                  'research.library.chatPapers.alwaysHint',
+                  'Add these, and add papers mentioned in chats from now on'
+                )}
                 onClick={() => void add(true)}
               >
-                Always add
+                {translate('research.library.chatPapers.alwaysAdd', 'Always add')}
               </Button>
             )}
             <ChatPapersModeMenu mode={mode} />
@@ -229,7 +259,13 @@ function PaperPrompt({
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={`Not now: ${candidate.draft.title}`}
+                aria-label={translate(
+                  'research.library.chatPapers.notNowTitle',
+                  'Not now: {{title}}',
+                  {
+                    title: candidate.draft.title
+                  }
+                )}
                 disabled={busy}
                 onClick={() => dismissChatPapers(context.chatKey, [candidate.key])}
               >
@@ -267,8 +303,20 @@ function AddedNotice({
       <BookCheck className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1 truncate">
         {count === 1
-          ? `1 paper added to Library: ${notice.titles[0]}`
-          : `${count} papers added to Library`}
+          ? translate(
+              'research.library.chatPapers.addedOne',
+              '1 paper added to Library: {{title}}',
+              {
+                title: notice.titles[0]
+              }
+            )
+          : translate(
+              'research.library.chatPapers.addedMany',
+              '{{count}} papers added to Library',
+              {
+                count
+              }
+            )}
       </span>
       <Button
         size="xs"
@@ -278,20 +326,20 @@ function AddedNotice({
           setUndoing(true)
           void undoChatPaperNotice(context.chatKey, notice)
             .catch((cause: unknown) =>
-              toast.error('Undo failed', {
-                description: extractIpcErrorMessage(cause, 'The Library could not be saved.')
+              toast.error(translate('research.library.chatPapers.undoFailed', 'Undo failed'), {
+                description: extractIpcErrorMessage(cause, libraryNotSavedText())
               })
             )
             .finally(() => setUndoing(false))
         }}
       >
-        Undo
+        {translate('research.library.remove.undo', 'Undo')}
       </Button>
       <ChatPapersModeMenu mode={mode} />
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label="Dismiss"
+        aria-label={translate('research.library.chatPapers.dismiss', 'Dismiss')}
         onClick={() => showChatPaperNotice(context.chatKey, null)}
       >
         <X aria-hidden />

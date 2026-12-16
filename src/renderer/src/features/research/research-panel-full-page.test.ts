@@ -10,13 +10,15 @@ describe('the full page of a panel', () => {
       manuscript: 'research-writing',
       figures: 'research-figures',
       runs: 'research-experiments',
-      graph: 'research-experiments',
+      graph: null,
       experiment: 'research-runs',
       library: 'research-library',
       rebuttal: 'research-rebuttal',
-      memory: 'research-hub',
-      files: 'terminal',
-      terminal: 'terminal'
+      memory: null,
+      files: null,
+      terminal: null,
+      changes: null,
+      editor: null
     })
   })
 })

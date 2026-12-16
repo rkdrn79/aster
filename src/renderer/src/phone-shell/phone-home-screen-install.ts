@@ -1,3 +1,5 @@
+import { translate } from '@/i18n/i18n'
+
 export type HomeScreenPlatform = 'ios-safari' | 'ios-other' | 'android' | 'other'
 
 /** Which browser's Add to Home Screen steps to show; iPadOS reports a Mac with touch. */
@@ -13,17 +15,29 @@ export function homeScreenPlatform(userAgent: string, maxTouchPoints: number): H
 
 function addStep(platform: HomeScreenPlatform, canPrompt: boolean): string {
   if (canPrompt) {
-    return 'Tap Install Aster.'
+    return translate('web.phone.homeCard.stepInstall', 'Tap Install Aster.')
   }
   switch (platform) {
     case 'ios-safari':
-      return 'Tap Share in Safari’s toolbar, then Add to Home Screen.'
+      return translate(
+        'web.phone.homeCard.stepSafari',
+        'Tap Share in Safari’s toolbar, then Add to Home Screen.'
+      )
     case 'ios-other':
-      return 'Tap Share in the address bar, then Add to Home Screen.'
+      return translate(
+        'web.phone.homeCard.stepIosOther',
+        'Tap Share in the address bar, then Add to Home Screen.'
+      )
     case 'android':
-      return 'Open the browser menu, then Install app or Add to Home screen.'
+      return translate(
+        'web.phone.homeCard.stepAndroid',
+        'Open the browser menu, then Install app or Add to Home screen.'
+      )
     case 'other':
-      return 'Use the browser menu to add Aster to the Home Screen.'
+      return translate(
+        'web.phone.homeCard.stepOther',
+        'Use the browser menu to add Aster to the Home Screen.'
+      )
   }
 }
 
@@ -40,7 +54,17 @@ export function homeScreenSteps(
     return [add]
   }
   if (options.canPrompt || platform === 'android') {
-    return [add, 'If the app asks to connect, copy the link below and paste it there.']
+    return [
+      add,
+      translate(
+        'web.phone.homeCard.stepAsks',
+        'If the app asks to connect, copy the link below and paste it there.'
+      )
+    ]
   }
-  return ['Copy the link below.', add, 'Open Aster from the Home Screen and paste the link.']
+  return [
+    translate('web.phone.homeCard.stepCopy', 'Copy the link below.'),
+    add,
+    translate('web.phone.homeCard.stepPaste', 'Open Aster from the Home Screen and paste the link.')
+  ]
 }

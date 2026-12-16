@@ -1,7 +1,8 @@
 import { ClipboardList, FlaskConical } from 'lucide-react'
-import { formatShortTimeAgo } from '@/lib/short-time-ago'
-import { HOST_UPDATE_NEEDED_TEXT } from '@/web/web-research-decisions'
+import { translate } from '@/i18n/i18n'
+import { hostUpdateNeededText } from '@/web/web-research-decisions'
 import { usePhoneNavigation } from './phone-navigation-store'
+import { formatPhoneTimeAgo } from './phone-time-ago'
 import {
   phoneDecisionItems,
   phoneDecisionsNeedUpdate,
@@ -73,8 +74,19 @@ export function PhoneDecisionRow({
       <PhoneRow
         leading={<ClipboardList className="size-5" aria-hidden />}
         title={item.plan.title}
-        subtitle={[context, `Plan · revision ${item.plan.revision}`].filter(Boolean).join(' · ')}
-        trailing={<PhoneStatusPill tone="attention">Approve plan</PhoneStatusPill>}
+        subtitle={[
+          context,
+          translate('web.phone.decisions.planRevision', 'Plan · revision {{revision}}', {
+            revision: item.plan.revision
+          })
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        trailing={
+          <PhoneStatusPill tone="attention">
+            {translate('web.phone.decisions.approvePlan', 'Approve plan')}
+          </PhoneStatusPill>
+        }
         onClick={() => openPhoneDecision(item, context ?? undefined)}
       />
     )
@@ -84,10 +96,14 @@ export function PhoneDecisionRow({
     <PhoneRow
       leading={<FlaskConical className="size-5" aria-hidden />}
       title={proposal.title}
-      subtitle={[context, proposal.experiment, formatShortTimeAgo(Date.parse(proposal.at), now)]
+      subtitle={[context, proposal.experiment, formatPhoneTimeAgo(Date.parse(proposal.at), now)]
         .filter(Boolean)
         .join(' · ')}
-      trailing={<PhoneStatusPill tone="attention">Proposal</PhoneStatusPill>}
+      trailing={
+        <PhoneStatusPill tone="attention">
+          {translate('web.phone.decisions.proposal', 'Proposal')}
+        </PhoneStatusPill>
+      }
       onClick={() => openPhoneDecision(item, context ?? undefined)}
     />
   )
@@ -109,7 +125,13 @@ export function PhoneDecisionsSection({
     return null
   }
   return (
-    <PhoneSection label={items.length ? 'Waiting for your decision' : 'Proposals and plans'}>
+    <PhoneSection
+      label={
+        items.length
+          ? translate('web.phone.decisions.waiting', 'Waiting for your decision')
+          : translate('web.phone.decisions.proposalsAndPlans', 'Proposals and plans')
+      }
+    >
       {items.slice(0, SHOWN).map((item) => (
         <PhoneDecisionRow
           key={`${item.worktreeId}/${item.kind === 'plan' ? item.plan.id : `${item.proposal.experiment}/${item.proposal.id}`}`}
@@ -119,10 +141,18 @@ export function PhoneDecisionsSection({
         />
       ))}
       {items.length > SHOWN ? (
-        <PhoneSectionNote>{`${items.length - SHOWN} more in their projects`}</PhoneSectionNote>
+        <PhoneSectionNote>
+          {translate('web.phone.decisions.more', '{{count}} more in their projects', {
+            count: items.length - SHOWN
+          })}
+        </PhoneSectionNote>
       ) : null}
       {updateNeeded ? (
-        <PhoneSectionNote>{`They can’t be read here yet. ${HOST_UPDATE_NEEDED_TEXT}`}</PhoneSectionNote>
+        <PhoneSectionNote>
+          {translate('web.phone.decisions.cantRead', 'They can’t be read here yet. {{hint}}', {
+            hint: hostUpdateNeededText()
+          })}
+        </PhoneSectionNote>
       ) : null}
     </PhoneSection>
   )

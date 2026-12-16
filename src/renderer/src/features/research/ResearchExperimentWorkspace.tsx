@@ -2,11 +2,20 @@ import { useState } from 'react'
 import {
   useResearchPanelHost,
   useResearchPanelMenuItems,
-  usePublishResearchPanelSubject
+  usePublishResearchPanelSubject,
+  type ResearchPanelMenuItem
 } from './research-panel-host'
 import { ResearchPanelExperimentPicker } from './ResearchPanelExperimentPicker'
 import { translate } from '@/i18n/i18n'
-import { FlaskConical, FolderSync, MessageSquareText, MoreHorizontal, Plus } from 'lucide-react'
+import {
+  ExternalLink,
+  FlaskConical,
+  FolderSync,
+  MessageSquareText,
+  MoreHorizontal,
+  Plus,
+  WifiOff
+} from 'lucide-react'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -34,8 +43,15 @@ import {
 } from './ResearchExperimentPageTabs'
 import { experimentPage, type ExperimentPage } from './research-experiment-page'
 import { useResearchExperimentPageShortcut } from './use-research-experiment-page-shortcut'
-import { ResearchWandbExperimentLink } from './ResearchWandbLinks'
+import {
+  openWandb,
+  ResearchWandbExperimentLink,
+  useResearchWandbExperimentUrl
+} from './ResearchWandbLinks'
+import { useResearchPanelToolbarFolded } from './use-research-panel-toolbar-folded'
 import { researchExperimentStatusView } from '../../../../shared/research/research-experiment-status'
+import { useResearchHostOutage } from './use-research-host-outage'
+import { compareExportMenuItems, useCompareSummaryMode } from './research-compare-export'
 
 function StatusChip({ workspace }: { workspace: ExperimentWorkspace }): React.JSX.Element | null {
   const brief = workspace.brief.brief
@@ -67,11 +83,44 @@ function StatusChip({ workspace }: { workspace: ExperimentWorkspace }): React.JS
   )
 }
 
+/** Says once, quietly, that this Experiment's server is out of reach and the page shows its cache. */
+function HostOutageNote({ hostId }: { hostId: string }): React.JSX.Element | null {
+  const outage = useResearchHostOutage(hostId)
+  if (!outage) {
+    return null
+  }
+  return (
+    <p
+      role="status"
+      className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-1.5 text-xs text-muted-foreground"
+    >
+      <WifiOff aria-hidden className="size-3.5 shrink-0" />
+      <span className="min-w-0 truncate">
+        {outage.kind === 'offline'
+          ? translate(
+              'research.runs.serverNotConnectedPage',
+              '{{server}} is not connected. Runs and results show what was last recorded.',
+              { server: outage.label }
+            )
+          : translate('research.runs.serverReconnecting', 'Reconnecting to {{server}}…', {
+              server: outage.label
+            })}
+      </span>
+    </p>
+  )
+}
+
 /** Attach run and Organize results now: rarely needed, so behind the header's overflow. */
-function useMoreActions(workspace: ExperimentWorkspace): {
+function useMoreActions(
+  workspace: ExperimentWorkspace,
+  /** The W&B group link, when the bar has no room for its own button for it. */
+  foldedWandbUrl: string | null
+): {
   organizing: boolean
   runOrganize: () => Promise<void>
+  items: readonly ResearchPanelMenuItem[]
 } {
+  const summaryMode = useCompareSummaryMode((state) => state.summaryMode)
   const [organizing, setOrganizing] = useState(false)
   const { organize } = workspace
   async function runOrganize(): Promise<void> {
@@ -85,38 +134,48 @@ function useMoreActions(workspace: ExperimentWorkspace): {
       setOrganizing(false)
     }
   }
+  const items: ResearchPanelMenuItem[] = workspace.experiment
+    ? [
+        ...(foldedWandbUrl
+          ? [
+              {
+                id: 'wandb',
+                label: translate('research.experimentWorkspace.openWandb', 'Open in W&B'),
+                icon: ExternalLink,
+                onSelect: () => openWandb(foldedWandbUrl)
+              }
+            ]
+          : []),
+        {
+          id: 'attach',
+          label: translate('research.experimentWorkspace.attachRun', 'Attach run'),
+          icon: Plus,
+          onSelect: workspace.openAttach
+        },
+        {
+          id: 'organize',
+          label: translate('research.experimentWorkspace.organizeNow', 'Organize results now'),
+          icon: FolderSync,
+          disabled: !organize || organizing,
+          onSelect: () => void runOrganize()
+        },
+        ...(workspace.page === 'compare'
+          ? compareExportMenuItems({
+              entries: workspace.compare.entries,
+              baselineId: workspace.baseline?.run?.id ?? null,
+              summaryMode,
+              experimentName: workspace.experiment.name
+            })
+          : [])
+      ]
+    : []
   // Why in the tab's menu: inside a panel the dock tab's "⋯" already holds the panel's options.
-  useResearchPanelMenuItems(
-    workspace.experiment
-      ? [
-          {
-            id: 'attach',
-            label: translate('research.experimentWorkspace.attachRun', 'Attach run'),
-            icon: Plus,
-            onSelect: workspace.openAttach
-          },
-          {
-            id: 'organize',
-            label: translate('research.experimentWorkspace.organizeNow', 'Organize results now'),
-            icon: FolderSync,
-            disabled: !organize || organizing,
-            onSelect: () => void runOrganize()
-          }
-        ]
-      : []
-  )
-  return { organizing, runOrganize }
+  useResearchPanelMenuItems(items)
+  return { organizing, runOrganize, items }
 }
 
-function MoreActions({
-  workspace,
-  more
-}: {
-  workspace: ExperimentWorkspace
-  more: ReturnType<typeof useMoreActions>
-}): React.JSX.Element {
-  const { organize } = workspace
-  const { organizing, runOrganize } = more
+function MoreActions({ more }: { more: ReturnType<typeof useMoreActions> }): React.JSX.Element {
+  const { organizing } = more
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -133,15 +192,16 @@ function MoreActions({
           {organizing ? <LoadingSpinner className="size-4" /> : <MoreHorizontal aria-hidden />}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuItem onSelect={workspace.openAttach}>
-          <Plus aria-hidden />
-          {translate('research.experimentWorkspace.attachRun', 'Attach run')}
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={!organize || organizing} onSelect={() => void runOrganize()}>
-          <FolderSync aria-hidden />
-          {translate('research.experimentWorkspace.organizeNow', 'Organize results now')}
-        </DropdownMenuItem>
+      <DropdownMenuContent align="end" className="w-60">
+        {more.items.map((item) => {
+          const Icon = item.icon
+          return (
+            <DropdownMenuItem key={item.id} disabled={item.disabled} onSelect={item.onSelect}>
+              {Icon ? <Icon aria-hidden /> : null}
+              {item.label}
+            </DropdownMenuItem>
+          )
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -195,7 +255,11 @@ export function ResearchExperimentWorkspace({
   const chatOpen = !panel && savedChatOpen
   const setChatOpen = useExperimentChatPanel((state) => state.setOpen)
   useResearchExperimentPageShortcut(experiment && !panel ? workspace.togglePage : null)
-  const more = useMoreActions(workspace)
+  // Why: a narrow dock column has no room for the page menu, the Experiment picker and the W&B
+  // link beside its tabs, so the page menu takes the picker's rows and the "⋯" menu the link.
+  const folded = useResearchPanelToolbarFolded()
+  const wandbUrl = useResearchWandbExperimentUrl(experiment)
+  const more = useMoreActions(workspace, folded ? wandbUrl : null)
   return (
     <section
       className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
@@ -214,7 +278,7 @@ export function ResearchExperimentWorkspace({
         <ResearchPageHeader
           title={experiment?.name ?? translate('research.experimentWorkspace.label', 'Experiment')}
           context={
-            experiment ? (
+            experiment && !folded ? (
               <span className="inline-flex items-center gap-2">
                 <StatusChip workspace={workspace} />
                 {workspace.remoteHost}
@@ -225,13 +289,19 @@ export function ResearchExperimentWorkspace({
             experiment ? (
               <>
                 {panel ? (
-                  <ResearchExperimentPageMenu page={page} onPageChange={setPage} />
+                  <ResearchExperimentPageMenu
+                    page={page}
+                    onPageChange={setPage}
+                    switchExperiment={folded ? { selectedId: experiment.id } : undefined}
+                  />
                 ) : (
                   <ResearchExperimentPageTabs />
                 )}
-                <ResearchWandbExperimentLink experiment={experiment} />
+                {folded ? null : <ResearchWandbExperimentLink experiment={experiment} />}
                 {panel ? (
-                  <ResearchPanelExperimentPicker selectedId={experiment.id} />
+                  folded ? null : (
+                    <ResearchPanelExperimentPicker selectedId={experiment.id} />
+                  )
                 ) : (
                   <Button
                     variant={chatOpen ? 'secondary' : 'ghost'}
@@ -243,11 +313,12 @@ export function ResearchExperimentWorkspace({
                     {translate('research.experimentWorkspace.chat', 'Chat')}
                   </Button>
                 )}
-                {panel ? null : <MoreActions workspace={workspace} more={more} />}
+                {panel ? null : <MoreActions more={more} />}
               </>
             ) : undefined
           }
         />
+        {experiment ? <HostOutageNote hostId={experiment.hostId} /> : null}
         {experiment ? (
           <ResearchExperimentAgentSplit
             chatOpen={chatOpen}

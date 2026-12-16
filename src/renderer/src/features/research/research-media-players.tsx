@@ -1,10 +1,14 @@
 import { useCallback, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Download } from 'lucide-react'
 import { PanZoomImageDialog } from '@/components/editor/PanZoomImageDialog'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { translate } from '@/i18n/i18n'
+import { copyImageFromSrcWithToast, saveImageFromSrcWithToast } from '@/lib/image-save-copy'
+import { isWebClientLocation } from '@/lib/web-client-location'
 import type { ResearchMediaKind } from '../../../../shared/research/research-run-media'
+import { ResearchMediaTileMenu } from './ResearchMediaTileMenu'
 import { joinMediaSyncGroup } from './research-media-sync'
 import {
   useNearViewport,
@@ -59,38 +63,46 @@ function ImageTile({
   const [ref, near] = useNearViewport()
   const { url, error } = useResearchMediaUrl(entry.source, entry.paths, near)
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const problem = error ?? (url && failedUrl === url ? 'This image could not be shown.' : null)
+  const problem =
+    error ??
+    (url && failedUrl === url
+      ? translate('research.media.imageFailed', 'This image could not be shown.')
+      : null)
   return (
-    <figure ref={ref} className="min-w-0 space-y-1">
-      {problem ? (
-        <MediaProblem text={problem} />
-      ) : (
-        <button
-          type="button"
-          onClick={onOpen}
-          disabled={!url}
-          aria-label={`Enlarge ${entry.description}`}
-          className={cn(
-            'block w-full cursor-zoom-in overflow-hidden rounded-md border border-border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default',
-            layout === 'grid' ? 'aspect-square' : 'min-h-24'
-          )}
-        >
-          {url ? (
-            <img
-              src={url}
-              alt={entry.description}
-              draggable={false}
-              onError={() => setFailedUrl(url)}
-              className={cn(
-                'object-contain',
-                layout === 'grid' ? 'size-full' : 'mx-auto max-h-80 w-full'
-              )}
-            />
-          ) : null}
-        </button>
-      )}
-      <Caption entry={entry} />
-    </figure>
+    <ResearchMediaTileMenu entry={entry} url={url ?? null} onOpen={onOpen}>
+      <figure ref={ref} className="min-w-0 space-y-1">
+        {problem ? (
+          <MediaProblem text={problem} />
+        ) : (
+          <button
+            type="button"
+            onClick={onOpen}
+            disabled={!url}
+            aria-label={translate('research.media.enlargeLabel', 'Enlarge {{name}}', {
+              name: entry.description
+            })}
+            className={cn(
+              'block w-full cursor-zoom-in overflow-hidden rounded-md border border-border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default',
+              layout === 'grid' ? 'aspect-square' : 'min-h-24'
+            )}
+          >
+            {url ? (
+              <img
+                src={url}
+                alt={entry.description}
+                draggable={false}
+                onError={() => setFailedUrl(url)}
+                className={cn(
+                  'object-contain',
+                  layout === 'grid' ? 'size-full' : 'mx-auto max-h-80 w-full'
+                )}
+              />
+            ) : null}
+          </button>
+        )}
+        <Caption entry={entry} />
+      </figure>
+    </ResearchMediaTileMenu>
   )
 }
 
@@ -119,7 +131,12 @@ function PlayerTile({ entry }: { entry: ResearchMediaEntry }): React.JSX.Element
   )
   const problem =
     error ??
-    (url && failedUrl === url ? 'This file could not be played (missing or unsupported).' : null)
+    (url && failedUrl === url
+      ? translate(
+          'research.media.playFailed',
+          'This file could not be played (missing or unsupported).'
+        )
+      : null)
   const playerProps = {
     ref: attach,
     controls: true,
@@ -128,23 +145,25 @@ function PlayerTile({ entry }: { entry: ResearchMediaEntry }): React.JSX.Element
     onError: () => setFailedUrl(url)
   } as const
   return (
-    <figure ref={ref} className="min-w-0 space-y-1">
-      {problem ? (
-        <MediaProblem text={problem} />
-      ) : !url ? (
-        <div
-          className={cn(
-            'rounded-md border border-border bg-muted',
-            entry.kind === 'video' ? 'aspect-video' : 'h-10'
-          )}
-        />
-      ) : entry.kind === 'video' ? (
-        <video {...playerProps} className="max-h-80 w-full rounded-md bg-muted" />
-      ) : (
-        <audio {...playerProps} className="w-full" />
-      )}
-      <Caption entry={entry} />
-    </figure>
+    <ResearchMediaTileMenu entry={entry} url={url ?? null}>
+      <figure ref={ref} className="min-w-0 space-y-1">
+        {problem ? (
+          <MediaProblem text={problem} />
+        ) : !url ? (
+          <div
+            className={cn(
+              'rounded-md border border-border bg-muted',
+              entry.kind === 'video' ? 'aspect-video' : 'h-10'
+            )}
+          />
+        ) : entry.kind === 'video' ? (
+          <video {...playerProps} className="max-h-80 w-full rounded-md bg-muted" />
+        ) : (
+          <audio {...playerProps} className="w-full" />
+        )}
+        <Caption entry={entry} />
+      </figure>
+    </ResearchMediaTileMenu>
   )
 }
 
@@ -212,6 +231,7 @@ function Lightbox({
   onClose
 }: LightboxProps & { entry: ResearchMediaEntry }): React.JSX.Element {
   const { url, error } = useResearchMediaUrl(entry.source, entry.paths, true)
+  const fileName = entry.paths[0]?.split(/[\\/]/).at(-1) ?? 'image'
   const go = (delta: number): void => {
     const next = index + delta
     if (next >= 0 && next < images.length) {
@@ -227,9 +247,17 @@ function Lightbox({
         }
       }}
       src={url}
-      title={`${entry.description} (${index + 1} of ${images.length})`}
+      title={translate('research.media.lightboxTitle', '{{name}} ({{index}} of {{total}})', {
+        name: entry.description,
+        index: index + 1,
+        total: images.length
+      })}
       showTitle
-      fallback={<p className="text-sm text-muted-foreground">{error ?? 'Loading…'}</p>}
+      fallback={
+        <p className="text-sm text-muted-foreground">
+          {error ?? translate('research.media.loading', 'Loading…')}
+        </p>
+      }
       onKeyDown={(event) => {
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault()
@@ -237,20 +265,52 @@ function Lightbox({
         }
       }}
       toolbarActions={
-        images.length > 1 ? (
-          <>
-            <LightboxButton label="Previous image" disabled={index === 0} onClick={() => go(-1)}>
-              <ChevronLeft />
-            </LightboxButton>
-            <LightboxButton
-              label="Next image"
-              disabled={index === images.length - 1}
-              onClick={() => go(1)}
-            >
-              <ChevronRight />
-            </LightboxButton>
-          </>
-        ) : null
+        <>
+          {isWebClientLocation() ? null : (
+            <>
+              <LightboxButton
+                label={translate('components.editor.imageViewer.copyImage', 'Copy image')}
+                disabled={!url}
+                onClick={() => {
+                  if (url) {
+                    void copyImageFromSrcWithToast(url)
+                  }
+                }}
+              >
+                <Copy />
+              </LightboxButton>
+              <LightboxButton
+                label={translate('components.editor.imageViewer.saveImageAs', 'Save image as…')}
+                disabled={!url}
+                onClick={() => {
+                  if (url) {
+                    void saveImageFromSrcWithToast(url, fileName)
+                  }
+                }}
+              >
+                <Download />
+              </LightboxButton>
+            </>
+          )}
+          {images.length > 1 ? (
+            <>
+              <LightboxButton
+                label={translate('research.media.previousImage', 'Previous image')}
+                disabled={index === 0}
+                onClick={() => go(-1)}
+              >
+                <ChevronLeft />
+              </LightboxButton>
+              <LightboxButton
+                label={translate('research.media.nextImage', 'Next image')}
+                disabled={index === images.length - 1}
+                onClick={() => go(1)}
+              >
+                <ChevronRight />
+              </LightboxButton>
+            </>
+          ) : null}
+        </>
       }
     />
   )

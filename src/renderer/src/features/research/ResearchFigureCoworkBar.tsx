@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Hand } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { figurePreviewPaths } from '../../../../research-harness/research-figures-model.mjs'
 import { noteFigurePreview, useFigureCoworkEntry } from './research-figure-cowork-store'
@@ -11,13 +12,32 @@ import { projectRecordRoot, readProjectText } from './research-project-files'
 // Why so long: the note answers "did the agent just change this?" for a person who looked away.
 const AGENT_NOTE_MS = 10 * 60_000
 
+/** "Preview updated 2 min ago", with ", rendered in background" when Aster drew it off-screen. */
+function previewText(at: number, now: number, renderer: string | null | undefined): string {
+  return renderer === 'background'
+    ? translate(
+        'research.figures.cowork.previewBackground',
+        'Preview updated {{when}}, rendered in background',
+        { when: ago(at, now) }
+      )
+    : translate('research.figures.cowork.preview', 'Preview updated {{when}}', {
+        when: ago(at, now)
+      })
+}
+
 function ago(at: number, now: number): string {
   const seconds = Math.max(0, Math.round((now - at) / 1000))
   if (seconds < 60) {
-    return `${Math.max(1, seconds)} s ago`
+    return translate('research.figures.cowork.secondsAgo', '{{count}} s ago', {
+      count: Math.max(1, seconds)
+    })
   }
   const minutes = Math.round(seconds / 60)
-  return minutes < 60 ? `${minutes} min ago` : `${Math.round(minutes / 60)} h ago`
+  return minutes < 60
+    ? translate('research.figures.cowork.minutesAgo', '{{count}} min ago', { count: minutes })
+    : translate('research.figures.cowork.hoursAgo', '{{count}} h ago', {
+        count: Math.round(minutes / 60)
+      })
 }
 
 /** The preview the agent last saw, from its sidecar, when the page opens. */
@@ -64,45 +84,63 @@ export function ResearchFigureCoworkBar({
     return (
       <p
         role="status"
-        aria-label="Figure shared with the agent"
-        title="The PNG the agent looks at (figures preview)"
+        aria-label={translate('research.figures.cowork.region', 'Figure shared with the agent')}
+        title={translate(
+          'research.figures.cowork.previewHint',
+          'The PNG the agent looks at (figures preview)'
+        )}
         className="pointer-events-none absolute bottom-16 left-3 z-10 rounded-md bg-background/80 px-2 py-1 text-2xs text-muted-foreground tabular-nums"
       >
-        Preview updated {ago(previewAt, now)}
-        {cowork.preview?.renderer === 'background' ? ', rendered in background' : ''}
+        {previewText(previewAt, now, cowork.preview?.renderer)}
       </p>
     )
   }
   return (
     <div
       role="status"
-      aria-label="Figure shared with the agent"
+      aria-label={translate('research.figures.cowork.region', 'Figure shared with the agent')}
       className="flex h-8 shrink-0 items-center gap-3 border-b border-border px-3 text-xs text-muted-foreground"
     >
       {Number.isFinite(previewAt) ? (
-        <span title="The PNG the agent looks at (figures preview)">
-          Preview updated {ago(previewAt, now)}
-          {cowork.preview?.renderer === 'background' ? ', rendered in background' : ''}
+        <span
+          title={translate(
+            'research.figures.cowork.previewHint',
+            'The PNG the agent looks at (figures preview)'
+          )}
+        >
+          {previewText(previewAt, now, cowork.preview?.renderer)}
         </span>
       ) : null}
       {agent ? (
         <span className="text-foreground">
-          The agent changed this figure · {agent.changed}{' '}
-          {agent.changed === 1 ? 'element' : 'elements'} · {ago(agent.at, now)}
+          {translate(
+            'research.figures.cowork.agentChanged',
+            'The agent changed this figure · {{count}} elements · {{when}}',
+            {
+              count: agent.changed,
+              when: ago(agent.at, now),
+              defaultValue_one: 'The agent changed this figure · {{count}} element · {{when}}'
+            }
+          )}
         </span>
       ) : null}
       {edits?.count ? (
         <Popover>
           <PopoverTrigger asChild>
             <Button size="xs" variant="ghost" className="ml-auto h-6">
-              <Hand aria-hidden /> Your edits kept: {edits.count}
+              <Hand aria-hidden />{' '}
+              {translate('research.figures.cowork.editsKept', 'Your edits kept: {{count}}', {
+                count: edits.count
+              })}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-96">
             <div className="text-xs">
               <p className="mb-2 text-muted-foreground">
-                What you changed by hand stays when the agent runs its script again, and the agent
-                is told to build on it.
+                {translate(
+                  'research.figures.cowork.editsBody',
+                  'What you changed by hand stays when the agent runs its script again, and the agent is told to build on it.'
+                )}
               </p>
               <ul className="mb-2 space-y-1">
                 {edits.lines.map((line) => (
@@ -113,9 +151,15 @@ export function ResearchFigureCoworkBar({
               </ul>
               {edits.overrode.length ? (
                 <p className="mb-2 text-status-warning">
-                  The agent&apos;s last run changed{' '}
-                  {edits.overrode.length === 1 ? 'one thing' : `${edits.overrode.length} things`}{' '}
-                  you set; yours {edits.overrode.length === 1 ? 'was' : 'were'} kept.
+                  {translate(
+                    'research.figures.cowork.overrode',
+                    'The agent’s last run changed {{count}} things you set; yours were kept.',
+                    {
+                      count: edits.overrode.length,
+                      defaultValue_one:
+                        'The agent’s last run changed one thing you set; yours was kept.'
+                    }
+                  )}
                 </p>
               ) : null}
               <Button
@@ -123,7 +167,7 @@ export function ResearchFigureCoworkBar({
                 variant="outline"
                 onClick={() => void forgetFigurePersonEdits(target, null)}
               >
-                Let the agent change these again
+                {translate('research.figures.cowork.release', 'Let the agent change these again')}
               </Button>
             </div>
           </PopoverContent>

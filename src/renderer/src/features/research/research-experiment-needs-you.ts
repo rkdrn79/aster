@@ -18,7 +18,7 @@ export type NeedsYouItem =
   | { kind: 'finding'; key: string; at: string; finding: ResearchFinding }
   /** A pending proposal: approve or reject. */
   | { kind: 'proposal'; key: string; at: string; proposal: ResearchProposal }
-  /** An approved proposal that needs code and has not gone to a Workbench chat yet. */
+  /** An approved proposal that needs code and has not gone to a coding chat yet. */
   | { kind: 'handoff'; key: string; at: string; proposal: ResearchProposal }
 
 /** How many items the notebook shows before "N more". */

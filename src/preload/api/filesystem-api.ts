@@ -154,8 +154,11 @@ export type FilesystemApi = {
         targetPath: string
         connectionId?: string
         recursive?: boolean
+        /** Keep a copy of a small item so `undoDeletePath` can put it back; the OS Trash is not readable. */
+        keepForUndo?: boolean
       } & SshMutationExpectation
-    ) => Promise<void>
+    ) => Promise<{ undoToken?: string } | void>
+    undoDeletePath: (args: { undoToken: string }) => Promise<{ restoredPath: string }>
     stat: (args: {
       filePath: string
       connectionId?: string

@@ -23,6 +23,7 @@ import {
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useMeasuredWidth } from '@/components/right-sidebar/right-sidebar-measured-width'
 import type { FigureSwatch } from '../../../../research-harness/research-figures-style.mjs'
+import { ResearchFigureDragOut } from './ResearchFigureDragOut'
 import { ResearchFigureExportMenu } from './ResearchFigureExportMenu'
 import { ResearchFigurePageControl } from './ResearchFigurePageControl'
 import { ResearchFigureSaveButton } from './ResearchFigureSaveButton'
@@ -34,6 +35,7 @@ import { onFigureCommand } from './research-figure-commands'
 import { useFigureToolbarCommand } from './research-figure-shortcuts'
 import { figureToolbarLayout, type ToolbarSlot } from './research-figure-toolbar-layout'
 import { useResearchFigures } from './research-figures-store'
+import { translate } from '@/i18n/i18n'
 
 export { sendArrangeShortcut, type ArrangeShortcut } from './research-figure-arrange'
 
@@ -70,12 +72,12 @@ type Props = {
 
 function saveLabel(busy: Props['busy'], dirty: boolean): string {
   return busy === 'saving'
-    ? 'Saving…'
+    ? translate('research.figures.save.saving', 'Saving…')
     : busy === 'exporting'
-      ? 'Exporting…'
+      ? translate('research.figures.save.exporting', 'Exporting…')
       : dirty
-        ? 'Save'
-        : 'Saved'
+        ? translate('research.figures.save.save', 'Save')
+        : translate('research.figures.ui.FigureSaveButton.cbdae975', 'Saved')
 }
 
 /**
@@ -161,11 +163,16 @@ export function ResearchFigureToolbar(props: Props): React.JSX.Element {
       variant={areaMode ? 'secondary' : 'ghost'}
       className={TOOL}
       aria-pressed={areaMode}
-      aria-label="Generate in area"
-      title={`Drag over the canvas, or select a frame, then say what goes there (${chord('⌘⇧G', 'Ctrl+Shift+G')})`}
+      aria-label={translate('research.figures.ui.FigureToolbar.8d497947', 'Generate in area')}
+      title={translate(
+        'research.figures.ui.FigureToolbar.79f9223b',
+        'Drag over the canvas, or select a frame, then say what goes there ({{value0}})',
+        { value0: chord('⌘⇧G', 'Ctrl+Shift+G') }
+      )}
       onClick={props.onGenerateInArea}
     >
-      <SquareDashedMousePointer aria-hidden /> Generate
+      <SquareDashedMousePointer aria-hidden />{' '}
+      {translate('research.figures.ui.FigureToolbar.8405f456', 'Generate')}
     </Button>
   )
   const ask = (
@@ -173,12 +180,17 @@ export function ResearchFigureToolbar(props: Props): React.JSX.Element {
       size="xs"
       variant="ghost"
       className={TOOL}
-      aria-label="Ask about selection"
-      title={`Ask the agent about the selected elements (${chord('⌘K', 'Ctrl+K')})`}
+      aria-label={translate('research.figures.ui.FigureToolbar.11cddda5', 'Ask about selection')}
+      title={translate(
+        'research.figures.ui.FigureToolbar.85c5e50d',
+        'Ask the agent about the selected elements ({{value0}})',
+        { value0: chord('⌘K', 'Ctrl+K') }
+      )}
       disabled={selectionCount === 0}
       onClick={props.onAskSelection}
     >
-      <MessageSquareText aria-hidden /> Ask
+      <MessageSquareText aria-hidden />{' '}
+      {translate('research.figures.ui.FigureToolbar.204f5b86', 'Ask')}
     </Button>
   )
   const iconMenu = (
@@ -220,7 +232,12 @@ export function ResearchFigureToolbar(props: Props): React.JSX.Element {
           })}
         </span>
       </PopoverAnchor>
-      <PopoverContent align="start" aria-label="Paper colors" role="dialog" className="w-[344px]">
+      <PopoverContent
+        align="start"
+        aria-label={translate('research.figures.ui.FigureToolbar.5b9cec96', 'Paper colors')}
+        role="dialog"
+        className="w-[344px]"
+      >
         <ResearchFigureStylePanel />
       </PopoverContent>
     </Popover>
@@ -237,7 +254,7 @@ export function ResearchFigureToolbar(props: Props): React.JSX.Element {
     <div
       ref={measure}
       role="toolbar"
-      aria-label="Figure tools"
+      aria-label={translate('research.figures.ui.FigureToolbar.e8022523', 'Figure tools')}
       className="flex h-9 shrink-0 flex-nowrap items-center gap-1 overflow-hidden border-b border-border px-2"
     >
       {show('save') ? save : null}
@@ -251,7 +268,7 @@ export function ResearchFigureToolbar(props: Props): React.JSX.Element {
       {fontPt !== null && !layout.overflow.length ? (
         <span
           className="ml-1 inline-flex h-5 items-center text-2xs text-muted-foreground tabular-nums"
-          title="Text size when printed"
+          title={translate('research.figures.ui.FigureToolbar.f65617ce', 'Text size when printed')}
         >
           {fontPt} pt
         </span>
@@ -267,13 +284,19 @@ export function ResearchFigureToolbar(props: Props): React.JSX.Element {
           <Button
             size="xs"
             className={TOOL}
-            aria-label="Use in paper"
-            title={`Use in paper (${chord('⌘⇧L', 'Ctrl+Shift+L')})`}
+            aria-label={translate('research.figures.ui.FigureToolbar.2c6c05cd', 'Use in paper')}
+            title={translate(
+              'research.figures.ui.FigureToolbar.c3f07214',
+              'Use in paper ({{value0}})',
+              { value0: chord('⌘⇧L', 'Ctrl+Shift+L') }
+            )}
             onClick={() => setPaperOpen(true)}
           >
-            <FileText aria-hidden /> Use in paper
+            <FileText aria-hidden />{' '}
+            {translate('research.figures.ui.FigureToolbar.2c6c05cd', 'Use in paper')}
           </Button>
         ) : null}
+        <ResearchFigureDragOut selectionCount={selectionCount} />
         <ResearchFigureExportMenu
           open={menu === 'export'}
           onOpenChange={(open) => setMenu(open ? 'export' : null)}
@@ -287,8 +310,11 @@ export function ResearchFigureToolbar(props: Props): React.JSX.Element {
                 size="icon-xs"
                 variant="ghost"
                 className="size-7"
-                aria-label="More figure tools"
-                title="More"
+                aria-label={translate(
+                  'research.figures.ui.FigureToolbar.d000309d',
+                  'More figure tools'
+                )}
+                title={translate('research.figures.ui.FigureToolbar.d1f28cae', 'More')}
               >
                 <MoreHorizontal aria-hidden />
               </Button>
@@ -313,25 +339,35 @@ export function ResearchFigureToolbar(props: Props): React.JSX.Element {
                         disabled={selectionCount === 0}
                         onSelect={props.onAskSelection}
                       >
-                        <MessageSquareText aria-hidden /> Ask about selection
+                        <MessageSquareText aria-hidden />{' '}
+                        {translate(
+                          'research.figures.ui.FigureToolbar.11cddda5',
+                          'Ask about selection'
+                        )}
                       </DropdownMenuItem>
                     )
                   case 'generate':
                     return (
                       <DropdownMenuItem key={slot} onSelect={props.onGenerateInArea}>
-                        <SquareDashedMousePointer aria-hidden /> Generate in area
+                        <SquareDashedMousePointer aria-hidden />{' '}
+                        {translate(
+                          'research.figures.ui.FigureToolbar.8d497947',
+                          'Generate in area'
+                        )}
                       </DropdownMenuItem>
                     )
                   case 'paper':
                     return (
                       <DropdownMenuItem key={slot} onSelect={later(() => setPaperOpen(true))}>
-                        <FileText aria-hidden /> Use in paper…
+                        <FileText aria-hidden />{' '}
+                        {translate('research.figures.ui.FigureToolbar.d24d4607', 'Use in paper…')}
                       </DropdownMenuItem>
                     )
                   case 'page':
                     return (
                       <DropdownMenuItem key={slot} onSelect={later(() => setMenu('page'))}>
-                        <ChevronDown aria-hidden /> Page size…
+                        <ChevronDown aria-hidden />{' '}
+                        {translate('research.figures.ui.FigureToolbar.03191f45', 'Page size…')}
                       </DropdownMenuItem>
                     )
                   case 'export':

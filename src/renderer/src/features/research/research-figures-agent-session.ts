@@ -29,6 +29,7 @@ export {
   figureOfChat
 } from './research-figure-chat-slots'
 import { renameResearchChatTab } from './research-window-tab-actions'
+import { translate } from '@/i18n/i18n'
 
 const FOCUS_EVENT = 'aster:research-figures-agent-focus'
 let pendingFocusKey: string | null = null
@@ -298,9 +299,18 @@ export function sendFigurePrompt(
       return null
     }
     return result.status === 'not-ready'
-      ? 'The Figure chat is still starting. Try again shortly.'
+      ? translate(
+          'research.figures.session.starting',
+          'The Figure chat is still starting. Try again shortly.'
+        )
       : result.status === 'unconfirmed'
-        ? 'Delivery could not be confirmed. Check the chat first.'
-        : 'The Figure chat did not accept the request.'
+        ? translate(
+            'research.figures.session.unconfirmed',
+            'Delivery could not be confirmed. Check the chat first.'
+          )
+        : translate(
+            'research.figures.session.refused',
+            'The Figure chat did not accept the request.'
+          )
   })
 }

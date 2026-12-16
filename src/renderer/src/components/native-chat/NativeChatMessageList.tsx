@@ -178,10 +178,12 @@ export function NativeChatMessageList({
     latestTurn
   )
   const { messages: rows, turnKeys, liveTurnKey } = turnRows
+  const surface = useContext(NativeChatSurfaceOptionsContext)
   const turnDiffs = useNativeChatTurnDiffs(
     journalItems ? turnRows : null,
     subagentRowsInOrder,
-    subagentSections.pathOf
+    subagentSections.pathOf,
+    surface.turnFiles === true
   )
   // "Thinking" is real reasoning content at the tail of the turn, not the absence
   // of output — the latter reports thinking while the request is merely in flight.
@@ -286,9 +288,7 @@ export function NativeChatMessageList({
   })
   // Why a minimum: an outline earns its column only once a chat is long enough to navigate.
   const showOutline =
-    useContext(NativeChatSurfaceOptionsContext).outline &&
-    rail.outlineFits &&
-    rail.items.length >= NATIVE_CHAT_OUTLINE_MIN_ITEMS
+    surface.outline && rail.outlineFits && rail.items.length >= NATIVE_CHAT_OUTLINE_MIN_ITEMS
   const requestRailJump = useCallback((item: NativeChatRailItem) => {
     navigationSequence.current += 1
     const requestId = navigationSequence.current

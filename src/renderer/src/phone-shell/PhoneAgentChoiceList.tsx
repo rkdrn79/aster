@@ -7,6 +7,7 @@ import {
   rowLabel
 } from '@/components/tab-bar/tab-agent-row-presentation'
 import { PhoneRow, PhoneSection, PhoneSectionNote } from './PhoneListLayout'
+import { translate } from '@/i18n/i18n'
 
 /** The plain-shell choice, which needs no agent on the host. */
 export const PHONE_TERMINAL_CHOICE = 'terminal-shell'
@@ -29,12 +30,17 @@ export function PhoneAgentChoiceList({
   const rows = menu?.state === 'settled' ? menu.rows : []
   const launchable = rows.filter((row) => row.kind !== 'chat-unavailable')
   return (
-    <PhoneSection label="Agent">
+    <PhoneSection label={translate('web.phone.agentChoice.agent', 'Agent')}>
       {!menu || menu.state === 'loading' ? (
-        <PhoneSectionNote>Checking which agents this host can run…</PhoneSectionNote>
+        <PhoneSectionNote>
+          {translate('web.phone.agentChoice.checking', 'Checking which agents this host can run…')}
+        </PhoneSectionNote>
       ) : launchable.length === 0 ? (
         <PhoneSectionNote>
-          No agents found on this host. Install Claude Code or Codex there to start one.
+          {translate(
+            'web.phone.agentChoice.none',
+            'No agents found on this host. Install Claude Code or Codex there to start one.'
+          )}
         </PhoneSectionNote>
       ) : null}
       {rows.map((row) => {
@@ -48,10 +54,12 @@ export function PhoneAgentChoiceList({
             title={rowLabel(row)}
             subtitle={
               unavailable
-                ? `Chat: ${chatUnavailableLabel(row.reason)}`
+                ? translate('web.phone.agentChoice.chatUnavailable', 'Chat: {{reason}}', {
+                    reason: chatUnavailableLabel(row.reason)
+                  })
                 : row.kind === 'chat'
-                  ? 'Chat in Aster'
-                  : 'Runs in a terminal'
+                  ? translate('web.phone.agentChoice.chatInAster', 'Chat in Aster')
+                  : translate('web.phone.agentChoice.runsInTerminal', 'Runs in a terminal')
             }
             trailing={selected === key ? CHECK : null}
             onClick={unavailable ? undefined : () => onSelect(key)}
@@ -62,7 +70,7 @@ export function PhoneAgentChoiceList({
         data-phone-agent-choice={PHONE_TERMINAL_CHOICE}
         leading={<SquareTerminal className="size-[18px]" aria-hidden />}
         title="Terminal"
-        subtitle="A plain shell, no agent"
+        subtitle={translate('web.phone.agentChoice.plainShell', 'A plain shell, no agent')}
         trailing={selected === PHONE_TERMINAL_CHOICE ? CHECK : null}
         onClick={() => onSelect(PHONE_TERMINAL_CHOICE)}
       />

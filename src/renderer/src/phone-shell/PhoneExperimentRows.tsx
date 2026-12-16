@@ -3,6 +3,7 @@ import type {
   ResearchProjectExperimentOverview,
   ResearchProjectReadResult
 } from '../../../shared/research/research-project-api'
+import { translate } from '@/i18n/i18n'
 import { experimentStanding } from './phone-experiment-standing'
 import { usePhoneNavigation } from './phone-navigation-store'
 import { PhoneRow, PhoneSectionNote } from './PhoneListLayout'
@@ -13,10 +14,17 @@ export function experimentMeta(
   result: Pick<ResearchProjectReadResult, 'experiments'>
 ): string {
   const standing = experimentStanding(experiment, result)
-  const runs = `${experiment.runCount} ${experiment.runCount === 1 ? 'Run' : 'Runs'}`
+  const runs = translate('web.phone.experiment.runCount', '{{count}} Runs', {
+    count: experiment.runCount,
+    defaultValue_one: '{{count}} Run'
+  })
   return [
     standing?.metric ?? null,
-    standing?.best ? `best ${formatMetricValue(standing.best.value)}` : null,
+    standing?.best
+      ? translate('web.phone.experiment.best', 'best {{value}}', {
+          value: formatMetricValue(standing.best.value)
+        })
+      : null,
     runs
   ]
     .filter(Boolean)
@@ -34,7 +42,11 @@ export function PhoneExperimentRows({
   result: ResearchProjectReadResult
 }): React.JSX.Element {
   if (result.experiments.length === 0) {
-    return <PhoneSectionNote>No Experiments recorded yet</PhoneSectionNote>
+    return (
+      <PhoneSectionNote>
+        {translate('web.phone.experiment.none', 'No Experiments recorded yet')}
+      </PhoneSectionNote>
+    )
   }
   return (
     <>

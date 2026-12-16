@@ -12,7 +12,8 @@ import PdfFind from './PdfFind'
 import { useShortcutLabel } from '@/hooks/useShortcutLabel'
 import { useAppStore } from '@/store'
 import { usePdfViewerFindShortcut } from './use-pdf-viewer-find-shortcut'
-import { pdfPagePointAt, pdfPointRectsOf, type PdfPagePoint } from './pdf-page-point'
+import { pdfPointRectsOf, type PdfPagePoint } from './pdf-page-point'
+import { usePdfPagePointerEvents } from './use-pdf-page-pointer-events'
 import { scrollToPdfNavigation, type PdfNavigationRequest } from './pdf-navigation'
 
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
@@ -57,6 +58,8 @@ type PdfViewerProps = {
   navigation?: PdfNavigationRequest | null
   /** Double-click on a page, in PDF points from its top-left (e.g. a SyncTeX source jump). */
   onPageDoubleClick?: (point: PdfPagePoint) => void
+  /** Right-click on the viewer: the page spot under the pointer, or null off a page. */
+  onPageContextMenu?: (point: PdfPagePoint | null) => void
 }
 
 export type { PdfNavigationRequest } from './pdf-navigation'
@@ -82,7 +85,8 @@ function PdfDocumentViewer({
   onTextSelection,
   highlights = NO_HIGHLIGHTS,
   navigation = null,
-  onPageDoubleClick
+  onPageDoubleClick,
+  onPageContextMenu
 }: PdfViewerProps): JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -92,6 +96,7 @@ function PdfDocumentViewer({
   const [loadProgress, setLoadProgress] = useState<RangedFileProgress | null>(null)
   const [painted, setPainted] = useState(false)
   const [findOpen, setFindOpen] = useState(false)
+  const [pageInfo, setPageInfo] = useState<{ page: number; count: number } | null>(null)
   const [scale, setScale] = useState(1)
   // Why state too: the Fit button shows whether the PDF follows the pane width.
   const [fitsWidth, setFitsWidth] = useState(true)
@@ -105,8 +110,6 @@ function PdfDocumentViewer({
   const highlightLayerRef = useRef<ReturnType<typeof attachPdfHighlightLayer> | null>(null)
   const pendingNavigationRef = useRef<PdfNavigationRequest | null>(null)
   const navigationFlashRef = useRef<{ overlay: PdfHighlightOverlay; timer: number } | null>(null)
-  const onPageDoubleClickRef = useRef(onPageDoubleClick)
-  onPageDoubleClickRef.current = onPageDoubleClick
   // Why: content reloads rebuild the pdf.js viewer; keep zoom across updates of
   // the same file and restore the durable preference after a remount or restart.
   const scalePreferenceRef = useRef<PdfScalePreference>('page-width')
@@ -188,6 +191,12 @@ function PdfDocumentViewer({
         })
         highlightLayerRef.current = highlightLayer
         session.eventBus.on('pagesloaded', applyPendingNavigation)
+        const onPagesLoaded = (): void =>
+          setPageInfo({ page: session.viewer.currentPageNumber, count: session.viewer.pagesCount })
+        const onPageChanging = (event: { pageNumber: number }): void =>
+          setPageInfo({ page: event.pageNumber, count: session.viewer.pagesCount })
+        session.eventBus.on('pagesloaded', onPagesLoaded)
+        session.eventBus.on('pagechanging', onPageChanging)
         const onPainted = (): void => {
           session.eventBus.off('pagerendered', onPainted)
           setPainted(true)
@@ -198,6 +207,8 @@ function PdfDocumentViewer({
           try {
             session.eventBus.off('pagerendered', onPainted)
             session.eventBus.off('pagesloaded', applyPendingNavigation)
+            session.eventBus.off('pagesloaded', onPagesLoaded)
+            session.eventBus.off('pagechanging', onPageChanging)
             highlightLayer.dispose()
             highlightLayerRef.current = null
             session.dispose()
@@ -205,6 +216,7 @@ function PdfDocumentViewer({
             eventBusRef.current = null
             findControllerRef.current = null
             pdfViewerRef.current = null
+            setPageInfo(null)
             setFindOpen(false)
           }
         }
@@ -222,28 +234,8 @@ function PdfDocumentViewer({
     highlightLayerRef.current?.repaint()
   }, [highlights])
 
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container) {
-      return
-    }
-    const onDoubleClick = (event: MouseEvent): void => {
-      const viewer = pdfViewerRef.current
-      const handler = onPageDoubleClickRef.current
-      if (!viewer || !handler || !(event.target instanceof Element)) {
-        return
-      }
-      const point = pdfPagePointAt(viewer, event.target, event.clientX, event.clientY)
-      if (point) {
-        handler(point)
-      }
-    }
-    container.addEventListener('dblclick', onDoubleClick)
-    return () => {
-      container.removeEventListener('dblclick', onDoubleClick)
-      window.clearTimeout(navigationFlashRef.current?.timer)
-    }
-  }, [])
+  usePdfPagePointerEvents(containerRef, pdfViewerRef, { onPageDoubleClick, onPageContextMenu })
+  useEffect(() => () => window.clearTimeout(navigationFlashRef.current?.timer), [])
 
   useEffect(() => {
     if (navigation) {
@@ -407,6 +399,16 @@ function PdfDocumentViewer({
         {loadProgress ? (
           <span role="status" className="shrink-0 whitespace-nowrap tabular-nums">
             {pdfLoadProgressLabel(loadProgress)}
+          </span>
+        ) : pageInfo && pageInfo.count > 0 ? (
+          <span
+            className="ml-auto shrink-0 whitespace-nowrap tabular-nums"
+            title={translate('components.editor.pdfViewer.pageOf', 'Page {{page}} of {{count}}', {
+              page: pageInfo.page,
+              count: pageInfo.count
+            })}
+          >
+            {pageInfo.page} / {pageInfo.count}
           </span>
         ) : (
           <span className="hidden shrink-0 whitespace-nowrap @md:inline">

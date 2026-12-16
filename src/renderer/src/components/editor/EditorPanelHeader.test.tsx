@@ -141,6 +141,26 @@ describe('EditorPanelHeader', () => {
     expect(html).toContain('aria-label="Next change"')
   })
 
+  it('says why a generated file is read-only and offers Edit anyway', () => {
+    const generated: OpenFile = {
+      ...activeFile,
+      id: '/repo/paper/build/main.log',
+      filePath: '/repo/paper/build/main.log',
+      relativePath: 'paper/build/main.log',
+      mode: 'edit',
+      readOnly: true
+    }
+    const html = renderHeader({ activeFile: generated, isDiffSurface: false })
+    expect(html).toContain('Read only')
+    expect(html).toContain('Built from your LaTeX source')
+    expect(html).toContain('Edit anyway')
+    const written = renderHeader({
+      activeFile: { ...generated, id: 'x', relativePath: 'paper/main.tex', readOnly: undefined },
+      isDiffSurface: false
+    })
+    expect(written).not.toContain('Edit anyway')
+  })
+
   it('offers artifact sharing on non-diff surfaces given a shareable document', () => {
     const createRequest = vi.fn()
 

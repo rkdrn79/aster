@@ -14,6 +14,7 @@ import { RESEARCH_RUN_EXECUTION_STATES } from '../../../../shared/research/resea
 import { useResearchRecords } from './research-records-store'
 import { attachResearchRunRecord } from './research-run-record-links'
 import { researchRunStatusLabel } from './research-run-status-label'
+import { ResearchRunActionItems } from './research-run-actions'
 import { ResearchWandbRunButton } from './ResearchWandbLinks'
 
 function setRecordedStatus(
@@ -34,7 +35,7 @@ function setRecordedStatus(
 }
 
 /** Detaching only drops the record, so undo puts the same record back, checked as it was. */
-function detachWithUndo(run: ResearchRunRecord, onDetach: (id: string) => void): void {
+export function detachWithUndo(run: ResearchRunRecord, onDetach: (id: string) => void): void {
   const before = useResearchRecords.getState().document
   const wasCompared = before?.comparisonRunIds.includes(run.id) ?? false
   const wasBaseline = before?.baselineRunId === run.id
@@ -120,16 +121,14 @@ export function ResearchRunInspectorActions({
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {onOpenLog ? (
-            <DropdownMenuItem onSelect={onOpenLog}>
-              {translate('research.runInspector.actions.openFullLog', 'Open full log')}
-            </DropdownMenuItem>
-          ) : null}
-          {onOpenLog ? <DropdownMenuSeparator /> : null}
-          <DropdownMenuItem onSelect={() => detachWithUndo(run, onDetach)}>
-            {translate('research.runInspector.actions.detach', 'Detach from experiment')}
-          </DropdownMenuItem>
+        <DropdownMenuContent align="end" className="min-w-56">
+          <ResearchRunActionItems
+            run={run}
+            Item={DropdownMenuItem}
+            Separator={DropdownMenuSeparator}
+            onOpenLog={onOpenLog}
+            onDetach={() => detachWithUndo(run, onDetach)}
+          />
           <p className="max-w-56 px-2 pb-2 text-2xs text-muted-foreground">
             {translate(
               'research.runInspector.actions.detachHint',

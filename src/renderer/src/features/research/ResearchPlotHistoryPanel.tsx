@@ -4,7 +4,7 @@ import { ArrowLeft, History, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FigureHistoryThumbnail, historyTimeText } from './ResearchFigureHistoryPanel'
 import {
-  FIGURE_CHECKPOINT_LABELS,
+  figureCheckpointLabel,
   listFigureHistory,
   useFigureHistoryRevision,
   type FigureHistoryEntry
@@ -12,6 +12,7 @@ import {
 import type { FigureTarget } from './research-figures-export'
 import { restorePlotSnapshot } from './research-plot-history'
 import { projectOwnerKey, type ProjectFileOwner } from './research-project-files'
+import { translate } from '@/i18n/i18n'
 
 /** The open plot's kept versions (before and after each agent turn): preview and restore. */
 export function ResearchPlotHistoryPanel({
@@ -52,16 +53,24 @@ export function ResearchPlotHistoryPanel({
       toast.error(failure)
       return
     }
-    toast.success(`Restored the version from ${historyTimeText(entry.at)}.`, {
-      description: 'The version it replaced is kept in History too.'
-    })
+    toast.success(
+      translate('research.figures.history.restored', 'Restored the version from {{when}}.', {
+        when: historyTimeText(entry.at)
+      }),
+      {
+        description: translate(
+          'research.figures.history.restoredBody',
+          'The version it replaced is kept in History too.'
+        )
+      }
+    )
     setOpenId(null)
   }
 
   if (open) {
     return (
       <section
-        aria-label="Version preview"
+        aria-label={translate('research.figures.history.previewAria', 'Version preview')}
         className="research-pane-in scrollbar-sleek flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3 text-xs"
       >
         <Button
@@ -70,19 +79,22 @@ export function ResearchPlotHistoryPanel({
           className="h-7 self-start"
           onClick={() => setOpenId(null)}
         >
-          <ArrowLeft aria-hidden /> All versions
+          <ArrowLeft aria-hidden /> {translate('research.figures.history.all', 'All versions')}
         </Button>
         <FigureHistoryThumbnail target={target} entry={open} large />
         <p className="pt-1 text-[13px] font-medium">
-          {FIGURE_CHECKPOINT_LABELS[open.kind]} · {historyTimeText(open.at)}
+          {figureCheckpointLabel(open.kind)} · {historyTimeText(open.at)}
         </p>
         <p className="text-muted-foreground">{open.what}</p>
         <p className="text-2xs text-muted-foreground">
-          Restoring puts back its script and its picture, and keeps the current version in History.
+          {translate(
+            'research.figures.history.plotRestore',
+            'Restoring puts back its script and its picture, and keeps the current version in History.'
+          )}
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <Button size="xs" className="h-7" disabled={working} onClick={() => void restore(open)}>
-            <RotateCcw aria-hidden /> Restore
+            <RotateCcw aria-hidden /> {translate('research.figures.history.restore', 'Restore')}
           </Button>
         </div>
       </section>
@@ -90,32 +102,46 @@ export function ResearchPlotHistoryPanel({
   }
 
   return (
-    <section aria-label="Plot history" className="flex min-h-0 flex-1 flex-col">
+    <section
+      aria-label={translate('research.figures.history.plotRegion', 'Plot history')}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3 text-xs">
         <History className="size-4 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{slug}</span>
       </div>
       {entries.length === 0 ? (
         <p className="p-4 text-xs text-muted-foreground">
-          No history yet. Ask the agent and versions of this plot collect here.
+          {translate(
+            'research.figures.history.plotEmpty',
+            'No history yet. Ask the agent and versions of this plot collect here.'
+          )}
         </p>
       ) : (
         <ul
           className="research-pane-in scrollbar-sleek min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2"
-          aria-label="Versions"
+          aria-label={translate('research.figures.history.versions', 'Versions')}
         >
           {entries.map((entry) => (
             <li key={entry.id}>
               <button
                 type="button"
                 className="flex w-full min-w-0 items-center gap-2 rounded-lg p-2 text-left transition-colors duration-(--duration-fast) hover:bg-accent/70 focus-visible:outline-2 focus-visible:outline-ring"
-                aria-label={`Preview: ${FIGURE_CHECKPOINT_LABELS[entry.kind]}, ${entry.what}, ${historyTimeText(entry.at)}`}
+                aria-label={translate(
+                  'research.figures.history.previewItemAria',
+                  'Preview: {{kind}}, {{what}}, {{when}}',
+                  {
+                    kind: figureCheckpointLabel(entry.kind),
+                    what: entry.what,
+                    when: historyTimeText(entry.at)
+                  }
+                )}
                 onClick={() => setOpenId(entry.id)}
               >
                 <FigureHistoryThumbnail target={target} entry={entry} />
                 <span className="min-w-0 flex-1 text-xs">
                   <span className="block truncate text-[13px] leading-snug font-medium">
-                    {FIGURE_CHECKPOINT_LABELS[entry.kind]}
+                    {figureCheckpointLabel(entry.kind)}
                   </span>
                   <span className="block truncate text-muted-foreground" title={entry.what}>
                     {entry.what}

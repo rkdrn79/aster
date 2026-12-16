@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { sendMessageToAgent } from '@/lib/agent-message-send'
 import { structuredAgentSessionOwnerForTab } from '@/runtime/structured-agent-session-owner'
 import { useAppStore } from '@/store'
@@ -79,11 +80,20 @@ export function withWritingMessageContext(
 function sendFailureText(status: string): string {
   switch (status) {
     case 'not-ready':
-      return 'The Writing chat is still starting. Try again shortly.'
+      return translate(
+        'research.writing.send.starting',
+        'The Writing chat is still starting. Try again shortly.'
+      )
     case 'unconfirmed':
-      return 'Delivery could not be confirmed. Check the chat before retrying.'
+      return translate(
+        'research.writing.send.unconfirmed',
+        'Delivery could not be confirmed. Check the chat before retrying.'
+      )
     default:
-      return 'The Writing chat did not accept the request.'
+      return translate(
+        'research.writing.send.refused',
+        'The Writing chat did not accept the request.'
+      )
   }
 }
 

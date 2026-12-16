@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -17,10 +18,27 @@ import {
 import { NOTICE_CARD, TAG_CHIP } from './research-surface-classes'
 import { PlanSection } from './ResearchPlanSection'
 
-const TIER_TEXT: Record<ResearchPlanTier, { label: string; hint: string }> = {
-  must: { label: 'Must', hint: 'claim-critical, and likely reviewer demands' },
-  should: { label: 'Should', hint: 'strengthens a claim' },
-  could: { label: 'Could', hint: 'nice to have' }
+function tierText(tier: ResearchPlanTier): { label: string; hint: string } {
+  switch (tier) {
+    case 'must':
+      return {
+        label: translate('research.plan.tier.must', 'Must'),
+        hint: translate(
+          'research.plan.tier.mustHint',
+          'claim-critical, and likely reviewer demands'
+        )
+      }
+    case 'should':
+      return {
+        label: translate('research.plan.tier.should', 'Should'),
+        hint: translate('research.plan.tier.shouldHint', 'strengthens a claim')
+      }
+    case 'could':
+      return {
+        label: translate('research.plan.tier.could', 'Could'),
+        hint: translate('research.plan.tier.couldHint', 'nice to have')
+      }
+  }
 }
 
 function CellRow({
@@ -47,7 +65,7 @@ function CellRow({
           checked={!cut}
           disabled={readOnly}
           onCheckedChange={(checked) => onKeep(checked === true)}
-          aria-label={`Keep ${cell.cell}`}
+          aria-label={translate('research.plan.tiers.keep', 'Keep {{cell}}', { cell: cell.cell })}
         />
         <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
           <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -57,14 +75,26 @@ function CellRow({
             <span className="text-2xs text-muted-foreground">
               {cell.purpose}
               {cell.stage ? ` · ${cell.stage}` : ''}
-              {cell.seeds > 1 ? ` · ${cell.seeds} seeds` : ''}
+              {cell.seeds > 1
+                ? ` · ${translate('research.plan.tiers.seeds', '{{count}} seeds', { count: cell.seeds })}`
+                : ''}
             </span>
             {cell.promotedBy.length ? (
               <span className={TAG_CHIP}>
-                Likely reviewer demand · {cell.promotedBy.join(', ')}
+                {translate(
+                  'research.plan.tiers.likelyDemandBy',
+                  'Likely reviewer demand · {{by}}',
+                  {
+                    by: cell.promotedBy.join(', ')
+                  }
+                )}
               </span>
             ) : null}
-            {cell.proposed ? <span className={TAG_CHIP}>Proposed</span> : null}
+            {cell.proposed ? (
+              <span className={TAG_CHIP}>
+                {translate('research.plan.tiers.proposed', 'Proposed')}
+              </span>
+            ) : null}
           </span>
           <span
             className={cn(
@@ -75,12 +105,19 @@ function CellRow({
           >
             {cell.priority.score > 0
               ? cell.priority.reasons.join(' · ')
-              : 'Supports no claim and answers no reviewer request'}
+              : translate(
+                  'research.plan.tiers.supportsNone',
+                  'Supports no claim and answers no reviewer request'
+                )}
             {cell.expect ? ` — ${cell.expect}` : ''}
           </span>
         </label>
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-          {cell.cost === null ? 'no cost' : `${formatHours(cell.cost)} h`}
+          {cell.cost === null
+            ? translate('research.plan.tiers.noCost', 'no cost')
+            : translate('research.plan.fit.hours', '{{hours}} h', {
+                hours: formatHours(cell.cost)
+              })}
         </span>
       </div>
       {cut ? (
@@ -90,8 +127,14 @@ function CellRow({
             value={reason}
             readOnly={readOnly}
             onChange={(event) => onReason(event.target.value)}
-            placeholder="Why is this out of scope?"
-            aria-label={`Out-of-scope reason for ${cell.cell}`}
+            placeholder={translate('research.plan.tiers.whyOut', 'Why is this out of scope?')}
+            aria-label={translate(
+              'research.plan.tiers.outReasonAria',
+              'Out-of-scope reason for {{cell}}',
+              {
+                cell: cell.cell
+              }
+            )}
             aria-invalid={!reason.trim() && !readOnly}
           />
         </div>
@@ -114,13 +157,24 @@ function Consequences({
     !consequences.claims.length && !consequences.weakened.length && !consequences.requests.length
   return (
     <div className={cn(NOTICE_CARD, 'mb-4 space-y-2 p-3 text-xs')} aria-live="polite">
-      <p className="font-medium">Cutting these saves {formatHours(savedHours)} GPU-h.</p>
+      <p className="font-medium">
+        {translate('research.plan.tiers.saves', 'Cutting these saves {{hours}} GPU-h.', {
+          hours: formatHours(savedHours)
+        })}
+      </p>
       {nothing ? (
-        <p className="text-muted-foreground">No claim or reviewer request loses its evidence.</p>
+        <p className="text-muted-foreground">
+          {translate(
+            'research.plan.tiers.noLoss',
+            'No claim or reviewer request loses its evidence.'
+          )}
+        </p>
       ) : null}
       {consequences.claims.length ? (
         <div>
-          <p className="text-destructive">Claims left with no experiment</p>
+          <p className="text-destructive">
+            {translate('research.plan.tiers.leftNone', 'Claims left with no experiment')}
+          </p>
           <ul className="mt-1 space-y-0.5">
             {consequences.claims.map((claim) => (
               <li key={claim.id}>
@@ -132,7 +186,9 @@ function Consequences({
       ) : null}
       {consequences.weakened.length ? (
         <div>
-          <p className="text-status-warning">Claims that lose part of their evidence</p>
+          <p className="text-status-warning">
+            {translate('research.plan.tiers.partLoss', 'Claims that lose part of their evidence')}
+          </p>
           <ul className="mt-1 space-y-0.5">
             {consequences.weakened.map((claim) => (
               <li key={claim.id}>
@@ -145,7 +201,7 @@ function Consequences({
       {likely.length || other.length ? (
         <div>
           <p className={likely.length ? 'text-destructive' : 'text-status-warning'}>
-            Reviewer requests left unanswered
+            {translate('research.plan.tiers.unanswered', 'Reviewer requests left unanswered')}
           </p>
           <ul className="mt-1 space-y-0.5">
             {[...likely, ...other].map((request) => (
@@ -153,7 +209,10 @@ function Consequences({
                 <span className="font-mono text-muted-foreground">{request.id}</span>{' '}
                 {request.request}
                 {request.likelyDemand ? (
-                  <span className="text-muted-foreground"> · likely demand</span>
+                  <span className="text-muted-foreground">
+                    {' · '}
+                    {translate('research.plan.tiers.likelyDemand', 'likely demand')}
+                  </span>
                 ) : null}
               </li>
             ))}
@@ -186,11 +245,17 @@ export function ResearchPlanTiers({
     .reduce((sum, cell) => sum + (cell.cost ?? 0), 0)
   return (
     <PlanSection
-      title="Tiers"
+      title={translate('research.plan.tiers.title', 'Tiers')}
       hint={
         readOnly
-          ? 'Approved. Unchecked runs are out of scope with the reasons shown.'
-          : 'Highest priority first in each tier. Uncheck what to leave out; each cut needs a reason and goes into the plan as out of scope.'
+          ? translate(
+              'research.plan.tiers.hintApproved',
+              'Approved. Unchecked runs are out of scope with the reasons shown.'
+            )
+          : translate(
+              'research.plan.tiers.hint',
+              'Highest priority first in each tier. Uncheck what to leave out; each cut needs a reason and goes into the plan as out of scope.'
+            )
       }
     >
       {selection.cuts.size ? (
@@ -211,15 +276,31 @@ export function ResearchPlanTiers({
                   checked={own.length ? checked : false}
                   disabled={readOnly || !own.length}
                   onCheckedChange={(next) => onChange(setCellsKept(selection, own, next === true))}
-                  aria-label={`Keep every ${TIER_TEXT[tier].label.toLowerCase()} run`}
+                  aria-label={translate(
+                    'research.plan.tiers.keepEvery',
+                    'Keep every {{tier}} run',
+                    {
+                      tier: tierText(tier).label.toLowerCase()
+                    }
+                  )}
                 />
-                <span className="text-xs font-medium">{TIER_TEXT[tier].label}</span>
-                <span className="text-2xs text-muted-foreground">{TIER_TEXT[tier].hint}</span>
+                <span className="text-xs font-medium">{tierText(tier).label}</span>
+                <span className="text-2xs text-muted-foreground">{tierText(tier).hint}</span>
                 <span className="ml-auto text-2xs tabular-nums text-muted-foreground">
-                  {own.length} {own.length === 1 ? 'run' : 'runs'} · {formatHours(total?.gpuHours)}{' '}
-                  GPU-h kept
+                  {translate(
+                    'research.plan.tiers.tierSummary',
+                    '{{count}} runs · {{hours}} GPU-h kept',
+                    {
+                      count: own.length,
+                      hours: formatHours(total?.gpuHours),
+                      defaultValue_one: '{{count}} run · {{hours}} GPU-h kept'
+                    }
+                  )}
                   {totals.budget.stated && total?.fits === false ? (
-                    <span className="text-destructive"> · over budget</span>
+                    <span className="text-destructive">
+                      {' · '}
+                      {translate('research.plan.tiers.overBudget', 'over budget')}
+                    </span>
                   ) : null}
                 </span>
               </div>
@@ -237,7 +318,9 @@ export function ResearchPlanTiers({
                   ))}
                 </ul>
               ) : (
-                <p className="py-2 text-2xs text-muted-foreground">No runs in this tier.</p>
+                <p className="py-2 text-2xs text-muted-foreground">
+                  {translate('research.plan.tiers.noRuns', 'No runs in this tier.')}
+                </p>
               )}
             </div>
           )

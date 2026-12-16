@@ -25,7 +25,12 @@ export function ResearchProgressBar({
   className?: string
 } & Pick<
   React.AriaAttributes,
-  'aria-label' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuenow' | 'aria-hidden'
+  | 'aria-label'
+  | 'aria-valuemin'
+  | 'aria-valuemax'
+  | 'aria-valuenow'
+  | 'aria-valuetext'
+  | 'aria-hidden'
 > & { role?: 'progressbar' | 'meter' }): React.JSX.Element {
   return (
     <span

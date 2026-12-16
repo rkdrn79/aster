@@ -9,6 +9,7 @@ import {
   useResearchHubChat,
   type ResearchHubScope
 } from './research-hub-chat'
+import { researchHubChatTabList } from './research-hub-chat-tabs'
 import { useResearchLibrary } from './research-library-store'
 import { useResearchRecords } from './research-records-store'
 import { withResearchChatSkill } from './research-skill-invocation'
@@ -39,7 +40,8 @@ export async function sendToResearchHubChat(
   const sessionId = researchHubSessionId(
     useResearchHubChat.getState().sessions[researchHubChatKey(scope)],
     chats,
-    hubChats
+    hubChats,
+    researchHubChatTabList(scope)
   )
   if (!sessionId) {
     return translate('research.hub.sendNoChat', 'Start a chat beside the panels first.')

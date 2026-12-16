@@ -51,6 +51,8 @@ type MonacoEditorProps = {
   markdownAnnotationsEnabled?: boolean
   conflictDecorationsEnabled?: boolean
   readOnly?: boolean
+  /** What Monaco says when someone types into a read-only file; its own sentence otherwise. */
+  readOnlyMessage?: string
   // Why: shows another tab's record read-only; never moves its cursor line or takes its reveals.
   passiveMirror?: boolean
   liveTail?: boolean
@@ -75,6 +77,7 @@ export default function MonacoEditor({
   markdownAnnotationsEnabled = false,
   conflictDecorationsEnabled = false,
   readOnly = false,
+  readOnlyMessage,
   passiveMirror = false,
   liveTail = false,
   autoHeight = false
@@ -221,9 +224,10 @@ export default function MonacoEditor({
       // Keep a retained Monaco instance aligned when a tab changes between
       // a read-only surface and a normal editable file.
       readOnly,
+      ...(readOnlyMessage ? { readOnlyMessage: { value: readOnlyMessage } } : {}),
       domReadOnly: readOnly && isWebClientLocation()
     })
-  }, [editorFontFamily, editorFontSize, editorWordWrap, narrowEditor, readOnly])
+  }, [editorFontFamily, editorFontSize, editorWordWrap, narrowEditor, readOnly, readOnlyMessage])
 
   const decorations = useMonacoEditorDecorations({
     editorRef,
@@ -339,6 +343,7 @@ export default function MonacoEditor({
           automaticLayout: true,
           tabSize: 2,
           readOnly,
+          ...(readOnlyMessage ? { readOnlyMessage: { value: readOnlyMessage } } : {}),
           // Why: a readonly input keeps a phone's keyboard (and its zoom) from opening on a tap.
           domReadOnly: readOnly && isWebClientLocation(),
           scrollbar: autoHeight

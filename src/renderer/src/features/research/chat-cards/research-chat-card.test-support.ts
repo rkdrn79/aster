@@ -169,7 +169,7 @@ export function testSkeleton(overrides: Partial<WritingSkeleton> = {}): WritingS
 }
 
 export function testWatch(
-  deliveryState: 'pending' | 'delivered' | 'no-owner' | 'expired' | 'failed',
+  deliveryState: 'pending' | 'delivered' | 'no-owner' | 'expired' | 'failed' | 'parked',
   overrides: Partial<ResearchRunWatchSummary> = {}
 ): ResearchRunWatchSummary {
   return {
@@ -200,7 +200,7 @@ export function testWatch(
           attempts: 3,
           lastAttemptAt: '2026-12-14T08:31:00.000Z',
           deliveredAt: null,
-          detail: deliveryState === 'failed' ? 'The chat was closed' : null
+          detail: deliveryState === 'failed' ? 'The chat refused it' : null
         }
       }
     ],

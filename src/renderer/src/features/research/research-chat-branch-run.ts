@@ -31,6 +31,7 @@ import {
 } from './research-chat-branch-copy'
 import { launchResearchChat } from './research-chat-launch'
 import { openChatInResearchWindow, researchWindowSurfaceTarget } from './research-window-surface'
+import { showResearchTabInHub } from './research-hub-chat-open'
 
 export type ResearchChatBranchSource = ResearchChatScope & {
   sessionId: string
@@ -192,7 +193,7 @@ export async function branchResearchChat(
 }
 
 /** Opens a chat of this workspace where chats open here: a project window's Chats, else the
- *  Workbench. False when its tab is not here (yet). */
+ *  project's hub (the Code layout when Research is off). False when its tab is not here (yet). */
 export function openResearchChatHere(scope: ResearchChatScope, sessionId: string): boolean {
   const state = useAppStore.getState()
   const tab = (state.unifiedTabsByWorktree[scope.workspaceId] ?? []).find(
@@ -203,6 +204,9 @@ export function openResearchChatHere(scope: ResearchChatScope, sessionId: string
   }
   if (researchWindowSurfaceTarget()) {
     return openChatInResearchWindow(scope.workspaceId, tab.id)
+  }
+  if (showResearchTabInHub(scope.workspaceId, sessionId, scope.hostId)) {
+    return true
   }
   const executionHostId = tab.executionHostId ?? normalizeExecutionHostId(scope.hostId)
   if (

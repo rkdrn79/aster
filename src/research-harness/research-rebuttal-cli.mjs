@@ -324,10 +324,15 @@ function regroupLine(regroup) {
     : `Proposed regroup ${regroup.id}: ${changes}. This rebuttal is set to Ask first, so nothing changed yet; the person accepts or discards it in Aster.`
 }
 
+/** `1234/5000 chars`, per comment on a per-comment venue, or no limit on a one-page-PDF venue. */
+function charsLine({ chars, limit, perComment, over }) {
+  return limit === null
+    ? `${chars} chars, no character limit`
+    : `${chars}/${limit} chars${perComment ? ' per comment' : ''}${over ? ' OVER LIMIT' : ''}`
+}
+
 function outputLine(output) {
-  const limit = output.limit
-    ? ` ${output.chars}/${output.limit} chars${output.over ? ' OVER LIMIT' : ''}`
-    : ''
+  const limit = output.kind === 'pdf' ? '' : ` ${charsLine(output)}`
   const missing = output.missing?.length ? ` · missing ${output.missing.join(', ')}` : ''
   return `${output.path}${limit}${missing}`
 }
@@ -347,10 +352,7 @@ export const textOutput = {
     [
       `${result.rebuttal.name} (${result.path})`,
       `${result.counts.reviewers} reviews · ${result.counts.points} points · ${result.counts.clusters} clusters (${result.counts.done} done) · ${result.counts.promises} promises`,
-      ...result.readiness.replies.map(
-        (reply) =>
-          `${reply.reviewer}: ${reply.chars}/${reply.limit} chars${reply.over ? ' OVER LIMIT' : ''}`
-      ),
+      ...result.readiness.replies.map((reply) => `${reply.reviewer}: ${charsLine(reply)}`),
       result.readiness.unclustered.length
         ? `Unclustered: ${result.readiness.unclustered.join(', ')}`
         : '',

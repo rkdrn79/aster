@@ -248,7 +248,7 @@ function deriveProposals(slug, entries) {
 
 /**
  * Records an agent's rerun proposal; nothing runs until the user approves it. `needsCode` marks a
- * Run that needs code changes, which a Workbench chat implements after the user hands it over.
+ * Run that needs code changes, which a coding chat implements after the user hands it over.
  * An approved experiment plan proposes its cells with `plan` ({id, revision, cell}) and the
  * plan's agent, so the decision reaches the agent that wrote the plan.
  */
@@ -431,7 +431,7 @@ export async function markProposalLaunched(projectPath, input) {
 }
 
 /**
- * The user's handoff of an approved, not yet launched proposal to a Workbench coding chat
+ * The user's handoff of an approved, not yet launched proposal to a coding chat
  * (`sessionId`, or null for a new chat); the latest handoff is the current one.
  */
 export async function handoffProposal(projectPath, input) {
@@ -439,7 +439,7 @@ export async function handoffProposal(projectPath, input) {
   if (input.by !== 'user') {
     throw new HarnessError(
       'not_allowed',
-      'Only the user hands a proposal to a Workbench chat (--by user), from Aster'
+      'Only the user hands a proposal to a coding chat (--by user), from Aster'
     )
   }
   const sessionId = optionalText(input.sessionId, 'Session ID', 200)

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { ExternalLink } from 'lucide-react'
 import type { PlanClosestPrior } from '../../../../research-harness/research-plan-view.mjs'
 import { TAG_CHIP } from './research-surface-classes'
@@ -19,13 +20,15 @@ function PriorRow({ entry }: { entry: PlanClosestPrior }): React.JSX.Element {
         <span className="text-xs font-medium">{entry.method ?? entry.title}</span>
         {entry.baseline ? (
           <span className={TAG_CHIP}>
-            Baseline {entry.baseline}
+            {translate('research.plan.prior.baseline', 'Baseline {{id}}', { id: entry.baseline })}
             {entry.baselineName && entry.baselineName !== entry.method
               ? ` · ${entry.baselineName}`
               : ''}
           </span>
         ) : (
-          <span className="text-2xs text-status-warning">Not compared</span>
+          <span className="text-2xs text-status-warning">
+            {translate('research.plan.prior.notCompared', 'Not compared')}
+          </span>
         )}
       </div>
       <p className="mt-0.5 text-2xs text-muted-foreground">
@@ -41,11 +44,13 @@ function PriorRow({ entry }: { entry: PlanClosestPrior }): React.JSX.Element {
             <ExternalLink className="size-3" aria-hidden />
           </button>
         ) : (
-          'No arXiv id or DOI'
+          translate('research.plan.prior.noId', 'No arXiv id or DOI')
         )}
       </p>
       {entry.baseline ? null : entry.reason ? (
-        <p className="mt-0.5 text-2xs text-muted-foreground">Why not: {entry.reason}</p>
+        <p className="mt-0.5 text-2xs text-muted-foreground">
+          {translate('research.plan.prior.whyNot', 'Why not: {{reason}}', { reason: entry.reason })}
+        </p>
       ) : null}
     </li>
   )
@@ -60,11 +65,24 @@ export function ResearchPlanPrior({
   const compared = entries.filter((entry) => entry.baseline).length
   return (
     <PlanSection
-      title="Closest prior methods"
+      title={translate('research.plan.prior.title', 'Closest prior methods')}
       hint={
         entries.length
-          ? `Reviewers ask for these comparisons most. ${compared} of ${entries.length} ${entries.length === 1 ? 'is' : 'are'} compared; the rest say why not.`
-          : 'The agent recorded none. Ask it to search for the closest prior methods before you approve.'
+          ? translate(
+              'research.plan.prior.hint',
+              'Reviewers ask for these comparisons most. {{compared}} of {{total}} are compared; the rest say why not.',
+              {
+                compared,
+                total: entries.length,
+                count: entries.length,
+                defaultValue_one:
+                  'Reviewers ask for these comparisons most. {{compared}} of {{total}} is compared; the rest say why not.'
+              }
+            )
+          : translate(
+              'research.plan.prior.none',
+              'The agent recorded none. Ask it to search for the closest prior methods before you approve.'
+            )
       }
     >
       {entries.length ? (

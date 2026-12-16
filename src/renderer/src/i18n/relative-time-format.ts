@@ -1,4 +1,4 @@
-import { getIntlLocale } from './i18n'
+import { getIntlLocale, translate } from './i18n'
 
 // Why: relative times are language words ("2 days ago" / "그저께"), so they must follow the
 // configured UI language rather than the OS locale — unlike Intl.DateTimeFormat, where numeric
@@ -15,10 +15,16 @@ export function getUiRelativeTimeFormatter(): Intl.RelativeTimeFormat {
   return cached.formatter
 }
 
-/** Format a signed millisecond delta (future positive, past negative) at minute/hour/day granularity. */
+/**
+ * Format a signed millisecond delta (future positive, past negative) at minute/hour/day granularity.
+ * Under a minute reads "just now": Intl's own word for 0 minutes is "this minute" / "현재 분".
+ */
 export function formatUiRelativeTime(diffMs: number): string {
   const formatter = getUiRelativeTimeFormatter()
   const diffMinutes = Math.round(diffMs / 60_000)
+  if (diffMinutes === 0) {
+    return translate('research.relativeTime.justNow', 'just now')
+  }
   if (Math.abs(diffMinutes) < 60) {
     return formatter.format(diffMinutes, 'minute')
   }

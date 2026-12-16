@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type {
   ResearchPlanApproveInput,
   ResearchPlanCell,
@@ -157,24 +158,45 @@ export function approveBlockers(
 ): string[] {
   const blockers: string[] = []
   if (!totals.budget.stated) {
-    blockers.push('State your compute in GPU-hours first.')
+    blockers.push(
+      translate('research.plan.blocker.compute', 'State your compute in GPU-hours first.')
+    )
   }
   const undecided = overview.premortem.asks.filter((id) => !selection.decisions.has(id))
   if (undecided.length) {
     blockers.push(
-      `Decide ${undecided.length} reviewer request${undecided.length === 1 ? '' : 's'} left to you (${undecided.join(', ')}).`
+      translate(
+        'research.plan.blocker.decide',
+        'Decide {{count}} reviewer requests left to you ({{ids}}).',
+        {
+          count: undecided.length,
+          ids: undecided.join(', '),
+          defaultValue_one: 'Decide {{count}} reviewer request left to you ({{ids}}).'
+        }
+      )
     )
   }
   const leftOut = [...selection.decisions].filter(
     ([, decision]) => decision.decision === 'out-of-scope' && !decision.reason.trim()
   )
   if (leftOut.length) {
-    blockers.push(`Give a reason for leaving out ${leftOut.map(([id]) => id).join(', ')}.`)
+    blockers.push(
+      translate('research.plan.blocker.leftOut', 'Give a reason for leaving out {{ids}}.', {
+        ids: leftOut.map(([id]) => id).join(', ')
+      })
+    )
   }
   const reasonless = [...selection.cuts].filter(([, reason]) => !reason.trim())
   if (reasonless.length) {
     blockers.push(
-      `Give an out-of-scope reason for ${reasonless.length} cut ${reasonless.length === 1 ? 'run' : 'runs'}.`
+      translate(
+        'research.plan.blocker.cutReason',
+        'Give an out-of-scope reason for {{count}} cut runs.',
+        {
+          count: reasonless.length,
+          defaultValue_one: 'Give an out-of-scope reason for {{count}} cut run.'
+        }
+      )
     )
   }
   if (
@@ -183,7 +205,14 @@ export function approveBlockers(
     totals.totalGpuHours > totals.budget.gpuHours + 1e-9
   ) {
     blockers.push(
-      `Kept runs need ${formatHours(totals.totalGpuHours)} of ${formatHours(totals.budget.gpuHours)} GPU-h: cut more or state more compute.`
+      translate(
+        'research.plan.blocker.over',
+        'Kept runs need {{need}} of {{budget}} GPU-h: cut more or state more compute.',
+        {
+          need: formatHours(totals.totalGpuHours),
+          budget: formatHours(totals.budget.gpuHours)
+        }
+      )
     )
   }
   return blockers
@@ -214,14 +243,34 @@ export function proposedSummary(
   proposals: readonly { experiment: string; proposal: string }[]
 ): string {
   if (!proposals.length) {
-    return 'No runs were proposed: every cell of the first stage was cut or already proposed.'
+    return translate(
+      'research.plan.proposed.none',
+      'No runs were proposed: every cell of the first stage was cut or already proposed.'
+    )
   }
   const counts = new Map<string, number>()
   for (const item of proposals) {
     counts.set(item.experiment, (counts.get(item.experiment) ?? 0) + 1)
   }
   const [first, ...rest] = [...counts]
-  const lead = `${first[1]} ${first[1] === 1 ? 'run' : 'runs'} proposed in ${first[0]}`
-  const more = rest.map(([experiment, count]) => `, ${count} in ${experiment}`).join('')
-  return `${lead}${more}; approve each in its Experiment.`
+  const lead = translate(
+    'research.plan.proposed.lead',
+    '{{count}} runs proposed in {{experiment}}',
+    {
+      count: first[1],
+      experiment: first[0],
+      defaultValue_one: '{{count}} run proposed in {{experiment}}'
+    }
+  )
+  const more = rest
+    .map(([experiment, count]) =>
+      translate('research.plan.proposed.more', ', {{count}} in {{experiment}}', {
+        count,
+        experiment
+      })
+    )
+    .join('')
+  return translate('research.plan.proposed.tail', '{{summary}}; approve each in its Experiment.', {
+    summary: `${lead}${more}`
+  })
 }

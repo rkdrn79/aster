@@ -1,20 +1,28 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { figureSlug } from '../../../../research-harness/research-figures-model.mjs'
+import { translate } from '@/i18n/i18n'
+import {
+  figureFilePaths,
+  figureSlug
+} from '../../../../research-harness/research-figures-model.mjs'
 import type { RenameRequest } from './ResearchFigureListDialogs'
 import type { FigureItemAction } from './ResearchFigureListItem'
-import { useFigureEditorHandle } from './research-figure-editor-handle'
+import { copyTextWithToast } from './research-save-to-computer'
 import {
-  adoptFigure,
+  adoptFigureWithUndo,
+  figureActionErrorText,
+  saveFigureIfOpen,
+  trashFigureWithUndo,
+  type FigureActionTarget
+} from './research-figure-trash-actions'
+import {
   duplicateFigure,
   figureIncludeLine,
   figureScriptExists,
   figureScriptPath,
   openProjectFileInEditor,
   renameFigure,
-  restoreFigure,
-  revealFigure,
-  trashFigure
+  revealFigure
 } from './research-figure-file-actions'
 import {
   FigurePublishConflict,
@@ -23,39 +31,14 @@ import {
   toastPublished
 } from './research-figure-publish'
 import { uniqueFigureSlug } from './research-figure-list-model'
-import {
-  FIGURE_MOVE_BLOCKED_MESSAGE,
-  FIGURE_RENAME_BLOCKED_MESSAGE,
-  figureRenameBlocked
-} from './research-figure-rename-guard'
-import { forgetFigureTurn, moveFigureTurn } from './research-figure-turn'
-import {
-  renameFigureAgentChat,
-  restoreDeletedFigureChat,
-  unbindDeletedFigure
-} from './research-figures-agent-session'
+import { figureRenameBlockedMessage, figureRenameBlocked } from './research-figure-rename-guard'
+import { moveFigureTurn } from './research-figure-turn'
+import { renameFigureAgentChat } from './research-figures-agent-session'
 import { refreshFigureList, selectFigure, useResearchFigures } from './research-figures-store'
-import type { ProjectFileOwner } from './research-project-files'
+import { projectAbsolutePath, type ProjectFileOwner } from './research-project-files'
+import { figuresFolderUnknownText } from './research-figure-texts'
 
-type Target = {
-  slug: string
-  title: string | null
-  usages: readonly number[]
-  /** The figure's own folder. */
-  folder: string
-  /** The paper's copy, for a figure published from the working folder; null otherwise. */
-  paperCopy: string | null
-}
-
-function errorText(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
-}
-
-/** Saves the figure first when it is open with edits, so a rename or delete never loses them. */
-async function saveIfOpen(slug: string): Promise<boolean> {
-  const handle = useFigureEditorHandle.getState().handle
-  return handle && handle.target.slug === slug ? handle.save() : true
-}
+type Target = FigureActionTarget
 
 /** The list's figure menu: rename, duplicate, delete with undo, reveal, copy, open script. */
 export function useFigureListActions(input: {
@@ -69,41 +52,6 @@ export function useFigureListActions(input: {
   const [rename, setRename] = useState<RenameRequest | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<Target | null>(null)
 
-  async function trash(target: Target, removePaperCopy = false): Promise<void> {
-    if (!(await saveIfOpen(target.slug))) {
-      return
-    }
-    const { folder: figureFolder, slug } = target
-    try {
-      const moves = await trashFigure(
-        owner,
-        { folder: figureFolder, slug },
-        removePaperCopy ? target.paperCopy : null
-      )
-      // Why after the move: a figure that could not be trashed keeps its chat.
-      const chat = await unbindDeletedFigure(owner, target.slug).catch(() => null)
-      forgetFigureTurn({ owner, folder: figureFolder, slug })
-      await refreshFigureList(owner)
-      toast(`Moved “${target.title ?? target.slug}” to the project trash.`, {
-        action: {
-          label: 'Undo',
-          onClick: () =>
-            void restoreFigure(owner, moves)
-              .then(async () => {
-                selectFigure(owner, { kind: 'figure', slug: target.slug })
-                await refreshFigureList(owner)
-                if (chat) {
-                  await restoreDeletedFigureChat(owner, target.slug, chat)
-                }
-              })
-              .catch((cause: unknown) => toast.error(`Undo failed. ${errorText(cause)}`))
-        }
-      })
-    } catch (cause) {
-      toast.error(`The figure was not deleted. ${errorText(cause)}`)
-    }
-  }
-
   /** "Update in paper" and "Paper copy missing": publishes the figure as it is now. */
   async function updateInPaper(target: Target, replace = false): Promise<void> {
     if (!manuscript) {
@@ -114,45 +62,23 @@ export function useFigureListActions(input: {
     try {
       const result = await publishListedFigure(owner, files, manuscript, replace)
       await refreshFigureList(owner).catch(() => undefined)
-      toastPublished(result, 'Updated')
+      toastPublished(result, 'updated')
     } catch (cause) {
       if (cause instanceof FigurePublishConflict) {
         toastPublishConflict(cause, () => updateInPaper(target, true))
       } else {
-        toast.error(`The paper was not updated. ${errorText(cause)}`)
+        toast.error(
+          translate(
+            'research.figures.actions.notUpdated',
+            'The paper was not updated. {{reason}}',
+            {
+              reason: figureActionErrorText(cause)
+            }
+          )
+        )
       }
     } finally {
       setUpdating(null)
-    }
-  }
-
-  async function adopt(target: Target): Promise<void> {
-    // Why here too: the agent can start between opening the menu and choosing the item.
-    if (figureRenameBlocked(owner, target.slug)) {
-      toast.error(FIGURE_MOVE_BLOCKED_MESSAGE)
-      return
-    }
-    if (!folder || !manuscript || !(await saveIfOpen(target.slug))) {
-      return
-    }
-    try {
-      const undo = await adoptFigure(
-        owner,
-        { folder: target.folder, slug: target.slug },
-        { workFolder: folder, manuscript }
-      )
-      await refreshFigureList(owner)
-      toast.success(`Moved to ${folder}. The paper keeps its PDF until you update it.`, {
-        action: {
-          label: 'Undo',
-          onClick: () =>
-            void undo()
-              .then(() => refreshFigureList(owner))
-              .catch((cause: unknown) => toast.error(`Undo failed. ${errorText(cause)}`))
-        }
-      })
-    } catch (cause) {
-      toast.error(`The figure was not moved. ${errorText(cause)}`)
     }
   }
 
@@ -169,40 +95,60 @@ export function useFigureListActions(input: {
         if (target.usages.length || target.paperCopy) {
           setConfirmDelete(target)
         } else {
-          await trash(target)
+          await trashFigureWithUndo(owner, target)
         }
         return
       case 'duplicate': {
         const slug = uniqueFigureSlug(target.slug, taken)
         try {
-          await saveIfOpen(target.slug)
+          await saveFigureIfOpen(target.slug)
           await duplicateFigure(owner, files, slug, folder)
           selectFigure(owner, { kind: 'figure', slug })
           await refreshFigureList(owner)
         } catch (cause) {
-          toast.error(`The figure was not duplicated. ${errorText(cause)}`)
+          toast.error(
+            translate(
+              'research.figures.actions.notDuplicated',
+              'The figure was not duplicated. {{reason}}',
+              { reason: figureActionErrorText(cause) }
+            )
+          )
         }
         return
       }
       case 'reveal':
         await revealFigure(owner, files)
         return
+      case 'copy-path':
+        await copyTextWithToast(
+          projectAbsolutePath(owner, figureFilePaths(target.folder, target.slug).scene),
+          translate('research.figures.actions.filePath', 'file path')
+        )
+        return
       case 'include':
         await window.api.ui.writeClipboardText(figureIncludeLine(target.slug))
         toast.success(
           target.folder === folder && !target.paperCopy
-            ? '\\includegraphics line copied. Use in paper puts the PDF there.'
-            : '\\includegraphics line copied.'
+            ? translate(
+                'research.figures.actions.includeCopiedHint',
+                '\\includegraphics line copied. Use in paper puts the PDF there.'
+              )
+            : translate('research.figures.actions.includeCopied', '\\includegraphics line copied.')
         )
         return
       case 'adopt':
-        await adopt(target)
+        await adoptFigureWithUndo(owner, target, { folder, manuscript })
         return
       case 'script':
         if (await figureScriptExists(owner, files)) {
           openProjectFileInEditor(owner, figureScriptPath(target.folder, target.slug))
         } else {
-          toast('This figure has no script yet; the agent writes one when it draws.')
+          toast(
+            translate(
+              'research.figures.actions.noScript',
+              'This figure has no script yet; the agent writes one when it draws.'
+            )
+          )
         }
     }
   }
@@ -213,15 +159,18 @@ export function useFigureListActions(input: {
     updateManuscript: boolean
   }): Promise<string | null> {
     if (!folder || !rename) {
-      return 'The figures folder is not known yet.'
+      return figuresFolderUnknownText()
     }
     const from = rename.slug
     // Why here too: the agent can start while this dialog is open.
     if (figureRenameBlocked(owner, from)) {
-      return FIGURE_RENAME_BLOCKED_MESSAGE
+      return figureRenameBlockedMessage()
     }
-    if (!(await saveIfOpen(from))) {
-      return 'The figure could not be saved first. Resolve the message on the canvas.'
+    if (!(await saveFigureIfOpen(from))) {
+      return translate(
+        'research.figures.actions.saveFirst',
+        'The figure could not be saved first. Resolve the message on the canvas.'
+      )
     }
     const open = useResearchFigures.getState().selected
     const wasOpen = open?.kind === 'figure' && open.slug === from
@@ -242,7 +191,13 @@ export function useFigureListActions(input: {
         { slug: from, title: rename.title },
         { slug: next.slug, title: next.title }
       ).catch((cause: unknown) =>
-        toast.error(`The figure's chat was not moved to its new name. ${errorText(cause)}`)
+        toast.error(
+          translate(
+            'research.figures.actions.chatNotMoved',
+            "The figure's chat was not moved to its new name. {{reason}}",
+            { reason: figureActionErrorText(cause) }
+          )
+        )
       )
       if (wasOpen) {
         selectFigure(owner, { kind: 'figure', slug: next.slug })
@@ -251,12 +206,23 @@ export function useFigureListActions(input: {
       setRename(null)
       if (updated) {
         toast.success(
-          `Renamed; updated ${updated} \\includegraphics line${updated === 1 ? '' : 's'}.`
+          translate(
+            'research.figures.actions.renamedLines',
+            'Renamed; updated {{count}} \\includegraphics lines.',
+            {
+              count: updated,
+              defaultValue_one: 'Renamed; updated {{count}} \\includegraphics line.'
+            }
+          )
         )
       }
       return null
     } catch (cause) {
-      return `The figure was not renamed. ${errorText(cause)}`
+      return translate(
+        'research.figures.actions.notRenamed',
+        'The figure was not renamed. {{reason}}',
+        { reason: figureActionErrorText(cause) }
+      )
     }
   }
 
@@ -273,7 +239,7 @@ export function useFigureListActions(input: {
       const target = confirmDelete
       setConfirmDelete(null)
       if (target) {
-        void trash(target, removePaperCopy)
+        void trashFigureWithUndo(owner, target, removePaperCopy)
       }
     }
   }

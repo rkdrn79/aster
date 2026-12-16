@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge'
+import { translate } from '@/i18n/i18n'
 import type { ResearchComputeProcessEntry } from './research-compute-usage'
 import { formatGpuMemory, formatGpuProcessAge } from './research-compute-format'
 
@@ -12,14 +13,26 @@ export function ResearchGpuProcessTable({
       <table className="w-full text-left text-xs">
         <thead className="text-2xs text-muted-foreground">
           <tr className="border-b border-border">
-            <th className="px-4 py-2 font-medium">Host</th>
+            <th className="px-4 py-2 font-medium">
+              {translate('research.computePage.processTable.host', 'Host')}
+            </th>
             <th className="px-2 py-2 font-medium">GPU</th>
             <th className="px-2 py-2 font-medium">PID</th>
-            <th className="px-2 py-2 font-medium">User</th>
-            <th className="px-2 py-2 text-right font-medium">Memory</th>
-            <th className="px-2 py-2 text-right font-medium">Running</th>
-            <th className="px-2 py-2 font-medium">Workspace</th>
-            <th className="px-4 py-2 font-medium">Command</th>
+            <th className="px-2 py-2 font-medium">
+              {translate('research.computePage.processTable.user', 'User')}
+            </th>
+            <th className="px-2 py-2 text-right font-medium">
+              {translate('research.computePage.processTable.memory', 'Memory')}
+            </th>
+            <th className="px-2 py-2 text-right font-medium">
+              {translate('research.computePage.processTable.running', 'Running')}
+            </th>
+            <th className="px-2 py-2 font-medium">
+              {translate('research.computePage.processTable.workspace', 'Workspace')}
+            </th>
+            <th className="px-4 py-2 font-medium">
+              {translate('research.computePage.processTable.command', 'Command')}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -30,13 +43,23 @@ export function ResearchGpuProcessTable({
             >
               <td className="max-w-32 truncate px-4 py-2">{entry.hostLabel}</td>
               <td className="whitespace-nowrap px-2 py-2">
-                {entry.device ? `GPU ${entry.device.index}` : 'Unknown'}
+                {entry.device
+                  ? `GPU ${entry.device.index}`
+                  : translate('research.computePage.processTable.unknown', 'Unknown')}
               </td>
               <td className="px-2 py-2 font-mono">{entry.process.pid}</td>
               <td className="whitespace-nowrap px-2 py-2">
                 <span className="inline-flex items-center gap-2">
-                  {entry.process.user ?? <span className="text-muted-foreground">hidden</span>}
-                  {entry.ownedByRemoteUser ? <Badge variant="outline">you</Badge> : null}
+                  {entry.process.user ?? (
+                    <span className="text-muted-foreground">
+                      {translate('research.computePage.processTable.hidden', 'hidden')}
+                    </span>
+                  )}
+                  {entry.ownedByRemoteUser ? (
+                    <Badge variant="outline">
+                      {translate('research.computePage.processTable.you', 'you')}
+                    </Badge>
+                  ) : null}
                 </span>
               </td>
               <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">

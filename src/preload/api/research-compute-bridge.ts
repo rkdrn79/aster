@@ -15,6 +15,10 @@ import type {
   ResearchComputeSampleParams
 } from '../../shared/research/research-compute-probe'
 import type {
+  ResearchSlurmJobLogParams,
+  ResearchSlurmJobLogResult
+} from '../../shared/research/research-slurm-job-log'
+import type {
   ResearchSlurmActionResult,
   ResearchSlurmCancelParams,
   ResearchSlurmSubmitParams
@@ -24,6 +28,8 @@ export type ResearchComputeApi = {
   sample: (params: ResearchComputeSampleParams) => Promise<ResearchComputeSample>
   cancelJob: (params: ResearchSlurmCancelParams) => Promise<ResearchSlurmActionResult>
   submitJob: (params: ResearchSlurmSubmitParams) => Promise<ResearchSlurmActionResult>
+  /** The log file a job writes, asked of its host with `scontrol show job`; reads only. */
+  jobLog: (params: ResearchSlurmJobLogParams) => Promise<ResearchSlurmJobLogResult>
   readLinks: () => Promise<ResearchComputeLinksDocument>
   saveLinks: (document: ResearchComputeLinksDocument) => Promise<ResearchComputeLinksDocument>
   previewTransfer: (
@@ -42,6 +48,7 @@ export const researchComputeApi: ResearchComputeApi = {
   sample: (params) => ipcRenderer.invoke('researchCompute:sample', params),
   cancelJob: (params) => ipcRenderer.invoke('researchCompute:cancelJob', params),
   submitJob: (params) => ipcRenderer.invoke('researchCompute:submitJob', params),
+  jobLog: (params) => ipcRenderer.invoke('researchCompute:jobLog', params),
   readLinks: () => ipcRenderer.invoke('researchCompute:readLinks'),
   saveLinks: (document) => ipcRenderer.invoke('researchCompute:saveLinks', document),
   previewTransfer: (request) => ipcRenderer.invoke('researchCompute:previewTransfer', request),

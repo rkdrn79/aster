@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { translate } from '@/i18n/i18n'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import {
   WRITING_SKELETON_SECTIONS,
@@ -60,7 +61,10 @@ export function ResearchWritingSkeletonPanel({
 
   async function confirm(lines: Record<string, string> | null): Promise<string | null> {
     if (!section) {
-      return 'This window cannot confirm skeletons; reload Aster.'
+      return translate(
+        'research.writing.skeleton.cannotConfirm',
+        'This window cannot confirm skeletons; reload Aster.'
+      )
     }
     const failure = await save(lines)
     if (failure) {
@@ -79,7 +83,13 @@ export function ResearchWritingSkeletonPanel({
         buildWritingSkeletonConfirmedPrompt(context, confirmed),
         buildWritingMessageContext(context).key
       )
-      return sent ? `Confirmed, but the Writing agent was not told: ${sent}` : null
+      return sent
+        ? translate(
+            'research.writing.skeleton.notTold',
+            'Confirmed, but the Writing agent was not told: {{reason}}',
+            { reason: sent }
+          )
+        : null
     } catch (cause) {
       return researchErrorText(cause)
     }

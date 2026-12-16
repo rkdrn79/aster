@@ -14,7 +14,13 @@ import type {
   FileExplorerOperationOwner,
   TreeNode
 } from '@/components/right-sidebar/file-explorer-types'
-import { createCompatibleRuntimeStatusResponseIfNeeded } from '@/runtime/runtime-compatibility-test-fixture'
+import {
+  createCompatibleRuntimeStatusResponse,
+  createCompatibleRuntimeStatusResponseIfNeeded
+} from '@/runtime/runtime-compatibility-test-fixture'
+import { clearRuntimeCompatibilityCacheForTests } from '@/runtime/runtime-rpc-client'
+import { RUNTIME_CAPABILITIES } from '../../../shared/protocol-version'
+import { FILE_TRASH_RUNTIME_CAPABILITY } from '../../../shared/file-trash'
 import { renameFileOnDisk } from '@/lib/rename-file'
 
 const { confirm, toastError } = vi.hoisted(() => ({
@@ -38,7 +44,7 @@ vi.mock('@/components/right-sidebar/fileExplorerUndoRedo', () => ({
   commitFileExplorerOp: vi.fn()
 }))
 vi.mock('@/i18n/i18n', () => ({ translate: (_key: string, fallback: string) => fallback }))
-vi.mock('sonner', () => ({ toast: { error: toastError } }))
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: toastError }) }))
 
 const initialState = useAppStore.getInitialState()
 const SSH_ID = 'ssh-target-1'
@@ -127,6 +133,7 @@ async function requestDelete(
 }
 
 beforeEach(() => {
+  clearRuntimeCompatibilityCacheForTests()
   confirm.mockReset().mockResolvedValue(true)
   toastError.mockReset()
   fsReadFile.mockReset().mockResolvedValue({ content: 'content', isBinary: false })
@@ -463,7 +470,60 @@ describe('file explorer deletion owner provenance', () => {
     expect(runtimeEnvironmentCall).not.toHaveBeenCalled()
   })
 
-  it('permanently deletes a paired-server worktree through its stamped runtime', async () => {
+  it('moves a paired-server file to the project trash through its stamped runtime, with no prompt', async () => {
+    useAppStore.setState({
+      settings: { activeRuntimeEnvironmentId: 'web-server-b' } as never,
+      repos: [
+        makeRepo({
+          id: LOCAL_REPO_ID,
+          path: '/tmp/project',
+          executionHostId: 'runtime:web-server-a'
+        })
+      ],
+      worktreesByRepo: { [LOCAL_REPO_ID]: [makeWorktree('runtime:web-server-a')] }
+    })
+    const owner = getFileExplorerOperationOwner(LOCAL_WORKTREE_ID)
+    runtimeEnvironmentCall.mockImplementation((args: { selector?: string; method: string }) => {
+      const runtimeId = args.selector ?? 'env-1'
+      return (
+        createCompatibleRuntimeStatusResponseIfNeeded(args, runtimeId) ?? {
+          id: 'rpc-1',
+          ok: true,
+          result: {
+            trashedRelativePath: '.aster/local/trash/2026-12-16T01-31-05-123Z/src/index.ts'
+          },
+          _meta: { runtimeId }
+        }
+      )
+    })
+
+    const { result } = renderDelete(LOCAL_WORKTREE_ID)
+    await requestDelete(result, localNode, owner)
+
+    await vi.waitFor(() =>
+      expect(runtimeEnvironmentCall).toHaveBeenCalledWith(
+        expect.objectContaining({ selector: 'web-server-a', method: 'files.trash' })
+      )
+    )
+    expect(confirm).not.toHaveBeenCalled()
+    expect(runtimeEnvironmentCall).not.toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'files.delete' })
+    )
+    expect(fsDeletePath).not.toHaveBeenCalled()
+  })
+
+  it('permanently deletes on a paired server without a project trash, after a prompt', async () => {
+    runtimeEnvironmentCall.mockImplementation((args: { selector?: string; method: string }) => {
+      const runtimeId = args.selector ?? 'env-1'
+      return args.method === 'status.get'
+        ? createCompatibleRuntimeStatusResponse(
+            runtimeId,
+            RUNTIME_CAPABILITIES.filter(
+              (capability) => capability !== FILE_TRASH_RUNTIME_CAPABILITY
+            )
+          )
+        : { id: 'rpc-1', ok: true, result: null, _meta: { runtimeId } }
+    })
     useAppStore.setState({
       settings: { activeRuntimeEnvironmentId: 'web-server-b' } as never,
       repos: [

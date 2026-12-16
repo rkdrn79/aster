@@ -15,6 +15,7 @@ import {
 } from './research-writing-agent-binding'
 import { sendWritingAgentRevision } from './research-writing-agent-send'
 import { writingAgentEditBlocker } from './research-writing-agent-edit-guard'
+import { translate } from '@/i18n/i18n'
 
 export type ResearchWritingReviseComposerProps = {
   selection: ManuscriptSelection | null
@@ -128,16 +129,41 @@ function ResearchWritingReviseComposerContent({
       if (result.status === 'invalid') {
         setMessage(result.reason)
       } else if (result.status === 'unconfirmed') {
-        setMessage('Delivery could not be confirmed. Check the Writing chat before sending again.')
+        setMessage(
+          translate(
+            'research.writing.revise.unconfirmed',
+            'Delivery could not be confirmed. Check the Writing chat before sending again.'
+          )
+        )
       } else if (result.status === 'not-ready') {
-        setMessage('The Writing chat is not ready yet. Try again shortly.')
+        setMessage(
+          translate(
+            'research.writing.revise.notReady',
+            'The Writing chat is not ready yet. Try again shortly.'
+          )
+        )
       } else if (result.status === 'not-writable') {
-        setMessage('The Writing chat did not accept the request. Your instruction is still here.')
+        setMessage(
+          translate(
+            'research.writing.revise.notWritable',
+            'The Writing chat did not accept the request. Your instruction is still here.'
+          )
+        )
       } else {
-        setMessage('The Writing chat did not confirm this request. Check the chat before retrying.')
+        setMessage(
+          translate(
+            'research.writing.revise.noConfirm',
+            'The Writing chat did not confirm this request. Check the chat before retrying.'
+          )
+        )
       }
     } catch {
-      setMessage('Could not confirm delivery. Check the Writing chat before sending again.')
+      setMessage(
+        translate(
+          'research.writing.revise.deliveryUnknown',
+          'Could not confirm delivery. Check the Writing chat before sending again.'
+        )
+      )
     } finally {
       sendingRef.current = false
       setSending(false)
@@ -150,7 +176,7 @@ function ResearchWritingReviseComposerContent({
   return createPortal(
     <div
       role="dialog"
-      aria-label="Revise selected manuscript passage"
+      aria-label={translate('research.writing.revise.dialog', 'Revise selected manuscript passage')}
       className="fixed z-[100] flex max-h-[min(70vh,420px)] w-[min(28rem,calc(100vw-24px))] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
       style={{ left, top }}
       onKeyDown={(event) => {
@@ -162,12 +188,14 @@ function ResearchWritingReviseComposerContent({
     >
       <div className="flex items-center gap-2 border-b border-border px-3 py-3">
         <MessageSquareText className="size-4 text-muted-foreground" aria-hidden />
-        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">Revise with Writing agent</h2>
+        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">
+          {translate('research.writing.revise.title', 'Revise with Writing agent')}
+        </h2>
         <Button
           type="button"
           size="icon-xs"
           variant="ghost"
-          aria-label="Close revision request"
+          aria-label={translate('research.writing.revise.close', 'Close revision request')}
           onClick={onClose}
         >
           <X aria-hidden />
@@ -187,13 +215,16 @@ function ResearchWritingReviseComposerContent({
           </blockquote>
         </div>
         <label className="block space-y-1 text-xs font-medium">
-          Instruction
+          {translate('research.writing.revise.instruction', 'Instruction')}
           <Textarea
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
             rows={3}
             autoFocus
-            placeholder="What should change in this passage?"
+            placeholder={translate(
+              'research.writing.revise.placeholder',
+              'What should change in this passage?'
+            )}
             className="resize-y"
             disabled={sending}
           />
@@ -206,7 +237,7 @@ function ResearchWritingReviseComposerContent({
       </div>
       <div className="flex justify-end gap-2 border-t border-border px-3 py-3">
         <Button type="button" size="sm" variant="outline" onClick={onClose} disabled={sending}>
-          Cancel
+          {translate('research.writing.revise.cancel', 'Cancel')}
         </Button>
         <Button
           type="button"
@@ -214,7 +245,9 @@ function ResearchWritingReviseComposerContent({
           disabled={sending || !instruction.trim()}
           onClick={() => void send()}
         >
-          {sending ? 'Sending…' : 'Send to Writing agent'}
+          {sending
+            ? translate('research.writing.revise.sending', 'Sending…')
+            : translate('research.writing.revise.send', 'Send to Writing agent')}
         </Button>
       </div>
     </div>,

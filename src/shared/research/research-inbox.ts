@@ -40,6 +40,11 @@ export const RESEARCH_GPU_HELD_METHODS = {
   cancelHeld: 'researchGpu.cancelHeld'
 } as const
 
+/** `researchRun.watchParked` (`rpc/methods/research-runs.ts`), person-only: what to do with the
+ *  wake-ups parked for a closed chat. */
+export const RESEARCH_WATCH_PARKED_ACTIONS = ['reopen', 'takeover'] as const
+export type ResearchWatchParkedAction = (typeof RESEARCH_WATCH_PARKED_ACTIONS)[number]
+
 // ---------------------------------------------------------------------------------------------
 // Decision binding.
 
@@ -84,6 +89,9 @@ export const RESEARCH_INBOX_ITEM_KINDS = [
   'skeleton',
   /** A watch whose wake-up could not be delivered to its agent. */
   'watch-failure',
+  /** Wake-ups kept for a chat whose tab was closed, one item per chat. `researchRun.watchParked`
+   *  reopens that chat and sends them, or (desktop card) moves them and its watches to another. */
+  'watch-parked',
   /** A hook notice: an agent repeating a failing step or hitting a blocked one. */
   'escalation',
   /** A SLURM job held behind the GPU budget: `researchGpu.release` or `researchGpu.cancelHeld`. */
@@ -113,6 +121,15 @@ export const researchInboxRefSchemas = {
   'claim-unbacked': z.object({ file: z.string().min(1).max(4096), count: z.number().int().min(1) }),
   skeleton: z.object({ section: slug }),
   'watch-failure': z.object({ watch: slug, run: nullableText }),
+  'watch-parked': z.object({
+    /** The closed chat's session id. */
+    owner: slug,
+    /** Its name as the host recorded it; null while unnamed. */
+    chat: z.string().max(200).nullable(),
+    /** Distinct jobs and Runs whose results wait. */
+    jobs: z.number().int().min(0),
+    runs: z.number().int().min(0)
+  }),
   escalation: z.object({
     notice: slug,
     rule: nullableText,
@@ -151,6 +168,7 @@ export const RESEARCH_INBOX_DECIDE_METHODS = {
   'claim-unbacked': null,
   skeleton: 'researchWriting.skeletonConfirm',
   'watch-failure': 'researchRun.watchWake',
+  'watch-parked': 'researchRun.watchParked',
   escalation: null,
   'held-job': 'researchGpu.release',
   'remote-run-paused': null
@@ -162,6 +180,38 @@ export type ResearchInboxDecideMethod = NonNullable<
 
 /** High: a push that must not wait for the digest (graph gates, placements, held jobs). */
 export type ResearchAttentionUrgency = 'high' | 'normal'
+
+/**
+ * The titles a host builds itself, by phrase, so a client can say them in its own language. A
+ * title that is the record's own text (a proposal's, a plan's, a claim's) has no key. `title`
+ * always carries the English words, for a client that does not know the key (an older phone, a
+ * newer host); new keys are added, never renamed or removed.
+ */
+export const RESEARCH_INBOX_TITLE_KEYS = [
+  /** `{ run }` */
+  'watch-failure.run',
+  'watch-failure.job',
+  'watch-parked',
+  /** `{ run, server }` */
+  'remote-run-paused',
+  /** `{ count, file }` */
+  'claim-unbacked',
+  /** `{ section }` */
+  'skeleton',
+  /** `{ jobId }` */
+  'held-job',
+  'escalation.loop-guard',
+  'escalation.loop-repeat',
+  'escalation.rule-escalation'
+] as const
+export type ResearchInboxTitleKey = (typeof RESEARCH_INBOX_TITLE_KEYS)[number]
+export type ResearchInboxTitleParams = Record<string, string | number>
+
+/** A title phrase and the values it names, as an item carries them. */
+export type ResearchInboxTitleWords = {
+  key: ResearchInboxTitleKey
+  params?: ResearchInboxTitleParams
+}
 
 const itemBase = z.object({
   /** Stable while the record waits: `<kind>:<worktreeId>:<ref ids>`. Push collapse keys on it. */
@@ -175,7 +225,15 @@ const itemBase = z.object({
   /** When the record started waiting, ISO 8601. */
   at: z.string().max(64),
   contentHash: researchContentHashSchema,
-  urgency: z.enum(['high', 'normal']).catch('normal')
+  urgency: z.enum(['high', 'normal']).catch('normal'),
+  /** The phrase `title` says, for a client to say in its own language; absent when the title is
+   *  the record's own text, and on hosts older than this field. An unknown key reads as absent. */
+  titleKey: z.enum(RESEARCH_INBOX_TITLE_KEYS).optional().catch(undefined),
+  /** What `titleKey` names (a run, a file, a count). */
+  titleParams: z
+    .record(z.string().max(40), z.union([z.string().max(400), z.number()]))
+    .optional()
+    .catch(undefined)
 })
 
 function itemSchema<K extends ResearchInboxItemKind>(kind: K) {
@@ -198,6 +256,7 @@ export const researchInboxItemSchema = z.discriminatedUnion('kind', [
   itemSchema('claim-unbacked'),
   itemSchema('skeleton'),
   itemSchema('watch-failure'),
+  itemSchema('watch-parked'),
   itemSchema('escalation'),
   itemSchema('held-job'),
   itemSchema('remote-run-paused')

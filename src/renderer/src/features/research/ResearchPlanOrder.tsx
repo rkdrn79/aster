@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -23,11 +24,17 @@ export function ResearchPlanOrder({
   const byId = new Map(cells.map((cell) => [cell.cell, cell]))
   return (
     <PlanSection
-      title="Run order"
+      title={translate('research.plan.order.title', 'Run order')}
       hint={
         approved
-          ? 'Approving proposed the first stage. Propose the next stage once its gate has passed.'
-          : 'Cheap stages first; each stage ends at a gate you confirm.'
+          ? translate(
+              'research.plan.order.hintApproved',
+              'Approving proposed the first stage. Propose the next stage once its gate has passed.'
+            )
+          : translate(
+              'research.plan.order.hint',
+              'Cheap stages first; each stage ends at a gate you confirm.'
+            )
       }
     >
       <ol className="space-y-3">
@@ -45,17 +52,32 @@ export function ResearchPlanOrder({
                   <span className="text-xs font-medium">{stage.name}</span>
                   <span className="font-mono text-2xs text-muted-foreground">{stage.id}</span>
                   <span className="text-2xs tabular-nums text-muted-foreground">
-                    {formatHours(stage.gpuHours)} GPU-h
                     {stage.budgetGpuHours !== null
-                      ? ` of ${formatHours(stage.budgetGpuHours)}`
-                      : ''}
+                      ? translate('research.plan.order.hoursOf', '{{hours}} of {{budget}} GPU-h', {
+                          hours: formatHours(stage.gpuHours),
+                          budget: formatHours(stage.budgetGpuHours)
+                        })
+                      : translate('research.plan.order.hours', '{{hours}} GPU-h', {
+                          hours: formatHours(stage.gpuHours)
+                        })}
                     {' · '}
-                    {kept.length} {kept.length === 1 ? 'run' : 'runs'}
+                    {translate('research.plan.order.runs', '{{count}} runs', {
+                      count: kept.length,
+                      defaultValue_one: '{{count}} run'
+                    })}
                   </span>
-                  {proposed ? <span className={TAG_CHIP}>{proposed} proposed</span> : null}
+                  {proposed ? (
+                    <span className={TAG_CHIP}>
+                      {translate('research.plan.order.proposed', '{{count}} proposed', {
+                        count: proposed
+                      })}
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-0.5 text-2xs text-muted-foreground">
-                  Gate: {stage.gate ?? 'none set'}
+                  {translate('research.plan.order.gate', 'Gate: {{gate}}', {
+                    gate: stage.gate ?? translate('research.plan.order.noGate', 'none set')
+                  })}
                 </p>
                 {kept.length ? (
                   <p className="mt-1 flex flex-wrap gap-1">
@@ -78,7 +100,11 @@ export function ResearchPlanOrder({
                     void onProposeStage(stage.id).finally(() => setBusy(null))
                   }}
                 >
-                  {busy === stage.id ? 'Proposing…' : `Propose ${stage.id} runs`}
+                  {busy === stage.id
+                    ? translate('research.plan.order.proposing', 'Proposing…')
+                    : translate('research.plan.order.propose', 'Propose {{stage}} runs', {
+                        stage: stage.id
+                      })}
                 </Button>
               ) : null}
             </li>

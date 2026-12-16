@@ -1,4 +1,5 @@
 import { localPointLabel } from './research-rebuttal-model.mjs'
+import { charsOverLimit, rebuttalCharLimits } from './research-rebuttal-venues.mjs'
 
 // Why .length: OpenReview checks a reply's length in UTF-16 units, which never undercounts.
 export function replyCharCount(value) {
@@ -105,7 +106,7 @@ export function assembleReviewerReplies(
   const mode = shared === 'general' || shared === 'repeat' ? shared : 'reviewer'
   const { replies, home } = planReviewerReplies(bundle, { round })
   const general = new Map(sharedClusters(bundle).map(({ cluster, label }) => [cluster.id, label]))
-  const limit = bundle.meta.limits.replyChars
+  const rule = rebuttalCharLimits(bundle.meta).reply
   return replies.map(({ reviewer, answers }) => {
     const missing = []
     const blocks = answers.map((answer) => {
@@ -125,8 +126,9 @@ export function assembleReviewerReplies(
       round,
       text,
       chars,
-      limit,
-      over: chars > limit,
+      limit: rule.limit,
+      perComment: rule.perComment,
+      over: charsOverLimit(chars, rule) > 0,
       missing,
       answers: answers.map((answer) => ({
         label: answer.label,
@@ -179,8 +181,15 @@ export function assembleGeneralResponse(bundle) {
     .filter(Boolean)
     .join('\n\n')
   const chars = replyCharCount(text)
-  const limit = bundle.meta.limits.generalChars
-  return { text, chars, limit, over: chars > limit, missing }
+  const rule = rebuttalCharLimits(bundle.meta).general
+  return {
+    text,
+    chars,
+    limit: rule.limit,
+    perComment: rule.perComment,
+    over: charsOverLimit(chars, rule) > 0,
+    missing
+  }
 }
 
 /** What still blocks posting: points without a cluster, empty drafts, and replies over the limit. */
@@ -195,13 +204,19 @@ export function rebuttalReadiness(bundle) {
       ...replies.filter((reply) => reply.over).map((reply) => reply.reviewer),
       ...(general.over ? ['general'] : [])
     ],
-    replies: replies.map(({ reviewer, round, chars, limit, over }) => ({
+    replies: replies.map(({ reviewer, round, chars, limit, perComment, over }) => ({
       reviewer,
       round,
       chars,
       limit,
+      perComment,
       over
     })),
-    general: { chars: general.chars, limit: general.limit, over: general.over }
+    general: {
+      chars: general.chars,
+      limit: general.limit,
+      perComment: general.perComment,
+      over: general.over
+    }
   }
 }

@@ -119,7 +119,9 @@ test('the state brief carries a Memory section inside its size, and none without
     await propose(project, { type: 'decision', summary: 'Use seeds 0-2 for every LoRA comparison' })
     const brief = await buildResearchStateBrief(project, {
       lastUserRequest: 'bf16 warmup?',
-      maxChars: 4000
+      maxChars: 4000,
+      // Why: the memories are reviewed at T0, so a real clock makes them stale two weeks later.
+      now: T0
     })
     assert.match(brief.markdown, /## Memory\n.*\n- lesson · project: Warmup of 500 steps/u)
     assert.match(brief.markdown, /Waiting for the person's review, not recalled yet: 1 candidate/u)

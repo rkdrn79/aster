@@ -1,4 +1,5 @@
 // The Writing agent pane's quick actions and when each can run.
+import { translate } from '@/i18n/i18n'
 
 export type WritingQuickActionId =
   | 'method-from-code'
@@ -23,43 +24,69 @@ export type WritingQuickActionState = {
   harness: boolean
 }
 
-const ACTIONS: readonly Omit<WritingQuickAction, 'disabledReason'>[] = [
+// Why a function: the labels follow the interface language, which can change after this module loads.
+const actions = (): readonly Omit<WritingQuickAction, 'disabledReason'>[] => [
   {
     id: 'method-from-code',
-    label: 'Write method from code',
-    detail: 'Reads the folders you pick, asks what code cannot show'
+    label: translate('research.writing.quick.method', 'Write method from code'),
+    detail: translate(
+      'research.writing.quick.methodDetail',
+      'Reads the folders you pick, asks what code cannot show'
+    )
   },
   {
     id: 'intro-from-skeleton',
-    label: 'Write intro from skeleton',
-    detail: 'Five-line logic you confirm, then the introduction'
+    label: translate('research.writing.quick.intro', 'Write intro from skeleton'),
+    detail: translate(
+      'research.writing.quick.introDetail',
+      'Five-line logic you confirm, then the introduction'
+    )
   },
   {
     id: 'results-from-runs',
-    label: 'Draft results from Runs',
-    detail: 'Every number through a claim tied to its Run'
+    label: translate('research.writing.quick.results', 'Draft results from Runs'),
+    detail: translate(
+      'research.writing.quick.resultsDetail',
+      'Every number through a claim tied to its Run'
+    )
   },
   {
     id: 'tighten',
-    label: 'Tighten selection',
-    detail: 'Shorter, scoped and cited, without losing a claim'
+    label: translate('research.writing.quick.tighten', 'Tighten selection'),
+    detail: translate(
+      'research.writing.quick.tightenDetail',
+      'Shorter, scoped and cited, without losing a claim'
+    )
   },
   {
     id: 'check',
-    label: 'Check writing',
-    detail: 'Lints citations, references, notation and claims'
+    label: translate('research.writing.menu.check', 'Check writing'),
+    detail: translate(
+      'research.writing.quick.checkDetail',
+      'Lints citations, references, notation and claims'
+    )
   }
 ]
 
 function disabledReason(id: WritingQuickActionId, state: WritingQuickActionState): string | null {
   if (!state.hasManuscript) {
-    return 'Set the main TeX file first.'
+    return translate('research.writing.quick.needMain', 'Set the main TeX file first.')
   }
   switch (id) {
     case 'tighten':
-      return state.hasSelection ? null : 'Select a passage in the TeX source first.'
+      return state.hasSelection
+        ? null
+        : translate(
+            'research.writing.quick.needSelection',
+            'Select a passage in the TeX source first.'
+          )
     case 'check':
-      return state.harness ? null : 'Writing check runs on local projects only.'
+      return state.harness
+        ? null
+        : translate(
+            'research.writing.quick.localOnly',
+            'Writing check runs on local projects only.'
+          )
     case 'method-from-code':
     case 'intro-from-skeleton':
     case 'results-from-runs':
@@ -68,7 +95,10 @@ function disabledReason(id: WritingQuickActionId, state: WritingQuickActionState
 }
 
 export function writingQuickActions(state: WritingQuickActionState): WritingQuickAction[] {
-  return ACTIONS.map((action) => ({ ...action, disabledReason: disabledReason(action.id, state) }))
+  return actions().map((action) => ({
+    ...action,
+    disabledReason: disabledReason(action.id, state)
+  }))
 }
 
 /** The actions a new chat starts from: drafting ones, not edits of text that must exist first. */

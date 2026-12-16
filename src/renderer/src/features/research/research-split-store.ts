@@ -53,7 +53,7 @@ function sameProject(side: ResearchSplitSide, target: ResearchSideTarget): boole
   return side.workspaceId === target.workspaceId && side.hostId === (target.hostId ?? null)
 }
 
-/** A project page as a side shows it: the Workbench is that side's Chats. */
+/** A project page as a side shows it: the hub is that side's Chats. */
 export function researchSidePageFor(view: string | undefined): ResearchWindowPage {
   if (isResearchWindowPage(view)) {
     return view

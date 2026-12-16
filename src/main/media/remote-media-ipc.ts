@@ -10,6 +10,7 @@ import {
 import { grantRemoteMediaPreview } from './media-preview-protocol'
 import {
   openRemoteMediaReader,
+  RemoteRuntimeCallError,
   type RemoteMediaAddress,
   type RemoteMediaTransport
 } from './remote-media-reader'
@@ -26,7 +27,7 @@ const remoteMediaRequestSchema = z
   .strict()
 
 /** A path inside the worktree: relative, no NUL, no `..` step. The host checks it again per read. */
-function isWorktreeRelativeMediaPath(relativePath: string): boolean {
+export function isWorktreeRelativeMediaPath(relativePath: string): boolean {
   if (
     relativePath.includes('\u0000') ||
     relativePath.startsWith('/') ||
@@ -69,7 +70,7 @@ export function runtimeEnvironmentMediaTransport(
       address.expectedEnvironmentPairingRevision
     )
     if (!response.ok) {
-      throw new Error(response.error.message)
+      throw new RemoteRuntimeCallError(response.error.code, response.error.message)
     }
     return response.result
   }

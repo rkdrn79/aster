@@ -20,8 +20,11 @@ import { writingQuickActions, type WritingQuickActionId } from './research-writi
 import { useWritingTexSelection } from './research-writing-tex-selection'
 import { researchRecordsReachable } from './research-host-records'
 import { useResearchWritingSkeletons } from './use-research-writing-skeletons'
+import { translate } from '@/i18n/i18n'
 
 export const WRITING_COMPOSER_PLACEHOLDER = 'Ask for a draft, a revision or a check…'
+const composerPlaceholder = (): string =>
+  translate('research.writing.agent.placeholder', WRITING_COMPOSER_PLACEHOLDER)
 
 /** The project's Writing chat, with quick requests and the skeleton the person confirms. */
 export function ResearchWritingAgentPane({
@@ -56,7 +59,13 @@ export function ResearchWritingAgentPane({
     harness: researchRecordsReachable(experiment.hostId)
   }).map((action) =>
     action.id === 'check' && !onOpenCheck
-      ? { ...action, disabledReason: 'Open the Writing page to check the manuscript.' }
+      ? {
+          ...action,
+          disabledReason: translate(
+            'research.writing.agent.openPage',
+            'Open the Writing page to check the manuscript.'
+          )
+        }
       : action
   )
 
@@ -113,13 +122,16 @@ export function ResearchWritingAgentPane({
       hostId={experiment.hostId}
       boundSessionId={boundSessionId}
       home={{ kind: 'writing', experimentId: null }}
-      title="Writing agent"
-      sessionLabel="Writing agent session"
-      composerPlaceholder={WRITING_COMPOSER_PLACEHOLDER}
+      title={translate('research.writing.pane.agentTab', 'Writing agent')}
+      sessionLabel={translate('research.writing.agent.session', 'Writing agent session')}
+      composerPlaceholder={composerPlaceholder()}
       emptyHint={
         <div className="flex w-full max-w-xs flex-col items-stretch gap-2">
           <p className="text-sm text-muted-foreground">
-            Start a writing chat for drafts and revisions, or begin with a request.
+            {translate(
+              'research.writing.agent.empty',
+              'Start a writing chat for drafts and revisions, or begin with a request.'
+            )}
           </p>
           <ResearchWritingStarters
             owner={owner}

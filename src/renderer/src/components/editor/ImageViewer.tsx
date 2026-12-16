@@ -3,6 +3,8 @@ import { Image as ImageIcon, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import ImageViewerPopup from './ImageViewerPopup'
+import { ImageViewerFileActions } from './ImageViewerFileActions'
+import { knownImageDimensions } from '@/runtime/runtime-media-url'
 import PdfViewer from './PdfViewer'
 import {
   type ApplyImageViewerZoomChange,
@@ -26,6 +28,8 @@ const FALLBACK_IMAGE_MIME_TYPE = 'image/png'
 
 type ImageViewerProps = {
   content: string
+  /** A URL to show instead of `content` (a paired server's image, read and cached by main). */
+  src?: string
   filePath: string
   mimeType?: string
   layout?: 'fill' | 'intrinsic'
@@ -39,6 +43,7 @@ type ImageViewerProps = {
 
 export default function ImageViewer({
   content,
+  src,
   filePath,
   mimeType = FALLBACK_IMAGE_MIME_TYPE,
   layout = 'fill',
@@ -52,24 +57,27 @@ export default function ImageViewer({
   const popupSurfaceRef = useRef<HTMLDivElement | null>(null)
   const [inlineSurfaceSize, setInlineSurfaceSize] = useState<ImageViewerSurfaceSize | null>(null)
   const [popupSurfaceSize, setPopupSurfaceSize] = useState<ImageViewerSurfaceSize | null>(null)
-  const [imageDimensions, setImageDimensions] = useState<ImageViewerImageDimensions | null>(null)
+  // Why seeded: a paired server's picture known from an earlier copy lays out before it loads.
+  const [imageDimensions, setImageDimensions] = useState<ImageViewerImageDimensions | null>(() =>
+    knownImageDimensions(src)
+  )
   const [failedPreviewSrc, setFailedPreviewSrc] = useState<string | null>(null)
 
   const filename = useMemo(() => filePath.split(/[/\\]/).pop() || filePath, [filePath])
   const cleanedContent = useMemo(() => content.replace(/\s/g, ''), [content])
-  const imageStateKey = `${filePath}\n${mimeType}\n${cleanedContent}`
+  const imageStateKey = `${filePath}\n${mimeType}\n${src ?? cleanedContent}`
   const [lastImageStateKey, setLastImageStateKey] = useState(imageStateKey)
   if (lastImageStateKey !== imageStateKey) {
     setLastImageStateKey(imageStateKey)
     setInlineZoom(1)
     setPopupZoom(1)
-    setImageDimensions(null)
+    setImageDimensions(knownImageDimensions(src))
   }
   const isPdf = mimeType === 'application/pdf'
   const isIntrinsicLayout = layout === 'intrinsic'
   const previewSrc = useMemo(
-    () => buildImageDataUri(mimeType, cleanedContent),
-    [cleanedContent, mimeType]
+    () => src ?? buildImageDataUri(mimeType, cleanedContent),
+    [cleanedContent, mimeType, src]
   )
   const imageError =
     (previewSrc === null && cleanedContent.length > 0) ||
@@ -355,11 +363,12 @@ export default function ImageViewer({
             {filename}
           </span>
           {imageDimensions && (
-            <span>
+            <span className="shrink-0 whitespace-nowrap">
               {imageDimensions.width} x {imageDimensions.height}
             </span>
           )}
-          <span>{estimatedSize}</span>
+          {src ? null : <span className="shrink-0 whitespace-nowrap">{estimatedSize}</span>}
+          <ImageViewerFileActions src={previewSrc} filename={filename} />
         </div>
       </div>
       <ImageViewerPopup

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
-import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   assembleAllReplies,
@@ -13,6 +12,8 @@ import type {
   RebuttalMeta,
   RebuttalSharedAnswerMode
 } from '../../../../research-harness/research-rebuttal-model.mjs'
+import { RebuttalLimitFields, RebuttalLimitHint } from './ResearchRebuttalLimitFields'
+import { RebuttalExportButton } from './ResearchRebuttalMenus'
 import { ResearchRebuttalSlotField } from './ResearchRebuttalSlotField'
 import { useRebuttalTranslationLookup } from './ResearchRebuttalTranslation'
 import { translatedBundle } from './research-rebuttal-translation-view'
@@ -62,6 +63,8 @@ export function ResearchRebuttalAssemble({
   const general = assembleGeneralResponse(bundle)
   const lookup = useRebuttalTranslationLookup()
   const translatedGeneral = output === 'general' && lookup ? translatedBundle(bundle, lookup) : null
+  const updateMeta = (change: (current: RebuttalMeta) => RebuttalMeta): void =>
+    void onUpdateMeta(change).then(setError)
 
   async function saveOutputs(): Promise<void> {
     try {
@@ -105,39 +108,12 @@ export function ResearchRebuttalAssemble({
         )}
         {output === 'pdf' ? null : (
           <>
-            <div className="space-y-1">
-              <label
-                htmlFor="rebuttal-reply-limit"
-                className="block text-2xs text-muted-foreground"
-              >
-                {output === 'general'
-                  ? translate('research.rebuttal.assemble.generalLimit', 'General limit')
-                  : translate('research.rebuttal.assemble.replyLimit', 'Reply limit')}
-              </label>
-              <Input
-                id="rebuttal-reply-limit"
-                key={`${output}:${output === 'general' ? meta.limits.generalChars : meta.limits.replyChars}`}
-                type="number"
-                min={200}
-                max={100000}
-                step={100}
-                disabled={readOnly}
-                className="h-6 w-24"
-                defaultValue={
-                  output === 'general' ? meta.limits.generalChars : meta.limits.replyChars
-                }
-                onBlur={(event) => {
-                  const value = Number(event.target.value)
-                  const key = output === 'general' ? 'generalChars' : 'replyChars'
-                  if (Number.isInteger(value) && value !== meta.limits[key]) {
-                    void onUpdateMeta((current) => ({
-                      ...current,
-                      limits: { ...current.limits, [key]: value }
-                    })).then(setError)
-                  }
-                }}
-              />
-            </div>
+            <RebuttalLimitFields
+              meta={meta}
+              general={output === 'general'}
+              readOnly={readOnly}
+              onUpdateMeta={updateMeta}
+            />
             <div className="space-y-1">
               <span className="block text-2xs text-muted-foreground">
                 {translate('research.rebuttal.assemble.sharedIn', 'Shared answers in')}
@@ -165,20 +141,21 @@ export function ResearchRebuttalAssemble({
                 ))}
               </ToggleGroup>
             </div>
-            {readOnly ? null : (
-              <Button
-                size="xs"
-                variant="ghost"
-                className="ml-auto"
-                onClick={() => void saveOutputs()}
-              >
-                <Save aria-hidden />{' '}
-                {translate('research.rebuttal.assemble.saveOutputs', 'Save to responses/')}
-              </Button>
-            )}
+            <span className="ml-auto flex items-center gap-1">
+              <RebuttalExportButton snapshot={snapshot} />
+              {readOnly ? null : (
+                <Button size="xs" variant="ghost" onClick={() => void saveOutputs()}>
+                  <Save aria-hidden />{' '}
+                  {translate('research.rebuttal.assemble.saveOutputs', 'Save to responses/')}
+                </Button>
+              )}
+            </span>
           </>
         )}
       </div>
+      {output === 'pdf' ? null : (
+        <RebuttalLimitHint meta={meta} onOpenPdf={only ? undefined : () => setOutput('pdf')} />
+      )}
       {savedAt && output !== 'pdf' ? (
         <p role="status" className="text-xs text-muted-foreground">
           {translate(
@@ -213,6 +190,8 @@ export function ResearchRebuttalAssemble({
                 text={reply.text}
                 chars={reply.chars}
                 limit={reply.limit}
+                perComment={reply.perComment}
+                over={reply.over}
                 missing={reply.missing}
               >
                 {reply.round > 1 ? null : (
@@ -285,6 +264,8 @@ export function ResearchRebuttalAssemble({
             text={general.text}
             chars={general.chars}
             limit={general.limit}
+            perComment={general.perComment}
+            over={general.over}
             missing={general.missing}
             translation={
               translatedGeneral && lookup

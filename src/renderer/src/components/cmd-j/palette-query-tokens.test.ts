@@ -4,6 +4,7 @@ import {
   isCmdJPaletteQueryOverTokenLimit,
   uniqueCmdJPaletteQueryTokens,
   normalizeCmdJPaletteQuery,
+  stripLeadingCmdJPaletteFiller,
   tokenizeCmdJPaletteQuery
 } from './palette-query-tokens'
 import { normalizePaletteText } from '@/lib/palette-match/normalized-text'
@@ -86,5 +87,24 @@ describe('Cmd+J palette query token ceiling', () => {
     // Why: this file's scoring tokenizer splits `1.4.182` into three, but the ceiling is a
     // whitespace-split query rule shared with the entity sections.
     expect(isCmdJPaletteQueryOverTokenLimit('08-13 1.4.182 orca/main #123')).toBe(false)
+  })
+})
+
+describe('Cmd+J palette leading filler', () => {
+  it('drops the filler a query opens with and keeps the words that name something', () => {
+    expect(stripLeadingCmdJPaletteFiller('open figures')).toBe('figures')
+    expect(stripLeadingCmdJPaletteFiller('go to project memory')).toBe('project memory')
+    expect(stripLeadingCmdJPaletteFiller('please show the library')).toBe('library')
+  })
+
+  it('returns null when there is nothing to strip or nothing would be left', () => {
+    expect(stripLeadingCmdJPaletteFiller('figures')).toBeNull()
+    expect(stripLeadingCmdJPaletteFiller('open the')).toBeNull()
+    expect(stripLeadingCmdJPaletteFiller('open x')).toBeNull()
+  })
+
+  it('keeps filler inside the query, where it can be part of a name', () => {
+    expect(stripLeadingCmdJPaletteFiller('open new terminal')).toBe('new terminal')
+    expect(stripLeadingCmdJPaletteFiller('new open terminal')).toBeNull()
   })
 })

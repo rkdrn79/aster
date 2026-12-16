@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { FigureStyle } from '../../../../research-harness/research-figures-style.mjs'
 import { buildInsertItem, type InsertItem } from './research-figure-insert-catalog'
+import { translate } from '@/i18n/i18n'
 
 /** The drag type a tile carries to the canvas: the item's key. */
 export const INSERT_DRAG_TYPE = 'application/x-aster-figure-insert'
@@ -84,7 +85,9 @@ export function ResearchFigureInsertTile({
           <button
             type="button"
             draggable
-            aria-label={`Insert ${item.name}`}
+            aria-label={translate('research.figures.insert.insert', 'Insert {{name}}', {
+              name: item.name
+            })}
             className="flex h-16 w-[88px] items-center justify-center overflow-hidden rounded-xl border border-border bg-background transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-foreground/30 hover:shadow-raised focus-visible:outline-2 focus-visible:outline-ring"
             onPointerLeave={() => setQuiet(false)}
             onClick={(event) => {
@@ -117,12 +120,21 @@ export function ResearchFigureInsertTile({
           <p className="mt-2 text-xs font-medium">{item.name}</p>
           <p className="text-xs text-muted-foreground">{item.description}</p>
           <p className="mt-1 text-2xs text-muted-foreground">
-            Click to insert · Shift-click to connect · drag onto the canvas
+            {translate(
+              'research.figures.insert.hint',
+              'Click to insert · Shift-click to connect · drag onto the canvas'
+            )}
           </p>
         </HoverCardContent>
       </HoverCard>
       <p className="mt-0.5 truncate text-center text-2xs text-muted-foreground" title={item.name}>
-        {item.saved ? `${item.saved.scope === 'project' ? 'Project' : 'Mine'} · ` : ''}
+        {item.saved
+          ? `${
+              item.saved.scope === 'project'
+                ? translate('research.figures.insert.scopeProject', 'Project')
+                : translate('research.figures.insert.scopeMine', 'Mine')
+            } · `
+          : ''}
         {item.name}
       </p>
       {actions ? (
@@ -130,16 +142,24 @@ export function ResearchFigureInsertTile({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              aria-label={`${item.name} options`}
+              aria-label={translate('research.figures.insert.options', '{{name}} options', {
+                name: item.name
+              })}
               className="absolute top-0.5 right-0.5 hidden size-5 items-center justify-center rounded bg-background/90 text-muted-foreground group-focus-within:flex group-hover:flex hover:text-foreground focus-visible:flex focus-visible:outline-2 focus-visible:outline-ring"
             >
               <MoreHorizontal className="size-4" aria-hidden />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={actions.rename}>Rename…</DropdownMenuItem>
-            <DropdownMenuItem onSelect={actions.update}>Update from selection</DropdownMenuItem>
-            <DropdownMenuItem onSelect={actions.remove}>Delete</DropdownMenuItem>
+            <DropdownMenuItem onSelect={actions.rename}>
+              {translate('research.figures.item.rename', 'Rename…')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={actions.update}>
+              {translate('research.figures.insert.update', 'Update from selection')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={actions.remove}>
+              {translate('research.figures.delete.submit', 'Delete')}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}

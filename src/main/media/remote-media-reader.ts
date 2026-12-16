@@ -13,9 +13,20 @@ export type RemoteMediaAddress = {
 /** One host call. Rejects on any failure, including an `ok: false` reply. */
 export type RemoteMediaTransport = (
   address: RemoteMediaAddress,
-  method: 'files.stat' | 'files.readChunk',
+  method: 'files.stat' | 'files.readChunk' | 'files.readPreview',
   params: Record<string, unknown>
 ) => Promise<unknown>
+
+/** A host's refusal, with its code, so an older host's `method_not_found` can be told apart. */
+export class RemoteRuntimeCallError extends Error {
+  constructor(
+    readonly code: string,
+    message: string
+  ) {
+    super(message)
+    this.name = 'RemoteRuntimeCallError'
+  }
+}
 
 export type RemoteMediaFileSnapshot = { size: number; isDirectory: boolean }
 
@@ -106,8 +117,10 @@ function isFileSnapshot(value: unknown): value is RemoteMediaFileSnapshot {
   return (
     typeof value === 'object' &&
     value !== null &&
-    typeof Reflect.get(value, 'size') === 'number' &&
-    typeof Reflect.get(value, 'isDirectory') === 'boolean'
+    'size' in value &&
+    typeof value.size === 'number' &&
+    'isDirectory' in value &&
+    typeof value.isDirectory === 'boolean'
   )
 }
 
@@ -115,8 +128,10 @@ function isChunk(value: unknown): value is RuntimeFileReadChunkResult {
   return (
     typeof value === 'object' &&
     value !== null &&
-    typeof Reflect.get(value, 'contentBase64') === 'string' &&
-    typeof Reflect.get(value, 'bytesRead') === 'number'
+    'contentBase64' in value &&
+    typeof value.contentBase64 === 'string' &&
+    'bytesRead' in value &&
+    typeof value.bytesRead === 'number'
   )
 }
 

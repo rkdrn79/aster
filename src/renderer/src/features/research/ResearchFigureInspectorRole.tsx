@@ -2,6 +2,7 @@ import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { Flame, Lock, Snowflake } from 'lucide-react'
 import {
   BADGES,
+  badgeLabel,
   addBadgeFiles,
   badgeFiles,
   badgeOf,
@@ -22,6 +23,7 @@ import {
   type RoleChoice
 } from './research-figure-roles'
 import { InspectorChip, InspectorHeading } from './ResearchFigureInspectorParts'
+import { translate } from '@/i18n/i18n'
 
 const OWNER_TYPES = new Set(['rectangle', 'ellipse', 'diamond', 'image'])
 
@@ -122,13 +124,33 @@ function RoleChips({ context, kind }: { context: InspectorContext; kind: Element
     context.commit(painted)
   }
   return (
-    <div className="grid grid-cols-2 gap-1 px-3" role="group" aria-label={`${kind} role`}>
+    <div
+      className="grid grid-cols-2 gap-1 px-3"
+      role="group"
+      aria-label={
+        kind === 'shape'
+          ? translate('research.figures.role.shapeAria', 'shape role')
+          : kind === 'arrow'
+            ? translate('research.figures.role.arrowAria', 'arrow role')
+            : translate('research.figures.role.textAria', 'text role')
+      }
+    >
       {choices.map((choice) => (
         <InspectorChip
           key={choice.role}
           pressed={current === choice.role}
           label={choice.label}
-          title={`${choice.label} ${kind === 'shape' ? 'box' : kind}`}
+          title={
+            kind === 'shape'
+              ? translate('research.figures.role.boxTip', '{{label}} box', { label: choice.label })
+              : kind === 'arrow'
+                ? translate('research.figures.role.arrowTip', '{{label}} arrow', {
+                    label: choice.label
+                  })
+                : translate('research.figures.role.textTip', '{{label}} text', {
+                    label: choice.label
+                  })
+          }
           onClick={() => apply(choice.role)}
         >
           <Swatch
@@ -155,7 +177,11 @@ export function InspectorRoleSection({
       {kinds.map((kind) => (
         <div key={kind}>
           <InspectorHeading>
-            {kind === 'shape' ? 'Box role' : kind === 'arrow' ? 'Line role' : 'Text'}
+            {kind === 'shape'
+              ? translate('research.figures.role.boxRole', 'Box role')
+              : kind === 'arrow'
+                ? translate('research.figures.role.lineRole', 'Line role')
+                : translate('research.figures.inspector.text', 'Text')}
           </InspectorHeading>
           <RoleChips context={context} kind={kind} />
         </div>
@@ -181,12 +207,16 @@ export function InspectorBadgeSection({
   const current = kinds.size === 1 ? [...kinds][0] : undefined
   return (
     <div>
-      <InspectorHeading>Badge</InspectorHeading>
-      <div className="grid grid-cols-4 gap-1 px-3" role="group" aria-label="Badge">
+      <InspectorHeading>{translate('research.figures.role.badge', 'Badge')}</InspectorHeading>
+      <div
+        className="grid grid-cols-4 gap-1 px-3"
+        role="group"
+        aria-label={translate('research.figures.role.badge', 'Badge')}
+      >
         <InspectorChip
           pressed={current === null}
-          label="None"
-          title="No badge"
+          label={translate('research.figures.role.none', 'None')}
+          title={translate('research.figures.role.noBadge', 'No badge')}
           onClick={() => void setBadge(context, null)}
         />
         {BADGES.map((badge) => {
@@ -196,7 +226,9 @@ export function InspectorBadgeSection({
               key={badge.kind}
               pressed={current === badge.kind}
               label=""
-              title={`${badge.label} badge`}
+              title={translate('research.figures.role.badgeTip', '{{label}} badge', {
+                label: badgeLabel(badge.kind)
+              })}
               onClick={() => void setBadge(context, badge.kind)}
             >
               <Icon aria-hidden className="mx-auto size-4" />

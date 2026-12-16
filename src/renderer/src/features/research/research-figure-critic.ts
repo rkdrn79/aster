@@ -19,6 +19,7 @@ import { currentFigurePromptModes } from './research-figure-reference-library'
 import type { FigureTarget } from './research-figures-export'
 import { useResearchRecords } from './research-records-store'
 import { RESEARCH_SKILLS } from './research-skill-pointers'
+import { translate } from '@/i18n/i18n'
 
 // Careful drawing's art director: a separate chat Aster starts for one figure, with the same agent
 // (and so the same model settings) as the figure's own chat. The Figure agent reaches it through
@@ -86,7 +87,13 @@ async function startCritic(
     startHereIfNoMainWindow: true
   })
   if ('error' in launched) {
-    return `The art director could not start: ${launched.error}`
+    return translate(
+      'research.figures.critic.failed',
+      'The art director could not start: {{reason}}',
+      {
+        reason: launched.error
+      }
+    )
   }
   await writeCarefulCritic(target.owner, target, {
     address: `orca_session_id:${launched.sessionId}`,

@@ -4,6 +4,7 @@ import {
   AppWindow,
   ChartLine,
   Columns2,
+  Copy,
   FolderOpen,
   FolderTree,
   Palette,
@@ -49,7 +50,9 @@ import type { ResearchHomeProject } from './research-home-projects'
 import { catalogOwnsHost } from '@/store/slices/project-group-owner-routing'
 import type { WorktreePurgeTarget } from '@/store/slices/worktree-helpers'
 import { folderWorkspaceKey } from '../../../../shared/workspace-scope'
-import { enterResearchWorkspace } from './research-navigation'
+import { enterResearchWorkspace, openResearchView } from './research-navigation'
+import { openResearchPanel } from './research-panel-dock-store'
+import { createResearchShellTerminal } from './research-terminal-launch'
 import { translate } from '@/i18n/i18n'
 import { startResearchAdoptInBackground } from './research-adopt-conversation'
 import { canOpenResearchSides, openResearchProjectBeside } from './research-split-open'
@@ -57,23 +60,33 @@ import { canOpenResearchSides, openResearchProjectBeside } from './research-spli
 // Index-aligned with REPO_COLORS, which names them only in comments.
 const COLOR_NAMES = ['Gray', 'Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Purple', 'Pink']
 
-/** Opens the project's workspace on the Workbench with a fresh terminal, as New Terminal Tab does. */
+function colorName(index: number, color: string): string {
+  const name = COLOR_NAMES[index]
+  return name ? translate(`research.projectMenu.colors.${name.toLowerCase()}`, name) : color
+}
+
+/** The project folder's path on its host, for "Copy path" (a server project copies the server path). */
+async function copyProjectPath(path: string): Promise<void> {
+  try {
+    await window.api.ui.writeClipboardText(path)
+    toast.success(translate('research.projectMenu.pathCopied', 'Path copied'), {
+      description: path
+    })
+  } catch {
+    toast.error(translate('research.projectMenu.copyFailed', "Couldn't copy the path"))
+  }
+}
+
+/** Opens the project's hub with a fresh terminal beside its chat, started in the background. */
 function openTerminalHere(project: ResearchHomeProject): void {
   const [primary] = project.workspaces
   enterResearchWorkspace(primary)
-  const state = useAppStore.getState()
-  if (state.activeWorktreeId !== primary.id) {
+  if (useAppStore.getState().activeWorktreeId !== primary.id) {
     return
   }
-  state.setActiveView('terminal')
-  const groupId =
-    state.activeGroupIdByWorktree[primary.id] ?? state.groupsByWorktree[primary.id]?.[0]?.id
-  if (groupId) {
-    void state.openNewTerminalTabInActiveWorkspace(groupId)
-    return
-  }
-  state.createTab(primary.id)
-  state.setActiveTabType('terminal', primary.id)
+  const tabId = createResearchShellTerminal(primary.id)
+  openResearchPanel({ kind: 'terminal', target: tabId }, { projectKey: project.key })
+  openResearchView('research-hub')
 }
 
 async function saveProjectIdentity(
@@ -97,7 +110,11 @@ async function saveProjectIdentity(
         repo ? { hostId: getRepoExecutionHostId(repo) } : undefined
       )
   if (!saved) {
-    toast.error(updates.name ? 'Project was not renamed' : 'Project color was not changed')
+    toast.error(
+      updates.name
+        ? translate('research.projectMenu.renameFailed', 'Project was not renamed')
+        : translate('research.projectMenu.colorFailed', 'Project color was not changed')
+    )
   }
 }
 
@@ -112,11 +129,15 @@ export function useResearchProjectRename(project: ResearchHomeProject): {
     dialog: (
       <ProjectGroupNameDialog
         open={renaming}
-        title="Rename project"
-        description={`The name ${PRODUCT_NAME} shows for this project. Its folder is not renamed.`}
+        title={translate('research.projectMenu.renameTitle', 'Rename project')}
+        description={translate(
+          'research.projectMenu.renameDescription',
+          'The name {{product}} shows for this project. Its folder is not renamed.',
+          { product: PRODUCT_NAME }
+        )}
         initialName={project.name}
-        confirmLabel="Rename"
-        fieldLabel="Project name"
+        confirmLabel={translate('research.projectMenu.renameConfirm', 'Rename')}
+        fieldLabel={translate('research.projectMenu.projectName', 'Project name')}
         onOpenChange={setRenaming}
         onSubmit={async (name) => {
           await saveProjectIdentity(project, { name })
@@ -166,23 +187,31 @@ export function useResearchFolderProjectRemoval(project: ResearchHomeProject): {
       <Dialog open={open} onOpenChange={(nextOpen) => !removing && setOpen(nextOpen)}>
         <DialogContent surface="security" className="max-w-sm sm:max-w-sm" showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle>Remove project from {PRODUCT_NAME}?</DialogTitle>
+            <DialogTitle>
+              {translate('research.projectMenu.removeTitle', 'Remove project from {{product}}?', {
+                product: PRODUCT_NAME
+              })}
+            </DialogTitle>
             <DialogDescription>
-              {project.name} and its folder workspaces will leave the {PRODUCT_NAME} list. Files
-              stay on their host. Conversations and open tabs for those workspaces may close. Git
-              projects inside this group remain listed separately.
+              {translate(
+                'research.projectMenu.removeDescription',
+                '{{name}} and its folder workspaces will leave the {{product}} list. Files stay on their host. Conversations and open tabs for those workspaces may close. Git projects inside this group remain listed separately.',
+                { name: project.name, product: PRODUCT_NAME }
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" disabled={removing} onClick={() => setOpen(false)}>
-              Cancel
+              {translate('research.projectMenu.cancel', 'Cancel')}
             </Button>
             <Button
               variant="destructive"
               disabled={removing}
               onClick={() => {
                 if (!groupId || !hostId) {
-                  toast.error('Project host is unavailable')
+                  toast.error(
+                    translate('research.projectMenu.hostUnavailable', 'Project host is unavailable')
+                  )
                   return
                 }
                 const targets = folderProjectRemovalTargets(project)
@@ -197,13 +226,23 @@ export function useResearchFolderProjectRemoval(project: ResearchHomeProject): {
                     if (removed) {
                       setOpen(false)
                     } else {
-                      toast.error('Project could not be removed from Aster')
+                      toast.error(
+                        translate(
+                          'research.projectMenu.removeFailed',
+                          'Project could not be removed from {{product}}',
+                          { product: PRODUCT_NAME }
+                        )
+                      )
                     }
                   })
                   .finally(() => setRemoving(false))
               }}
             >
-              {removing ? 'Removing…' : `Remove from ${PRODUCT_NAME}`}
+              {removing
+                ? translate('research.projectMenu.removing', 'Removing…')
+                : translate('research.projectMenu.removeConfirm', 'Remove from {{product}}', {
+                    product: PRODUCT_NAME
+                  })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -241,12 +280,12 @@ export function ResearchProjectMenuItems({
     <>
       <DropdownMenuItem onSelect={onRename}>
         <Pencil aria-hidden />
-        Rename…
+        {translate('research.projectMenu.rename', 'Rename…')}
       </DropdownMenuItem>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <Palette aria-hidden />
-          Color
+          {translate('research.projectMenu.color', 'Color')}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
           <DropdownMenuRadioGroup
@@ -256,7 +295,7 @@ export function ResearchProjectMenuItems({
             {REPO_COLORS.map((color, index) => (
               <DropdownMenuRadioItem key={color} value={color}>
                 <span className="size-3 rounded-full" style={{ backgroundColor: color }} />
-                {COLOR_NAMES[index] ?? color}
+                {colorName(index, color)}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -266,13 +305,13 @@ export function ResearchProjectMenuItems({
       {canOpenResearchSides() ? (
         <DropdownMenuItem onSelect={() => openResearchProjectBeside(primary)}>
           <Columns2 aria-hidden />
-          Open to the Side
+          {translate('research.projectMenu.openBeside', 'Open to the side')}
         </DropdownMenuItem>
       ) : null}
       {canOpenResearchPageWindows() ? (
         <DropdownMenuItem onSelect={() => openResearchProjectInNewWindow(primary)}>
           <AppWindow aria-hidden />
-          Open in New Window
+          {translate('research.projectMenu.openInWindow', 'Open in new window')}
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuItem
@@ -282,9 +321,13 @@ export function ResearchProjectMenuItems({
         <FolderOpen aria-hidden />
         {getRevealInFileManagerLabel()}
       </DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => void copyProjectPath(primary.path)}>
+        <Copy aria-hidden />
+        {translate('research.projectMenu.copyPath', 'Copy path')}
+      </DropdownMenuItem>
       <DropdownMenuItem onSelect={() => openTerminalHere(project)}>
         <SquareTerminal aria-hidden />
-        Open terminal here
+        {translate('research.projectMenu.openTerminal', 'Open terminal here')}
       </DropdownMenuItem>
       <DropdownMenuItem
         onSelect={() =>
@@ -301,11 +344,11 @@ export function ResearchProjectMenuItems({
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={onSlack}>
         <MessageSquare aria-hidden />
-        Slack connection…
+        {translate('research.projectMenu.slack', 'Slack connection…')}
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={onWandb}>
         <ChartLine aria-hidden />
-        W&B…
+        {translate('research.projectMenu.wandb', 'W&B…')}
       </DropdownMenuItem>
       {repo || project.projectGroupId ? (
         <>
@@ -325,7 +368,9 @@ export function ResearchProjectMenuItems({
             }}
           >
             <Trash2 aria-hidden />
-            Remove from {PRODUCT_NAME}…
+            {translate('research.projectMenu.remove', 'Remove from {{product}}…', {
+              product: PRODUCT_NAME
+            })}
           </DropdownMenuItem>
         </>
       ) : null}

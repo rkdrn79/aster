@@ -27,6 +27,7 @@ export type PhoneInboxAction =
   | { type: 'claim-refresh' }
   | { type: 'skeleton-confirm' }
   | { type: 'watch-wake' }
+  | { type: 'watch-reopen' }
   | { type: 'held-release' }
   | { type: 'held-cancel' }
   | { type: 'dismiss' }
@@ -119,6 +120,18 @@ export function phoneInboxRequest(
     case 'watch-wake':
       return item.kind === 'watch-failure'
         ? { method: item.decideMethod, params: { id: item.ref.watch } }
+        : null
+    case 'watch-reopen':
+      return item.kind === 'watch-parked'
+        ? {
+            method: item.decideMethod,
+            params: {
+              worktree: selector(item),
+              owner: item.ref.owner,
+              action: 'reopen',
+              expectedHash
+            }
+          }
         : null
     case 'held-release':
       return item.kind === 'held-job'

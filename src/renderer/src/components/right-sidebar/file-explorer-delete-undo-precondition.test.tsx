@@ -18,7 +18,7 @@ import {
 import { useFileDeletion } from './useFileDeletion'
 
 const mocks = vi.hoisted(() => ({
-  remove: vi.fn().mockResolvedValue(undefined),
+  remove: vi.fn().mockResolvedValue({}),
   write: vi.fn()
 }))
 vi.mock('@/components/confirmation-dialog-context', () => ({
@@ -37,7 +37,7 @@ vi.mock('@/runtime/runtime-file-read-client', () => ({
   readRuntimeFileContent: vi.fn().mockResolvedValue({ content: 'deleted body', isBinary: false })
 }))
 vi.mock('@/i18n/i18n', () => ({ translate: (_key: string, fallback: string) => fallback }))
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
 const initialState = useAppStore.getInitialState()
 const root = '/project'

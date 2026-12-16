@@ -21,8 +21,17 @@ import {
   InspectorIconButton,
   InspectorNumber
 } from './ResearchFigureInspectorParts'
+import { translate } from '@/i18n/i18n'
 
 const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const
+
+function lineStyleName(style: (typeof LINE_STYLES)[number]): string {
+  return style === 'solid'
+    ? translate('research.figures.line.solid', 'solid')
+    : style === 'dashed'
+      ? translate('research.figures.line.dashed', 'dashed')
+      : translate('research.figures.line.dotted', 'dotted')
+}
 
 /** A 14 px glyph of a line end, drawn pointing right (the start side is mirrored). */
 function EndGlyph({ end, mirrored }: { end: LineEnd; mirrored: boolean }): React.JSX.Element {
@@ -56,14 +65,24 @@ function EndRow({
   current: LineEnd | null
   onPick: (end: LineEnd) => void
 }): React.JSX.Element {
-  const name = side === 'start' ? 'Start' : 'End'
+  const name =
+    side === 'start'
+      ? translate('research.figures.line.start', 'Start')
+      : translate('research.figures.line.end', 'End')
   return (
-    <div role="group" aria-label={`${name} of the line`} className="flex items-center px-2">
+    <div
+      role="group"
+      aria-label={translate('research.figures.line.ofLine', '{{name}} of the line', { name })}
+      className="flex items-center px-2"
+    >
       <span className="w-12 shrink-0 pl-1 text-2xs text-muted-foreground">{name}</span>
       {LINE_ENDS.map((entry) => (
         <InspectorIconButton
           key={entry.end}
-          label={`${name}: ${entry.label.toLowerCase()}`}
+          label={translate('research.figures.line.endLabel', '{{name}}: {{end}}', {
+            name,
+            end: entry.label.toLowerCase()
+          })}
           pressed={current === entry.end}
           onClick={() => onPick(entry.end)}
         >
@@ -108,24 +127,32 @@ export function InspectorStyleSection({
   }
   return (
     <div className="pb-3">
-      <InspectorHeading>Line</InspectorHeading>
-      <div className="grid grid-cols-3 gap-1 px-3" role="group" aria-label="Line style">
+      <InspectorHeading>{translate('research.figures.line.heading', 'Line')}</InspectorHeading>
+      <div
+        className="grid grid-cols-3 gap-1 px-3"
+        role="group"
+        aria-label={translate('research.figures.line.style', 'Line style')}
+      >
         {LINE_STYLES.map((style) => (
           <InspectorChip
             key={style}
             pressed={current === style}
-            label={style}
-            title={`${style} line`}
+            label={lineStyleName(style)}
+            title={translate('research.figures.line.styleTip', '{{style}} line', {
+              style: lineStyleName(style)
+            })}
             onClick={() => paint({ strokeStyle: style })}
           />
         ))}
       </div>
       <div className="flex items-center gap-1 px-3 pt-1">
-        <span className="w-10 shrink-0 text-2xs text-muted-foreground">Width</span>
+        <span className="w-10 shrink-0 text-2xs text-muted-foreground">
+          {translate('research.figures.line.width', 'Width')}
+        </span>
         <div className="min-w-0 flex-1">
           <InspectorNumber
-            label="pt"
-            name="Line width in pt"
+            label={translate('research.figures.text.pt', 'pt')}
+            name={translate('research.figures.line.widthAria', 'Line width in pt')}
             value={width}
             mixed={width === null}
             step={0.25}
@@ -153,18 +180,25 @@ export function InspectorStyleSection({
         className="mx-3 mt-2 flex items-center gap-1 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         onClick={() => setCustom(!custom)}
       >
-        Custom… <ChevronDown className="size-4" aria-hidden />
+        {translate('research.figures.line.custom', 'Custom…')}{' '}
+        <ChevronDown className="size-4" aria-hidden />
       </button>
       {custom ? (
         <div className="space-y-2 px-3 pt-2 text-xs">
           {(['strokeColor', 'backgroundColor'] as const).map((field) => (
             <label key={field} className="flex items-center gap-2">
               <span className="w-14 text-muted-foreground">
-                {field === 'strokeColor' ? 'Outline' : 'Fill'}
+                {field === 'strokeColor'
+                  ? translate('research.figures.line.outline', 'Outline')
+                  : translate('research.figures.line.fill', 'Fill')}
               </span>
               <input
                 type="color"
-                aria-label={field === 'strokeColor' ? 'Outline colour' : 'Fill colour'}
+                aria-label={
+                  field === 'strokeColor'
+                    ? translate('research.figures.line.outlineColour', 'Outline colour')
+                    : translate('research.figures.line.fillColour', 'Fill colour')
+                }
                 value={
                   /^#[0-9a-f]{6}$/i.test(source[field]?.[field] ?? '')
                     ? source[field]?.[field]
@@ -177,10 +211,12 @@ export function InspectorStyleSection({
             </label>
           ))}
           <label className="flex items-center gap-2">
-            <span className="w-14 text-muted-foreground">Opacity</span>
+            <span className="w-14 text-muted-foreground">
+              {translate('research.figures.line.opacity', 'Opacity')}
+            </span>
             <input
               type="range"
-              aria-label="Opacity"
+              aria-label={translate('research.figures.line.opacity', 'Opacity')}
               min={10}
               max={100}
               step={10}

@@ -31,21 +31,67 @@ import {
   InspectorIconButton,
   InspectorNumber
 } from './ResearchFigureInspectorParts'
+import { translate } from '@/i18n/i18n'
 
 /** Whether the selection holds any label the Text size section can reach. */
 export function hasFigureText(context: InspectorContext): boolean {
   return figureTextTargets(context.selected, context.elements).length > 0
 }
 
-export const LABEL_H_ALIGNS: readonly { align: LabelHAlign; label: string; icon: LucideIcon }[] = [
-  { align: 'left', label: 'Label to the left of its box', icon: TextAlignStart },
-  { align: 'center', label: 'Label centred in its box', icon: TextAlignCenter },
-  { align: 'right', label: 'Label to the right of its box', icon: TextAlignEnd }
+// Why getters: the label follows the language when it is read, not when the module loads.
+export const LABEL_H_ALIGNS: readonly {
+  align: LabelHAlign
+  readonly label: string
+  icon: LucideIcon
+}[] = [
+  {
+    align: 'left',
+    get label() {
+      return translate('research.figures.text.left', 'Label to the left of its box')
+    },
+    icon: TextAlignStart
+  },
+  {
+    align: 'center',
+    get label() {
+      return translate('research.figures.text.center', 'Label centred in its box')
+    },
+    icon: TextAlignCenter
+  },
+  {
+    align: 'right',
+    get label() {
+      return translate('research.figures.text.right', 'Label to the right of its box')
+    },
+    icon: TextAlignEnd
+  }
 ]
-export const LABEL_V_ALIGNS: readonly { align: LabelVAlign; label: string; icon: LucideIcon }[] = [
-  { align: 'top', label: 'Label at the top of its box', icon: AlignVerticalJustifyStart },
-  { align: 'middle', label: 'Label in the middle of its box', icon: AlignVerticalJustifyCenter },
-  { align: 'bottom', label: 'Label at the bottom of its box', icon: AlignVerticalJustifyEnd }
+export const LABEL_V_ALIGNS: readonly {
+  align: LabelVAlign
+  readonly label: string
+  icon: LucideIcon
+}[] = [
+  {
+    align: 'top',
+    get label() {
+      return translate('research.figures.text.top', 'Label at the top of its box')
+    },
+    icon: AlignVerticalJustifyStart
+  },
+  {
+    align: 'middle',
+    get label() {
+      return translate('research.figures.text.middle', 'Label in the middle of its box')
+    },
+    icon: AlignVerticalJustifyCenter
+  },
+  {
+    align: 'bottom',
+    get label() {
+      return translate('research.figures.text.bottom', 'Label at the bottom of its box')
+    },
+    icon: AlignVerticalJustifyEnd
+  }
 ]
 
 type Edit = (elements: readonly ExcalidrawElement[]) => ExcalidrawElement[]
@@ -92,16 +138,19 @@ export function InspectorTextSection({
       <InspectorHeading
         aside={
           <span className="text-2xs text-muted-foreground tabular-nums">
-            {count} label{count === 1 ? '' : 's'}
+            {translate('research.figures.text.count', '{{count}} labels', {
+              count,
+              defaultValue_one: '{{count}} label'
+            })}
           </span>
         }
       >
-        Text size
+        {translate('research.figures.text.size', 'Text size')}
       </InspectorHeading>
       <div className="flex items-center gap-1 px-3">
         <div className="min-w-0 flex-1">
           <InspectorNumber
-            label="pt"
+            label={translate('research.figures.text.pt', 'pt')}
             value={pt}
             mixed={pt === null}
             step={FIGURE_TEXT_STEP_PT}
@@ -111,21 +160,31 @@ export function InspectorTextSection({
           />
         </div>
         <InspectorAction
-          label={`Smaller by ${FIGURE_TEXT_STEP_PT} pt (⌘⇧<)`}
+          label={translate('research.figures.text.smaller', 'Smaller by {{step}} pt (⌘⇧<)', {
+            step: FIGURE_TEXT_STEP_PT
+          })}
           onClick={() => apply(edits.step(-FIGURE_TEXT_STEP_PT))}
         >
           <AArrowDown aria-hidden />
         </InspectorAction>
         <InspectorAction
-          label={`Bigger by ${FIGURE_TEXT_STEP_PT} pt (⌘⇧>)`}
+          label={translate('research.figures.text.bigger', 'Bigger by {{step}} pt (⌘⇧>)', {
+            step: FIGURE_TEXT_STEP_PT
+          })}
           onClick={() => apply(edits.step(FIGURE_TEXT_STEP_PT))}
         >
           <AArrowUp aria-hidden />
         </InspectorAction>
       </div>
       {boxed.length ? (
-        <div role="group" aria-label="Label in its box" className="flex items-center px-2 pt-1">
-          <span className="w-12 shrink-0 pl-1 text-2xs text-muted-foreground">In box</span>
+        <div
+          role="group"
+          aria-label={translate('research.figures.text.inBoxAria', 'Label in its box')}
+          className="flex items-center px-2 pt-1"
+        >
+          <span className="w-12 shrink-0 pl-1 text-2xs text-muted-foreground">
+            {translate('research.figures.text.inBox', 'In box')}
+          </span>
           {LABEL_H_ALIGNS.map(({ align, label, icon: Icon }) => (
             <InspectorIconButton
               key={align}

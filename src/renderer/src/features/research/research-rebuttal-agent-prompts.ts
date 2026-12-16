@@ -2,6 +2,10 @@ import { withAsterContext } from '../../../../shared/aster-context-block'
 import { POINT_TYPES } from '../../../../research-harness/research-rebuttal-model.mjs'
 import { slotText } from '../../../../research-harness/research-rebuttal-records.mjs'
 import {
+  rebuttalCharLimits,
+  rebuttalLimitSentence
+} from '../../../../research-harness/research-rebuttal-venues.mjs'
+import {
   REBUTTAL_GUIDE_LINE,
   REGROUP_LINE,
   applies,
@@ -36,12 +40,23 @@ export const REBUTTAL_QUICK_ACTIONS: readonly { request: RebuttalAgentRequest; l
   { request: { kind: 'limits' }, label: 'Check against limits' }
 ]
 
+/** Step 3 of a draft: how long each reviewer's whole reply may be under this rebuttal's rule. */
+function replyFitLine(snapshot: RebuttalSnapshot): string {
+  const { limit, perComment } = rebuttalCharLimits(snapshot.bundle.meta).reply
+  if (limit === null) {
+    return "3. Keep answers short: the rebuttal is a one-page PDF, so there is no character limit, but every reply must fit that page's worth of content."
+  }
+  return perComment
+    ? `3. Keep answers short; each OpenReview comment holds ${limit} characters, and a longer reply is posted as several.`
+    : `3. Keep answers short enough that each reviewer's reply fits ${limit} characters together with their other answers.`
+}
+
 function header(snapshot: RebuttalSnapshot, turn: string, language: ReadingLanguageId): string[] {
   const { meta } = snapshot.bundle
   const slug = meta.slug
   return [
     `You are the Rebuttal agent of this research project, writing on the authors' side. The rebuttal "${meta.name}"${meta.venue ? ` for ${meta.venue}` : ''} lives in ${JSON.stringify(rebuttalAbsolutePath(snapshot.owner, snapshot.directory))} (slug ${slug}).`,
-    `Reviews: ${meta.reviewers.map((reviewer) => `${reviewer.id}${reviewer.label ? ` (${reviewer.label})` : ''}`).join(', ') || 'none yet'} in reviews/<ID>.md; later replies from a reviewer are follow-up rounds in followups.json. Reply limit: ${meta.limits.replyChars} characters per reviewer reply, ${meta.limits.generalChars} for the general response, ${meta.limits.pdfPages} page(s) for the PDF.`,
+    `Reviews: ${meta.reviewers.map((reviewer) => `${reviewer.id}${reviewer.label ? ` (${reviewer.label})` : ''}`).join(', ') || 'none yet'} in reviews/<ID>.md; later replies from a reviewer are follow-up rounds in followups.json. ${rebuttalLimitSentence(meta)}`,
     REBUTTAL_GUIDE_LINE,
     `Write every rebuttal file through the harness: run \`aster research harness-path\` for the cli.mjs path H, then \`node H/cli.mjs rebuttal … --rebuttal ${slug} --json\`. Pass JSON with \`--file -\` on stdin or from a temporary file outside the project. Aster shows each change on its Rebuttal page as soon as you save it.`,
     `Pass --turn ${turn} and a short --request "what you were asked" on every \`rebuttal response\`, \`clusters set\` and \`points set\` command.`,
@@ -95,7 +110,7 @@ function draftBody(snapshot: RebuttalSnapshot, scope: RebuttalDraftScope): strin
       : []),
     "1. Read the cluster, its points' quotes, the plan, the related part of the manuscript, and the Experiments and Runs it relies on.",
     '2. Write the answer in Markdown: the first sentence answers the concern; then evidence (numbers with their Run), what changes in the paper, and nothing else. Polite, direct, no flattery. One answer serves every reviewer in the cluster.',
-    `3. Keep answers short enough that each reviewer's reply fits ${snapshot.bundle.meta.limits.replyChars} characters together with their other answers.`,
+    replyFitLine(snapshot),
     `4. Save each with \`rebuttal response set --cluster C<k> --file -\` (status becomes drafting) and record each promise for the camera-ready with \`rebuttal promises add --text … --cluster C<k>\`. ${applies(snapshot) ? 'Your answer replaces a reply that has text (the person can undo it), so build on what is already written rather than starting over.' : 'Written text stays until the person accepts your version; you still send your best answer.'}`,
     '5. If an experiment is needed and not run, say so and propose it; do not launch runs unless I ask.'
   ]

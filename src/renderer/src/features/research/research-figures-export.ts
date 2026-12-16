@@ -18,6 +18,7 @@ import {
   writeProjectLargeText,
   type ProjectFileOwner
 } from './research-project-files'
+import { translate } from '@/i18n/i18n'
 
 export type FigureTarget = { owner: ProjectFileOwner; folder: string; slug: string }
 /** What an export reads: the editor's canvas, or a scene restored off-screen (background). */
@@ -130,7 +131,7 @@ export async function writeFigureExports(
 ): Promise<void> {
   const render = window.api.researchFigures?.renderExports
   if (!render) {
-    throw new Error('Update Aster to export figures.')
+    throw new Error(translate('research.figures.export.update', 'Update Aster to export figures.'))
   }
   const { page, options } = await settledExportInput(api, sceneText, renderer === 'editor')
   registerPaperFonts(FONT_FAMILY)

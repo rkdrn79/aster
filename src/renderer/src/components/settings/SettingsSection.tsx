@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils'
 import { useAppStore } from '../../store'
 import type { SettingsSearchEntry } from './settings-search'
 import { matchesSettingsSearch } from './settings-search'
+import { SettingsSectionReset } from './SettingsSectionReset'
+import { sectionHasDefaults } from './settings-section-defaults'
 
 // Why: avoids threading `activeSectionId` through every <SettingsSection /> call
 // site in Settings.tsx — the page wraps its content tree in this provider.
@@ -84,7 +86,12 @@ export function SettingsSection({
           </h2>
           <p className="max-w-3xl text-[13px] leading-5 text-muted-foreground">{description}</p>
         </div>
-        {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
+        {headerAction || sectionHasDefaults(id) ? (
+          <div className="flex shrink-0 items-center gap-2">
+            {headerAction}
+            <SettingsSectionReset sectionId={id} title={title} />
+          </div>
+        ) : null}
       </div>
       {/* Why: the rows sit in one calm grouped card, a surface step up from the page, so a
           section reads as a single block of choices rather than a loose list. */}

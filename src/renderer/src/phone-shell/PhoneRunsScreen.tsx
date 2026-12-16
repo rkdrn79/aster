@@ -10,6 +10,7 @@ import { compareRunsNewestFirst, listPhoneRuns, type PhoneRunSummary } from './p
 import { PhoneEmptyState, PhoneScrollBody, PhoneSection } from './PhoneListLayout'
 import { PhoneRunRow } from './PhoneRunRow'
 import { usePhoneProjects } from './use-phone-projects'
+import { translate } from '@/i18n/i18n'
 
 export function openPhoneRun(summary: PhoneRunSummary): void {
   usePhoneNavigation.getState().push({
@@ -57,11 +58,18 @@ export function PhoneRunsScreen(): React.JSX.Element {
       <PhoneScrollBody>
         <PhoneEmptyState
           icon={FlaskConical}
-          title={loading && failures.length === 0 ? 'Reading Runs…' : 'No Runs yet'}
+          title={
+            loading && failures.length === 0
+              ? translate('web.phone.runs.reading', 'Reading Runs…')
+              : translate('web.phone.runs.none', 'No Runs yet')
+          }
         >
           {failures.length > 0
             ? failures.join('\n')
-            : 'Runs launched through the Aster harness appear here from each project’s .aster/ folder.'}
+            : translate(
+                'web.phone.runs.hint',
+                'Runs launched through the Aster harness appear here from each project’s .aster/ folder.'
+              )}
         </PhoneEmptyState>
       </PhoneScrollBody>
     )

@@ -78,7 +78,8 @@ export function VirtualizedList<TRow>({
   scrollElement,
   estimateRowHeightPx = VIRTUALIZED_LIST_ROW_HEIGHT_PX,
   announceListPosition = false,
-  hasUnloadedRows
+  hasUnloadedRows,
+  minRows = VIRTUALIZED_LIST_MIN_ROWS
 }: {
   rows: readonly TRow[]
   getRowKey: (row: TRow) => string
@@ -98,10 +99,13 @@ export function VirtualizedList<TRow>({
   // Why: a caller that pages in rows holds fewer than exist, and announcing the loaded count as the
   // total is the mis-statement aria-setsize exists to prevent — ARIA spells that unknown total -1.
   hasUnloadedRows?: boolean
+  // Why: a caller that packs entries into lines (a grid of cards) decides on its entry count;
+  // its line count alone would leave a long grid unwindowed.
+  minRows?: number
 }): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)
   const [scrollMargin, setScrollMargin] = useState(0)
-  const virtualize = rows.length >= VIRTUALIZED_LIST_MIN_ROWS
+  const virtualize = rows.length >= minRows
 
   // Why: the list shares its scroller with headers and sibling lists, so the
   // virtualizer needs this list's offset inside that scroller. Measure on mount

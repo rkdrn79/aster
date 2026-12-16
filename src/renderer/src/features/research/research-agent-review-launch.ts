@@ -11,6 +11,7 @@ import type { ResearchAgentIdentity } from '../../../../shared/research/research
 import type { AgentReviewSetup } from './research-agent-review-prompt'
 import { researchErrorText } from './research-error-text'
 import { researchHarnessBridge } from './use-research-harness-experiment'
+import { showResearchTabInHub } from './research-hub-chat-open'
 import { openChatInResearchWindow } from './research-window-surface'
 import { withResearchChatSkill } from './research-skill-invocation'
 import { RESEARCH_SKILLS, type ResearchSkill } from './research-skill-pointers'
@@ -99,10 +100,14 @@ export function researchChatTab(workspaceId: string, sessionId: string): Tab | u
   )
 }
 
-/** Shows a research chat tab in the Workbench, or in a research window's own Chats section. */
+/** Shows a research chat in its project's hub, in a research window's own Chats section, or in
+ *  the Code layout when the Research layout is off. */
 export function openResearchChatTab(workspaceId: string, sessionId: string): void {
   const tab = researchChatTab(workspaceId, sessionId)
   if (tab && openChatInResearchWindow(workspaceId, tab.id)) {
+    return
+  }
+  if (tab && showResearchTabInHub(workspaceId, sessionId)) {
     return
   }
   if (tab) {

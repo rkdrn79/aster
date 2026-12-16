@@ -98,8 +98,10 @@ export const HOST_OPERATION_OWNERSHIP = {
   worktree: 'host'
 } as const satisfies Record<string, HostOperationOwnership>
 
-/** Method overrides for scope-picked forge reads and streams without a subscription name. */
+/** Method overrides for scope-picked forge reads, streams without a subscription name, and host work worth naming. */
 const HOST_OPERATION_METHOD_OWNERSHIP = {
+  // A zip of a folder is built, and held between chunk calls, on the host that owns the folder.
+  'files.archive': 'host',
   'desktopBrowserBridge.attach': 'stream',
   'github.project.listAccessible': 'scope-picked',
   'github.project.listViews': 'scope-picked',

@@ -14,7 +14,7 @@ import { useFileDeletion } from './useFileDeletion'
 const { save, quiesce, remove, confirm, toastError } = vi.hoisted(() => ({
   save: vi.fn().mockResolvedValue(undefined),
   quiesce: vi.fn().mockResolvedValue(undefined),
-  remove: vi.fn().mockResolvedValue(undefined),
+  remove: vi.fn().mockResolvedValue({}),
   confirm: vi.fn().mockResolvedValue(true),
   toastError: vi.fn()
 }))
@@ -37,7 +37,7 @@ vi.mock('@/components/right-sidebar/fileExplorerUndoRedo', () => ({
   commitFileExplorerOp: vi.fn()
 }))
 vi.mock('@/i18n/i18n', () => ({ translate: (_key: string, fallback: string) => fallback }))
-vi.mock('sonner', () => ({ toast: { error: toastError } }))
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: toastError }) }))
 
 const initialState = useAppStore.getInitialState()
 const root = '/same/project'

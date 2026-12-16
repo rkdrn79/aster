@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   formatUtcOffset,
   parseDeadlineZone,
@@ -92,7 +93,8 @@ export function formatShortMonth(epochMs: number, timeZone: string, locale: stri
 export function formatStatedTime(wallClock: string, timezone: string): string {
   const time = wallClock.replace('T', ' ').replace(/^(\S+ \d{2}:\d{2}):\d{2}$/, '$1')
   const zone = parseDeadlineZone(timezone)
-  const stated = timezone.trim() || 'no timezone'
+  const stated =
+    timezone.trim() || translate('research.deadlinesPage.format.noTimezone', 'no timezone')
   const offset =
     zone?.kind === 'offset' && !/^(?:UTC|GMT)[+-]/i.test(stated)
       ? ` (${formatUtcOffset(zone.minutes)})`
@@ -108,15 +110,38 @@ export function deadlineTone(epochMs: number, now: number): DeadlineTone {
   return remaining < 2 * DAY ? 'urgent' : remaining < 14 * DAY ? 'soon' : 'later'
 }
 
-export function formatCountdown(epochMs: number, now: number): string {
-  const remaining = epochMs - now
-  const span = Math.abs(remaining)
+/** `3d 4h`, `5h 20m` or `12m`: the two largest units that are not zero. */
+function formatSpan(span: number): string {
   const days = Math.floor(span / DAY)
   const hours = Math.floor((span % DAY) / HOUR)
   const minutes = Math.floor((span % HOUR) / MINUTE)
-  const amount =
-    days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
-  return remaining < 0 ? `Closed ${amount} ago` : `${amount} left`
+  if (days > 0) {
+    return translate('research.deadlinesPage.format.daysHours', '{{days}}d {{hours}}h', {
+      days,
+      hours
+    })
+  }
+  return hours > 0
+    ? translate('research.deadlinesPage.format.hoursMinutes', '{{hours}}h {{minutes}}m', {
+        hours,
+        minutes
+      })
+    : translate('research.deadlinesPage.format.minutes', '{{minutes}}m', { minutes })
+}
+
+export function formatCountdown(epochMs: number, now: number): string {
+  const remaining = epochMs - now
+  const amount = formatSpan(Math.abs(remaining))
+  return remaining < 0
+    ? translate('research.deadlinesPage.format.closedAgo', 'Closed {{amount}} ago', { amount })
+    : translate('research.deadlinesPage.format.left', '{{amount}} left', { amount })
+}
+
+/** How long until a window such as a rebuttal period opens. */
+export function formatOpensIn(opensMs: number, now: number): string {
+  return translate('research.deadlinesPage.format.opensIn', 'Opens in {{amount}}', {
+    amount: formatSpan(Math.abs(opensMs - now))
+  })
 }
 
 /** Compact D-day text for narrow chrome such as the navigation badge. */
@@ -124,7 +149,9 @@ export function formatDayCount(epochMs: number, now: number): string {
   const remaining = epochMs - now
   return remaining >= DAY
     ? `D-${Math.floor(remaining / DAY)}`
-    : `${Math.max(1, Math.ceil(remaining / HOUR))}h`
+    : translate('research.deadlinesPage.format.hours', '{{hours}}h', {
+        hours: Math.max(1, Math.ceil(remaining / HOUR))
+      })
 }
 
 /** Instants for the first day of `count` consecutive months in `timeZone`, starting with `now`'s. */

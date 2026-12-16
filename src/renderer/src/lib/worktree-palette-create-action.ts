@@ -28,6 +28,24 @@ export function getWorktreePaletteCreateActionState({
 }
 
 /**
+ * Whether ⌘K offers "Create worktree" for what was typed. A Research project lives in a folder
+ * or repo the person already opened, so that layout never offers it, not even for a task URL.
+ */
+export function resolveWorktreePaletteCreateAction(args: {
+  query: string
+  deferredQuery: string
+  hasTaskUrl: boolean
+  researchLayout: boolean
+}): WorktreePaletteCreateActionState {
+  const typed = getWorktreePaletteCreateActionState({ query: args.deferredQuery })
+  const createWorktreeName = args.hasTaskUrl ? args.query.trim() : typed.createWorktreeName
+  return {
+    createWorktreeName,
+    showCreateAction: !args.researchLayout && (typed.showCreateAction || args.hasTaskUrl)
+  }
+}
+
+/**
  * cmdk auto-selects the first item once the controlled value is empty, so a
  * query that matches nothing would leave Create armed for Enter. Creation
  * therefore needs an explicit gesture — a recognized task URL is the one intent

@@ -17,6 +17,7 @@ import {
 import type { MathInk, MathPreview } from './ResearchFigureMathPopover'
 import type { SceneBox } from './ResearchFigureCanvasOverlays'
 import { isTypingTarget } from './use-figure-attachments'
+import { translate } from '@/i18n/i18n'
 
 type MathTarget = { kind: 'edit'; imageId: string } | { kind: 'new'; x: number; baseline: number }
 export type OpenMath = {
@@ -34,11 +35,16 @@ export function figureInks(elements: readonly ExcalidrawElement[]): MathInk[] {
   const page = figurePage(elements)
   const style = figureStyle(page?.style, page?.accent)
   return [
-    { name: 'Ink', color: style.ink },
-    { name: 'Line', color: style.line },
-    { name: 'Muted', color: style.muted },
-    { name: `Accent (${style.accentName})`, color: style.accentColor.stroke },
-    { name: 'Loss', color: LOSS_COLOR.stroke }
+    { name: translate('research.figures.math.inkInk', 'Ink'), color: style.ink },
+    { name: translate('research.figures.math.inkLine', 'Line'), color: style.line },
+    { name: translate('research.figures.math.inkMuted', 'Muted'), color: style.muted },
+    {
+      name: translate('research.figures.math.inkAccent', 'Accent ({{name}})', {
+        name: style.accentName
+      }),
+      color: style.accentColor.stroke
+    },
+    { name: translate('research.figures.math.inkLoss', 'Loss'), color: LOSS_COLOR.stroke }
   ]
 }
 

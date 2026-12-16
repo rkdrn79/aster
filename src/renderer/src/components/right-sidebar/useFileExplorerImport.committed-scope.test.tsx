@@ -11,7 +11,9 @@ vi.mock('@/runtime/runtime-file-import-client', () => ({
 vi.mock('./file-explorer-operation-owner', () => ({
   captureFileExplorerOperationGuard: () => ({ route: {}, assertCurrent: vi.fn() })
 }))
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
+vi.mock('sonner', () => ({
+  toast: { error: vi.fn(), loading: () => 'progress', success: vi.fn(), dismiss: vi.fn() }
+}))
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -48,7 +50,7 @@ it('keeps native drops on committed scope when a new scope render suspends', asy
   })
 
   function Probe({ scope, suspend = false }: { scope: string; suspend?: boolean }) {
-    const ownerRef = useFileExplorerImport({
+    const { ownerRef } = useFileExplorerImport({
       worktreeId: 'wt',
       worktreePath: '/repo',
       displayRootPath: scope,

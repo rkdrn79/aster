@@ -3,6 +3,7 @@ import '@excalidraw/excalidraw/index.css'
 import './research-figure-canvas.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { hashElementsVersion } from '@excalidraw/excalidraw'
+import { useTranslation } from 'react-i18next'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import type { FigureSwatch } from '../../../../research-harness/research-figures-style.mjs'
@@ -10,6 +11,7 @@ import { parseFigureText } from './research-figure-document'
 import { warnFigureRepairs } from './research-figure-sync-merge'
 import {
   UI_OPTIONS,
+  figureExcalidrawLang,
   fitFigureInView,
   libraryItems,
   saveLibrary
@@ -52,6 +54,7 @@ import { useFigureAsk, useFigurePendingAreas } from './use-figure-ask'
 import { useFigureAttachments } from './use-figure-attachments'
 import { useFigureCanvasObserver } from './use-figure-canvas-observer'
 import { useFigureFileSync } from './use-figure-file-sync'
+import { translate } from '@/i18n/i18n'
 
 type Props = {
   owner: ProjectFileOwner
@@ -64,6 +67,7 @@ type Props = {
 
 export default function ResearchFigureEditor(props: Props): React.JSX.Element {
   const { owner, folder, slug, manuscript, scope, onAgentAsked } = props
+  const { i18n } = useTranslation()
   const target = useMemo(() => ({ owner, folder, slug }), [owner, folder, slug])
   const areas = useFigurePendingAreas()
   const settleApiRef = useRef<ExcalidrawImperativeAPI | null>(null)
@@ -258,7 +262,7 @@ export default function ResearchFigureEditor(props: Props): React.JSX.Element {
           UIOptions: UI_OPTIONS,
           aiEnabled: false,
           name: slug,
-          langCode: 'en'
+          langCode: figureExcalidrawLang(i18n.language)
         }}
         onUserInput={noteUserInput}
         onSave={() => void save()}
@@ -267,13 +271,21 @@ export default function ResearchFigureEditor(props: Props): React.JSX.Element {
           <ResearchFigureAskBox
             title={
               ask.kind === 'area'
-                ? 'Generate in this area'
-                : `Ask about ${figureSelectionText(items)}`
+                ? translate('research.figures.ask.areaTitle', 'Generate in this area')
+                : translate('research.figures.ask.selectionTitle', 'Ask about {{what}}', {
+                    what: figureSelectionText(items)
+                  })
             }
             placeholder={
               ask.kind === 'area'
-                ? 'e.g. a transformer encoder block with 3 stacked layers'
-                : 'e.g. make these consistent, or add arrows between these'
+                ? translate(
+                    'research.figures.ask.areaHint',
+                    'e.g. a transformer encoder block with 3 stacked layers'
+                  )
+                : translate(
+                    'research.figures.ask.selectionHint',
+                    'e.g. make these consistent, or add arrows between these'
+                  )
             }
             anchor={anchorBox ? viewportBox(anchorBox, viewport) : null}
             chips={ask.kind === 'selection' ? ASK_CHIPS : undefined}

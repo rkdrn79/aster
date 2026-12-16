@@ -39,8 +39,12 @@ import { ResearchRunMetricTable } from './ResearchRunMetricTable'
 import type { ResearchRunSummary } from '../../../../shared/research/research-run-summary'
 import { ResearchRunNotes } from './ResearchRunNotes'
 import { ResearchRunInspectorActions } from './ResearchRunInspectorActions'
+import { saveRunLog } from './research-run-actions'
+import { isWebClientLocation } from '@/lib/web-client-location'
 import { openManuscriptInEditor } from './research-writing-open-editor'
 import { useResearchRunWandb } from './ResearchWandbLinks'
+import { useResearchHostOutage } from './use-research-host-outage'
+import { ResearchRunReadNotice } from './ResearchRunReadNotice'
 
 export function attachedFileNote(): string {
   return translate(
@@ -254,6 +258,8 @@ export function RunInspector({
   const reportedBy = reportedByText(run.reportedBy)
   const logPath = run.logPath
   const wandb = useResearchRunWandb(run, manifest)
+  // Why: a server that is not connected is one quiet line, not a red error under every file read.
+  const outage = useResearchHostOutage(run.hostId)
 
   return (
     <div className={cn(RAISED_CARD, 'space-y-5 p-5')}>
@@ -296,24 +302,13 @@ export function RunInspector({
           wandbUrl={wandb.url}
         />
       </div>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {observation
-            ? translate(
-                'research.runs.refreshFailedShowingLast',
-                "Couldn't refresh; showing the last read. {{error}}",
-                { error }
-              )
-            : error}
-        </p>
-      ) : null}
-      {manifestError ? (
-        <p role="alert" className="text-xs text-destructive">
-          {translate('research.runs.manifestUnavailable', 'run.json unavailable: {{error}}', {
-            error: manifestError
-          })}
-        </p>
-      ) : null}
+      <ResearchRunReadNotice
+        outage={outage}
+        error={error}
+        manifestError={manifestError}
+        anyFileError={Boolean(logError || configError)}
+        hasObservation={observation !== null}
+      />
       <ResearchExperimentWorkspaceRunFindings run={run} findings={findings} />
       {busy && !observation ? (
         <p className="text-sm text-muted-foreground">
@@ -370,10 +365,11 @@ export function RunInspector({
           key={run.id}
           path={logPath}
           log={log}
-          error={logNote && !log?.text ? null : logError}
+          error={(logNote && !log?.text) || outage ? null : logError}
           absentNote={logNote}
           failed={status.state === 'failed'}
           onOpenFull={logOpenable ? () => openRunFile(run, logPath) : undefined}
+          onSave={logOpenable && !isWebClientLocation() ? () => saveRunLog(run) : undefined}
         />
       ) : null}
       {attachedFile ? null : <ResearchRunMediaSection run={run} />}
@@ -387,7 +383,9 @@ export function RunInspector({
                 ? ` · ${translate('research.runs.configUnavailable', 'unavailable')}`
                 : ''}
           </h3>
-          {configError ? <p className="text-xs text-destructive">{configError}</p> : null}
+          {configError && !outage ? (
+            <p className="text-xs text-destructive">{configError}</p>
+          ) : null}
           {config !== null ? (
             <pre className="scrollbar-sleek mt-2 max-h-56 overflow-auto rounded-lg bg-muted/70 p-3 text-xs whitespace-pre-wrap dark:bg-muted/55">
               {config.slice(0, 100_000)}

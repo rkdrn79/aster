@@ -9,6 +9,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { translate } from '@/i18n/i18n'
 import {
   Select,
   SelectContent,
@@ -35,14 +36,35 @@ export type CustomDeadlinePrefill = Pick<
   'title' | 'label' | 'timezone' | 'editionId' | 'stage'
 >
 
-const STATED_ZONES = [
-  { value: 'AoE', label: 'AoE (Anywhere on Earth, UTC-12)' },
-  { value: 'UTC', label: 'UTC' },
-  { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
-  { value: 'America/New_York', label: 'Eastern Time (ET)' },
-  { value: 'Europe/Paris', label: 'Central European Time (CET)' },
-  { value: 'Asia/Shanghai', label: 'China (UTC+8)' }
-]
+/** The zones conferences usually state, named in the UI language when asked. */
+function statedZones(): { value: string; label: string }[] {
+  return [
+    {
+      value: 'AoE',
+      label: translate('research.deadlinesPage.custom.zoneAoe', 'AoE (Anywhere on Earth, UTC-12)')
+    },
+    { value: 'UTC', label: 'UTC' },
+    {
+      value: 'America/Los_Angeles',
+      label: translate('research.deadlinesPage.custom.zonePacific', 'Pacific Time (PT)')
+    },
+    {
+      value: 'America/New_York',
+      label: translate('research.deadlinesPage.custom.zoneEastern', 'Eastern Time (ET)')
+    },
+    {
+      value: 'Europe/Paris',
+      label: translate(
+        'research.deadlinesPage.custom.zoneCentralEurope',
+        'Central European Time (CET)'
+      )
+    },
+    {
+      value: 'Asia/Shanghai',
+      label: translate('research.deadlinesPage.custom.zoneChina', 'China (UTC+8)')
+    }
+  ]
+}
 
 function DialogBody({
   displayTimeZone,
@@ -58,18 +80,26 @@ function DialogBody({
   onClose: () => void
 }): React.JSX.Element {
   const system = systemTimeZone()
+  const statedList = statedZones()
   const extraZones = [system, prefill?.timezone].filter(
-    (zone): zone is string => Boolean(zone) && !STATED_ZONES.some((entry) => entry.value === zone)
+    (zone): zone is string => Boolean(zone) && !statedList.some((entry) => entry.value === zone)
   )
   const zones = [
-    ...STATED_ZONES,
+    ...statedList,
     ...[...new Set(extraZones)].map((zone) => ({
       value: zone,
-      label: zone === system ? `This computer (${zone.replace(/_/g, ' ')})` : zone
+      label:
+        zone === system
+          ? translate('research.deadlinesPage.zone.thisComputer', 'This computer ({{zone}})', {
+              zone: zone.replace(/_/g, ' ')
+            })
+          : zone
     }))
   ]
   const [title, setTitle] = useState(prefill?.title ?? '')
-  const [label, setLabel] = useState(prefill?.label ?? 'Paper submission')
+  const [label, setLabel] = useState(
+    prefill?.label ?? translate('research.deadlinesPage.custom.defaultLabel', 'Paper submission')
+  )
   const [day, setDay] = useState('')
   const [time, setTime] = useState('23:59')
   const [timezone, setTimezone] = useState(prefill?.timezone ?? 'AoE')
@@ -83,11 +113,21 @@ function DialogBody({
     event.preventDefault()
     const trimmedLink = link.trim()
     if (!title.trim() || !label.trim() || !preview) {
-      setError('Enter a conference name, milestone and date.')
+      setError(
+        translate(
+          'research.deadlinesPage.custom.missingFields',
+          'Enter a conference name, milestone and date.'
+        )
+      )
       return
     }
     if (trimmedLink && !/^https?:\/\/\S+$/i.test(trimmedLink)) {
-      setError('Links must start with http:// or https://.')
+      setError(
+        translate(
+          'research.deadlinesPage.custom.badLink',
+          'Links must start with http:// or https://.'
+        )
+      )
       return
     }
     setSaving(true)
@@ -104,7 +144,15 @@ function DialogBody({
       })
       onClose()
     } catch (cause) {
-      setError(`Deadline was not saved. ${String(cause)}`)
+      setError(
+        translate(
+          'research.deadlinesPage.custom.saveFailed',
+          'Deadline was not saved. {{reason}}',
+          {
+            reason: String(cause)
+          }
+        )
+      )
     } finally {
       setSaving(false)
     }
@@ -114,17 +162,32 @@ function DialogBody({
     <DialogContent className="sm:max-w-lg">
       <form onSubmit={(event) => void submit(event)}>
         <DialogHeader>
-          <DialogTitle>{prefill ? `Add ${prefill.title} date` : 'Add a deadline'}</DialogTitle>
+          <DialogTitle>
+            {prefill
+              ? translate('research.deadlinesPage.custom.titlePrefill', 'Add {{title}} date', {
+                  title: prefill.title
+                })
+              : translate('research.deadlinesPage.custom.title', 'Add a deadline')}
+          </DialogTitle>
           <DialogDescription>
             {prefill
-              ? 'Neither data source lists this date yet. '
-              : 'For workshops or venues missing from the list. '}
-            Enter the time as the call for papers states it; it is converted to your time zone.
+              ? translate(
+                  'research.deadlinesPage.custom.descriptionPrefill',
+                  'Neither data source lists this date yet.'
+                )
+              : translate(
+                  'research.deadlinesPage.custom.descriptionManual',
+                  'For workshops or venues missing from the list.'
+                )}{' '}
+            {translate(
+              'research.deadlinesPage.custom.descriptionStated',
+              'Enter the time as the call for papers states it; it is converted to your time zone.'
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="my-4 space-y-3 text-xs">
           <label className="block space-y-1 font-medium text-foreground">
-            Conference or workshop
+            {translate('research.deadlinesPage.custom.conference', 'Conference or workshop')}
             <Input
               autoFocus={!prefill}
               disabled={Boolean(prefill)}
@@ -136,7 +199,7 @@ function DialogBody({
             />
           </label>
           <label className="block space-y-1 font-medium text-foreground">
-            Milestone
+            {translate('research.deadlinesPage.custom.milestone', 'Milestone')}
             <Input
               value={label}
               onChange={(event) => setLabel(event.target.value)}
@@ -146,7 +209,7 @@ function DialogBody({
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block space-y-1 font-medium text-foreground">
-              Date
+              {translate('research.deadlinesPage.custom.date', 'Date')}
               <Input
                 type="date"
                 value={day}
@@ -155,7 +218,7 @@ function DialogBody({
               />
             </label>
             <label className="block space-y-1 font-medium text-foreground">
-              Time
+              {translate('research.deadlinesPage.custom.time', 'Time')}
               <Input
                 type="time"
                 value={time}
@@ -165,9 +228,17 @@ function DialogBody({
             </label>
           </div>
           <div className="space-y-1">
-            <p className="font-medium text-foreground">Stated time zone</p>
+            <p className="font-medium text-foreground">
+              {translate('research.deadlinesPage.custom.statedZone', 'Stated time zone')}
+            </p>
             <Select value={timezone} onValueChange={setTimezone}>
-              <SelectTrigger className="w-full" aria-label="Stated time zone">
+              <SelectTrigger
+                className="w-full"
+                aria-label={translate(
+                  'research.deadlinesPage.custom.statedZone',
+                  'Stated time zone'
+                )}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -180,7 +251,7 @@ function DialogBody({
             </Select>
           </div>
           <label className="block space-y-1 font-medium text-foreground">
-            Link (optional)
+            {translate('research.deadlinesPage.custom.link', 'Link (optional)')}
             <Input
               value={link}
               onChange={(event) => setLink(event.target.value)}
@@ -190,8 +261,10 @@ function DialogBody({
           </label>
           {preview ? (
             <p className="rounded-md bg-muted px-3 py-2 text-muted-foreground">
-              Your time: {formatDeadlineDateTime(preview.epochMs, displayTimeZone, locale)}{' '}
-              {formatZoneOffset(preview.epochMs, displayTimeZone, locale)}
+              {translate('research.deadlinesPage.custom.yourTime', 'Your time: {{time}} {{zone}}', {
+                time: formatDeadlineDateTime(preview.epochMs, displayTimeZone, locale),
+                zone: formatZoneOffset(preview.epochMs, displayTimeZone, locale)
+              })}
             </p>
           ) : null}
           {error ? (
@@ -202,10 +275,10 @@ function DialogBody({
         </div>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {translate('research.deadlinesPage.custom.cancel', 'Cancel')}
           </Button>
           <Button type="submit" disabled={saving}>
-            Add deadline
+            {translate('research.deadlinesPage.addDeadline', 'Add deadline')}
           </Button>
         </DialogFooter>
       </form>

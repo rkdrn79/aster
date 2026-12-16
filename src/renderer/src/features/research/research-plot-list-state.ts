@@ -18,7 +18,11 @@ const listStates = new Map<string, PlotStateSlot<PlotState>>()
  */
 export const readPlotListState: PlotStateReader<PlotState> = (owner, plot, pngSignature) =>
   limitThumbnailRead(() =>
-    readPlotState(owner, { ...plot, png: plot.png && largeFileBytes(pngSignature) === null })
+    readPlotState(
+      owner,
+      { ...plot, png: plot.png && largeFileBytes(pngSignature) === null },
+      pngSignature
+    )
   )
 
 /** A plot's list state, read once `wanted` (its entry nears the viewport). */

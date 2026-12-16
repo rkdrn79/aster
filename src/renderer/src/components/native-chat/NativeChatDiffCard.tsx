@@ -196,6 +196,7 @@ export function NativeChatDiffCard({
             className="min-w-0 truncate text-chat-foreground"
             // A deleted file has nothing left to open.
             onLinkClick={file.changeKind === 'deleted' ? undefined : onLinkClick}
+            opensDiff
           />
           <DiffLineCounts added={file.added} removed={file.removed} size="sm" />
           {file.truncated ? (

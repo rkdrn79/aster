@@ -5,36 +5,63 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { parseHostAuthorityKey } from '../../shared/host-authority'
 import type {
-  ResearchSynctexPdfParams,
+  ResearchSynctexFailure,
   ResearchSynctexPdfResult,
-  ResearchSynctexRangesParams,
   ResearchSynctexRangesResult,
-  ResearchSynctexSourceParams,
-  ResearchSynctexSourceResult
+  ResearchSynctexRect,
+  ResearchSynctexSourceResult,
+  ResearchSynctexWorkspace
 } from '../../preload/api/research-synctex-bridge'
 import { isDescendantOrEqual } from '../ipc/filesystem-path-containment'
 import { resolveLocalRequestPath } from '../ipc/local-file-access-resolution'
+import { sharedRemoteFileCache } from '../media/remote-file-store'
+import {
+  isWorktreeRelativeMediaPath,
+  runtimeEnvironmentMediaTransport
+} from '../media/remote-media-ipc'
+import type { RemoteMediaTransport } from '../media/remote-media-reader'
 import { mainProcessState } from '../startup/main-process-state'
 import { readResearchDocument } from './research-repository'
+import { parseSynctex, type SynctexDocument } from './research-synctex'
 import {
-  parseSynctex,
-  synctexSourceAt,
-  synctexSourceRanges,
-  type SynctexDocument
-} from './research-synctex'
-import { synctexPdfLocation } from './research-synctex-forward'
+  COMPILE_IN_ASTER,
+  MAX_SYNCTEX_TEXT_BYTES,
+  lookupSynctexPdf,
+  lookupSynctexRanges,
+  lookupSynctexSource,
+  synctexErrorResult,
+  type SynctexMap
+} from './research-synctex-lookup'
+import { createRemoteSynctexReader, type RemoteSynctexReader } from './research-synctex-remote'
 
-const MAX_SYNCTEX_BYTES = 64 * 1024 * 1024
+const filePath = z.string().min(1).max(4096)
+// Either an Experiment on this computer (older callers) or a project's workspace, never both.
 const pdfTarget = {
-  experimentId: z.string().uuid(),
-  pdfPath: z.string().min(1).max(4096),
-  pageNumber: z.number().int().min(1).max(100_000)
+  experimentId: z.string().uuid().optional(),
+  workspace: z
+    .object({
+      hostId: z.string().min(1).max(512),
+      workspaceId: z.string().min(1).max(512),
+      workspacePath: filePath
+    })
+    .strict()
+    .optional(),
+  pdfPath: filePath,
+  mainSourcePath: filePath.optional()
 }
+const oneOwner = (target: { experimentId?: string; workspace?: unknown }): boolean =>
+  (target.experimentId === undefined) !== (target.workspace === undefined)
+const ownerMessage = { message: 'Name either an Experiment or a workspace.' }
+const pageNumber = z.number().int().min(1).max(100_000)
 const coordinate = z.number().finite()
-const sourceAtSchema = z.object({ ...pdfTarget, x: coordinate, y: coordinate }).strict()
+const sourceAtSchema = z
+  .object({ ...pdfTarget, pageNumber, x: coordinate, y: coordinate })
+  .strict()
+  .refine(oneOwner, ownerMessage)
 const rangesSchema = z
   .object({
     ...pdfTarget,
+    pageNumber,
     rects: z
       .array(
         z.object({ x: coordinate, y: coordinate, width: coordinate, height: coordinate }).strict()
@@ -43,22 +70,17 @@ const rangesSchema = z
       .max(400)
   })
   .strict()
+  .refine(oneOwner, ownerMessage)
 const pdfAtSchema = z
-  .object({
-    experimentId: pdfTarget.experimentId,
-    pdfPath: pdfTarget.pdfPath,
-    sourcePath: z.string().min(1).max(4096),
-    line: z.number().int().min(1).max(10_000_000)
-  })
+  .object({ ...pdfTarget, sourcePath: filePath, line: z.number().int().min(1).max(10_000_000) })
   .strict()
+  .refine(oneOwner, ownerMessage)
 
-type Failure = { status: 'unavailable' | 'no-match' | 'error'; message: string }
-type OpenSynctex = {
-  document: SynctexDocument
-  workspacePath: string
-  realWorkspace: string
-  builtAtMs: number
-  access: { kind: string; workspacePath: string }
+type PdfTarget = {
+  experimentId?: string
+  workspace?: ResearchSynctexWorkspace
+  pdfPath: string
+  mainSourcePath?: string
 }
 
 // One parsed file per PDF; a recompile changes its mtime and replaces it.
@@ -77,27 +99,23 @@ async function readSynctex(path: string, mtimeMs: number): Promise<SynctexDocume
   if (cached?.mtimeMs === mtimeMs) {
     return cached.document
   }
-  const text = gunzipSync(await readFile(path), { maxOutputLength: MAX_SYNCTEX_BYTES }).toString(
-    'utf8'
-  )
+  const text = gunzipSync(await readFile(path), {
+    maxOutputLength: MAX_SYNCTEX_TEXT_BYTES
+  }).toString('utf8')
   const document = parseSynctex(text)
   parsed.set(path, { mtimeMs, document })
   return document
 }
 
-/** The parsed SyncTeX map Aster's build left beside a workspace PDF, after access checks. */
-async function openSynctex(experimentId: string, pdfPath: string): Promise<OpenSynctex | Failure> {
-  const document = await readResearchDocument()
-  const experiment = document.experiments.find((record) => record.id === experimentId)
-  const authority = experiment ? parseHostAuthorityKey(experiment.hostId) : null
-  if (!experiment || authority?.endpoint.kind !== 'self' || authority.at !== 'local') {
-    return { status: 'unavailable', message: 'SyncTeX works for local workspaces only.' }
-  }
+/** The parsed SyncTeX map Aster's build left beside a PDF in a workspace on this computer. */
+async function openLocalSynctex(
+  workspacePath: string,
+  pdfPath: string
+): Promise<SynctexMap | ResearchSynctexFailure> {
   const store = mainProcessState.store
   if (!store) {
     return { status: 'error', message: 'Workspace storage is not ready. Try again after startup.' }
   }
-  const { workspacePath } = experiment
   if (!isWorkspaceRelative(pdfPath, '.pdf')) {
     return { status: 'error', message: 'The PDF must be inside the Experiment workspace.' }
   }
@@ -111,125 +129,148 @@ async function openSynctex(experimentId: string, pdfPath: string): Promise<OpenS
   const [pdfStat, synctexStat] = await Promise.all([stat(pdf), stat(synctex).catch(() => null)])
   // Why the second: a PDF rebuilt by another tool leaves an older map that points elsewhere.
   if (!synctexStat || synctexStat.mtimeMs + 1000 < pdfStat.mtimeMs) {
-    return { status: 'unavailable', message: 'Compile the PDF in Aster to link it with the TeX.' }
+    return COMPILE_IN_ASTER
   }
+  const document = await readSynctex(synctex, synctexStat.mtimeMs)
+  // Tectonic records real paths, while the workspace may be registered through a symlink.
+  const realWorkspace = await realpath(workspace)
   return {
-    document: await readSynctex(synctex, synctexStat.mtimeMs),
-    workspacePath,
-    // Tectonic records real paths, while the workspace may be registered through a symlink.
-    realWorkspace: await realpath(workspace),
-    builtAtMs: synctexStat.mtimeMs,
-    access
+    document,
+    texPath: async (input) => {
+      const path = relative(realWorkspace, await realpath(input).catch(() => input))
+      if (!path || path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) {
+        return null
+      }
+      return extname(path).toLowerCase() === '.tex' ? path.split(sep).join('/') : null
+    },
+    inputsOf: async (sourcePath) => {
+      const source = await resolveLocalRequestPath(
+        resolve(workspacePath, sourcePath),
+        access,
+        store,
+        'read'
+      )
+      const realSource = await realpath(source).catch(() => null)
+      const inputs = new Set<number>()
+      for (const [tag, input] of document.inputs) {
+        if (realSource && (await realpath(input).catch(() => input)) === realSource) {
+          inputs.add(tag)
+        }
+      }
+      return inputs
+    },
+    changedSinceBuild: async (input) => {
+      const changed = await stat(input).catch(() => null)
+      return !changed || changed.mtimeMs > synctexStat.mtimeMs + 1000
+    }
   }
 }
 
-/** A recorded input as a workspace-relative .tex path, or null for class files and outsiders. */
-async function workspaceTexPath(map: OpenSynctex, input: string): Promise<string | null> {
-  const path = relative(map.realWorkspace, await realpath(input).catch(() => input))
-  if (!path || path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) {
-    return null
+/** The map beside the PDF on whichever host holds it; `knownFiles` are .tex paths it may record. */
+async function openSynctex(
+  target: PdfTarget,
+  knownFiles: readonly string[],
+  remote: RemoteSynctexReader
+): Promise<SynctexMap | ResearchSynctexFailure> {
+  if (target.experimentId !== undefined) {
+    const document = await readResearchDocument()
+    const experiment = document.experiments.find((record) => record.id === target.experimentId)
+    const authority = experiment ? parseHostAuthorityKey(experiment.hostId) : null
+    if (!experiment || authority?.endpoint.kind !== 'self' || authority.at !== 'local') {
+      return { status: 'unavailable', message: 'SyncTeX works for local workspaces only.' }
+    }
+    return openLocalSynctex(experiment.workspacePath, target.pdfPath)
   }
-  return extname(path).toLowerCase() === '.tex' ? path.split(sep).join('/') : null
+  const workspace = target.workspace
+  const authority = parseHostAuthorityKey(workspace?.hostId)
+  if (!workspace || authority?.at !== 'local') {
+    return {
+      status: 'unavailable',
+      message: 'Connect the project through an Aster server to link the PDF with the TeX.'
+    }
+  }
+  if (authority.endpoint.kind === 'self') {
+    return openLocalSynctex(workspace.workspacePath, target.pdfPath)
+  }
+  if (
+    !isWorktreeRelativeMediaPath(target.pdfPath) ||
+    !isWorkspaceRelative(target.pdfPath, '.pdf')
+  ) {
+    return { status: 'error', message: 'The PDF must be inside the project.' }
+  }
+  const { workspaceId } = workspace
+  return remote.open(
+    {
+      environmentId: authority.endpoint.environmentId,
+      worktree: workspaceId.startsWith('id:') ? workspaceId : `id:${workspaceId}`,
+      rootPath: workspace.workspacePath
+    },
+    target.pdfPath,
+    knownFiles
+  )
 }
 
-function failed(error: unknown): Failure {
-  return { status: 'error', message: error instanceof Error ? error.message : String(error) }
+function knownTexFiles(...paths: (string | undefined)[]): string[] {
+  return paths.filter((path): path is string => !!path && isWorkspaceRelative(path, '.tex'))
 }
 
-/** The workspace-relative .tex file and line behind a point in a PDF Aster compiled. */
-export async function findResearchSynctexSource(
-  params: ResearchSynctexSourceParams
+async function findSource(
+  params: PdfTarget & { pageNumber: number; x: number; y: number },
+  remote: RemoteSynctexReader
 ): Promise<ResearchSynctexSourceResult> {
   try {
-    const map = await openSynctex(params.experimentId, params.pdfPath)
-    if ('status' in map) {
-      return map
-    }
-    const hit = synctexSourceAt(map.document, params.pageNumber, params.x, params.y)
-    const sourcePath = hit ? await workspaceTexPath(map, hit.input) : null
-    if (!hit || !sourcePath) {
-      return { status: 'no-match', message: 'No manuscript TeX is recorded at that spot.' }
-    }
-    return { status: 'ok', sourcePath, line: hit.line }
+    const map = await openSynctex(params, knownTexFiles(params.mainSourcePath), remote)
+    return 'status' in map
+      ? map
+      : await lookupSynctexSource(map, params.pageNumber, params.x, params.y)
   } catch (error) {
-    return failed(error)
+    return synctexErrorResult(error)
   }
 }
 
-/** Line ranges behind selected PDF text, flagged stale when a file changed after the build. */
-export async function findResearchSynctexRanges(
-  params: ResearchSynctexRangesParams
+async function findRanges(
+  params: PdfTarget & { pageNumber: number; rects: ResearchSynctexRect[] },
+  remote: RemoteSynctexReader
 ): Promise<ResearchSynctexRangesResult> {
   try {
-    const map = await openSynctex(params.experimentId, params.pdfPath)
-    if ('status' in map) {
-      return map
-    }
-    const ranges: { sourcePath: string; startLine: number; endLine: number }[] = []
-    let stale = false
-    for (const range of synctexSourceRanges(map.document, params.pageNumber, params.rects)) {
-      const sourcePath = await workspaceTexPath(map, range.input)
-      if (sourcePath) {
-        ranges.push({ sourcePath, startLine: range.startLine, endLine: range.endLine })
-        const changed = await stat(range.input).catch(() => null)
-        stale ||= !changed || changed.mtimeMs > map.builtAtMs + 1000
-      }
-    }
-    if (ranges.length === 0) {
-      return { status: 'no-match', message: 'No manuscript TeX is recorded for that text.' }
-    }
-    return { status: 'ok', ranges, stale }
+    const map = await openSynctex(params, knownTexFiles(params.mainSourcePath), remote)
+    return 'status' in map ? map : await lookupSynctexRanges(map, params.pageNumber, params.rects)
   } catch (error) {
-    return failed(error)
+    return synctexErrorResult(error)
   }
 }
 
-/** The PDF page and boxes where a TeX file's line was typeset. */
-export async function findResearchSynctexPdf(
-  params: ResearchSynctexPdfParams
+async function findPdf(
+  params: PdfTarget & { sourcePath: string; line: number },
+  remote: RemoteSynctexReader
 ): Promise<ResearchSynctexPdfResult> {
   try {
-    const map = await openSynctex(params.experimentId, params.pdfPath)
+    const known = knownTexFiles(params.sourcePath, params.mainSourcePath)
+    const map = await openSynctex(params, known, remote)
     if ('status' in map) {
       return map
     }
     if (!isWorkspaceRelative(params.sourcePath, '.tex')) {
       return { status: 'error', message: 'The TeX file must be inside the Experiment workspace.' }
     }
-    const store = mainProcessState.store
-    const source = store
-      ? await resolveLocalRequestPath(
-          resolve(map.workspacePath, params.sourcePath),
-          map.access,
-          store,
-          'read'
-        )
-      : null
-    const realSource = source ? await realpath(source).catch(() => null) : null
-    const inputs = new Set<number>()
-    for (const [tag, input] of map.document.inputs) {
-      if (realSource && (await realpath(input).catch(() => input)) === realSource) {
-        inputs.add(tag)
-      }
-    }
-    const location = inputs.size ? synctexPdfLocation(map.document, inputs, params.line) : null
-    if (!location) {
-      return { status: 'no-match', message: 'This TeX file is not in the last PDF build.' }
-    }
-    return { status: 'ok', ...location }
+    return await lookupSynctexPdf(map, params.sourcePath, params.line)
   } catch (error) {
-    return failed(error)
+    return synctexErrorResult(error)
   }
 }
 
-export function registerResearchSynctexIpcHandlers(): void {
+/** PDF ↔ TeX lookups for Writing, on this computer or on a project's paired server. */
+export function registerResearchSynctexIpcHandlers(
+  transport: RemoteMediaTransport = runtimeEnvironmentMediaTransport()
+): void {
+  const remote = createRemoteSynctexReader({ transport, cache: sharedRemoteFileCache })
   ipcMain.handle('researchSynctex:sourceAt', (_event, input: unknown) =>
-    findResearchSynctexSource(sourceAtSchema.parse(input))
+    findSource(sourceAtSchema.parse(input), remote)
   )
   ipcMain.handle('researchSynctex:sourceRanges', (_event, input: unknown) =>
-    findResearchSynctexRanges(rangesSchema.parse(input))
+    findRanges(rangesSchema.parse(input), remote)
   )
   ipcMain.handle('researchSynctex:pdfAt', (_event, input: unknown) =>
-    findResearchSynctexPdf(pdfAtSchema.parse(input))
+    findPdf(pdfAtSchema.parse(input), remote)
   )
 }

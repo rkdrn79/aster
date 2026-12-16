@@ -102,7 +102,7 @@ function proposalLine(proposal) {
 }
 
 function handoffTarget(handoff) {
-  return handoff.sessionId ? ` to session ${handoff.sessionId}` : ' to a new Workbench chat'
+  return handoff.sessionId ? ` to session ${handoff.sessionId}` : ' to a new coding chat'
 }
 
 function proposalDetail(proposal) {
@@ -154,5 +154,5 @@ Rerun proposals (.aster/experiments/<slug>/proposals.jsonl)
   pending → approved | rejected, approved → launched. Only the user decides, in Aster; an agent
   launches an approved proposal with run exec, then records it with proposal launched.
   --needs-code marks a Run that needs code changes: after approval the user hands it to a
-  Workbench chat (proposal handoff, from Aster), whose coding agent implements and launches it.
+  coding chat (proposal handoff, from Aster), whose coding agent implements and launches it.
 `

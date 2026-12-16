@@ -1,5 +1,6 @@
 import { ArrowLeftRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { translate } from '@/i18n/i18n'
 import type { ResearchComputeLink } from '../../../../shared/research/research-compute-links'
 
 export function ResearchComputeLinkList({
@@ -18,12 +19,17 @@ export function ResearchComputeLinkList({
   onRemove: (link: ResearchComputeLink) => void
 }): React.JSX.Element {
   return (
-    <section className="space-y-2" aria-label="Linked project folders">
+    <section
+      className="space-y-2"
+      aria-label={translate('research.computePage.links.title', 'Linked project folders')}
+    >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[15px] font-medium">Linked project folders</h2>
+        <h2 className="text-[15px] font-medium">
+          {translate('research.computePage.links.title', 'Linked project folders')}
+        </h2>
         <Button variant="ghost" size="xs" onClick={onAdd}>
           <Plus aria-hidden />
-          Link a folder
+          {translate('research.computePage.links.add', 'Link a folder')}
         </Button>
       </div>
       {links.length ? (
@@ -42,17 +48,20 @@ export function ResearchComputeLinkList({
               </span>
               <Button variant="outline" size="xs" onClick={() => onTransfer(link)}>
                 <ArrowLeftRight aria-hidden />
-                Transfer
+                {translate('research.computePage.links.transfer', 'Transfer')}
               </Button>
               <Button variant="ghost" size="xs" onClick={() => onRemove(link)}>
-                Remove
+                {translate('research.computePage.links.remove', 'Remove')}
               </Button>
             </li>
           ))}
         </ul>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Link a cluster folder to one of your open projects so its jobs show here.
+          {translate(
+            'research.computePage.links.empty',
+            'Link a cluster folder to one of your open projects so its jobs show here.'
+          )}
         </p>
       )}
     </section>

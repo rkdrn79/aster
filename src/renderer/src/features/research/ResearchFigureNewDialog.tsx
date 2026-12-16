@@ -1,12 +1,4 @@
 import { useState } from 'react'
-import {
-  ChartLine,
-  ImagePlus,
-  LayoutTemplate,
-  MessageSquareText,
-  ScrollText,
-  Square
-} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -26,6 +18,8 @@ import {
 } from '../../../../research-harness/research-figures-model.mjs'
 import { FIGURE_TEMPLATES, type FigureStart } from './research-figure-chat-send'
 import { PAGE_WIDTHS, parseInches } from './research-figure-page-size'
+import { figureStartChoices, figureStartSubmitLabel } from './research-figure-new-starts'
+import { translate } from '@/i18n/i18n'
 
 export type NewFigureRequest = {
   name: string
@@ -39,23 +33,7 @@ export type NewFigureRequest = {
 /** What the dialog opens with, e.g. an example prompt from the first-run page. */
 export type NewFigureDraft = { start?: FigureStart; description?: string; name?: string }
 
-const STARTS: readonly { id: FigureStart; label: string; detail: string; icon: typeof Square }[] = [
-  { id: 'blank', label: 'Blank', detail: 'An empty page', icon: Square },
-  { id: 'describe', label: 'Describe it', detail: 'Say what to draw', icon: MessageSquareText },
-  { id: 'method', label: 'Method section', detail: 'Drawn from the paper', icon: ScrollText },
-  { id: 'template', label: 'Template', detail: 'Transformer, CLIP, U-Net…', icon: LayoutTemplate },
-  { id: 'image', label: 'Image', detail: 'Recreate a published figure', icon: ImagePlus },
-  { id: 'plot', label: 'Plot', detail: 'Runs, distributions, 3D', icon: ChartLine }
-]
 const HEIGHTS: Record<string, number> = { single: 2, onehalf: 2.5, double: 2.5 }
-const SUBMIT: Record<FigureStart, string> = {
-  blank: 'Create figure',
-  describe: 'Create and describe',
-  method: 'Create and draw',
-  template: 'Create from template',
-  image: 'Create and choose image',
-  plot: 'Ask for the plot'
-}
 
 type Props = {
   open: boolean
@@ -132,14 +110,21 @@ function NewFigureForm({
   return (
     <DialogContent className="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>New figure</DialogTitle>
+        <DialogTitle>
+          {translate('research.figures.ui.FigureNewDialog.f75ee683', 'New figure')}
+        </DialogTitle>
         <DialogDescription>
-          The page is the printed size, so text keeps its point size in the paper.
+          {translate(
+            'research.figures.ui.FigureNewDialog.2b436c23',
+            'The page is the printed size, so text keeps its point size in the paper.'
+          )}
         </DialogDescription>
       </DialogHeader>
       <form className="space-y-4" onSubmit={(event) => void submit(event)}>
         <div className="space-y-2">
-          <Label htmlFor="figure-name">Name</Label>
+          <Label htmlFor="figure-name">
+            {translate('research.figures.ui.FigureNewDialog.3a79d9e0', 'Name')}
+          </Label>
           <Input
             id="figure-name"
             autoFocus
@@ -152,36 +137,59 @@ function NewFigureForm({
           <div id="figure-name-hint" className="min-h-4 text-xs">
             {duplicate ? (
               <span role="alert" className="flex flex-wrap items-center gap-2 text-destructive">
-                A figure named {slug} already exists.
+                {translate(
+                  'research.figures.newDialog.exists',
+                  'A figure named {{slug}} already exists.',
+                  {
+                    slug
+                  }
+                )}
                 <Button
                   type="button"
                   size="xs"
                   variant="outline"
-                  aria-label={`Open existing figure ${slug}`}
+                  aria-label={translate(
+                    'research.figures.newDialog.openExistingAria',
+                    'Open existing figure {{slug}}',
+                    { slug }
+                  )}
                   onClick={() => {
                     onOpenExisting(slug)
                     onOpenChange(false)
                   }}
                 >
-                  Open existing
+                  {translate('research.figures.ui.FigureNewDialog.4d3ec47a', 'Open existing')}
                 </Button>
               </span>
             ) : named && folder && start !== 'plot' ? (
               <span className="text-muted-foreground">
-                {folder}/{slug}.excalidraw; it goes to the paper when you use it there
+                {translate(
+                  'research.figures.newDialog.hintDrawn',
+                  '{{path}}; it goes to the paper when you use it there',
+                  { path: `${folder}/${slug}.excalidraw` }
+                )}
               </span>
             ) : named && folder ? (
               <span className="text-muted-foreground">
-                {folder}/src/{slug}.plot.py, drawn as {slug}.pdf; it goes to the paper when you use
-                it there
+                {translate(
+                  'research.figures.newDialog.hintPlot',
+                  '{{script}}, drawn as {{pdf}}; it goes to the paper when you use it there',
+                  { script: `${folder}/src/${slug}.plot.py`, pdf: `${slug}.pdf` }
+                )}
               </span>
             ) : null}
           </div>
         </div>
         <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-medium">Start from</legend>
-          <div role="radiogroup" aria-label="Start from" className="grid grid-cols-3 gap-2">
-            {STARTS.map((entry) => {
+          <legend className="mb-2 text-sm font-medium">
+            {translate('research.figures.ui.FigureNewDialog.8ae92c73', 'Start from')}
+          </legend>
+          <div
+            role="radiogroup"
+            aria-label={translate('research.figures.ui.FigureNewDialog.8ae92c73', 'Start from')}
+            className="grid grid-cols-3 gap-2"
+          >
+            {figureStartChoices().map((entry) => {
               const Icon = entry.icon
               const checked = start === entry.id
               return (
@@ -210,28 +218,44 @@ function NewFigureForm({
         </fieldset>
         {start === 'describe' || start === 'plot' ? (
           <div className="space-y-2">
-            <Label htmlFor="figure-description">What should it show?</Label>
+            <Label htmlFor="figure-description">
+              {translate('research.figures.ui.FigureNewDialog.7aeef785', 'What should it show?')}
+            </Label>
             <Textarea
               id="figure-description"
               rows={3}
               value={description}
               placeholder={
                 start === 'plot'
-                  ? 'e.g. ODE vs SDE sample paths from noise to the data, side by side'
-                  : 'e.g. a student and an EMA teacher meeting at a loss, image patches on the left'
+                  ? translate(
+                      'research.figures.ui.FigureNewDialog.29dd7eb7',
+                      'e.g. ODE vs SDE sample paths from noise to the data, side by side'
+                    )
+                  : translate(
+                      'research.figures.ui.FigureNewDialog.0c06dbac',
+                      'e.g. a student and an EMA teacher meeting at a loss, image patches on the left'
+                    )
               }
               onChange={(event) => setDescription(event.target.value)}
             />
             <p className="text-xs text-muted-foreground">
               {start === 'plot'
-                ? 'Leave this empty to plot results from the Runs'
-                : 'Leave this empty to start from a blank page without the agent'}
+                ? translate(
+                    'research.figures.ui.FigureNewDialog.4e6583d4',
+                    'Leave this empty to plot results from the Runs'
+                  )
+                : translate(
+                    'research.figures.ui.FigureNewDialog.b316e9a7',
+                    'Leave this empty to start from a blank page without the agent'
+                  )}
             </p>
           </div>
         ) : null}
         {start === 'template' ? (
           <div className="space-y-2">
-            <Label htmlFor="figure-template">Template</Label>
+            <Label htmlFor="figure-template">
+              {translate('research.figures.ui.FigureNewDialog.3c06258a', 'Template')}
+            </Label>
             <select
               id="figure-template"
               value={template}
@@ -247,19 +271,34 @@ function NewFigureForm({
           </div>
         ) : null}
         <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-medium">Size</legend>
+          <legend className="mb-2 text-sm font-medium">
+            {translate('research.figures.ui.FigureNewDialog.56a9d528', 'Size')}
+          </legend>
           <div
             role="radiogroup"
-            aria-label="Figure size"
+            aria-label={translate('research.figures.ui.FigureNewDialog.cb63163c', 'Figure size')}
             className="flex flex-wrap items-center gap-2"
           >
-            {[...PAGE_WIDTHS, { id: 'custom', label: 'Custom', widthIn: 0 }].map((entry) => (
+            {[
+              ...PAGE_WIDTHS,
+              {
+                id: 'custom',
+                label: translate('research.figures.ui.FigureNewDialog.64af4ac4', 'Custom'),
+                widthIn: 0
+              }
+            ].map((entry) => (
               <button
                 key={entry.id}
                 type="button"
                 role="radio"
                 aria-checked={width === entry.id}
-                aria-label={entry.id === 'custom' ? 'Custom size' : `${entry.label} column`}
+                aria-label={
+                  entry.id === 'custom'
+                    ? translate('research.figures.newDialog.customSize', 'Custom size')
+                    : translate('research.figures.newDialog.columnAria', '{{label}} column', {
+                        label: entry.label
+                      })
+                }
                 className={cn(
                   'h-7 rounded-lg border border-border px-3 text-xs transition-colors duration-(--duration-fast) hover:bg-accent',
                   width === entry.id && 'border-foreground/70 bg-accent'
@@ -277,14 +316,20 @@ function NewFigureForm({
             {width === 'custom' ? (
               <span className="flex items-center gap-1 text-xs">
                 <Input
-                  aria-label="Width in inches"
+                  aria-label={translate(
+                    'research.figures.ui.FigureNewDialog.5b2f7220',
+                    'Width in inches'
+                  )}
                   className="h-7 w-16"
                   value={custom.width}
                   onChange={(event) => setCustom({ ...custom, width: event.target.value })}
                 />
                 ×
                 <Input
-                  aria-label="Height in inches"
+                  aria-label={translate(
+                    'research.figures.ui.FigureNewDialog.b8a6942b',
+                    'Height in inches'
+                  )}
                   className="h-7 w-16"
                   value={custom.height}
                   onChange={(event) => setCustom({ ...custom, height: event.target.value })}
@@ -301,10 +346,12 @@ function NewFigureForm({
         ) : null}
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {translate('research.figures.ui.FigureNewDialog.343324fc', 'Cancel')}
           </Button>
           <Button type="submit" disabled={missing || creating}>
-            {creating ? 'Creating…' : SUBMIT[effectiveStart]}
+            {creating
+              ? translate('research.figures.newDialog.creating', 'Creating…')
+              : figureStartSubmitLabel(effectiveStart)}
           </Button>
         </DialogFooter>
       </form>

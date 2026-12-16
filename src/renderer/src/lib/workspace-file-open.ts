@@ -43,7 +43,8 @@ export type WorkspaceFileOpenRequest =
   | {
       kind: 'link'
       file: Omit<OpenFile, 'id' | 'isDirty' | 'language' | 'mode'>
-      intent?: 'default' | 'source'
+      /** 'diff': a layout that can show the file's uncommitted diff does; the rest open the file. */
+      intent?: 'default' | 'source' | 'diff'
       linkIntent: EditorOpenLinkIntent | null
       position: { line: number | null; column: number | null }
       isCurrentRequest: () => boolean
@@ -157,7 +158,27 @@ function defaultPreviewTarget(
   }
 }
 
+/**
+ * Lets a layout that shows files somewhere other than the editor tabs take an open first (the
+ * research hub shows them as panels beside its chat). It returns null to leave the open to the
+ * editor tabs, and may run `openInTabs` itself to reuse their diff and link handling.
+ */
+export type WorkspaceFileOpenRouter = (
+  request: WorkspaceFileOpenRequest,
+  openInTabs: (request: WorkspaceFileOpenRequest) => WorkspaceFileOpenResult
+) => WorkspaceFileOpenResult | null
+
+let fileOpenRouter: WorkspaceFileOpenRouter | null = null
+
+export function setWorkspaceFileOpenRouter(router: WorkspaceFileOpenRouter | null): void {
+  fileOpenRouter = router
+}
+
 export function openWorkspaceFile(request: WorkspaceFileOpenRequest): WorkspaceFileOpenResult {
+  return fileOpenRouter?.(request, openWorkspaceFileInTabs) ?? openWorkspaceFileInTabs(request)
+}
+
+function openWorkspaceFileInTabs(request: WorkspaceFileOpenRequest): WorkspaceFileOpenResult {
   if (request.kind === 'preview') {
     return openRequestedPreview(request)
   }

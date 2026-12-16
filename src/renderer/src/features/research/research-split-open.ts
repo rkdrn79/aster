@@ -21,7 +21,7 @@ export function canOpenResearchSides(): boolean {
   return canOpenResearchPageWindows() && !isResearchWindowSurface()
 }
 
-/** Where a project was last left, as a side's page (its Workbench is the side's Chats). */
+/** Where a project was last left, as a side's page (its hub is the side's Chats). */
 export function lastResearchSidePage(workspaceId: string): ResearchWindowPage {
   return researchSidePageFor(lastResearchLocation(workspaceId)?.view)
 }
@@ -60,6 +60,6 @@ export function closeResearchSplitMainColumn(): void {
     id: side.workspaceId,
     executionHostId: normalizeExecutionHostId(side.hostId) ?? undefined
   })
-  // A side's Chats are the main window's Workbench.
-  openResearchView(side.page === 'research-chats' ? 'terminal' : side.page)
+  // A side's Chats are the main window's hub.
+  openResearchView(side.page === 'research-chats' ? 'research-hub' : side.page)
 }

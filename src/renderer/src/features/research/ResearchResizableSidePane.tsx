@@ -41,6 +41,8 @@ type Props = {
   fill?: boolean
   /** Extra classes, e.g. to float the pane over its neighbour as a drawer. */
   className?: string
+  /** The pane's own entrance animation ended (its children's do not count). */
+  onAnimationEnd?: () => void
   children: ReactNode
 }
 
@@ -55,6 +57,7 @@ export function ResearchResizableSidePane({
   hidden = false,
   fill = false,
   className,
+  onAnimationEnd,
   children
 }: Props): React.JSX.Element {
   const towardEnd = side === 'start' ? 1 : -1
@@ -111,6 +114,11 @@ export function ResearchResizableSidePane({
         hidden && 'hidden'
       )}
       style={fill ? undefined : { width }}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) {
+          onAnimationEnd?.()
+        }
+      }}
     >
       {children}
       <div

@@ -16,6 +16,9 @@ import {
 } from './editor-lazy-views'
 import type { EditorConflictNavigation } from './useEditorConflictNavigation'
 import { EditorFileLoadErrorView } from './EditorFileLoadErrorView'
+import { LargeFileGate } from './LargeFileGate'
+import { allowLargeEditorFile, useSoftLockReason } from './editor-soft-lock'
+import { softLockExplanation } from './EditorSoftLockNotice'
 import { usePhoneShell } from '@/phone-shell/use-phone-shell'
 import { RecoverableRenderErrorBoundary } from '../error-boundaries/RecoverableRenderErrorBoundary'
 import type { FileContent } from './editor-panel-content-types'
@@ -95,6 +98,7 @@ export function EditorEditFileSurface({
   reloadContent: (file: OpenFile) => void
 }): React.JSX.Element {
   const phoneShell = usePhoneShell()
+  const softLock = useSoftLockReason(activeFile)
   if (activeFile.conflict?.kind === 'conflict-placeholder') {
     return <ConflictPlaceholderView file={activeFile} />
   }
@@ -125,8 +129,20 @@ export function EditorEditFileSurface({
       />
     )
   }
+  if (fileContent.largeFile && fileContent.largeFile.state !== 'allowed') {
+    return (
+      <LargeFileGate
+        file={activeFile}
+        info={fileContent.largeFile}
+        onLoad={() => {
+          allowLargeEditorFile(activeFile.id)
+          reloadContent(activeFile)
+        }}
+      />
+    )
+  }
   if (fileContent.isBinary) {
-    if (fileContent.mediaUrl) {
+    if (fileContent.mediaUrl && !fileContent.isImage) {
       return (
         <MediaViewer
           key={fileContent.mediaUrl}
@@ -145,6 +161,7 @@ export function EditorEditFileSurface({
       return (
         <ImageViewer
           content={fileContent.content}
+          src={fileContent.mediaUrl}
           filePath={activeFile.filePath}
           mimeType={fileContent.mimeType}
           preferenceKey={pdfPreferenceKey}
@@ -221,6 +238,7 @@ export function EditorEditFileSurface({
         language={monacoLanguage}
         // Why: read-only tabs no-op the change/save callbacks so no draft, dirty state, or write can occur.
         readOnly={monacoReadOnly}
+        readOnlyMessage={softLock ? softLockExplanation(softLock) : undefined}
         liveTail={activeFile.liveTail === true}
         onContentChange={monacoReadOnly ? noopEditorContentChange : handleContentChange}
         onSave={

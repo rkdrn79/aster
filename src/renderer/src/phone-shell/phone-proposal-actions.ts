@@ -6,6 +6,7 @@ import {
 import { decideHostProposal } from '@/web/web-research-decisions'
 import { CLI_NAME } from '../../../shared/product-brand'
 import type { ResearchProposal } from '../../../shared/research/research-proposals'
+import { translate } from '@/i18n/i18n'
 
 // Why the host's own CLI: the agent runs on the paired host, whose harness path the phone never sees.
 const HOST_HARNESS_CLI = `$(${CLI_NAME} research harness-path)`
@@ -69,15 +70,28 @@ export function proposalDeliveryText(
   delivery: ProposalDelivery
 ): string | null {
   if (delivery.state === 'sent') {
-    return `Told “${delivery.to}”.`
+    return translate('web.phone.proposal.told', 'Told “{{to}}”.', { to: delivery.to })
   }
   if (delivery.state === 'failed') {
-    return `The proposing agent was not told: ${delivery.message}`
+    return translate(
+      'web.phone.proposal.notTold',
+      'The proposing agent was not told: {{message}}',
+      { message: delivery.message }
+    )
   }
   if (proposal.state === 'rejected') {
-    return 'The proposing agent’s session is not open; the rejection is recorded.'
+    return translate(
+      'web.phone.proposal.rejectionRecorded',
+      'The proposing agent’s session is not open; the rejection is recorded.'
+    )
   }
   return proposal.needsCode
-    ? 'Approved. It needs a code change, so hand it to an agent in this project.'
-    : 'The agent that proposed it is not open. Hand it to an agent to launch it.'
+    ? translate(
+        'web.phone.proposal.needsCodeHandOff',
+        'Approved. It needs a code change, so hand it to an agent in this project.'
+      )
+    : translate(
+        'web.phone.proposal.agentClosed',
+        'The agent that proposed it is not open. Hand it to an agent to launch it.'
+      )
 }

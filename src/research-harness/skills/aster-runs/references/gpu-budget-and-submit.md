@@ -5,7 +5,7 @@ triggers:
   commands:
     [
       '\baster\s+gpu\s+(?:status|submit)\b',
-      '(?:^|[;&|(\n])\s*(?:sbatch|scancel|scontrol\s+release)\b'
+      '(?:^|[;&|(\n])\s*(?:sbatch|scancel|scontrol\s+(?:release|update))\b'
     ]
   paths: ['**/*.sbatch', '**/slurm/*.sh']
   prompt:
@@ -68,6 +68,14 @@ Direct `sbatch` calls still count toward the person's total and can starve their
 - Do not cancel the user's jobs; for a held job that should go away, ask the person (Aster > Compute has a Cancel action).
 - Do not request more GPUs than the code uses: one GPU first, more only when the code is multi-GPU.
 - Do not poll a running job in a loop.
+
+## Pinning jobs to a node yourself
+
+Where no budget applies and you hold jobs and pin them to a node to cap your own GPU use:
+
+- Count that node's free GPUs and memory across all users (`scontrol show node <node>`: `CfgTRES` minus `AllocTRES`), not only your own jobs.
+- After releasing, read the pending reasons once: `squeue --me -o "%i %T %r %N"`. `ReqNodeNotAvail` or `Resources` on a full node while another node is idle means move the job: `scontrol update JobId=<id> NodeList=<idle node>`.
+- A release script that has finished never rebalances; nothing moves the jobs but you. Seen: 6 jobs pinned to a full node while the other node had 7 idle GPUs.
 
 ## Checklist
 

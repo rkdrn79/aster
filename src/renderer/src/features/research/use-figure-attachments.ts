@@ -2,11 +2,6 @@ import { useCallback, useEffect, useRef } from 'react'
 import { CaptureUpdateAction } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
-import {
-  FIGURE_UNITS_PER_POINT,
-  PAGE_FRAME_ID
-} from '../../../../research-harness/research-figures-model.mjs'
-import { translate } from './research-figure-geometry-edit'
 import { settleFigure, type SettleOptions } from './research-figure-settle'
 import {
   baselineSettled,
@@ -17,13 +12,9 @@ import {
 } from './research-figure-settle-state'
 import { figureSceneReplacing, onFigureSceneReplaced } from './research-figure-scene-replace'
 import { withSettleUpdates } from './research-figure-scene-updates'
+import { useFigureNudge } from './use-figure-nudge'
 
-const NUDGE: Record<string, [number, number]> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1]
-}
+export { isTypingTarget } from './use-figure-nudge'
 
 /**
  * True while a gesture or an edit is under way (a drag, a resize, typing, drawing): what settling
@@ -46,13 +37,6 @@ function optionsOf(appState: AppState): SettleOptions {
     Object.keys(appState.selectedElementIds).filter((id) => appState.selectedElementIds[id])
   )
   return { resizing: appState.isResizing, selected }
-}
-
-export function isTypingTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')
-  )
 }
 
 /**
@@ -106,28 +90,6 @@ export function useFigureAttachments(apiRef: React.RefObject<ExcalidrawImperativ
     rebaselineSettled(memoryRef.current, api.getSceneElementsIncludingDeleted())
   }, [])
 
-  const attachSettling = useCallback(
-    (api: ExcalidrawImperativeAPI) => {
-      unsubscribeRef.current?.()
-      const offPointerDown = api.onPointerDown(() => {
-        pointerDownRef.current = true
-      })
-      // Why pointer up: Excalidraw fires it before it records the gesture for undo.
-      const offPointerUp = api.onPointerUp(() => {
-        pointerDownRef.current = false
-        settle(api.getSceneElementsIncludingDeleted(), api.getAppState(), true)
-      })
-      // Why: an agent turn folded into one undo step, or a restored version, is not re-settled.
-      const offReplaced = onFigureSceneReplaced(api, () => rebaseline(api))
-      unsubscribeRef.current = () => {
-        offPointerDown()
-        offPointerUp()
-        offReplaced()
-      }
-    },
-    [settle, rebaseline]
-  )
-
   /** Settles a scene an edit proposes, before it is applied, so both are one undo step. */
   const settleEdit = useCallback(
     (elements: readonly ExcalidrawElement[], selected: ReadonlySet<string> = new Set()) => {
@@ -139,49 +101,33 @@ export function useFigureAttachments(apiRef: React.RefObject<ExcalidrawImperativ
     []
   )
 
-  /** Arrow keys move the selection 1 pt (Shift: 8 pt), followers and connectors in one step. */
-  const nudge = useCallback(
-    (event: React.KeyboardEvent): boolean => {
-      const api = apiRef.current
-      const step = NUDGE[event.key]
-      if (!api || !step || event.metaKey || event.ctrlKey || event.altKey) {
-        return false
-      }
-      const appState = api.getAppState()
-      if (
-        isTypingTarget(event.target) ||
-        appState.editingTextElement ||
-        appState.editingLinearElement ||
-        appState.croppingElementId
-      ) {
-        return false
-      }
-      const elements = api.getSceneElementsIncludingDeleted()
-      const selected = elements.filter(
-        (element) =>
-          appState.selectedElementIds[element.id] &&
-          !element.isDeleted &&
-          !element.locked &&
-          element.id !== PAGE_FRAME_ID
-      )
-      if (!selected.length || selected.some((element) => element.type === 'frame')) {
-        return false
-      }
-      const unit = (event.shiftKey ? 8 : 1) * FIGURE_UNITS_PER_POINT
-      const ids = new Set(selected.map((element) => element.id))
-      // Why translate: a label a person typed into a box is Excalidraw's bound text, which is
-      // not in the selection but has to move with its box.
-      const moved = translate(elements, ids, step[0] * unit, step[1] * unit)
-      api.updateScene({
-        elements: settleEdit(moved, ids),
-        captureUpdate: CaptureUpdateAction.IMMEDIATELY
+  const { nudge, nudgeKeyUp, dropNudge } = useFigureNudge(apiRef, settleEdit)
+
+  const attachSettling = useCallback(
+    (api: ExcalidrawImperativeAPI) => {
+      unsubscribeRef.current?.()
+      const offPointerDown = api.onPointerDown(() => {
+        pointerDownRef.current = true
       })
-      event.preventDefault()
-      event.stopPropagation()
-      return true
+      // Why pointer up: Excalidraw fires it before it records the gesture for undo.
+      const offPointerUp = api.onPointerUp(() => {
+        pointerDownRef.current = false
+        settle(api.getSceneElementsIncludingDeleted(), api.getAppState(), true)
+      })
+      // Why: an agent turn folded into one undo step, or a restored version, is not re-settled;
+      // an open nudge run is dropped, not recorded, as the replacement records its own step.
+      const offReplaced = onFigureSceneReplaced(api, () => {
+        dropNudge()
+        rebaseline(api)
+      })
+      unsubscribeRef.current = () => {
+        offPointerDown()
+        offPointerUp()
+        offReplaced()
+      }
     },
-    [apiRef, settleEdit]
+    [settle, rebaseline, dropNudge]
   )
 
-  return { settle, settleEdit, attachSettling, rebaseline, nudge }
+  return { settle, settleEdit, attachSettling, rebaseline, nudge, nudgeKeyUp }
 }

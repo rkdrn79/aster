@@ -6,7 +6,10 @@ import { cn } from '@/lib/utils'
 import type { ListedPlot } from '../../../../research-harness/research-figures-locations.mjs'
 import { figureSizeLabel } from '../../../../research-harness/research-figures-model.mjs'
 import type { PlotFinding } from '../../../../research-harness/research-figures-plot-files.mjs'
+import { translate } from '@/i18n/i18n'
+import { FigureDownloadContextMenu } from './ResearchFigureDownloadMenu'
 import { PlotTag } from './ResearchPlotListItem'
+import { figureDragFile, useDragOut } from './research-drag-out'
 import {
   plotFindingCounts,
   plotFindingText,
@@ -21,11 +24,15 @@ import { ResearchSegmentedTrack, researchSegmentClass } from './research-segment
 
 type PlotTab = 'plot' | 'script'
 
-const LEVELS = [
-  { key: 'errors', label: 'ERROR' },
-  { key: 'warnings', label: 'warning' },
-  { key: 'notes', label: 'note' }
-] as const
+const LEVELS = ['errors', 'warnings', 'notes'] as const
+
+function levelLabel(level: (typeof LEVELS)[number]): string {
+  return level === 'errors'
+    ? translate('research.figures.plot.level.error', 'ERROR')
+    : level === 'warnings'
+      ? translate('research.figures.plot.level.warning', 'warning')
+      : translate('research.figures.plot.level.note', 'note')
+}
 
 /** What the plot's last run checked, under its script: level, code and message. */
 function PlotFindings({ state }: { state: PlotState }): React.JSX.Element | null {
@@ -33,18 +40,23 @@ function PlotFindings({ state }: { state: PlotState }): React.JSX.Element | null
   if (!manifest) {
     return null
   }
-  const rows = LEVELS.flatMap(({ key, label }) =>
+  const rows = LEVELS.flatMap((key) =>
     manifest.findings[key].map((finding: PlotFinding, index) => ({
       key: `${key}-${index}`,
-      label,
+      label: levelLabel(key),
       error: key === 'errors',
       finding
     }))
   )
   return (
-    <section aria-label="Checks" className="flex flex-col gap-2">
+    <section
+      aria-label={translate('research.figures.plot.checks', 'Checks')}
+      className="flex flex-col gap-2"
+    >
       <h3 className="text-xs font-medium text-muted-foreground">
-        Checks of the last run{rows.length ? '' : ': nothing to fix'}
+        {rows.length
+          ? translate('research.figures.plot.checksLast', 'Checks of the last run')
+          : translate('research.figures.plot.checksNone', 'Checks of the last run: nothing to fix')}
       </h3>
       {rows.length ? (
         <ul className="flex flex-col gap-1 text-xs">
@@ -73,29 +85,47 @@ function PlotFindings({ state }: { state: PlotState }): React.JSX.Element | null
   )
 }
 
-function PlotPicture({ slug, state }: { slug: string; state: PlotState }): React.JSX.Element {
+function PlotPicture({
+  owner,
+  plot,
+  state
+}: {
+  owner: ProjectFileOwner
+  plot: ListedPlot
+  state: PlotState
+}): React.JSX.Element {
+  const { slug } = plot
   const [naturalWidth, setNaturalWidth] = useState<number | null>(null)
+  const dragOut = useDragOut(owner, `${plot.folder}/${slug}|${state.run}`, () =>
+    figureDragFile(owner, { kind: 'plot', folder: plot.folder, slug })
+  )
   if (!state.png) {
     return (
       <div className="flex h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border text-center text-xs text-muted-foreground">
         <ChartLine className="size-5 text-muted-foreground/70" aria-hidden />
-        No picture yet. Ask the agent to run the script.
+        {translate(
+          'research.figures.plot.noPicture',
+          'No picture yet. Ask the agent to run the script.'
+        )}
       </div>
     )
   }
   return (
-    <div
-      className="mx-auto w-full rounded-lg border border-border bg-white p-3"
-      // Why the PNG's own width: past it the preview only blurs; the PDF is the vector.
-      style={{ maxWidth: naturalWidth ? naturalWidth + 26 : undefined }}
-    >
-      <img
-        src={state.png}
-        alt={`Plot ${slug}`}
-        className="block h-auto w-full"
-        onLoad={(event) => setNaturalWidth(event.currentTarget.naturalWidth)}
-      />
-    </div>
+    <FigureDownloadContextMenu owner={owner} subject={{ kind: 'plot', folder: plot.folder, slug }}>
+      <div
+        className="mx-auto w-full rounded-lg border border-border bg-white p-3"
+        // Why the PNG's own width: past it the preview only blurs; the PDF is the vector.
+        style={{ maxWidth: naturalWidth ? naturalWidth + 26 : undefined }}
+      >
+        <img
+          src={state.png}
+          alt={translate('research.figures.plot.pictureAlt', 'Plot {{slug}}', { slug })}
+          className="block h-auto w-full"
+          onLoad={(event) => setNaturalWidth(event.currentTarget.naturalWidth)}
+          {...dragOut}
+        />
+      </div>
+    </FigureDownloadContextMenu>
   )
 }
 
@@ -119,16 +149,21 @@ export function ResearchPlotView({
   const findings = plotFindingText(plotFindingCounts(state?.manifest ?? null))
   const blocked = state
     ? plotPublishBlocked({ hasPdf: plot.pdf, run: state.run, manuscript })
-    : 'Reading the plot…'
+    : translate('research.figures.plot.reading', 'Reading the plot…')
   const publishing = publisher.publishing === slug
   const copyLine = (): void =>
     void window.api.ui
       .writeClipboardText(plotIncludeLine(slug))
-      .then(() => toast.success('LaTeX line copied'))
-      .catch(() => toast.error('The line was not copied.'))
+      .then(() => toast.success(translate('research.figures.plot.lineCopied', 'LaTeX line copied')))
+      .catch(() =>
+        toast.error(translate('research.figures.plot.lineNotCopied', 'The line was not copied.'))
+      )
 
   return (
-    <section aria-label={`Plot ${slug}`} className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <section
+      aria-label={translate('research.figures.plot.pictureAlt', 'Plot {{slug}}', { slug })}
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+    >
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2 text-xs">
         <span className="truncate text-[13px] font-medium" title={slug}>
           {slug}
@@ -140,7 +175,10 @@ export function ResearchPlotView({
           </span>
         ) : null}
         {findings ? <span className="text-muted-foreground">{findings}</span> : null}
-        <ResearchSegmentedTrack aria-label="Show" className="ml-auto">
+        <ResearchSegmentedTrack
+          aria-label={translate('research.figures.plot.show', 'Show')}
+          className="ml-auto"
+        >
           {(['plot', 'script'] as const).map((value) => (
             <button
               key={value}
@@ -150,22 +188,32 @@ export function ResearchPlotView({
               className={researchSegmentClass(tab === value)}
               onClick={() => setTab(value)}
             >
-              {value === 'plot' ? 'Plot' : 'Script'}
+              {value === 'plot'
+                ? translate('research.figures.plot.tag', 'Plot')
+                : translate('research.figures.plot.script', 'Script')}
             </button>
           ))}
         </ResearchSegmentedTrack>
-        <span title={blocked ?? 'Copy the PDF beside the manuscript'}>
+        <span
+          title={
+            blocked ??
+            translate('research.figures.plot.useInPaperHint', 'Copy the PDF beside the manuscript')
+          }
+        >
           <Button
             size="xs"
             variant="outline"
             disabled={blocked !== null || publishing}
             onClick={() => void publisher.publish(plot)}
           >
-            {publishing ? 'Copying…' : 'Use in paper'}
+            {publishing
+              ? translate('research.figures.plot.copying', 'Copying…')
+              : translate('research.figures.plot.useInPaper', 'Use in paper')}
           </Button>
         </span>
         <Button size="xs" variant="ghost" onClick={copyLine}>
-          <Copy aria-hidden /> Copy \includegraphics
+          <Copy aria-hidden />{' '}
+          {translate('research.figures.item.copyInclude', 'Copy \\includegraphics')}
         </Button>
       </div>
       {state?.run === 'stale' || state?.run === 'not-run' ? (
@@ -175,26 +223,35 @@ export function ResearchPlotView({
         >
           <span className="size-1.5 shrink-0 rounded-full bg-status-warning" aria-hidden />
           {state.run === 'stale'
-            ? 'The script changed since its last run; ask the agent to run it.'
-            : 'The script has not run yet; ask the agent to run it.'}
+            ? translate(
+                'research.figures.plot.staleNotice',
+                'The script changed since its last run; ask the agent to run it.'
+              )
+            : translate(
+                'research.figures.plot.notRunNotice',
+                'The script has not run yet; ask the agent to run it.'
+              )}
         </p>
       ) : null}
       <div className="scrollbar-sleek min-h-0 flex-1 overflow-auto p-4">
         {!state ? (
           <p role="status" className="text-sm text-muted-foreground">
-            Loading…
+            {translate('research.figures.plot.loading', 'Loading…')}
           </p>
         ) : tab === 'plot' ? (
-          <PlotPicture slug={slug} state={state} />
+          <PlotPicture owner={owner} plot={plot} state={state} />
         ) : (
           <div className="flex flex-col gap-4">
             {state.script === null ? (
               <p className="text-xs text-muted-foreground">
-                No script: only the files of an earlier run are left.
+                {translate(
+                  'research.figures.plot.noScript',
+                  'No script: only the files of an earlier run are left.'
+                )}
               </p>
             ) : (
               <pre
-                aria-label="Script"
+                aria-label={translate('research.figures.plot.script', 'Script')}
                 className="scrollbar-sleek overflow-x-auto rounded-lg border border-border bg-muted/50 p-3 font-mono text-xs leading-relaxed whitespace-pre"
               >
                 {state.script}

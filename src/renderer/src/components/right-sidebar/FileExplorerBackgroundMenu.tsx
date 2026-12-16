@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { FilePlus, FolderPlus } from 'lucide-react'
+import { FilePlus, FolderPlus, Upload } from 'lucide-react'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/close-all-context-menus'
 import {
   DropdownMenu,
@@ -26,7 +26,8 @@ export function FileExplorerBackgroundMenu({
   point,
   worktreePath,
   displayDepth = 0,
-  onStartNew
+  onStartNew,
+  onUploadFiles
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -34,6 +35,7 @@ export function FileExplorerBackgroundMenu({
   displayDepth?: number
   worktreePath: string
   onStartNew: (type: 'file' | 'folder', dir: string, depth: number) => void
+  onUploadFiles?: (dir: string) => void
 }): React.JSX.Element {
   useEffect(() => {
     const close = (): void => onOpenChange(false)
@@ -72,6 +74,12 @@ export function FileExplorerBackgroundMenu({
             'New folder'
           )}
         </DropdownMenuItem>
+        {onUploadFiles ? (
+          <DropdownMenuItem onSelect={() => onUploadFiles(worktreePath)}>
+            <Upload />
+            {translate('research.panels.files.upload', 'Upload files…')}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

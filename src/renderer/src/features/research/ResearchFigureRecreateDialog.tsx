@@ -21,6 +21,7 @@ import {
 } from './research-figure-page-size'
 import { useFigurePageSize } from './use-figure-page-size'
 import { bytesToBase64 } from './research-project-files'
+import { translate } from '@/i18n/i18n'
 
 type Props = {
   open: boolean
@@ -106,15 +107,19 @@ export function ResearchFigureRecreateDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Recreate from image</DialogTitle>
+          <DialogTitle>
+            {translate('research.figures.recreate.title', 'Recreate from image')}
+          </DialogTitle>
           <DialogDescription>
-            The Figure agent redraws a published figure as editable shapes in this figure, keeping
-            its layout, colours and text, and compares its preview with the image until they match.
+            {translate(
+              'research.figures.recreate.body',
+              'The Figure agent redraws a published figure as editable shapes in this figure, keeping its layout, colours and text, and compares its preview with the image until they match.'
+            )}
           </DialogDescription>
         </DialogHeader>
         <div
           role="group"
-          aria-label="Reference image"
+          aria-label={translate('research.figures.recreate.reference', 'Reference image')}
           className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border p-3 text-center text-sm text-muted-foreground"
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
@@ -123,16 +128,20 @@ export function ResearchFigureRecreateDialog({
           }}
         >
           {chosen ? (
-            <img src={chosen.url} alt="Reference figure" className="max-h-56 max-w-full bg-white" />
+            <img
+              src={chosen.url}
+              alt={translate('research.figures.recreate.referenceAlt', 'Reference figure')}
+              className="max-h-56 max-w-full bg-white"
+            />
           ) : (
             <>
               <ImagePlus className="size-5" aria-hidden />
-              Paste or drop the figure here
+              {translate('research.figures.recreate.drop', 'Paste or drop the figure here')}
             </>
           )}
           <div className="flex flex-wrap justify-center gap-2">
             <Button size="xs" variant="outline" onClick={() => input.current?.click()}>
-              Choose image…
+              {translate('research.figures.recreate.choose', 'Choose image…')}
             </Button>
             {selectedImage ? (
               <Button
@@ -140,7 +149,7 @@ export function ResearchFigureRecreateDialog({
                 variant="outline"
                 onClick={() => choose(selectedImage, 'image/png')}
               >
-                Use the selected image
+                {translate('research.figures.recreate.useSelected', 'Use the selected image')}
               </Button>
             ) : null}
           </div>
@@ -148,7 +157,7 @@ export function ResearchFigureRecreateDialog({
             ref={input}
             type="file"
             accept="image/png,image/jpeg"
-            aria-label="Reference image file"
+            aria-label={translate('research.figures.recreate.file', 'Reference image file')}
             className="hidden"
             onChange={(event) => void pick(event.target.files?.[0])}
           />
@@ -159,13 +168,22 @@ export function ResearchFigureRecreateDialog({
             checked={matchPage}
             onCheckedChange={(value) => setMatchPage(value === true)}
           />
-          <Label htmlFor="figure-match-page">Give the page the image&apos;s shape</Label>
+          <Label htmlFor="figure-match-page">
+            {translate('research.figures.recreate.match', 'Give the page the image’s shape')}
+          </Label>
         </div>
         {page && resultHeight !== undefined ? (
           <div role="status" className="space-y-2 rounded-md bg-muted/60 px-3 py-2 text-xs">
             <p>
-              The page will be <strong>{pageSizeText(page.widthIn, resultHeight)}</strong>
-              {matched && !capped ? ' (the image’s shape)' : ''}.
+              {matched && !capped
+                ? translate(
+                    'research.figures.recreate.pageWillShape',
+                    'The page will be {{size}} (the image’s shape).',
+                    { size: pageSizeText(page.widthIn, resultHeight) }
+                  )
+                : translate('research.figures.recreate.pageWill', 'The page will be {{size}}.', {
+                    size: pageSizeText(page.widthIn, resultHeight)
+                  })}
             </p>
             {matched?.tall ? (
               <div className="flex items-center gap-2">
@@ -175,8 +193,11 @@ export function ResearchFigureRecreateDialog({
                   onCheckedChange={(value) => setCapHeight(value === true)}
                 />
                 <label htmlFor="figure-cap-height" className="text-sm">
-                  Cap the height at {RECREATE_HEIGHT_CAP_IN} in (the image’s shape needs{' '}
-                  {matched.heightIn} in)
+                  {translate(
+                    'research.figures.recreate.cap',
+                    'Cap the height at {{cap}} in (the image’s shape needs {{height}} in)',
+                    { cap: RECREATE_HEIGHT_CAP_IN, height: matched.heightIn }
+                  )}
                 </label>
               </div>
             ) : null}
@@ -185,8 +206,10 @@ export function ResearchFigureRecreateDialog({
             ) : null}
             {hasDrawing ? (
               <p className="text-muted-foreground">
-                This page has a drawing. Next you choose a new figure, or a redraw that keeps the
-                current version in History.
+                {translate(
+                  'research.figures.recreate.hasDrawing',
+                  'This page has a drawing. Next you choose a new figure, or a redraw that keeps the current version in History.'
+                )}
               </p>
             ) : null}
           </div>
@@ -198,10 +221,12 @@ export function ResearchFigureRecreateDialog({
         ) : null}
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {translate('research.figures.rename.cancel', 'Cancel')}
           </Button>
           <Button disabled={!reference || sending} onClick={() => void send()}>
-            {sending ? 'Sending…' : 'Recreate'}
+            {sending
+              ? translate('research.figures.turnPhase.sending', 'Sending…')
+              : translate('research.figures.recreate.submit', 'Recreate')}
           </Button>
         </DialogFooter>
       </DialogContent>

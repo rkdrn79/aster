@@ -8,12 +8,15 @@ export function NativeChatToolFileTarget({
   path,
   label,
   className,
-  onLinkClick
+  onLinkClick,
+  opensDiff = false
 }: {
   path: string
   label: string
   className: string
   onLinkClick?: CommentMarkdownLinkClickHandler
+  /** The name of a file the agent changed: where a layout can, its click shows the diff. */
+  opensDiff?: boolean
 }): React.JSX.Element {
   if (!onLinkClick) {
     return (
@@ -31,6 +34,7 @@ export function NativeChatToolFileTarget({
       role="link"
       tabIndex={0}
       data-native-chat-link-href={href}
+      data-native-chat-file-change={opensDiff ? 'true' : undefined}
       className={cn(
         className,
         'cursor-pointer rounded-sm underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'

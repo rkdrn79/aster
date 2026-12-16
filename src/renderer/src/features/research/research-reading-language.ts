@@ -35,7 +35,7 @@ function readingLanguageForLocale(locale: string): ReadingLanguageId {
   return isReadingLanguage(language) ? language : 'en'
 }
 
-function savedReadingLanguage(): ReadingLanguageId | null {
+export function savedReadingLanguage(): ReadingLanguageId | null {
   try {
     const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
     return isReadingLanguage(saved) ? saved : null
@@ -55,6 +55,28 @@ function subscribe(listener: () => void): () => void {
   return () => {
     listeners.delete(listener)
     window.removeEventListener('storage', onStorage)
+  }
+}
+
+/** Whether the reader already follows the UI language, which is what an unchosen one does. */
+export function readingLanguageIsDefault(): boolean {
+  const saved = savedReadingLanguage()
+  return saved === null || saved === readingLanguageForLocale(getIntlLocale())
+}
+
+/** Puts back a saved choice, or none: the reading language then follows the UI language again. */
+export function restoreReadingLanguage(saved: ReadingLanguageId | null): void {
+  try {
+    if (saved) {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, saved)
+    } else {
+      window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
+    }
+  } catch {
+    // The choice still applies for this window.
+  }
+  for (const listener of listeners) {
+    listener()
   }
 }
 

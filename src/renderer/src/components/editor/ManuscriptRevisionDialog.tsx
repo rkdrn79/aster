@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { showResearchTabInHub } from '@/features/research/research-hub-chat-open'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import {
@@ -94,7 +95,9 @@ function ManuscriptRevisionDialogContent({
       toast.error('The agent draft could not be saved. Keep this dialog open and try again.')
       return
     }
-    useAppStore.getState().setActiveView('terminal')
+    if (!showResearchTabInHub(worktreeId, currentTab.entityId)) {
+      useAppStore.getState().setActiveView('terminal')
+    }
     onClose()
     toast.success('Revision request added to the agent draft. Review it before sending.')
   }

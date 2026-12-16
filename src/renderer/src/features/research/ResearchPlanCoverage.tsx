@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { PlanCoverage } from '../../../../research-harness/research-plan-view.mjs'
 import { TAG_CHIP } from './research-surface-classes'
@@ -5,11 +6,29 @@ import { PlanSection } from './ResearchPlanSection'
 
 type ClaimStatus = PlanCoverage['claims'][number]['status']
 
-const STATUS: Record<ClaimStatus, { label: string; className: string }> = {
-  covered: { label: 'Covered', className: 'text-muted-foreground' },
-  'argued-only': { label: 'Argued only', className: 'text-muted-foreground' },
-  'no-experiment': { label: 'No experiment', className: 'text-status-warning' },
-  cut: { label: 'Loses evidence', className: 'text-destructive' }
+function claimStatus(status: ClaimStatus): { label: string; className: string } {
+  switch (status) {
+    case 'covered':
+      return {
+        label: translate('research.plan.coverage.covered', 'Covered'),
+        className: 'text-muted-foreground'
+      }
+    case 'argued-only':
+      return {
+        label: translate('research.plan.coverage.arguedOnly', 'Argued only'),
+        className: 'text-muted-foreground'
+      }
+    case 'no-experiment':
+      return {
+        label: translate('research.plan.coverage.noExperiment', 'No experiment'),
+        className: 'text-status-warning'
+      }
+    case 'cut':
+      return {
+        label: translate('research.plan.coverage.loses', 'Loses evidence'),
+        className: 'text-destructive'
+      }
+  }
 }
 
 function CountCell({
@@ -28,7 +47,10 @@ function CountCell({
   return (
     <span
       className={cn('tabular-nums', kept === 0 ? 'text-destructive' : 'text-foreground')}
-      title={`${kept} of ${planned} runs kept`}
+      title={translate('research.plan.coverage.keptOf', '{{kept}} of {{planned}} runs kept', {
+        kept,
+        planned
+      })}
     >
       {kept === planned ? planned : `${kept}/${planned}`}
     </span>
@@ -40,11 +62,18 @@ export function ResearchPlanCoverage({ coverage }: { coverage: PlanCoverage }): 
   const unmapped = coverage.claims.filter((claim) => claim.status === 'no-experiment').length
   return (
     <PlanSection
-      title="Claims and experiments"
+      title={translate('research.plan.coverage.title', 'Claims and experiments')}
       hint={
         unmapped
-          ? `${unmapped} main ${unmapped === 1 ? 'claim has' : 'claims have'} no experiment yet.`
-          : 'Each number is the runs kept for that claim and question; one question is one Experiment.'
+          ? translate(
+              'research.plan.coverage.unmapped',
+              '{{count}} main claims have no experiment yet.',
+              { count: unmapped, defaultValue_one: '{{count}} main claim has no experiment yet.' }
+            )
+          : translate(
+              'research.plan.coverage.hint',
+              'Each number is the runs kept for that claim and question; one question is one Experiment.'
+            )
       }
     >
       <div className="overflow-x-auto">
@@ -52,7 +81,7 @@ export function ResearchPlanCoverage({ coverage }: { coverage: PlanCoverage }): 
           <thead>
             <tr className="text-left text-muted-foreground">
               <th scope="col" className="pb-2 pr-4 font-medium">
-                Claim
+                {translate('research.plan.coverage.claim', 'Claim')}
               </th>
               {coverage.questions.map((question) => (
                 <th
@@ -65,13 +94,13 @@ export function ResearchPlanCoverage({ coverage }: { coverage: PlanCoverage }): 
                 </th>
               ))}
               <th scope="col" className="pb-2 pl-2 text-right font-medium">
-                Status
+                {translate('research.plan.coverage.status', 'Status')}
               </th>
             </tr>
           </thead>
           <tbody>
             {coverage.claims.map((claim) => {
-              const status = STATUS[claim.status]
+              const status = claimStatus(claim.status)
               return (
                 <tr key={claim.id} className="align-top">
                   <th

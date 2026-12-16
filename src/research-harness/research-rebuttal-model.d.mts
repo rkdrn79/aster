@@ -32,7 +32,13 @@ export type RebuttalMeta = {
   name: string
   venue: string
   forum: string | null
-  limits: { replyChars: number; generalChars: number; pdfPages: number }
+  limits: {
+    replyChars: number
+    generalChars: number
+    pdfPages: number
+    /** A venue preset id (research-rebuttal-venues.mjs); absent or `custom` uses the numbers. */
+    preset?: string
+  }
   reviewers: RebuttalReviewer[]
   general: { intro: string; closing: string }
   assembly: { shared: RebuttalSharedAnswerMode }

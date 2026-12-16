@@ -175,12 +175,12 @@ describe('ResearchChatCardsProvider', () => {
     })
     renderProvider()
     const scope = fake.sources.mock.lastCall?.[0].scope
-    expect([...scope.kinds]).toEqual(['watch', 'graph', 'graph-node'])
+    expect([...scope.kinds]).toEqual(['watch', 'watch-parked', 'graph', 'graph-node'])
   })
 
   it('asks a project chat about everything', () => {
     renderProvider()
-    expect(fake.sources.mock.lastCall?.[0].scope.kinds.size).toBe(13)
+    expect(fake.sources.mock.lastCall?.[0].scope.kinds.size).toBe(14)
     expect(fake.sources.mock.lastCall?.[0].chat).toEqual(TEST_CHAT)
   })
 

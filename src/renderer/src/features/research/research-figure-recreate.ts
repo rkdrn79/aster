@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { CaptureUpdateAction, newElementWith } from '@excalidraw/excalidraw'
 import {
   FIGURE_UNITS_PER_INCH,
@@ -25,6 +26,7 @@ import {
   writeProjectText,
   type ProjectFileOwner
 } from './research-project-files'
+import { figureDidNotOpenText } from './research-figure-texts'
 
 export type FigureReference = { bytes: Uint8Array; name: string }
 
@@ -64,18 +66,25 @@ export async function sendFigureRecreateRequest(
   maxHeightIn: number | null = null
 ): Promise<string | null> {
   if (!start.api || !start.target) {
-    return 'Open or create the figure to recreate it in first.'
+    return translate(
+      'research.figures.requests.recreateFirst',
+      'Open or create the figure to recreate it in first.'
+    )
   }
   const pixels = imageSize(reference.bytes)
   if (!pixels) {
-    return 'Use a PNG or JPEG image.'
+    return translate('research.figures.requests.pngOrJpeg', 'Use a PNG or JPEG image.')
   }
-  const confirmed = await confirmRedraw(start, 'Recreate from image', false)
+  const confirmed = await confirmRedraw(
+    start,
+    translate('research.figures.recreate.title', 'Recreate from image'),
+    false
+  )
   if (confirmed === 'cancelled') {
     return null
   }
   if (confirmed === 'failed' || !confirmed.api || !confirmed.target) {
-    return 'The new figure did not open. Open it from the list and try again.'
+    return figureDidNotOpenText()
   }
   const host = confirmed
   const api = confirmed.api
@@ -120,7 +129,7 @@ export async function sendFigureRecreateRequest(
     return failure
   }
   return sendTrackedFigurePrompt(host, {
-    request: 'Recreate from image',
+    request: translate('research.figures.recreate.title', 'Recreate from image'),
     before,
     prompt: buildFigureRecreatePrompt(figurePromptContext(host), {
       referencePath: projectAbsolutePath(owner, relative),

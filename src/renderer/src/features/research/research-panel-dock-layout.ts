@@ -28,25 +28,28 @@ export type ResearchPanelDockLayout = {
   focusedColumnId: string | null
   /** The dock's width beside the chat in px; null follows the default. */
   width: number | null
+  /** The person folded the dock away: the chat takes the width, the panels stay as they are. */
+  collapsed: boolean
 }
 
 export const EMPTY_RESEARCH_PANEL_DOCK: ResearchPanelDockLayout = {
   panels: {},
   columns: [],
   focusedColumnId: null,
-  width: null
+  width: null,
+  collapsed: false
 }
 
 export const MAX_RESEARCH_PANEL_COLUMNS = 3
-const MAX_PANELS = 12
+export const MAX_RESEARCH_PANELS = 12
 const MIN_WEIGHT = 0.15
 const MAX_TARGET_LENGTH = 512
 
 type IdFactory = (prefix: string) => string
 
-/** Terminals are one panel per terminal; every other page has one panel that follows its target. */
+/** Terminals and files are one panel each; every other page has one panel that follows its target. */
 export function researchPanelAllowsMany(kind: ResearchPanelKind): boolean {
-  return kind === 'terminal'
+  return kind === 'terminal' || kind === 'editor'
 }
 
 export function normalizeResearchPanelTarget(target: string | null | undefined): string | null {
@@ -63,6 +66,16 @@ function matchingPanel(
     (panel) =>
       panel.kind === kind &&
       (!researchPanelAllowsMany(kind) || target === null || panel.target === target)
+  )
+}
+
+/** True when the dock already shows this panel (the one of its kind, or the same file or terminal). */
+export function researchPanelIsOpenInLayout(
+  layout: ResearchPanelDockLayout,
+  request: ResearchPanelRequest
+): boolean {
+  return (
+    matchingPanel(layout, request.kind, normalizeResearchPanelTarget(request.target)) !== undefined
   )
 }
 
@@ -93,20 +106,36 @@ function withActive(
     columns: layout.columns.map((entry) =>
       entry.id === column.id ? { ...entry, activeId: panelId } : entry
     ),
-    focusedColumnId: column.id
+    focusedColumnId: column.id,
+    // Why: a panel asked for (a link, ⌘K, the sidebar, a reopen) is meant to be seen.
+    collapsed: false
   }
+}
+
+export type ResearchPanelOpenResult =
+  | { layout: ResearchPanelDockLayout; id: string }
+  /** The dock is full and every hidden tab that could give way has unsaved edits. */
+  | { layout: ResearchPanelDockLayout; id: null; blockedBy: string }
+
+const EVICT_ANY = (): boolean => true
+
+/** The hidden tabs, first column first: the order in which they give way to a new panel. */
+function hiddenResearchPanelIds(layout: ResearchPanelDockLayout): string[] {
+  return layout.columns.flatMap((column) => column.panelIds.filter((id) => id !== column.activeId))
 }
 
 /**
  * Opens a panel, or shows the one already open for it (retargeted when the request names another
  * object). New panels join the focused column as a tab, or a new column with `placement: 'side'`.
+ * A full dock closes its oldest hidden tab that `canEvict` lets go (never an unsaved file).
  */
 export function openResearchPanelInLayout(
   layout: ResearchPanelDockLayout,
   request: ResearchPanelRequest,
   createId: IdFactory,
-  placement: 'tab' | 'side' = 'tab'
-): { layout: ResearchPanelDockLayout; id: string } {
+  placement: 'tab' | 'side' = 'tab',
+  canEvict: (panel: ResearchPanel) => boolean = EVICT_ANY
+): ResearchPanelOpenResult {
   const target = normalizeResearchPanelTarget(request.target)
   const existing = matchingPanel(layout, request.kind, target)
   if (existing) {
@@ -121,13 +150,14 @@ export function openResearchPanelInLayout(
     }
   }
   let base = layout
-  if (Object.keys(base.panels).length >= MAX_PANELS) {
+  if (Object.keys(base.panels).length >= MAX_RESEARCH_PANELS) {
     // Why: the oldest hidden tab gives way, so a long session cannot pile up mounted pages.
-    const hidden = base.columns.flatMap((column) =>
-      column.panelIds.filter((id) => id !== column.activeId)
-    )
-    if (hidden[0]) {
-      base = closeResearchPanelInLayout(base, hidden[0])
+    const hidden = hiddenResearchPanelIds(base)
+    const evicted = hidden.find((id) => canEvict(base.panels[id]))
+    if (evicted) {
+      base = closeResearchPanelInLayout(base, evicted)
+    } else if (hidden[0]) {
+      return { layout, id: null, blockedBy: hidden[0] }
     }
   }
   const id = createId(request.kind)
@@ -143,7 +173,13 @@ export function openResearchPanelInLayout(
       weight: 1
     }
     return {
-      layout: { ...base, panels, columns: [...base.columns, column], focusedColumnId: column.id },
+      layout: {
+        ...base,
+        panels,
+        columns: [...base.columns, column],
+        focusedColumnId: column.id,
+        collapsed: false
+      },
       id
     }
   }
@@ -156,7 +192,8 @@ export function openResearchPanelInLayout(
           ? { ...column, panelIds: [...column.panelIds, id], activeId: id }
           : column
       ),
-      focusedColumnId: focused.id
+      focusedColumnId: focused.id,
+      collapsed: false
     },
     id
   }
@@ -183,7 +220,9 @@ export function closeResearchPanelInLayout(
       panels,
       columns,
       focusedColumnId:
-        layout.focusedColumnId === column.id ? (neighbour?.id ?? null) : layout.focusedColumnId
+        layout.focusedColumnId === column.id ? (neighbour?.id ?? null) : layout.focusedColumnId,
+      // Why: an empty dock has nothing to fold; the next panel opens unfolded.
+      collapsed: columns.length > 0 && layout.collapsed
     }
   }
   const activeId =
@@ -295,4 +334,13 @@ export function setResearchPanelDockWidthInLayout(
     ...layout,
     width: width !== null && Number.isFinite(width) && width > 0 ? Math.round(width) : null
   }
+}
+
+/** Folds the dock away or back; an empty dock stays unfolded. */
+export function setResearchPanelDockCollapsedInLayout(
+  layout: ResearchPanelDockLayout,
+  collapsed: boolean
+): ResearchPanelDockLayout {
+  const next = collapsed && layout.columns.length > 0
+  return next === layout.collapsed ? layout : { ...layout, collapsed: next }
 }

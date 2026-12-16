@@ -11,6 +11,7 @@ import {
   ResearchMemoryDecideParams,
   ResearchMemoryEditParams,
   ResearchMemoryListParams,
+  ResearchMemoryRestoreParams,
   ResearchMemoryRetireParams,
   ResearchOrganizeParams,
   ResearchRatingsAddParams,
@@ -92,6 +93,14 @@ export const RESEARCH_HOST_RECORD_METHODS = [
     params: ResearchMemoryRetireParams,
     handler: onResearchProject('person', (root, params) =>
       memory.retireResearchHostMemory(root, params.id)
+    )
+  }),
+  defineMethod({
+    name: 'researchMemory.restore',
+    permission: 'workspace',
+    params: ResearchMemoryRestoreParams,
+    handler: onResearchProject('person', (root, params) =>
+      memory.restoreResearchHostMemory(root, params.id)
     )
   }),
   defineMethod({

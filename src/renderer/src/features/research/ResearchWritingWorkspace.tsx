@@ -1,7 +1,7 @@
 /* oxlint-disable react-doctor/no-adjust-state-on-prop-change -- Why: editor tab ownership and manuscript bytes resolve through the existing workspace/runtime services after the selected source changes. */
 import './research-pane-motion.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FileCode2, FileSearch, ListChecks, SpellCheck } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
 import type { ExperimentRecord } from '../../../../shared/research/research-records'
 import { useResearchRecords } from './research-records-store'
 import { ResearchWritingFileForm } from './research-writing-file-form'
@@ -16,6 +16,7 @@ import {
 import { ResearchPageHeader } from './ResearchPageLayout'
 import { ResearchWritingSetup } from './ResearchWritingSetup'
 import { ResearchWritingSourcePane } from './ResearchWritingSourcePane'
+import { buildManuscriptOptions } from './research-writing-manuscript-options'
 import { ResearchWritingSplitLayout, type WritingPane } from './ResearchWritingSplitLayout'
 import {
   readWritingPaneOrder,
@@ -26,11 +27,7 @@ import {
   toggleWritingPaneVisibility,
   type WritingPaneIndex
 } from './research-writing-pane-ratios'
-import {
-  usePublishResearchPanelSubject,
-  useResearchPanelMenuItems,
-  type ResearchPanelMenuItem
-} from './research-panel-host'
+import { usePublishResearchPanelSubject, useResearchPanelMenuItems } from './research-panel-host'
 import { ResearchMenuItemsDropdown } from './ResearchPanelToolbar'
 import { useWritingPanelMode, useWritingWindowWide } from './research-writing-panel-mode'
 import {
@@ -42,6 +39,7 @@ import {
 import { resolveManuscriptFile } from './research-writing-source'
 import { useManuscriptPresence } from './useWritingManuscriptPresence'
 import { useWritingSynctexNavigation } from './research-writing-synctex-navigation'
+import { writingSynctexOwner } from './research-writing-pdf-synctex'
 import { useWritingSourceExternalRefresh } from './useWritingSourceExternalRefresh'
 import { useWritingAgentFocus } from './useWritingAgentFocus'
 import { ResearchWritingClaimsSplit } from './ResearchWritingClaimsSplit'
@@ -67,6 +65,7 @@ export function ResearchWritingWorkspace({
   const [choosing, setChoosing] = useState<'source' | null>(null)
   const [busy, setBusy] = useState<'catalog' | 'create' | 'save' | null>(null)
   const [presenceKey, setPresenceKey] = useState(0)
+  const [wordCount, setWordCount] = useState<{ words: number; file: string } | null>(null)
   const [selectedTexPath, setSelectedTexPath] = useState(manuscript?.sourcePath ?? '')
   const [editorBinding, setEditorBinding] = useState<{ fileId: string; tabId: string } | null>(null)
   const [activePane, setActivePane] = useState<WritingPane>('source')
@@ -150,7 +149,7 @@ export function ResearchWritingWorkspace({
     showPane,
     selectTexFile: setSelectedTexPath
   })
-  const synctexAvailable = !projectOnly && record.hostId === 'local'
+  const synctexAvailable = writingSynctexOwner(record, projectOnly) !== null
   const drawers = useWritingDrawers({
     record,
     projectOnly,
@@ -214,7 +213,14 @@ export function ResearchWritingWorkspace({
       onManuscriptChanged?.()
     } catch (cause) {
       setFormError(
-        `${kind === 'create' ? 'The manuscript was not created.' : 'Manuscript settings were not saved.'} ${String(cause)}`
+        `${
+          kind === 'create'
+            ? translate('research.writing.workspace.notCreated', 'The manuscript was not created.')
+            : translate(
+                'research.writing.workspace.notSaved',
+                'Manuscript settings were not saved.'
+              )
+        } ${String(cause)}`
       )
     } finally {
       setBusy(null)
@@ -232,49 +238,35 @@ export function ResearchWritingWorkspace({
     if (catalogManuscript) {
       setSourcePath(catalogManuscript.sourcePath)
     } else {
-      setFormError('This project has no catalog naming its main file.')
+      setFormError(
+        translate(
+          'research.writing.workspace.noCatalog',
+          'This project has no catalog naming its main file.'
+        )
+      )
     }
     setFormOpen(true)
   }
 
   const needsSetup = !manuscript || presence === 'missing' || (presence === 'present' && !rootFile)
   // Why in the tab's menu: inside a panel the options leave the tab bar to the everyday controls.
-  const manuscriptOptions: ResearchPanelMenuItem[] = [
-    {
-      id: 'main-file',
-      label: 'Main TeX file…',
-      icon: FileCode2,
-      onSelect: () => setFormOpen(true)
-    },
-    ...(sourceFile
-      ? [
-          { id: 'check', label: 'Check writing', icon: SpellCheck, onSelect: drawers.openCheck },
-          {
-            id: 'claims',
-            label: 'Claims and numbers',
-            icon: ListChecks,
-            onSelect: drawers.openClaims
-          }
-        ]
-      : []),
-    ...(record.hostId === 'local'
-      ? [
-          {
-            id: 'catalog',
-            label: busy === 'catalog' ? 'Reading…' : "Use project's main file",
-            icon: FileSearch,
-            disabled: busy === 'catalog',
-            onSelect: () => void loadProjectCatalog()
-          }
-        ]
-      : [])
-  ]
+  const manuscriptOptions = buildManuscriptOptions({
+    record,
+    mainFile: sourceFile ? (rootFile?.relativePath ?? sourceFile.relativePath) : null,
+    wordCount,
+    busy,
+    onEditMainFile: () => setFormOpen(true),
+    onCheck: drawers.openCheck,
+    onClaims: drawers.openClaims,
+    onUseCatalog: () => void loadProjectCatalog()
+  })
   useResearchPanelMenuItems(manuscriptOptions)
   return (
     <section
       ref={panel ? measurePanel : undefined}
+      data-research-writing=""
       className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
-      aria-label="Research writing"
+      aria-label={translate('research.writing.aria', 'Research writing')}
     >
       <ResearchPageHeader
         title="Writing"
@@ -300,7 +292,10 @@ export function ResearchWritingWorkspace({
               />
             )}
             {panel ? null : (
-              <ResearchMenuItemsDropdown label="Manuscript options" items={manuscriptOptions} />
+              <ResearchMenuItemsDropdown
+                label={translate('research.writing.workspace.options', 'Manuscript options')}
+                items={manuscriptOptions}
+              />
             )}
           </>
         }
@@ -372,6 +367,7 @@ export function ResearchWritingWorkspace({
                     editorBinding={editorBinding}
                     onSelectFile={setSelectedTexPath}
                     onShowInPdf={synctexAvailable ? synctex.showInPdf : undefined}
+                    onWordCount={setWordCount}
                     visible={wideLayout ? visiblePanes[1] : shownPane === 'source'}
                   />
                 }
@@ -384,6 +380,7 @@ export function ResearchWritingWorkspace({
                       sourceCandidate={sourceFile}
                       onSourceJump={synctexAvailable ? synctex.jumpToSource : undefined}
                       onOpenSource={synctex.jumpToSource}
+                      onAgentAsked={() => showPane('agent')}
                       sourceLookup={synctexAvailable ? synctex.pdfLookup : null}
                       visible={wideLayout ? visiblePanes[2] : shownPane === 'reader'}
                     />

@@ -5,6 +5,8 @@ import { translate } from '@/i18n/i18n'
 import { toggleFiguresFocus, toggleFiguresSidePanel } from './research-figures-layout-mode'
 import { useResearchPanelHost } from './research-panel-host'
 import { ResearchToolbarIconButton } from './ResearchPanelToolbar'
+import { ResearchFiguresHeaderDownload } from './ResearchFigureDownloadMenu'
+import type { ProjectFileOwner } from './research-project-files'
 
 const PANEL_LIST_KEY = 'aster.research-figures-panel-list.v1'
 
@@ -68,7 +70,8 @@ export function ResearchFiguresHeaderActions({
   onToggleList,
   onNew,
   focus,
-  sideVisible
+  sideVisible,
+  download
 }: {
   inPanel: boolean
   /** There is a list to fold beside the canvas: figures exist and the list is not already the whole panel. */
@@ -78,10 +81,13 @@ export function ResearchFiguresHeaderActions({
   onNew: () => void
   focus: boolean
   sideVisible: boolean
+  /** Where Download reads the open figure or plot from; `browsing` hides it (nothing is open). */
+  download?: { owner: ProjectFileOwner; browsing: boolean }
 }): React.JSX.Element {
   if (inPanel) {
     return (
       <>
+        {download ? <ResearchFiguresHeaderDownload {...download} inPanel /> : null}
         {hasList ? (
           <ResearchToolbarIconButton
             icon={PanelLeft}
@@ -104,12 +110,13 @@ export function ResearchFiguresHeaderActions({
   }
   return (
     <>
+      {download ? <ResearchFiguresHeaderDownload {...download} inPanel={false} /> : null}
       <Button
         size="xs"
         variant={focus ? 'secondary' : 'ghost'}
         aria-pressed={focus}
-        aria-label="Focus mode"
-        title="Focus mode (⌘.)"
+        aria-label={translate('research.figures.focusMode', 'Focus mode')}
+        title={translate('research.figures.focusModeHint', 'Focus mode (⌘.)')}
         onClick={toggleFiguresFocus}
       >
         {focus ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}{' '}
@@ -119,11 +126,11 @@ export function ResearchFiguresHeaderActions({
         size="xs"
         variant={sideVisible ? 'secondary' : 'ghost'}
         aria-pressed={sideVisible}
-        aria-label="Agent panel"
-        title="Agent, parts and history (⌘\)"
+        aria-label={translate('research.figures.agentPanel', 'Agent panel')}
+        title={translate('research.figures.agentPanelHint', 'Agent, parts and history (⌘\\)')}
         onClick={toggleFiguresSidePanel}
       >
-        <PanelRight aria-hidden /> Agent
+        <PanelRight aria-hidden /> {translate('research.figures.agentButton', 'Agent')}
       </Button>
     </>
   )

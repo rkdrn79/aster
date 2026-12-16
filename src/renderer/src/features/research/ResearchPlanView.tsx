@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { useMemo, useState } from 'react'
 import { ListChecks } from 'lucide-react'
 import { toast } from 'sonner'
@@ -46,12 +47,18 @@ import { ResearchPlanPrior } from './ResearchPlanPrior'
 import { ResearchPlanTiers } from './ResearchPlanTiers'
 import type { ResearchPlanState } from './use-research-plan'
 
-const STATUS_LABEL = {
-  draft: 'Draft',
-  submitted: 'Waiting for your approval',
-  approved: 'Approved',
-  closed: 'Closed'
-} as const
+function statusLabel(status: ResearchPlanOverview['plan']['status']): string {
+  switch (status) {
+    case 'draft':
+      return translate('research.plan.status.draft', 'Draft')
+    case 'submitted':
+      return translate('research.plan.status.submitted', 'Waiting for your approval')
+    case 'approved':
+      return translate('research.plan.status.approved', 'Approved')
+    case 'closed':
+      return translate('research.plan.status.closed', 'Closed')
+  }
+}
 
 function PlanHeader({
   overview,
@@ -75,14 +82,17 @@ function PlanHeader({
   const approved = planApproved(overview)
   const approval = overview.plan.approval
   return (
-    <section aria-label="Plan" className={cn(RAISED_CARD, 'p-4')}>
+    <section
+      aria-label={translate('research.plan.label', 'Plan')}
+      className={cn(RAISED_CARD, 'p-4')}
+    >
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-medium">{overview.plan.title}</h2>
-            <span className={TAG_CHIP}>{STATUS_LABEL[overview.plan.status]}</span>
+            <span className={TAG_CHIP}>{statusLabel(overview.plan.status)}</span>
             <span className="text-2xs tabular-nums text-muted-foreground">
-              Revision {overview.plan.revision}
+              {translate('research.plan.revision', 'Revision {{n}}', { n: overview.plan.revision })}
             </span>
           </div>
           {overview.plan.method ? (
@@ -93,7 +103,11 @@ function PlanHeader({
         </div>
         {plans.length > 1 ? (
           <Select value={selected} onValueChange={onSelect}>
-            <SelectTrigger size="sm" className="w-56" aria-label="Plan">
+            <SelectTrigger
+              size="sm"
+              className="w-56"
+              aria-label={translate('research.plan.label', 'Plan')}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -107,21 +121,31 @@ function PlanHeader({
         ) : null}
         {approved ? null : (
           <Button size="sm" disabled={blockers.length > 0 || approving} onClick={onApprove}>
-            {approving ? 'Approving…' : 'Approve plan'}
+            {approving
+              ? translate('research.plan.approving', 'Approving…')
+              : translate('research.plan.approve', 'Approve plan')}
           </Button>
         )}
       </div>
       {approved && approval ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          You approved revision {approval.revision}: {formatHours(approval.keptGpuHours)} of{' '}
-          {formatHours(approval.budgetGpuHours)} GPU-h kept, {approval.cuts.length}{' '}
-          {approval.cuts.length === 1 ? 'run' : 'runs'} out of scope. Every Run still waits for your
-          approval in its Experiment.
+          {translate(
+            'research.plan.approvedNote',
+            'You approved revision {{revision}}: {{kept}} of {{budget}} GPU-h kept, {{count}} runs out of scope. Every Run still waits for your approval in its Experiment.',
+            {
+              revision: approval.revision,
+              kept: formatHours(approval.keptGpuHours),
+              budget: formatHours(approval.budgetGpuHours),
+              count: approval.cuts.length,
+              defaultValue_one:
+                'You approved revision {{revision}}: {{kept}} of {{budget}} GPU-h kept, {{count}} run out of scope. Every Run still waits for your approval in its Experiment.'
+            }
+          )}
         </p>
       ) : blockers.length ? (
         <ul
           className="mt-3 space-y-0.5 text-xs text-muted-foreground"
-          aria-label="Before approving"
+          aria-label={translate('research.plan.beforeApproving', 'Before approving')}
         >
           {blockers.map((blocker) => (
             <li key={blocker}>{blocker}</li>
@@ -129,8 +153,10 @@ function PlanHeader({
         </ul>
       ) : (
         <p className="mt-3 text-xs text-muted-foreground">
-          Approving pins this revision and proposes the first stage&apos;s runs. Nothing runs until
-          you approve each one.
+          {translate(
+            'research.plan.approveHint',
+            "Approving pins this revision and proposes the first stage's runs. Nothing runs until you approve each one."
+          )}
         </p>
       )}
       {notice ? (
@@ -239,8 +265,11 @@ export function ResearchPlanView({ state }: { state: ResearchPlanState }): React
   const [notice, setNotice] = useState<string | null>(null)
   if (!state.available) {
     return (
-      <ResearchEmptyState icon={ListChecks} title="Plans need a newer Aster">
-        Update Aster to review experiment plans here.
+      <ResearchEmptyState
+        icon={ListChecks}
+        title={translate('research.plan.newerAster', 'Plans need a newer Aster')}
+      >
+        {translate('research.plan.updateAster', 'Update Aster to review experiment plans here.')}
       </ResearchEmptyState>
     )
   }
@@ -254,15 +283,20 @@ export function ResearchPlanView({ state }: { state: ResearchPlanState }): React
   if (state.loading && !state.overview) {
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        Loading the plan…
+        {translate('research.plan.loading', 'Loading the plan…')}
       </p>
     )
   }
   if (!state.overview) {
     return (
-      <ResearchEmptyState icon={ListChecks} title="No experiment plan yet">
-        Ask the Experiment agent to plan the experiments for your claims. Its plan shows here for
-        you to choose what to keep, check against your compute and approve.
+      <ResearchEmptyState
+        icon={ListChecks}
+        title={translate('research.plan.none', 'No experiment plan yet')}
+      >
+        {translate(
+          'research.plan.noneHint',
+          'Ask the Experiment agent to plan the experiments for your claims. Its plan shows here for you to choose what to keep, check against your compute and approve.'
+        )}
       </ResearchEmptyState>
     )
   }

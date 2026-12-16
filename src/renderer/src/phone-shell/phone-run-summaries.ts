@@ -6,6 +6,7 @@ import type {
   ResearchProjectRunOverview
 } from '../../../shared/research/research-project-api'
 import type { ResearchRunExecutionState } from '../../../shared/research/research-run-manifest'
+import { translate } from '@/i18n/i18n'
 
 /** One Run from a workspace's `.aster/` catalog, ready for a list row. */
 export type PhoneRunSummary = {
@@ -62,15 +63,15 @@ export function formatRunMetric(metric: ResearchProjectMetricLast): string {
 export function runStateLabel(state: ResearchRunExecutionState): string {
   switch (state) {
     case 'running':
-      return 'Running'
+      return translate('web.phone.run.pillRunning', 'Running')
     case 'succeeded':
-      return 'Finished'
+      return translate('web.phone.run.finished', 'Finished')
     case 'failed':
-      return 'Failed'
+      return translate('web.phone.run.pillFailed', 'Failed')
     case 'cancelled':
-      return 'Cancelled'
+      return translate('web.phone.run.pillCancelled', 'Cancelled')
     case 'unknown':
-      return 'Not reported'
+      return translate('web.phone.run.notReported', 'Not reported')
   }
 }
 

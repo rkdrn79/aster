@@ -1,6 +1,7 @@
 /**
- * The hub's open chat tabs: the session ids of the chats a person has open, in strip order. A tab
- * only shows a chat; closing it hides the chat from the strip and never deletes it.
+ * The hub's open tabs in strip order: a chat's session id, or a terminal as `terminal:<tab id>`
+ * (see research-hub-open-chats). Closing a chat's tab closes the chat on its host, as the sidebar
+ * does; it never deletes it, and it can be opened again.
  */
 export type ResearchHubChatTabList = readonly string[]
 
@@ -105,12 +106,29 @@ export function parseResearchHubChatTabs(value: unknown): Record<string, Researc
   return saved
 }
 
-/** A closed tab, remembered so ⌘⇧T or the toast's Undo puts it back where it was. */
-export type ResearchHubClosedChatTab = { sessionId: string; index: number }
+/**
+ * A closed tab, remembered so ⌘⇧T, the toast's Undo or the sidebar's Closed list puts it back where
+ * it was. The name and agent are what the chat was called when it closed: a closed chat has no tab
+ * left to read them from. `hidden` marks a chat that only left the strip (a subtask, say), which
+ * stays open on its host and is not listed under Closed.
+ */
+export type ResearchHubClosedChatTab = {
+  sessionId: string
+  index: number
+  name?: string
+  /** The name was the person's own rename, so a reopen gives it back. */
+  renamed?: true
+  agent?: string
+  /** When it closed, in ms. */
+  at?: number
+  hidden?: true
+  /** It was not a tab when it closed (closed from the sidebar), so Undo does not make it one. */
+  untabbed?: true
+}
 export type ResearchHubClosedChatTabs = readonly ResearchHubClosedChatTab[]
 
 /** How many closed tabs a project remembers; older ones are forgotten. */
-export const MAX_RESEARCH_HUB_CLOSED_CHAT_TABS = 10
+export const MAX_RESEARCH_HUB_CLOSED_CHAT_TABS = 50
 
 /** Remembers a closed tab as the newest; closing the same chat again moves it to the top. */
 export function withClosedResearchHubChatTab(
@@ -144,7 +162,10 @@ export function reopenResearchHubChatTabIn(
   return next.slice(-MAX_RESEARCH_HUB_CHAT_TABS)
 }
 
-/** The newest closed tab whose chat still exists and is not open again; null when none is. */
+/**
+ * The newest closed tab that is not open again; null when none is. A closed chat can be opened again
+ * from its host, so only a tab that merely left the strip needs its chat to still be there.
+ */
 export function lastClosedResearchHubChatTab(
   stack: ResearchHubClosedChatTabs,
   live: ReadonlySet<string>,
@@ -152,11 +173,41 @@ export function lastClosedResearchHubChatTab(
 ): ResearchHubClosedChatTab | null {
   for (let index = stack.length - 1; index >= 0; index -= 1) {
     const entry = stack[index]
-    if (live.has(entry.sessionId) && !open.has(entry.sessionId)) {
+    if (!open.has(entry.sessionId) && (!entry.hidden || live.has(entry.sessionId))) {
       return entry
     }
   }
   return null
+}
+
+function optionalText(entry: object, key: string): string | undefined {
+  const value: unknown = key in entry ? Reflect.get(entry, key) : undefined
+  return typeof value === 'string' && value.length > 0 ? value : undefined
+}
+
+/** One saved closed tab, or null when it is malformed. */
+function parseClosedEntry(entry: unknown): ResearchHubClosedChatTab | null {
+  if (!entry || typeof entry !== 'object') {
+    return null
+  }
+  const sessionId = optionalText(entry, 'sessionId')
+  const index: unknown = 'index' in entry ? entry.index : undefined
+  if (!sessionId || typeof index !== 'number' || !(index >= 0)) {
+    return null
+  }
+  const at: unknown = 'at' in entry ? entry.at : undefined
+  const name = optionalText(entry, 'name')
+  const agent = optionalText(entry, 'agent')
+  return {
+    sessionId,
+    index: Math.floor(index),
+    ...(name ? { name } : {}),
+    ...(name && 'renamed' in entry && entry.renamed === true ? { renamed: true as const } : {}),
+    ...(agent ? { agent } : {}),
+    ...(typeof at === 'number' && Number.isFinite(at) ? { at } : {}),
+    ...('hidden' in entry && entry.hidden === true ? { hidden: true as const } : {}),
+    ...('untabbed' in entry && entry.untabbed === true ? { untabbed: true as const } : {})
+  }
 }
 
 /** Saved closed-tab stacks; malformed entries are dropped. */
@@ -174,13 +225,9 @@ export function parseResearchHubClosedChatTabs(
     const entries: unknown[] = stack
     let kept: ResearchHubClosedChatTabs = []
     for (const entry of entries) {
-      if (!entry || typeof entry !== 'object') {
-        continue
-      }
-      const sessionId = 'sessionId' in entry ? entry.sessionId : undefined
-      const index = 'index' in entry ? entry.index : undefined
-      if (typeof sessionId === 'string' && sessionId && typeof index === 'number' && index >= 0) {
-        kept = withClosedResearchHubChatTab(kept, { sessionId, index: Math.floor(index) })
+      const parsed = parseClosedEntry(entry)
+      if (parsed) {
+        kept = withClosedResearchHubChatTab(kept, parsed)
       }
     }
     saved[key] = kept

@@ -3,6 +3,8 @@ import { DEFAULT_RESEARCH_SIDEBAR_ORDER, visibleResearchItems } from './research
 import { researchSidebarTreeOpen } from './research-sidebar-tree-state'
 import {
   chatsTreeId,
+  closedChatTreeId,
+  closedChatsTreeId,
   computeTreeId,
   conversationTreeId,
   homeTreeId,
@@ -104,9 +106,10 @@ export function buildResearchTreeRows(source: ResearchTreeSource): ResearchTreeR
   ): void {
     const chatsId = chatsTreeId(project.key)
     const conversations = source.conversations(project)
+    const closed = source.closedChats?.(project) ?? []
     // Why chats start open and Experiments folded: the chat is the main surface. A new chat
-    // comes from the row's "+", so a project with none has nothing to unfold.
-    const chatsExpandable = conversations.length > 0
+    // comes from the row's "+", so a project with no chats, open or closed, has nothing to unfold.
+    const chatsExpandable = conversations.length > 0 || closed.length > 0
     const chatsOpen = chatsExpandable && open(chatsId, true)
     rows.push({
       id: chatsId,
@@ -118,14 +121,42 @@ export function buildResearchTreeRows(source: ResearchTreeSource): ResearchTreeR
       expandable: chatsExpandable,
       expanded: chatsOpen
     })
-    if (chatsOpen) {
-      pushLimited(chatsId, conversations, project, level + 1, (conversation) => ({
-        id: conversationTreeId(project.key, conversation.tab.id),
-        kind: 'conversation',
+    if (!chatsOpen) {
+      return
+    }
+    pushLimited(chatsId, conversations, project, level + 1, (conversation) => ({
+      id: conversationTreeId(project.key, conversation.tab.id),
+      kind: 'conversation',
+      project,
+      conversation,
+      level: level + 1,
+      parentId: chatsId,
+      ...leaf
+    }))
+    if (closed.length === 0) {
+      return
+    }
+    // Why folded: closed chats are history, kept one quiet row away.
+    const closedId = closedChatsTreeId(project.key)
+    const closedOpen = open(closedId, false)
+    rows.push({
+      id: closedId,
+      kind: 'chats-closed',
+      project,
+      count: closed.length,
+      level: level + 1,
+      parentId: chatsId,
+      expandable: true,
+      expanded: closedOpen
+    })
+    if (closedOpen) {
+      pushLimited(closedId, closed, project, level + 2, (chat) => ({
+        id: closedChatTreeId(project.key, chat.sessionId),
+        kind: 'closed-chat',
         project,
-        conversation,
-        level: level + 1,
-        parentId: chatsId,
+        chat,
+        level: level + 2,
+        parentId: closedId,
         ...leaf
       }))
     }

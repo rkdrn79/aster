@@ -109,9 +109,9 @@ describe('saved tabs', () => {
 })
 
 describe('recently closed tabs', () => {
-  it('keeps the ten newest, moving a chat closed again to the top', () => {
+  it('keeps the newest ones, moving a chat closed again to the top', () => {
     let stack: ResearchHubClosedChatTabs = []
-    for (let index = 0; index < 12; index += 1) {
+    for (let index = 0; index < MAX_RESEARCH_HUB_CLOSED_CHAT_TABS + 2; index += 1) {
       stack = withClosedResearchHubChatTab(stack, { sessionId: `s${index}`, index })
     }
     expect(stack).toHaveLength(MAX_RESEARCH_HUB_CLOSED_CHAT_TABS)
@@ -136,16 +136,25 @@ describe('recently closed tabs', () => {
     expect(reopenResearchHubChatTabIn(list, { sessionId: 'b', index: 0 })).toBe(list)
   })
 
-  it('reopens the newest closed chat that still exists and is not open again', () => {
+  it('reopens the newest closed chat not open again; a tab only hidden needs its chat', () => {
     const stack = [
       { sessionId: 'old', index: 0 },
-      { sessionId: 'deleted', index: 1 },
-      { sessionId: 'reopened', index: 2 }
+      { sessionId: 'hidden-gone', index: 1, hidden: true as const },
+      { sessionId: 'closed', index: 2 },
+      { sessionId: 'reopened', index: 3 }
     ]
+    // A chat closed on its host is not live, and still opens again from its host.
     expect(
-      lastClosedResearchHubChatTab(stack, new Set(['old', 'reopened']), new Set(['reopened']))
-    ).toEqual({ sessionId: 'old', index: 0 })
-    expect(lastClosedResearchHubChatTab(stack, new Set(), new Set())).toBeNull()
+      lastClosedResearchHubChatTab(stack, new Set(['reopened']), new Set(['reopened']))
+    ).toEqual({ sessionId: 'closed', index: 2 })
+    expect(lastClosedResearchHubChatTab(stack.slice(0, 2), new Set(), new Set())).toEqual({
+      sessionId: 'old',
+      index: 0
+    })
+    expect(lastClosedResearchHubChatTab([stack[1]], new Set(), new Set())).toBeNull()
+    expect(lastClosedResearchHubChatTab([stack[1]], new Set(['hidden-gone']), new Set())).toEqual(
+      stack[1]
+    )
   })
 
   it('keeps well-formed saved stacks and drops the rest', () => {
@@ -155,5 +164,38 @@ describe('recently closed tabs', () => {
         bad: 'a'
       })
     ).toEqual({ k: [{ sessionId: 'a', index: 1 }] })
+  })
+
+  it('keeps what a closed chat was called, and reads 1.4.1 entries without it', () => {
+    expect(
+      parseResearchHubClosedChatTabs({
+        k: [
+          { sessionId: 'old', index: 0 },
+          {
+            sessionId: 'named',
+            index: 2,
+            name: 'Seed sweep',
+            renamed: true,
+            agent: 'codex',
+            at: 1700,
+            hidden: false
+          },
+          { sessionId: 'sub', index: 1, hidden: true, name: '', renamed: true }
+        ]
+      })
+    ).toEqual({
+      k: [
+        { sessionId: 'old', index: 0 },
+        {
+          sessionId: 'named',
+          index: 2,
+          name: 'Seed sweep',
+          renamed: true,
+          agent: 'codex',
+          at: 1700
+        },
+        { sessionId: 'sub', index: 1, hidden: true }
+      ]
+    })
   })
 })

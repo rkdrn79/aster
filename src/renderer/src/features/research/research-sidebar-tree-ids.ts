@@ -13,6 +13,13 @@ export function chatsTreeId(projectKey: string): string {
 export function conversationTreeId(projectKey: string, tabId: string): string {
   return `chat:${projectKey}:${tabId}`
 }
+/** The Closed row under a project's Chats; its fold is kept with the others. */
+export function closedChatsTreeId(projectKey: string): string {
+  return `chats-closed:${projectKey}`
+}
+export function closedChatTreeId(projectKey: string, sessionId: string): string {
+  return `closed-chat:${projectKey}:${sessionId}`
+}
 export function experimentsTreeId(projectKey: string): string {
   return `experiments:${projectKey}`
 }

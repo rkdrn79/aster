@@ -20,7 +20,12 @@ import { useResearchActiveProject } from './research-home-projects'
 import { bindResearchHubChat } from './research-hub-chat'
 import { useResearchHubConversations } from './research-hub-conversations'
 import { seedResearchHubChatTabs } from './research-hub-chat-tabs'
+import { useResearchHubReconciled } from './research-hub-chat-reconciled'
+import { researchHubTerminalEntry } from './research-hub-open-chats'
+import { ResearchHubStripContext, type ResearchHubStripProps } from './research-hub-strip-items'
+import { useResearchHubShownTerminalId } from './research-hub-terminal-tabs'
 import { RESEARCH_HUB_CHAT_PANEL_ID, researchHubChatTabDomId } from './ResearchHubChatTab'
+import { ResearchHubTerminalSurface } from './ResearchHubTerminalSurface'
 import { withResearchPanelContext } from './research-panel-context'
 import {
   researchPanelDockLayout,
@@ -182,7 +187,22 @@ export function ResearchHubPage(): React.JSX.Element {
     [hostId, workspaceId]
   )
   const projectKey = project?.key ?? workspaceId
-  const { sessionId } = useResearchHubConversations(scope)
+  const { sessionId, view, hubChats, pageChats } = useResearchHubConversations(scope)
+  const reconciled = useResearchHubReconciled(scope)
+  const hubStrip = useMemo<ResearchHubStripProps>(
+    () => ({
+      strip: view?.strip ?? [],
+      listed: new Set([...hubChats, ...pageChats.map(({ tab }) => tab)].map((tab) => tab.entityId)),
+      reconciled
+    }),
+    [hubChats, pageChats, reconciled, view?.strip]
+  )
+  const shownTerminalId = useResearchHubShownTerminalId(scope)
+  // Why the strip decides: a terminal closed elsewhere leaves it, and the chat shows again.
+  const terminalShown =
+    shownTerminalId && hubStrip.strip.includes(researchHubTerminalEntry(shownTerminalId))
+      ? shownTerminalId
+      : null
   // Why: a project the hub showed before tabs existed opens with that chat as its first tab.
   useEffect(() => {
     if (scope && sessionId) {
@@ -229,7 +249,10 @@ export function ResearchHubPage(): React.JSX.Element {
   useResearchPanelDockKeys(projectKey)
   useResearchPanelDockToggleKey(projectKey)
   useResearchHubFocusOwner(hubRef, Boolean(scope && projectKey))
-  useEscapeBackToChat(Boolean(projectKey) && focusedPanelId === null, focusComposer)
+  useEscapeBackToChat(
+    Boolean(projectKey) && focusedPanelId === null && terminalShown === null,
+    focusComposer
+  )
   // Why memoized: the chat reads it from context, and a new element each render re-renders it.
   const emptyState = useMemo(
     () =>
@@ -305,38 +328,46 @@ export function ResearchHubPage(): React.JSX.Element {
         }
       />
       <div ref={measure} className="flex min-h-0 min-w-0 flex-1">
-        <NativeChatSurfaceOptionsContext.Provider value={HUB_CHAT_OPTIONS}>
-          <NativeChatEmptyStateContext.Provider value={emptyState}>
-            {/* Why hidden, not removed: a focused panel fills the hub and the chat keeps its state. */}
-            <div
-              ref={chatRef}
-              id={RESEARCH_HUB_CHAT_PANEL_ID}
-              role={sessionId ? 'tabpanel' : undefined}
-              aria-labelledby={sessionId ? researchHubChatTabDomId(sessionId) : undefined}
-              className={cn('flex min-h-0 min-w-0 flex-1', focusedPanelId && 'hidden')}
-            >
-              <ResearchAgentChatPane
-                className="min-w-0 flex-1"
-                workspaceId={scope.workspaceId}
-                hostId={scope.hostId}
-                boundSessionId={sessionId}
-                home={{ kind: 'hub' }}
-                title={agentTitle}
-                sessionLabel={agentTitle}
-                emptyHint={translate(
-                  'research.hub.emptyHint',
-                  'One chat for the whole project. Open Writing, Figures, Experiments and more as panels beside it.'
+        <ResearchHubStripContext.Provider value={hubStrip}>
+          <NativeChatSurfaceOptionsContext.Provider value={HUB_CHAT_OPTIONS}>
+            <NativeChatEmptyStateContext.Provider value={emptyState}>
+              {/* Why hidden, not removed: a focused panel fills the hub and the chat keeps its state. */}
+              <div
+                ref={chatRef}
+                id={RESEARCH_HUB_CHAT_PANEL_ID}
+                role={sessionId ? 'tabpanel' : undefined}
+                aria-labelledby={sessionId ? researchHubChatTabDomId(sessionId) : undefined}
+                className={cn(
+                  'flex min-h-0 min-w-0 flex-1',
+                  (focusedPanelId || terminalShown) && 'hidden'
                 )}
-                visible
-                onBind={async (next) => bindResearchHubChat(scope, next)}
-                onLaunch={launch}
-                decorateMessage={decorateMessage}
-                headerSlot={headerSlot}
-                projectName={projectName}
-              />
-            </div>
-          </NativeChatEmptyStateContext.Provider>
-        </NativeChatSurfaceOptionsContext.Provider>
+              >
+                <ResearchAgentChatPane
+                  className="min-w-0 flex-1"
+                  workspaceId={scope.workspaceId}
+                  hostId={scope.hostId}
+                  boundSessionId={sessionId}
+                  home={{ kind: 'hub' }}
+                  title={agentTitle}
+                  sessionLabel={agentTitle}
+                  emptyHint={translate(
+                    'research.hub.emptyHint',
+                    'One chat for the whole project. Open Writing, Figures, Experiments and more as panels beside it.'
+                  )}
+                  visible
+                  onBind={async (next) => bindResearchHubChat(scope, next)}
+                  onLaunch={launch}
+                  decorateMessage={decorateMessage}
+                  headerSlot={headerSlot}
+                  projectName={projectName}
+                />
+              </div>
+              {terminalShown && !focusedPanelId ? (
+                <ResearchHubTerminalSurface key={terminalShown} terminalTabId={terminalShown} />
+              ) : null}
+            </NativeChatEmptyStateContext.Provider>
+          </NativeChatSurfaceOptionsContext.Provider>
+        </ResearchHubStripContext.Provider>
         {layout.columns.length > 0 ? (
           <ResearchResizableSidePane
             side="end"

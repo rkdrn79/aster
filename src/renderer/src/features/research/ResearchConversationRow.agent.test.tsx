@@ -27,6 +27,7 @@ import { researchTreeRowLabel } from './ResearchSidebarTreeRow'
 import type { ResearchTreeRow } from './research-sidebar-tree'
 import { EXPERIMENTS, PROJECTS } from './research-sidebar-tree.fixtures'
 import { ResearchHubChatTab } from './ResearchHubChatTab'
+import { researchHubStripEntries } from './research-hub-strip-items'
 import type { ResearchChatSessionTab } from './research-chat-session-tabs'
 
 afterEach(cleanup)
@@ -159,27 +160,38 @@ describe('the tree row and the hub tab say the same', () => {
   })
 
   it("marks the hub's chat tab with the same agent and names it in the tab", () => {
-    const tab = (agent: string) => (
-      <ResearchHubChatTab
-        tab={sessionTab(agent)}
-        title="Plan a seed sweep"
-        detail={agent === 'claude' ? 'Claude with opus' : null}
-        active
-        tabStop
-        renaming={false}
-        drop={null}
-        dragging={false}
-        onShow={vi.fn()}
-        onClose={vi.fn()}
-        onRenamingChange={vi.fn()}
-        onRename={vi.fn()}
-        onKeyDown={vi.fn()}
-        onDragStart={vi.fn()}
-        onDragOver={vi.fn()}
-        onDrop={vi.fn()}
-        onDragEnd={vi.fn()}
-      />
-    )
+    const tab = (agent: string) => {
+      const session = sessionTab(agent)
+      const [entry] = researchHubStripEntries(
+        [session.entityId],
+        new Map([[session.entityId, session]]),
+        {}
+      )
+      return (
+        <ResearchHubChatTab
+          entryId={entry.entryId}
+          statusTabId={entry.statusTabId}
+          icon={entry.icon}
+          closeHint="Close the chat"
+          title="Plan a seed sweep"
+          detail={agent === 'claude' ? 'Claude with opus' : null}
+          active
+          tabStop
+          renaming={false}
+          drop={null}
+          dragging={false}
+          onShow={vi.fn()}
+          onClose={vi.fn()}
+          onRenamingChange={vi.fn()}
+          onRename={vi.fn()}
+          onKeyDown={vi.fn()}
+          onDragStart={vi.fn()}
+          onDragOver={vi.fn()}
+          onDrop={vi.fn()}
+          onDragEnd={vi.fn()}
+        />
+      )
+    }
     const { container, rerender } = render(tab('claude'))
     const button = screen.getByRole('tab')
     expect(

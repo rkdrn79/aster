@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -7,16 +7,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { ProjectedAgentMenuItems } from '@/components/tab-bar/QuickLaunchButton'
 import {
   useNewTabAgentMenuRows,
   type NewTabAgentMenuModel
 } from '@/components/tab-bar/use-new-tab-agent-menu-rows'
 import { useAgentDetectionTargetForWorktree } from '@/hooks/useAgentDetectionTarget'
-import { getAgentCatalog } from '@/lib/agent-catalog'
-import type { NewTabAgentMenuRow } from '@/lib/new-tab-agent-menu-rows'
 import { translate } from '@/i18n/i18n'
 import type { TuiAgent } from '../../../../shared/tui-agent'
+import { ResearchAgentMenuRows, researchAgentMenuName } from './ResearchAgentMenuRows'
 
 type PickerItemsProps = {
   workspaceId: string
@@ -25,7 +23,8 @@ type PickerItemsProps = {
   onPick: (agent: TuiAgent) => void
 }
 
-function useResearchAgentMenuModel(workspaceId: string): NewTabAgentMenuModel {
+/** The agents this workspace can run, in the Workbench's order with the person's default first. */
+export function useResearchAgentMenuModel(workspaceId: string): NewTabAgentMenuModel {
   const detectionTarget = useAgentDetectionTargetForWorktree(workspaceId)
   return useNewTabAgentMenuRows(workspaceId, true, detectionTarget)
 }
@@ -42,8 +41,8 @@ export function defaultResearchChatAgent(model: NewTabAgentMenuModel): TuiAgent 
 }
 
 /**
- * The chat agents the Workbench's New conversation menu offers for this workspace, with the same
- * labels, icons and "not available as chat" reasons; picking one calls the pane's launcher.
+ * The chat agents this workspace offers, with the same order, marks and "not available as chat"
+ * reasons as the hub's "+" menu; picking one calls the pane's launcher.
  */
 export function ResearchAgentPickerMenuItems({
   workspaceId,
@@ -51,17 +50,7 @@ export function ResearchAgentPickerMenuItems({
   onPick
 }: PickerItemsProps): React.JSX.Element {
   const model = useResearchAgentMenuModel(workspaceId)
-  const runLaunch = useCallback(
-    (row: NewTabAgentMenuRow) => {
-      if (row.kind === 'chat') {
-        onPick(row.agent)
-      }
-    },
-    [onPick]
-  )
-  return (
-    <ProjectedAgentMenuItems chatOnly disabled={disabled} model={model} runLaunch={runLaunch} />
-  )
+  return <ResearchAgentMenuRows model={model} disabled={disabled} withSettings onPick={onPick} />
 }
 
 /**
@@ -96,17 +85,7 @@ export function ResearchAgentPicker({
   const model = useResearchAgentMenuModel(workspaceId)
   const [open, setOpen] = useState(false)
   const agent = defaultResearchChatAgent(model)
-  const agentName = agent
-    ? (getAgentCatalog().find((entry) => entry.id === agent)?.label ?? agent)
-    : null
-  const runLaunch = useCallback(
-    (row: NewTabAgentMenuRow) => {
-      if (row.kind === 'chat') {
-        onPick(row.agent)
-      }
-    },
-    [onPick]
-  )
+  const agentName = agent ? researchAgentMenuName(agent) : null
   const chooseLabel = translate('research.hub.chooseAgent', 'Choose another agent')
   return (
     // Why the wrapper owns the join: the two halves are plain buttons that meet in a shared edge.
@@ -147,11 +126,12 @@ export function ResearchAgentPicker({
         </DropdownMenuTrigger>
         <DropdownMenuContent align={align} className="min-w-56">
           <DropdownMenuLabel>{label}</DropdownMenuLabel>
-          <ProjectedAgentMenuItems
-            chatOnly
-            disabled={disabled}
+          <ResearchAgentMenuRows
             model={model}
-            runLaunch={runLaunch}
+            disabled={disabled}
+            shortcut={shortcut}
+            withSettings
+            onPick={onPick}
           />
         </DropdownMenuContent>
       </DropdownMenu>

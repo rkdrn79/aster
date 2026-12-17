@@ -78,6 +78,17 @@ export function retireStructuredAgentSessionTab(args: {
   return promise
 }
 
+/**
+ * Resolves once every close of this chat that is under way has been answered, so a reopen that
+ * follows a close at once (an Undo) asks the host after it closed the chat, not before.
+ */
+export function structuredAgentSessionRetirementSettled(sessionId: string): Promise<void> {
+  const pending = [...inFlightRetirements]
+    .filter(([key]) => key.endsWith(`:${sessionId}`))
+    .map(([, retirement]) => retirement)
+  return Promise.all(pending).then(() => undefined)
+}
+
 /** Re-reads one worktree from the host, including the version already applied, which the window's
  *  early removal left out of date. */
 function reacceptHostSessionTabs(

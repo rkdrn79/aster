@@ -21,3 +21,10 @@ export function researchChatSessionTabs(
     return structuredAgentSessionOwnerForTab(state, tab) === hostId
   })
 }
+
+/** The tab as a structured chat, or null for anything else (a terminal agent, say). */
+export function asResearchChatSessionTab(tab: Tab): ResearchChatSessionTab | null {
+  return tab.contentType === 'agent-session' && tab.agentSessionAgent
+    ? { ...tab, contentType: 'agent-session', agentSessionAgent: tab.agentSessionAgent }
+    : null
+}

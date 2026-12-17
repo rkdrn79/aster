@@ -11,6 +11,10 @@ import { isWebClientLocation } from '@/lib/web-client-location'
 import { launchResearchChat } from './research-chat-launch'
 import type { ResearchHomeProject, ResearchHomeWorkspace } from './research-home-projects'
 import { bindResearchHubChat } from './research-hub-chat'
+import { reopenResearchHubClosedChat } from './research-hub-chat-reopen'
+import { researchHubChatTabList, researchHubClosedChatTabs } from './research-hub-chat-tabs'
+import { researchHubTerminalEntry } from './research-hub-open-chats'
+import { showResearchHubTerminal } from './research-hub-shown-terminal'
 import {
   enterResearchWorkspace,
   openResearchHome,
@@ -189,6 +193,18 @@ export function openResearchTerminalAgent(
   project: ResearchHomeProject,
   agent: Pick<ResearchTreeTerminalAgent, 'terminalId' | 'workspaceId'>
 ): void {
+  // Why first: a terminal opened as a hub tab shows there, as a chat's row shows its tab.
+  const workspace = project.workspaces.find((entry) => entry.id === agent.workspaceId)
+  const scope = workspace ? hubScope(workspace) : null
+  if (
+    workspace &&
+    scope &&
+    researchHubChatTabList(scope)?.includes(researchHubTerminalEntry(agent.terminalId))
+  ) {
+    showResearchHubTerminal(scope, agent.terminalId)
+    openResearchProjectHub(workspace)
+    return
+  }
   openResearchPanel({ kind: 'terminal', target: agent.terminalId }, { projectKey: project.key })
   openResearchProjectHub(
     project.workspaces.find((entry) => entry.id === agent.workspaceId) ??
@@ -246,6 +262,24 @@ export function openResearchConversation(project: ResearchHomeProject, tab: Tab)
   }
   bindResearchHubChat(scope, tab.entityId)
   openResearchProjectHub(workspace)
+}
+
+/**
+ * A click on a closed chat: its project's hub opens, and the chat comes back to its old place in
+ * the strip once its host has it again.
+ */
+export function reopenResearchConversation(project: ResearchHomeProject, sessionId: string): void {
+  const workspace = currentProjectWorkspace(project)
+  const scope = hubScope(workspace)
+  if (!scope) {
+    return
+  }
+  const entry = researchHubClosedChatTabs(scope).find((closed) => closed.sessionId === sessionId)
+  openResearchProjectHub(workspace)
+  void reopenResearchHubClosedChat(
+    scope,
+    entry ?? { sessionId, index: researchHubChatTabList(scope)?.length ?? 0 }
+  )
 }
 
 /** "New chat" in a project: starts the chat with the picked agent and shows it in that hub. */

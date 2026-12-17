@@ -1,9 +1,11 @@
 import { translate } from '@/i18n/i18n'
 import type { ResearchProjectItem } from './research-sidebar-order'
+import { formatAgentTypeLabel } from '../../../../shared/agent-type-label'
 import type {
   ResearchSpace,
   ResearchTreeExperiment,
   ResearchTreeExperimentStatus,
+  ResearchTreeRow,
   ResearchTreeTerminalTask
 } from './research-sidebar-tree-types'
 
@@ -102,4 +104,26 @@ export function researchProjectItemLabel(item: ResearchProjectItem): string {
     return translate('research.navigation.experiments', 'Experiments')
   }
   return researchSpaceLabel(item)
+}
+
+/** A closed chat's name; one closed before names were kept reads "Closed chat". */
+export function researchClosedChatName(name: string | null): string {
+  return name ?? translate('research.tree.closedChat', 'Closed chat')
+}
+
+/** What a screen reader says for the Closed row and the closed chats under it. */
+export function researchClosedChatRowLabel(
+  row: Extract<ResearchTreeRow, { kind: 'chats-closed' | 'closed-chat' }>
+): string {
+  if (row.kind === 'chats-closed') {
+    return translate('research.tree.closedChatsCount', 'Closed, {{count}} chats', {
+      count: row.count,
+      defaultValue_one: 'Closed, {{count}} chat'
+    })
+  }
+  const name = researchClosedChatName(row.chat.name)
+  const agent = row.chat.agent ? formatAgentTypeLabel(row.chat.agent) : null
+  return translate('research.tree.reopenChat', 'Reopen {{name}}', {
+    name: agent ? `${name}, ${agent}` : name
+  })
 }

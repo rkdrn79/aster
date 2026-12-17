@@ -21647,20 +21647,42 @@
       "chooseAgent": "Choose another agent",
       "startWithAgent": "Start a chat with {{agent}}",
       "tabs": {
-        "label": "Open chats",
+        "label": "Open tabs",
         "close": "Close {{chat}}",
-        "closeHint": "Close tab. The chat stays in the sidebar.",
         "more": "{{count}} more",
-        "moreLabel": "All open chats ({{count}} more)",
+        "moreLabel": "All open tabs ({{count}} more)",
         "state": {
           "working": "Working",
           "needsYou": "Needs you",
           "failed": "Failed"
         },
         "closed": "Closed “{{title}}”",
-        "closeTab": "Close tab",
-        "closeOthers": "Close other tabs"
-      }
+        "closedMany": "Closed {{count}} chats",
+        "closedMany_one": "Closed {{count}} chat",
+        "closedMany_other": "Closed {{count}} chats",
+        "closeFailed": "Could not close “{{title}}”.",
+        "closeChat": "Close chat",
+        "closeTerminal": "Close terminal",
+        "closeOtherChats": "Close other chats",
+        "closeChatHint": "Close the chat. Open it again from Closed in the sidebar.",
+        "closeTerminalHint": "Close the terminal",
+        "closeTabHint": "Close the tab",
+        "movedToClosed": "{{count}} older chats moved to Closed in the sidebar",
+        "movedToClosed_one": "{{count}} older chat moved to Closed in the sidebar",
+        "movedToClosed_other": "{{count}} older chats moved to Closed in the sidebar"
+      },
+      "closed": {
+        "gone": "This chat is no longer on its host, so it can’t be opened again.",
+        "cannotOpen": "This chat can’t be opened again until Aster on its host is updated.",
+        "unavailable": "The chat did not open. Try again in a moment."
+      },
+      "newTab": "New tab",
+      "newMenu": {
+        "chat": "New chat",
+        "default": "Default",
+        "terminal": "Terminal"
+      },
+      "terminalFailed": "The terminal did not open."
     },
     "panels": {
       "failedTitle": "This panel failed to load",
@@ -23370,7 +23392,13 @@
       },
       "newExperimentMenu": "New experiment…",
       "newChatIn": "New chat in {{name}}",
-      "openBeside": "Open beside the chat"
+      "openBeside": "Open beside the chat",
+      "closedChats": "Closed",
+      "closedChat": "Closed chat",
+      "closedChatsCount": "Closed, {{count}} chats",
+      "closedChatsCount_one": "Closed, {{count}} chat",
+      "closedChatsCount_other": "Closed, {{count}} chats",
+      "reopenChat": "Reopen {{name}}"
     },
     "graph": {
       "actionFailed": "That did not work. {{reason}}",
@@ -24443,7 +24471,6 @@
       "nothingWaiting": "Nothing is waiting for that chat any more.",
       "chatGone": "That chat can no longer be opened. Let this chat take over instead.",
       "noTarget": "This chat cannot take over. Try from another chat of this project.",
-      "closedTabWaiting": "Closed “{{title}}”. It is waiting for {{what}} to end and carries on in the sidebar when they do.",
       "closedChatWaiting": "This chat was waiting for {{what}} to end. When they end, a card in this project’s chat lets you send the results on."
     },
     "runs": {
@@ -25509,7 +25536,8 @@
       "askAgent": "Ask an agent in this chat",
       "delete": "Delete conversation…",
       "draftFailed": "The question draft could not be saved. Try typing it directly in the chat.",
-      "deleteFailed": "Conversation was not deleted."
+      "deleteFailed": "Conversation was not deleted.",
+      "close": "Close"
     },
     "proposals": {
       "toldAgent": "Told “{{agent}}” about “{{title}}”.",

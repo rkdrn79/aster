@@ -3,6 +3,7 @@ import type { Tab } from '../../../../shared/tab-types'
 import { openResearchHubChatTab } from './research-hub-chat-tabs'
 import type { ResearchHubChatTabList } from './research-hub-chat-tabs-model'
 import { researchHubChatKey, type ResearchHubScope } from './research-hub-scope'
+import { showResearchHubTerminal } from './research-hub-shown-terminal'
 
 export { researchHubChatKey, type ResearchHubScope }
 
@@ -32,6 +33,10 @@ export const useResearchHubChat = create<{ sessions: Record<string, string> }>((
 
 /** Shows a chat in the hub and opens (or keeps) its tab; null shows none. */
 export function bindResearchHubChat(scope: ResearchHubScope, sessionId: string | null): void {
+  if (sessionId) {
+    // Why: a chat asked for (a click in the sidebar, a reopen) replaces a terminal on screen.
+    showResearchHubTerminal(scope, null)
+  }
   const key = researchHubChatKey(scope)
   const sessions = { ...useResearchHubChat.getState().sessions }
   delete sessions[key]

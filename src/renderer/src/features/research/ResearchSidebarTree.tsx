@@ -15,6 +15,7 @@ import {
 } from './research-panel-dock-store'
 import {
   openResearchConversation,
+  reopenResearchConversation,
   openResearchExperiment,
   openResearchExperimentChat,
   openResearchTerminalAgent,
@@ -95,11 +96,15 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
         openResearchProjectHub(researchProjectWorkspace(row.project, activeWorkspaceId))
         return
       case 'chats':
+      case 'chats-closed':
       case 'more':
         toggle(row)
         return
       case 'conversation':
         openResearchConversation(row.project, row.conversation.tab)
+        return
+      case 'closed-chat':
+        reopenResearchConversation(row.project, row.chat.sessionId)
         return
       case 'experiments':
         // Why: a browser has no Runs panel; the row only opens its list.

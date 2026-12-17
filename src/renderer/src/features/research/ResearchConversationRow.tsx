@@ -5,7 +5,8 @@ import {
   MessageSquareText,
   MoreHorizontal,
   SquareTerminal,
-  Trash2
+  Trash2,
+  X
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -43,6 +44,8 @@ import { ResearchChatExportMenuItems } from './ResearchChatSessionMenuItems'
 import { ResearchChatForkStatus } from './ResearchChatStatusBadge'
 import { researchChatAgent, researchChatAgentLabel } from './research-chat-agent'
 import { researchChatDisplayTitle } from './research-chat-label'
+import { asResearchChatSessionTab } from './research-chat-session-tabs'
+import { closeResearchChatEverywhere } from './research-hub-chat-close-everywhere'
 
 type Props = {
   tab: Tab
@@ -96,6 +99,8 @@ export function ResearchConversationRow({
   const agentLabel = researchChatAgentLabel(tab)
   const terminalAgent = tab.contentType === 'terminal' && tab.viewMode !== 'chat'
   const experimentLabelId = `conversation-experiment-${tab.id}`
+  // Why only a chat with its host known: closing it is closing it on that host.
+  const chat = hostId ? asResearchChatSessionTab(tab) : null
   function askInChat(): void {
     if (tab.contentType !== 'agent-session' || !tab.entityId) {
       return
@@ -329,6 +334,15 @@ export function ResearchConversationRow({
               </>
             ) : null}
             <DropdownMenuSeparator />
+            {chat && hostId ? (
+              <DropdownMenuItem
+                onSelect={() =>
+                  closeResearchChatEverywhere({ hostId, workspaceId: tab.worktreeId }, chat)
+                }
+              >
+                <X aria-hidden /> {translate('research.conversationRow.close', 'Close')}
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem className="text-destructive" onSelect={() => void remove()}>
               <Trash2 aria-hidden />{' '}
               {translate('research.conversationRow.delete', 'Delete conversation…')}

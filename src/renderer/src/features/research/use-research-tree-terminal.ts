@@ -5,6 +5,8 @@ import { structuredAgentSessionOwnerForTab } from '@/runtime/structured-agent-se
 import type { ResearchDocument } from '../../../../shared/research/research-records'
 import type { ResearchHomeProject } from './research-home-projects'
 import { useResearchDelegationRows } from './use-research-delegation-rows'
+import { useResearchHubChatTabs } from './research-hub-chat-tabs'
+import { researchHubStripTerminals } from './research-hub-open-chats'
 import { useResearchSlackBackgroundTasks } from './research-slack-background-tasks'
 import {
   researchOrchestrationWorkerContexts,
@@ -31,6 +33,11 @@ export function useResearchTreeTerminal(
   records: ResearchDocument | null
 ): (project: ResearchHomeProject) => ResearchTreeTerminal {
   const slackEntries = useResearchSlackBackgroundTasks((state) => state.entries)
+  const hubStrips = useResearchHubChatTabs((state) => state.tabs)
+  const hubTerminalIds = useMemo(
+    () => new Set(Object.values(hubStrips).flatMap((strip) => researchHubStripTerminals(strip))),
+    [hubStrips]
+  )
 
   const groupsKey = useAppStore((state) => {
     if (openProjects.length === 0) {
@@ -61,7 +68,8 @@ export function useResearchTreeTerminal(
             resolveHost: (id) => getResolvedExecutionHostIdForWorktree(state, id),
             records,
             slackTasks,
-            workerTabIds
+            workerTabIds,
+            hubTerminalIds
           })
         ]
       })

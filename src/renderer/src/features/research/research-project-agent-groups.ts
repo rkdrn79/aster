@@ -18,7 +18,9 @@ export function collectProjectAgentGroups(
   workspaces: readonly ResearchAgentWorkspace[],
   unifiedTabsByWorktree: Readonly<Record<string, readonly Tab[]>>,
   terminalTabsByWorktree: Readonly<Record<string, readonly TerminalTab[]>>,
-  resolveHost: (workspaceId: string) => ExecutionHostId | null
+  resolveHost: (workspaceId: string) => ExecutionHostId | null,
+  /** Plain terminals listed all the same: the ones open as hub tabs. */
+  shownTerminalIds: ReadonlySet<string> = new Set()
 ): ResearchProjectAgentGroup[] {
   return [...workspaces]
     .sort(
@@ -31,7 +33,7 @@ export function collectProjectAgentGroups(
       const hostId = workspace.executionHostId ?? resolveHost(workspace.id)
       const agentTerminalIds = new Set(
         (terminalTabsByWorktree[workspace.id] ?? [])
-          .filter((tab) => tab.launchAgent)
+          .filter((tab) => tab.launchAgent || shownTerminalIds.has(tab.id))
           .map((tab) => tab.id)
       )
       const tabs = (unifiedTabsByWorktree[workspace.id] ?? []).filter(

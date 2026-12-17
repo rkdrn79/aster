@@ -1,14 +1,25 @@
-import { Archive, GitBranch, Send, SquareTerminal, X } from 'lucide-react'
+import {
+  Archive,
+  GitBranch,
+  History,
+  MessageSquareText,
+  Send,
+  SquareTerminal,
+  X
+} from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
+import { AgentIcon } from '@/lib/agent-catalog'
+import { knownResearchAgent } from './research-chat-agent'
 import { dismissResearchDelegations } from './research-delegation-dismissals'
 import { researchDelegationDismissible } from './research-delegation-lifecycle'
 import { Count, FoldButton } from './ResearchSidebarTreeParts'
 import type { ResearchTreeExperimentStatus, ResearchTreeRow } from './research-sidebar-tree'
 import {
+  researchClosedChatName,
   researchExperimentStateLabel,
   researchExperimentStatus,
   researchTerminalPhaseLabel,
@@ -18,7 +29,14 @@ import {
 type ExtraRow = Extract<
   ResearchTreeRow,
   {
-    kind: 'experiment' | 'terminal-worktree' | 'terminal-agent' | 'terminal-task' | 'terminal-empty'
+    kind:
+      | 'experiment'
+      | 'chats-closed'
+      | 'closed-chat'
+      | 'terminal-worktree'
+      | 'terminal-agent'
+      | 'terminal-task'
+      | 'terminal-empty'
   }
 >
 
@@ -124,7 +142,7 @@ const TASK_DOT: Record<
   done: null
 }
 
-/** What a row shows inside its face for the rows N1b added: Experiments and the Terminal list. */
+/** What a row shows inside its face for Experiments, Closed chats and the Terminal list. */
 export function ResearchTreeExtraContent({
   row,
   onToggle
@@ -153,6 +171,40 @@ export function ResearchTreeExtraContent({
           />
         </>
       )
+    case 'chats-closed':
+      return (
+        <>
+          <FoldButton row={row} onToggle={onToggle} />
+          <History aria-hidden />
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">
+            {translate('research.tree.closedChats', 'Closed')}
+          </span>
+          {row.expanded ? null : (
+            <Count value={row.count} label={researchTreeCountLabel('chats', row.count)} />
+          )}
+        </>
+      )
+    case 'closed-chat': {
+      const agent = knownResearchAgent(row.chat.agent)
+      const name = researchClosedChatName(row.chat.name)
+      return (
+        <>
+          {agent ? (
+            <span
+              aria-hidden
+              className="flex size-4 shrink-0 items-center justify-center opacity-70"
+            >
+              <AgentIcon agent={agent} size={14} />
+            </span>
+          ) : (
+            <MessageSquareText aria-hidden />
+          )}
+          <span className="min-w-0 flex-1 truncate text-muted-foreground" title={name}>
+            {name}
+          </span>
+        </>
+      )
+    }
     case 'terminal-worktree':
       return (
         <>

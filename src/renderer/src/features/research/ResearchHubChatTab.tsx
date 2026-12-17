@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { MessageSquareText, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import {
   DropdownMenu,
@@ -8,10 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { preventMiddleButtonDefault } from '@/components/tab-bar/middle-button-default-guard'
 import { translate } from '@/i18n/i18n'
-import { AgentIcon } from '@/lib/agent-catalog'
 import { cn } from '@/lib/utils'
-import { researchChatAgent } from './research-chat-agent'
-import type { ResearchChatSessionTab } from './research-chat-session-tabs'
 import {
   RESEARCH_HUB_CHAT_TAB_DOT,
   researchHubChatTabStateLabel,
@@ -22,14 +19,19 @@ import {
 export const RESEARCH_HUB_CHAT_PANEL_ID = 'research-hub-chat-panel'
 
 /** A tab's DOM id: the chat panel names the shown tab with it. */
-export function researchHubChatTabDomId(sessionId: string): string {
-  return `research-hub-chat-tab-${sessionId}`
+export function researchHubChatTabDomId(entryId: string): string {
+  return `research-hub-chat-tab-${entryId}`
 }
 
 export type ResearchHubChatTabDrop = 'before' | 'after' | null
 
 type Props = {
-  tab: ResearchChatSessionTab
+  /** The strip entry: a chat's session id, or a terminal's entry. */
+  entryId: string
+  /** The Workbench tab whose live state the dot shows. */
+  statusTabId: string
+  /** The agent's mark, or the terminal's. */
+  icon: React.ReactNode
   title: string
   /** The agent's name, and with the shown chat the model it runs: the old header chip. */
   detail: string | null
@@ -39,6 +41,8 @@ type Props = {
   /** In a narrow header the one tab left takes the room the others had. */
   fill?: boolean
   renaming: boolean
+  /** What the × says it does, on hover. */
+  closeHint: string
   drop: ResearchHubChatTabDrop
   dragging: boolean
   onShow: () => void
@@ -55,17 +59,20 @@ type Props = {
 }
 
 /**
- * One open chat in the hub's header: the agent's mark, the title, a dot while the chat works,
- * needs the person or failed, and a close that only hides the tab.
+ * One open tab in the hub's header, a chat or a terminal: its mark, the title, a dot while it
+ * works, needs the person or failed, and a close that closes it everywhere.
  */
 export function ResearchHubChatTab({
-  tab,
+  entryId,
+  statusTabId,
+  icon,
   title,
   detail,
   active,
   tabStop,
   fill = false,
   renaming,
+  closeHint,
   drop,
   dragging,
   onShow,
@@ -79,14 +86,13 @@ export function ResearchHubChatTab({
   onDragEnd,
   renderMenu
 }: Props): React.JSX.Element {
-  const state = useResearchHubChatTabState({ id: tab.id, label: title })
+  const state = useResearchHubChatTabState({ id: statusTabId, label: title })
   const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(null)
-  const agent = researchChatAgent(tab)
   const stateLabel = state ? researchHubChatTabStateLabel(state) : null
   const closeLabel = translate('research.hub.tabs.close', 'Close {{chat}}', { chat: title })
   return (
     <div
-      data-research-hub-chat-tab={tab.entityId}
+      data-research-hub-chat-tab={entryId}
       data-active={active ? 'true' : undefined}
       data-state={state ?? undefined}
       className={cn(
@@ -184,7 +190,7 @@ export function ResearchHubChatTab({
         <button
           type="button"
           role="tab"
-          id={researchHubChatTabDomId(tab.entityId)}
+          id={researchHubChatTabDomId(entryId)}
           aria-selected={active}
           aria-controls={active ? RESEARCH_HUB_CHAT_PANEL_ID : undefined}
           aria-label={[title, detail, stateLabel].filter(Boolean).join(', ')}
@@ -195,20 +201,15 @@ export function ResearchHubChatTab({
           onDoubleClick={() => onRenamingChange(true)}
           onKeyDown={onKeyDown}
         >
-          {agent ? (
-            <span
-              aria-hidden
-              data-research-chat-agent={agent}
-              className={cn(
-                'flex size-4 shrink-0 items-center justify-center',
-                !active && 'opacity-80'
-              )}
-            >
-              <AgentIcon agent={agent} size={14} />
-            </span>
-          ) : (
-            <MessageSquareText aria-hidden className="size-4 shrink-0" />
-          )}
+          <span
+            aria-hidden
+            className={cn(
+              'flex size-4 shrink-0 items-center justify-center',
+              !active && 'opacity-80'
+            )}
+          >
+            {icon}
+          </span>
           <span className="min-w-0 flex-1 truncate">{title}</span>
           {state ? (
             <span
@@ -224,10 +225,7 @@ export function ResearchHubChatTab({
         // Why out of the tab order: Delete closes the focused tab, and ⌘W the shown one.
         tabIndex={-1}
         aria-label={closeLabel}
-        title={translate(
-          'research.hub.tabs.closeHint',
-          'Close tab. The chat stays in the sidebar.'
-        )}
+        title={closeHint}
         className={cn(
           // Why size-6: 24px is the desktop minimum for a pointer target.
           'mr-0.5 size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) ease-out-quint hover:bg-foreground/8 hover:text-foreground',

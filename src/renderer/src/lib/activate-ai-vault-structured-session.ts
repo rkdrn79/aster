@@ -249,7 +249,8 @@ export async function revealStructuredSession(target: {
 
 type AgentSessionRevealReply = { ok?: boolean; refusal?: { code?: string } }
 
-async function refreshStructuredSessionTabs(
+/** Re-reads a workspace's chats from the host that runs it; rejects when it cannot be asked. */
+export async function refreshStructuredSessionTabs(
   worktreeId: string,
   target?: RuntimeClientTarget
 ): Promise<void> {

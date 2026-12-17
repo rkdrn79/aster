@@ -3635,7 +3635,13 @@
       },
       "linkFailed": "The Experiment link was not saved. {{reason}}",
       "noChats": "No chats yet",
-      "pageChats": "From pages"
+      "pageChats": "From pages",
+      "tabs": {
+        "closedMany_one": "Closed {{count}} chat",
+        "closedMany_other": "Closed {{count}} chats",
+        "movedToClosed_one": "{{count}} older chat moved to Closed in the sidebar",
+        "movedToClosed_other": "{{count}} older chats moved to Closed in the sidebar"
+      }
     },
     "library": {
       "actions": {
@@ -3847,6 +3853,8 @@
       "agentCount_other": "{{count}} agents",
       "chatCount_one": "{{count}} chat",
       "chatCount_other": "{{count}} chats",
+      "closedChatsCount_one": "Closed, {{count}} chat",
+      "closedChatsCount_other": "Closed, {{count}} chats",
       "experimentCount_one": "{{count}} Experiment",
       "experimentCount_other": "{{count}} Experiments",
       "runCount_one": "{{count}} Run",

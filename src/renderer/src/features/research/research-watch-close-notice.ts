@@ -42,15 +42,6 @@ export function headsUpResearchChatWaiting(
   })
 }
 
-/** The hub tab closed, but the chat stays (in the sidebar) and is woken there when they end. */
-export function researchChatWaitingHiddenText(title: string, what: string): string {
-  return translate(
-    'research.watchParked.closedTabWaiting',
-    'Closed “{{title}}”. It is waiting for {{what}} to end and carries on in the sidebar when they do.',
-    { title, what }
-  )
-}
-
 /** The chat itself was closed: what it waited on is kept for the person when it ends. */
 export function researchChatWaitingClosedText(what: string): string {
   return translate(

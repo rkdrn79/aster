@@ -344,6 +344,8 @@ export function TreeRowView({
       )
     case 'planning':
     case 'compute':
+    case 'chats-closed':
+    case 'closed-chat':
     case 'terminal-worktree':
     case 'terminal-agent':
     case 'terminal-task':

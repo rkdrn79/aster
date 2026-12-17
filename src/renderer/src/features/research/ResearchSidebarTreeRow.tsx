@@ -26,6 +26,7 @@ import type {
 } from './research-sidebar-tree'
 import type { ResearchTreeRowPlace } from './research-sidebar-tree-current'
 import {
+  researchClosedChatRowLabel,
   researchExperimentRowLabel,
   researchSpaceLabel,
   researchTerminalPhaseLabel,
@@ -52,6 +53,7 @@ export const ResearchTreeGuideContext = createContext(true)
 export function researchTreeIndentPx(row: ResearchTreeRow, guided = true): number {
   const leafUnderGroup =
     row.kind === 'conversation' ||
+    row.kind === 'closed-chat' ||
     row.kind === 'experiment' ||
     row.kind === 'experiment-filter' ||
     row.kind === 'experiment-chat' ||
@@ -125,6 +127,9 @@ export function researchTreeRowLabel(
       return translate('research.tree.chats', 'Chats')
     case 'conversation':
       return researchChatRowLabel(row.conversation.tab)
+    case 'chats-closed':
+    case 'closed-chat':
+      return researchClosedChatRowLabel(row)
     case 'experiments':
       return translate('research.navigation.experiments', 'Experiments')
     case 'experiment':
@@ -365,6 +370,8 @@ export function ResearchTreeRowContent({
         </>
       )
     case 'experiment':
+    case 'chats-closed':
+    case 'closed-chat':
     case 'terminal-worktree':
     case 'terminal-agent':
     case 'terminal-task':

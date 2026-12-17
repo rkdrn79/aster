@@ -1,27 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, X, XCircle } from 'lucide-react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { X, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TuiAgent } from '../../../../shared/tui-agent'
 import { useOptionalShortcutLabel } from '@/hooks/useShortcutLabel'
 import { translate } from '@/i18n/i18n'
 import { DropdownMenuItem, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
-import { formatAgentTypeLabel } from '../../../../shared/agent-type-label'
-import { ResearchAgentPicker } from './ResearchAgentPicker'
-import { researchChatDisplayTitle } from './research-chat-label'
 import type { ResearchChatSessionTab } from './research-chat-session-tabs'
 import { RESEARCH_CONVERSATION_DRAG_TYPE } from './research-conversation-drag'
 import {
-  closeResearchHubChatTab,
   followResearchHubChatTabsFromOtherWindows,
-  moveResearchHubChatTab,
-  useResearchHubChatTabList
+  moveResearchHubChatTab
 } from './research-hub-chat-tabs'
-import {
-  closeResearchHubChatTabIn,
-  cycleResearchHubChatTab,
-  liveResearchHubChatTabs
-} from './research-hub-chat-tabs-model'
+import { cycleResearchHubChatTab } from './research-hub-chat-tabs-model'
+import { researchHubTerminalEntry } from './research-hub-open-chats'
 import type { ResearchHubScope } from './research-hub-scope'
+import {
+  ResearchHubStripContext,
+  researchHubCloseHint,
+  researchHubStripEntries,
+  researchHubStripEntryDetail,
+  useResearchHubTerminalLabels,
+  type ResearchHubStripProps
+} from './research-hub-strip-items'
+import {
+  openResearchHubTerminal,
+  useResearchHubShownTerminalId
+} from './research-hub-terminal-tabs'
 import {
   RESEARCH_HUB_CHAT_PANEL_ID,
   ResearchHubChatTab,
@@ -29,12 +33,10 @@ import {
   type ResearchHubChatTabDrop
 } from './ResearchHubChatTab'
 import { ResearchHubChatTabsMore } from './ResearchHubChatTabsMore'
-import {
-  announceClosedResearchHubChatTab,
-  reopenLastClosedResearchHubChatTab
-} from './research-hub-chat-tab-undo'
+import { ResearchHubNewMenu, type ResearchHubNewMenuHandle } from './ResearchHubNewMenu'
 import { useResearchHubChatTabKeys } from './use-research-hub-chat-tab-keys'
 import { researchHubTabStripMask, useResearchHubTabStrip } from './use-research-hub-chat-tab-strip'
+import { useResearchHubStripActions } from './use-research-hub-strip-actions'
 
 const HUB_TAB_DRAG_TYPE = 'application/x-aster-hub-chat-tab'
 
@@ -42,6 +44,12 @@ type Props = {
   scope: ResearchHubScope
   /** Every chat of the workspace; a tab whose chat is gone drops out. */
   sessions: readonly ResearchChatSessionTab[]
+  /**
+   * The strip as drawn (see researchHubEffectiveStrip), the chats the sidebar lists (closing one
+   * closes it on its host) and whether the project was settled with 1.4.2. The hub page provides
+   * them through ResearchHubStripContext.
+   */
+  hub?: ResearchHubStripProps
   shownSessionId: string | undefined
   /** The model the shown chat reports, for its tab's tooltip. */
   modelLabel: string | null
@@ -58,8 +66,8 @@ type Props = {
 }
 
 /** Focuses a tab now when it is drawn, else once it is (a tab just opened). */
-function focusTab(sessionId: string): void {
-  const id = researchHubChatTabDomId(sessionId)
+function focusTab(entryId: string): void {
+  const id = researchHubChatTabDomId(entryId)
   const drawn = document.getElementById(id)
   if (drawn) {
     drawn.focus()
@@ -82,14 +90,23 @@ function focusComposerSoon(tries = 12): void {
   })
 }
 
+function chatHasFocus(): boolean {
+  return (
+    document.activeElement === document.body ||
+    (document.getElementById(RESEARCH_HUB_CHAT_PANEL_ID)?.contains(document.activeElement) ?? false)
+  )
+}
+
 /**
- * The open chats as tabs in the hub's one header row, then "+" for a new chat. Tabs shrink to a
- * floor, then scroll with faded edges and a quiet "N more" menu; a narrow header shows the shown
- * chat alone. Closing a tab hides it here; the chat stays in the sidebar.
+ * The open chats and terminals as tabs in the hub's one header row, then "+". The strip and the
+ * sidebar show the same open chats: closing a chat's tab closes the chat, which then waits under
+ * Closed in the sidebar. Tabs shrink to a floor, then scroll with faded edges and a quiet "N more"
+ * menu; a narrow header shows the shown tab alone.
  */
 export function ResearchHubChatTabs({
   scope,
   sessions,
+  hub,
   shownSessionId,
   modelLabel,
   knownModels,
@@ -102,85 +119,51 @@ export function ResearchHubChatTabs({
   tabMenuItems
 }: Props): React.JSX.Element {
   useTranslation()
+  const fromPage = useContext(ResearchHubStripContext)
+  const { strip, listed, reconciled } = hub ?? fromPage
   useEffect(() => followResearchHubChatTabsFromOtherWindows(), [])
-  const stored = useResearchHubChatTabList(scope)
   const byId = useMemo(() => new Map(sessions.map((tab) => [tab.entityId, tab])), [sessions])
-  // Why the shown chat when nothing is stored: the hub showed it before tabs, and the page seeds it.
-  const list = useMemo(
-    () =>
-      stored === undefined
-        ? shownSessionId && byId.has(shownSessionId)
-          ? [shownSessionId]
-          : []
-        : liveResearchHubChatTabs(stored, new Set(byId.keys())),
-    [byId, shownSessionId, stored]
+  const terminalLabels = useResearchHubTerminalLabels(scope.workspaceId)
+  const entries = useMemo(
+    () => researchHubStripEntries(strip, byId, terminalLabels),
+    [byId, strip, terminalLabels]
   )
-  const shown = shownSessionId && list.includes(shownSessionId) ? shownSessionId : undefined
-  const { rootRef, scrollerRef, layout } = useResearchHubTabStrip(list.join('\n'), shown)
+  const list = useMemo(() => entries.map((entry) => entry.entryId), [entries])
+  const shownTerminal = useResearchHubShownTerminalId(scope)
+  const terminalEntry = shownTerminal ? researchHubTerminalEntry(shownTerminal) : null
+  const shown =
+    (terminalEntry && list.includes(terminalEntry) ? terminalEntry : null) ??
+    (shownSessionId && list.includes(shownSessionId) ? shownSessionId : null)
+  const { rootRef, scrollerRef, layout } = useResearchHubTabStrip(
+    list.join('\n'),
+    shown ?? undefined
+  )
   const [drag, setDrag] = useState<{ id: string; slot: number | null } | null>(null)
-  const plusRef = useRef<HTMLButtonElement>(null)
-  const newChatShortcut = useOptionalShortcutLabel('tab.newTerminal')
+  const newMenu = useRef<ResearchHubNewMenuHandle>(null)
   const closeShortcut = useOptionalShortcutLabel('tab.close')
+  const actions = useResearchHubStripActions({
+    scope,
+    strip: list,
+    shown,
+    byId,
+    listed,
+    reconciled,
+    onShowChat: onShow
+  })
 
-  function show(sessionId: string): void {
-    if (sessionId !== shown) {
-      onShow(sessionId)
-    }
-  }
-
-  function close(sessionId: string): void {
-    const next = closeResearchHubChatTabIn(list, sessionId, shown ?? null)
+  function close(entryId: string): void {
     const tabHadFocus = rootRef.current?.contains(document.activeElement) ?? false
-    const closed = closeResearchHubChatTab(scope, sessionId, list)
-    if (next.shown !== (shown ?? null)) {
-      onShow(next.shown)
-    }
-    if (tabHadFocus && next.shown) {
-      focusTab(next.shown)
-    }
-    const tab = byId.get(sessionId)
-    if (closed && tab) {
-      announceClosedResearchHubChatTab(
-        scope,
-        closed,
-        researchChatDisplayTitle(tab),
-        sessionId === shown,
-        onShow
-      )
-    }
-  }
-
-  function closeOthers(sessionId: string): void {
-    let live = list
-    for (const other of list) {
-      if (other !== sessionId) {
-        closeResearchHubChatTab(scope, other, live)
-        live = live.filter((id) => id !== other)
-      }
-    }
-    if (shown !== sessionId) {
-      onShow(sessionId)
-    }
-  }
-
-  function reopenLast(): void {
-    const reopened = reopenLastClosedResearchHubChatTab(scope, list, new Set(byId.keys()))
-    if (!reopened) {
-      return
-    }
-    const chatHadFocus =
-      document.activeElement === document.body ||
-      (document.getElementById(RESEARCH_HUB_CHAT_PANEL_ID)?.contains(document.activeElement) ??
-        false)
-    onShow(reopened)
-    if (chatHadFocus) {
-      focusComposerSoon()
+    const at = list.indexOf(entryId)
+    const next = list[at + 1] ?? list[at - 1]
+    actions.close(entryId)
+    if (tabHadFocus && next && entryId === shown) {
+      focusTab(next)
     }
   }
 
   useResearchHubChatTabKeys(true, (command) => {
     if (command.kind === 'new') {
-      plusRef.current?.click()
+      newMenu.current?.startDefault()
       return
     }
     if (command.kind === 'close') {
@@ -191,7 +174,10 @@ export function ResearchHubChatTabs({
       return
     }
     if (command.kind === 'reopen') {
-      reopenLast()
+      const hadFocus = chatHasFocus()
+      if (actions.reopenLast() && hadFocus) {
+        focusComposerSoon()
+      }
       return
     }
     const next = cycleResearchHubChatTab(list, shown, command.direction)
@@ -199,19 +185,17 @@ export function ResearchHubChatTabs({
       return
     }
     const tabHadFocus = rootRef.current?.contains(document.activeElement) ?? false
-    show(next)
+    const hadFocus = chatHasFocus()
+    actions.show(next)
     if (tabHadFocus) {
       focusTab(next)
-    } else if (
-      document.activeElement === document.body ||
-      document.getElementById(RESEARCH_HUB_CHAT_PANEL_ID)?.contains(document.activeElement)
-    ) {
+    } else if (hadFocus) {
       focusComposerSoon()
     }
   })
 
-  function onTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, sessionId: string): void {
-    const index = list.indexOf(sessionId)
+  function onTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, entryId: string): void {
+    const index = list.indexOf(entryId)
     const last = list.length - 1
     const target =
       event.key === 'ArrowRight'
@@ -228,14 +212,14 @@ export function ResearchHubChatTabs({
       focusTab(target)
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault()
-      close(sessionId)
-    } else if (event.key === 'F2') {
+      close(entryId)
+    } else if (event.key === 'F2' && byId.has(entryId)) {
       event.preventDefault()
-      onRenamingChange(sessionId)
+      onRenamingChange(entryId)
     }
   }
 
-  function dropOf(sessionId: string): ResearchHubChatTabDrop {
+  function dropOf(entryId: string): ResearchHubChatTabDrop {
     if (!drag || drag.slot === null) {
       return null
     }
@@ -244,7 +228,7 @@ export function ResearchHubChatTabs({
     if (drag.slot === from || drag.slot === from + 1) {
       return null
     }
-    const index = list.indexOf(sessionId)
+    const index = list.indexOf(entryId)
     if (drag.slot === index) {
       return 'before'
     }
@@ -262,7 +246,9 @@ export function ResearchHubChatTabs({
     setDrag(null)
   }
 
-  const visible = layout.compact ? (shown ? [shown] : list.slice(0, 1)) : list
+  const visible = layout.compact
+    ? entries.filter((entry) => entry.entryId === (shown ?? list[0]))
+    : entries
   const tabStop = shown ?? list[0]
   const mask = researchHubTabStripMask(layout)
   const moreCount = layout.compact ? list.length - visible.length : layout.hidden
@@ -277,7 +263,7 @@ export function ResearchHubChatTabs({
         <div
           ref={scrollerRef}
           role="tablist"
-          aria-label={translate('research.hub.tabs.label', 'Open chats')}
+          aria-label={translate('research.hub.tabs.label', 'Open tabs')}
           aria-orientation="horizontal"
           className="scrollbar-none relative flex min-w-0 flex-[0_1_auto] items-center gap-1 overflow-x-auto"
           style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
@@ -295,48 +281,52 @@ export function ResearchHubChatTabs({
           }}
           onDrop={onDrop}
         >
-          {visible.map((sessionId) => {
-            const tab = byId.get(sessionId)
-            if (!tab) {
-              return null
-            }
-            const title = researchChatDisplayTitle(tab)
-            const agentLabel = formatAgentTypeLabel(tab.agentSessionAgent)
-            const active = sessionId === shown
-            const model = (active ? modelLabel : null) ?? knownModels?.[sessionId] ?? null
+          {visible.map((entry) => {
+            const { entryId } = entry
+            const active = entryId === shown
+            const chat = entry.kind === 'chat' ? entry.tab : null
+            const model = chat
+              ? ((active ? modelLabel : null) ?? knownModels?.[entryId] ?? null)
+              : null
             return (
               <ResearchHubChatTab
-                key={sessionId}
-                tab={tab}
-                title={title}
-                detail={
-                  model
-                    ? translate('research.hub.agentModel', '{{agent}} with {{model}}', {
-                        agent: agentLabel,
-                        model
-                      })
-                    : agentLabel
-                }
+                key={entryId}
+                entryId={entryId}
+                statusTabId={entry.statusTabId}
+                icon={entry.icon}
+                title={entry.title}
+                detail={researchHubStripEntryDetail(entry, model)}
                 active={active}
-                tabStop={sessionId === tabStop}
+                tabStop={entryId === tabStop}
                 fill={layout.compact}
-                renaming={renamingId === sessionId}
-                drop={dropOf(sessionId)}
-                dragging={drag?.id === sessionId}
-                onShow={() => show(sessionId)}
-                onClose={() => close(sessionId)}
-                onRenamingChange={(next) => onRenamingChange(next ? sessionId : null)}
-                onRename={(next) => onRename(tab, next)}
-                onKeyDown={(event) => onTabKeyDown(event, sessionId)}
+                renaming={chat !== null && renamingId === entryId}
+                closeHint={researchHubCloseHint(entry, listed.has(entryId))}
+                drop={dropOf(entryId)}
+                dragging={drag?.id === entryId}
+                onShow={() => actions.show(entryId)}
+                onClose={() => close(entryId)}
+                onRenamingChange={(next) => {
+                  if (chat) {
+                    onRenamingChange(next ? entryId : null)
+                  }
+                }}
+                onRename={(next) => {
+                  if (chat) {
+                    onRename(chat, next)
+                  }
+                }}
+                onKeyDown={(event) => onTabKeyDown(event, entryId)}
                 onDragStart={(event) => {
                   event.dataTransfer.effectAllowed = 'linkMove'
-                  event.dataTransfer.setData(HUB_TAB_DRAG_TYPE, sessionId)
-                  // Why: dropped on an Experiment, the tab links its chat, as the old grip did.
-                  event.dataTransfer.setData(
-                    RESEARCH_CONVERSATION_DRAG_TYPE,
-                    JSON.stringify({ tabId: tab.id, ...scope })
-                  )
-                  setDrag({ id: sessionId, slot: null })
+                  event.dataTransfer.setData(HUB_TAB_DRAG_TYPE, entryId)
+                  if (chat) {
+                    // Why: dropped on an Experiment, the tab links its chat, as the old grip did.
+                    event.dataTransfer.setData(
+                      RESEARCH_CONVERSATION_DRAG_TYPE,
+                      JSON.stringify({ tabId: chat.id, ...scope })
+                    )
+                  }
+                  setDrag({ id: entryId, slot: null })
                 }}
                 onDragOver={(event) => {
                   if (!drag || !event.dataTransfer.types.includes(HUB_TAB_DRAG_TYPE)) {
@@ -345,7 +335,7 @@ export function ResearchHubChatTabs({
                   event.preventDefault()
                   event.dataTransfer.dropEffect = 'move'
                   const rect = event.currentTarget.getBoundingClientRect()
-                  const index = list.indexOf(sessionId)
+                  const index = list.indexOf(entryId)
                   const slot = event.clientX > rect.left + rect.width / 2 ? index + 1 : index
                   if (slot !== drag.slot) {
                     setDrag({ ...drag, slot })
@@ -355,20 +345,29 @@ export function ResearchHubChatTabs({
                 onDragEnd={() => setDrag(null)}
                 renderMenu={() => (
                   <>
-                    <DropdownMenuItem onSelect={() => close(sessionId)}>
-                      <X aria-hidden /> {translate('research.hub.tabs.closeTab', 'Close tab')}
+                    <DropdownMenuItem onSelect={() => close(entryId)}>
+                      <X aria-hidden />{' '}
+                      {chat
+                        ? translate('research.hub.tabs.closeChat', 'Close chat')
+                        : translate('research.hub.tabs.closeTerminal', 'Close terminal')}
                       {closeShortcut && active ? (
                         <DropdownMenuShortcut>{closeShortcut}</DropdownMenuShortcut>
                       ) : null}
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      disabled={list.length < 2}
-                      onSelect={() => closeOthers(sessionId)}
-                    >
-                      <XCircle aria-hidden />{' '}
-                      {translate('research.hub.tabs.closeOthers', 'Close other tabs')}
-                    </DropdownMenuItem>
-                    {tabMenuItems?.(tab)}
+                    {chat ? (
+                      <>
+                        <DropdownMenuItem
+                          disabled={
+                            !entries.some((other) => other.kind === 'chat' && other !== entry)
+                          }
+                          onSelect={() => actions.closeOthers(entryId)}
+                        >
+                          <XCircle aria-hidden />{' '}
+                          {translate('research.hub.tabs.closeOtherChats', 'Close other chats')}
+                        </DropdownMenuItem>
+                        {tabMenuItems?.(chat)}
+                      </>
+                    ) : null}
                   </>
                 )}
               />
@@ -383,26 +382,19 @@ export function ResearchHubChatTabs({
       {moreCount > 0 ? (
         <ResearchHubChatTabsMore
           count={moreCount}
-          tabs={list.flatMap((sessionId) => byId.get(sessionId) ?? [])}
-          shownSessionId={shown}
+          items={entries}
+          shownEntryId={shown ?? undefined}
           compact={layout.compact}
-          onShow={show}
+          onShow={actions.show}
         />
       ) : null}
-      <ResearchAgentPicker
-        workspaceId={scope.workspaceId}
-        disabled={launching}
-        size="xs"
-        variant="quiet"
-        align="start"
-        label={translate('research.hub.startWith', 'Start a chat with')}
-        faceRef={plusRef}
-        shortcut={newChatShortcut}
-        onPick={onLaunch}
-      >
-        <Plus aria-hidden />
-        <span className="sr-only">{translate('research.hub.newChat', 'New chat')}</span>
-      </ResearchAgentPicker>
+      <ResearchHubNewMenu
+        scope={scope}
+        launching={launching}
+        handleRef={newMenu}
+        onLaunch={onLaunch}
+        onTerminal={() => void openResearchHubTerminal(scope, shown)}
+      />
     </div>
   )
 }

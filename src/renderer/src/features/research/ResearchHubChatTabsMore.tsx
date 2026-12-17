@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, MessageSquareText } from 'lucide-react'
+import { Check, ChevronsUpDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -8,38 +8,37 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
-import { AgentIcon } from '@/lib/agent-catalog'
 import { cn } from '@/lib/utils'
-import { researchChatAgent } from './research-chat-agent'
-import { researchChatDisplayTitle } from './research-chat-label'
-import type { ResearchChatSessionTab } from './research-chat-session-tabs'
 import {
   RESEARCH_HUB_CHAT_TAB_DOT,
   researchHubChatTabStateLabel,
   useResearchHubChatTabState
 } from './research-hub-chat-tab-state'
 
+/** A tab the "more" menu lists: a chat or a terminal, with its mark and title. */
+export type ResearchHubStripItem = {
+  entryId: string
+  statusTabId: string
+  title: string
+  icon: React.ReactNode
+}
+
 function MoreRow({
-  tab,
+  item,
   shown,
   onShow
 }: {
-  tab: ResearchChatSessionTab
+  item: ResearchHubStripItem
   shown: boolean
   onShow: () => void
 }): React.JSX.Element {
-  const title = researchChatDisplayTitle(tab)
-  const state = useResearchHubChatTabState({ id: tab.id, label: title })
-  const agent = researchChatAgent(tab)
+  const { title } = item
+  const state = useResearchHubChatTabState({ id: item.statusTabId, label: title })
   return (
-    <DropdownMenuItem onSelect={onShow} data-research-hub-chat-more-item={tab.entityId}>
-      {agent ? (
-        <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
-          <AgentIcon agent={agent} size={14} />
-        </span>
-      ) : (
-        <MessageSquareText aria-hidden />
-      )}
+    <DropdownMenuItem onSelect={onShow} data-research-hub-chat-more-item={item.entryId}>
+      <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
+        {item.icon}
+      </span>
       <span className="min-w-0 flex-1 truncate">{title}</span>
       {state ? (
         <span
@@ -53,22 +52,22 @@ function MoreRow({
   )
 }
 
-/** "N more": every open chat in strip order, for the tabs scrolled or squeezed out of view. */
+/** "N more": every open tab in strip order, for the tabs scrolled or squeezed out of view. */
 export function ResearchHubChatTabsMore({
   count,
-  tabs,
-  shownSessionId,
+  items,
+  shownEntryId,
   compact = false,
   onShow
 }: {
   count: number
-  tabs: readonly ResearchChatSessionTab[]
-  shownSessionId: string | undefined
+  items: readonly ResearchHubStripItem[]
+  shownEntryId: string | undefined
   /** A narrow header: a switcher mark beside the one tab, so the title keeps the room. */
   compact?: boolean
-  onShow: (sessionId: string) => void
+  onShow: (entryId: string) => void
 }): React.JSX.Element {
-  const label = translate('research.hub.tabs.moreLabel', 'All open chats ({{count}} more)', {
+  const label = translate('research.hub.tabs.moreLabel', 'All open tabs ({{count}} more)', {
     count
   })
   return (
@@ -90,13 +89,13 @@ export function ResearchHubChatTabsMore({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72 max-w-[calc(100vw-2rem)]">
-        <DropdownMenuLabel>{translate('research.hub.tabs.label', 'Open chats')}</DropdownMenuLabel>
-        {tabs.map((tab) => (
+        <DropdownMenuLabel>{translate('research.hub.tabs.label', 'Open tabs')}</DropdownMenuLabel>
+        {items.map((item) => (
           <MoreRow
-            key={tab.entityId}
-            tab={tab}
-            shown={tab.entityId === shownSessionId}
-            onShow={() => onShow(tab.entityId)}
+            key={item.entryId}
+            item={item}
+            shown={item.entryId === shownEntryId}
+            onShow={() => onShow(item.entryId)}
           />
         ))}
       </DropdownMenuContent>

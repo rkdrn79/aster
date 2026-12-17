@@ -1,4 +1,5 @@
 import type { Tab } from '../../../../shared/tab-types'
+import type { ResearchHubClosedChat } from './research-hub-open-chats'
 import type { ResearchHomeProject } from './research-home-projects'
 import type { ResearchSidebarOrder } from './research-sidebar-order'
 import type { ResearchSidebarTreeOverrides } from './research-sidebar-tree-state'
@@ -109,6 +110,8 @@ export type ResearchTreeRow = RowBase &
     | { kind: 'project'; project: ResearchHomeProject }
     | { kind: 'chats'; project: ResearchHomeProject; count: number }
     | { kind: 'conversation'; project: ResearchHomeProject; conversation: ResearchTreeConversation }
+    | { kind: 'chats-closed'; project: ResearchHomeProject; count: number }
+    | { kind: 'closed-chat'; project: ResearchHomeProject; chat: ResearchHubClosedChat }
     | {
         kind: 'experiments'
         project: ResearchHomeProject
@@ -162,6 +165,8 @@ export type ResearchTreeSource = {
   order?: ResearchSidebarOrder
   /** Read only for a project that is open in the tree, newest first. */
   conversations: (project: ResearchHomeProject) => readonly ResearchTreeConversation[]
+  /** The chats closed in the project, newest first, under a folded Closed row. */
+  closedChats?: (project: ResearchHomeProject) => readonly ResearchHubClosedChat[]
   /** Live and archived alike; the filter below decides which rows show. */
   experiments: (project: ResearchHomeProject) => readonly ResearchTreeExperiment[]
   experimentFilter?: (project: ResearchHomeProject) => ResearchTreeExperimentFilter

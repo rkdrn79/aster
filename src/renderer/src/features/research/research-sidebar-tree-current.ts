@@ -79,6 +79,8 @@ export function researchTreeRowPlace(
     case 'compute':
       return place.activeView === 'research-compute' ? 'current' : null
     case 'chats':
+    case 'chats-closed':
+    case 'closed-chat':
     case 'experiment-filter':
     case 'experiment-chat':
     case 'terminal-worktree':

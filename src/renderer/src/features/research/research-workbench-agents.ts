@@ -27,8 +27,8 @@ function terminalIdOf(tab: Tab, terminals: readonly TerminalTab[]): string | nul
 }
 
 /**
- * The live terminal agents of a project, grouped by workspace as the old Workbench list had
- * them. A delegated task stays out until it was promoted to the Workbench, and a worker an
+ * The live terminal agents of a project, and the terminals open as hub tabs, grouped by workspace
+ * as the old Workbench list had them. A delegated task stays out until it was promoted to the Workbench, and a worker an
  * orchestrating agent started is listed under its parent, not here; a pinned worker stays.
  * Agent chats are not here: they are the project's chats.
  */
@@ -41,12 +41,15 @@ export function researchWorkbenchAgentGroups(input: {
   /** Slack tasks the remote host reported; they hide or show their tab the same way. */
   slackTasks: readonly ResearchDelegationRecord[]
   workerTabIds: ReadonlySet<string>
+  /** Terminals open as hub tabs, listed beside the agents though no agent runs in them. */
+  hubTerminalIds?: ReadonlySet<string>
 }): ResearchTreeTerminalGroup[] {
   return collectProjectAgentGroups(
     input.workspaces,
     input.unifiedTabsByWorktree,
     input.terminalTabsByWorktree,
-    input.resolveHost
+    input.resolveHost,
+    input.hubTerminalIds
   ).map((group) => {
     const terminals = input.terminalTabsByWorktree[group.workspace.id] ?? []
     const agents: ResearchTreeTerminalAgent[] = []

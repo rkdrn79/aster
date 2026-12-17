@@ -8,18 +8,21 @@ import {
   usePhoneResearchOverviews
 } from '@/phone-shell/phone-research-overviews'
 import { useAppStore } from '@/store'
-import { researchChatSessionTabs } from './ResearchAgentChatPane'
+import type { AppState } from '@/store/types'
 import {
   findResearchActiveProject,
   useResearchHomeProjects,
   type ResearchHomeProject
 } from './research-home-projects'
-import {
-  classifyResearchHubConversations,
-  researchHubPageLabel
-} from './research-hub-conversations'
-import { researchHubChatKey, researchHubSessionId, useResearchHubChat } from './research-hub-chat'
+import { useResearchGraphWorkerScopes } from './research-graph-workers'
+import { researchChatSessionTabs } from './research-chat-session-tabs'
+import { researchHubChatKey, useResearchHubChat } from './research-hub-chat'
+import { useResearchHubReconciledStore } from './research-hub-chat-reconciled'
 import { useResearchHubChatTabs } from './research-hub-chat-tabs'
+import {
+  researchSidebarProjectChats,
+  type ResearchSidebarProjectChats
+} from './research-sidebar-tree-chats'
 import { selectResearchInsideProject } from './research-navigation'
 import { useResearchLibrary } from './research-library-store'
 import { useResearchRecords } from './research-records-store'
@@ -40,6 +43,8 @@ import { useResearchTreeTerminal } from './use-research-tree-terminal'
 import { researchWindowSideId } from './research-window-surface'
 
 const NO_TABS: readonly Tab[] = []
+const NO_WORKERS: ReadonlySet<string> = new Set()
+const NO_TERMINALS: AppState['tabsByWorktree'][string] = []
 
 export type ResearchTreeData = {
   rows: ResearchTreeRow[]
@@ -107,14 +112,11 @@ export function useResearchSidebarTreeRows(options: {
     )
   )
 
+  const closedHubTabs = useResearchHubChatTabs((state) => state.closed)
+  const reconciledScopes = useResearchHubReconciledStore((state) => state.byScope)
+  const graphWorkers = useResearchGraphWorkerScopes()
   const conversations = useMemo(() => {
-    const byProject = new Map<
-      string,
-      {
-        scope: { hostId: string; workspaceId: string }
-        chats: ReturnType<typeof researchChatSessionTabs>
-      } & ReturnType<typeof classifyResearchHubConversations>
-    >()
+    const byProject = new Map<string, ResearchSidebarProjectChats>()
     const state = useAppStore.getState()
     for (const project of projects) {
       const workspace = researchProjectWorkspace(project, activeWorkspaceId)
@@ -124,15 +126,36 @@ export function useResearchSidebarTreeRows(options: {
         continue
       }
       const scope = { hostId, workspaceId: workspace.id }
-      const chats = researchChatSessionTabs(state, tabs, hostId)
-      byProject.set(project.key, {
-        scope,
-        chats,
-        ...classifyResearchHubConversations(chats, scope, records, library)
-      })
+      const key = researchHubChatKey(scope)
+      byProject.set(
+        project.key,
+        researchSidebarProjectChats({
+          scope,
+          chats: researchChatSessionTabs(state, tabs, hostId),
+          terminals: state.tabsByWorktree[workspace.id] ?? NO_TERMINALS,
+          records,
+          library,
+          graphWorkers: graphWorkers[key] ?? NO_WORKERS,
+          stored: openHubTabs,
+          closed: closedHubTabs,
+          saved: savedSessions,
+          reconciled: key in reconciledScopes
+        })
+      )
     }
     return byProject
-  }, [activeWorkspaceId, library, projects, records, tabsByWorkspace])
+  }, [
+    activeWorkspaceId,
+    closedHubTabs,
+    graphWorkers,
+    library,
+    openHubTabs,
+    projects,
+    reconciledScopes,
+    records,
+    savedSessions,
+    tabsByWorkspace
+  ])
 
   const { experiments: desktopExperiments, filter: experimentFilter } = useResearchTreeExperiments({
     projects,
@@ -164,18 +187,9 @@ export function useResearchSidebarTreeRows(options: {
         canCreateExperiments: !web,
         overrides,
         order,
-        conversations: (project): ResearchTreeConversation[] => {
-          const sets = conversations.get(project.key)
-          return sets
-            ? [
-                ...sets.hubChats.map((tab) => ({ tab })),
-                ...sets.pageChats.map(({ tab, home }) => ({
-                  tab,
-                  contextLabel: researchHubPageLabel(home)
-                }))
-              ]
-            : []
-        },
+        conversations: (project): ResearchTreeConversation[] =>
+          conversations.get(project.key)?.open ?? [],
+        closedChats: (project) => conversations.get(project.key)?.closed ?? [],
         experiments: (project) => {
           if (!web) {
             return desktopExperiments(project)
@@ -203,14 +217,6 @@ export function useResearchSidebarTreeRows(options: {
       terminalEnabled
     ]
   )
-  const activeSets = active ? conversations.get(active.key) : undefined
-  const hubSessionId = activeSets
-    ? researchHubSessionId(
-        savedSessions[researchHubChatKey(activeSets.scope)],
-        activeSets.chats,
-        activeSets.hubChats,
-        openHubTabs[researchHubChatKey(activeSets.scope)]
-      )
-    : undefined
+  const hubSessionId = active ? conversations.get(active.key)?.hubSessionId : undefined
   return { rows, projects, activeProject: active, activeWorkspaceId, hubSessionId }
 }

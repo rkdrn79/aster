@@ -20,6 +20,22 @@ function scopeKey(scope: ResearchGraphScope): string {
   return JSON.stringify([scope.hostId, scope.workspaceId])
 }
 
+/** The worker chats last read for the workspace, without asking its host again. */
+export function useResearchGraphWorkerSet(scope: ResearchGraphScope | null): ReadonlySet<string> {
+  const key = scope ? scopeKey(scope) : null
+  return useResearchGraphWorkers((state) => (key ? (state.byScope[key] ?? NONE) : NONE))
+}
+
+/** Every workspace's worker chats as last read, keyed like the hub's chats. */
+export function useResearchGraphWorkerScopes(): Readonly<Record<string, ReadonlySet<string>>> {
+  return useResearchGraphWorkers((state) => state.byScope)
+}
+
+/** The worker chats last read for the workspace, outside React. */
+export function researchGraphWorkerSet(scope: ResearchGraphScope): ReadonlySet<string> {
+  return useResearchGraphWorkers.getState().byScope[scopeKey(scope)] ?? NONE
+}
+
 /** Remembers the worker chats of these graphs for the workspace. */
 export function noteResearchGraphWorkers(
   scope: ResearchGraphScope,

@@ -37,7 +37,10 @@ function sameStack(left: ResearchHubClosedChatTabs, right: ResearchHubClosedChat
     left.length === right.length &&
     left.every(
       (entry, index) =>
-        entry.sessionId === right[index].sessionId && entry.index === right[index].index
+        entry.sessionId === right[index].sessionId &&
+        entry.index === right[index].index &&
+        entry.name === right[index].name &&
+        entry.at === right[index].at
     )
   )
 }
@@ -135,23 +138,49 @@ export function seedResearchHubChatTabs(scope: ResearchHubScope, sessionId: stri
   update(scope, (list) => (list === undefined ? [sessionId] : undefined))
 }
 
+/** What a closed tab remembers beyond its place: the chat's name, agent and when it closed. */
+export type ResearchHubClosedChatDetails = Omit<ResearchHubClosedChatTab, 'sessionId' | 'index'>
+
 /**
- * Closes a tab and remembers where it was. `live` is the strip as drawn (chats that still exist),
- * so tabs of chats deleted elsewhere leave storage too. The chat itself stays in the sidebar.
+ * Takes a tab off the strip and remembers where it was. `live` is the strip as drawn (chats that
+ * still exist), so tabs of chats deleted elsewhere leave storage too. Closing the chat itself on its
+ * host is the caller's (research-hub-chat-close).
  */
 export function closeResearchHubChatTab(
   scope: ResearchHubScope,
   sessionId: string,
-  live: ResearchHubChatTabList
+  live: ResearchHubChatTabList,
+  details: ResearchHubClosedChatDetails = {}
 ): ResearchHubClosedChatTab | null {
   const index = live.indexOf(sessionId)
   update(scope, () => live.filter((id) => id !== sessionId))
   if (index === -1) {
     return null
   }
-  const entry = { sessionId, index }
+  const entry = { sessionId, index, ...details }
   updateClosed(scope, (stack) => withClosedResearchHubChatTab(stack, entry))
   return entry
+}
+
+/** Remembers a chat as closed without a tab to take off, e.g. one the 1.4.2 upgrade closed. */
+export function rememberResearchHubClosedChat(
+  scope: ResearchHubScope,
+  entry: ResearchHubClosedChatTab
+): void {
+  updateClosed(scope, (stack) => withClosedResearchHubChatTab(stack, entry))
+}
+
+/** Forgets a closed chat: it is open again, its host no longer has it, or it was deleted. */
+export function forgetResearchHubClosedChat(scope: ResearchHubScope, sessionId: string): void {
+  updateClosed(scope, (stack) => withoutClosedResearchHubChatTab(stack, sessionId))
+}
+
+/** Writes the strip as the hub draws it (see researchHubEffectiveStrip). */
+export function saveResearchHubChatTabs(
+  scope: ResearchHubScope,
+  list: ResearchHubChatTabList
+): void {
+  update(scope, () => list)
 }
 
 /** Puts a closed tab back where it was (⌘⇧T, or Undo on its toast). */

@@ -17,7 +17,11 @@ function sessionTab(workspaceId: string, sessionId: string): Tab | undefined {
   )
 }
 
-function whenSessionTab(workspaceId: string, sessionId: string): Promise<Tab | undefined> {
+/** The chat's tab once its host lists it, or undefined after a while. */
+export function whenResearchSessionTab(
+  workspaceId: string,
+  sessionId: string
+): Promise<Tab | undefined> {
   const listed = sessionTab(workspaceId, sessionId)
   if (listed) {
     return Promise.resolve(listed)
@@ -79,7 +83,7 @@ export function nameResearchChat(
     if (settled.kind !== 'structured' && settled.kind !== 'visibility-unknown') {
       return
     }
-    const tab = await whenSessionTab(workspaceId, settled.sessionId)
+    const tab = await whenResearchSessionTab(workspaceId, settled.sessionId)
     if (tab && !tab.customLabel) {
       nameTab(tab.id, label)
     }
@@ -88,16 +92,19 @@ export function nameResearchChat(
 
 /**
  * Gives a chat that was just opened again the name its person had given it, once its tab is
- * there. A tab that already has a name keeps it.
+ * there. A tab that already has a name keeps it. `renamed` says the person named it themselves:
+ * then the name goes back as their rename even when the host's own title reads the same for now,
+ * as the host may change its title later.
  */
 export async function restoreResearchChatName(
   workspaceId: string,
   sessionId: string,
-  label: string
+  label: string,
+  options: { renamed?: boolean } = {}
 ): Promise<void> {
-  const tab = await whenSessionTab(workspaceId, sessionId)
+  const tab = await whenResearchSessionTab(workspaceId, sessionId)
   // Why not when it already reads so: a name the chat got on its own should keep following it.
-  if (tab && !tab.customLabel && researchChatTabName(tab) !== label) {
+  if (tab && !tab.customLabel && (options.renamed || researchChatTabName(tab) !== label)) {
     nameTab(tab.id, label)
   }
 }

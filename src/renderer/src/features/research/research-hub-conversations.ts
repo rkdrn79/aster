@@ -8,6 +8,7 @@ import type {
 import { useResearchRecords } from './research-records-store'
 import { useResearchLibrary } from './research-library-store'
 import { useResearchGraphWorkerSessions } from './research-graph-workers'
+import { useResearchHostWorkerReads } from './research-host-workers'
 import {
   researchHubChatKey,
   researchHubSessionId,
@@ -59,8 +60,10 @@ export function useResearchHubConversations(
   )
   const stored = useResearchHubChatTabList(scope)
   const reconciled = useResearchHubReconciled(scope)
-  // Why here: the hub reads the graphs again while it is open, so a worker's new tab stays hidden.
+  // Why here: the hub reads the graphs and its host's worker ledger again while it is open, so a
+  // worker's new tab stays hidden.
   useResearchGraphWorkerSessions(scope, tabCount)
+  useResearchHostWorkerReads(scope ? [scope] : [], tabCount)
   useEffect(() => {
     void useResearchRecords.getState().load()
     void useResearchLibrary.getState().load()

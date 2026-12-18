@@ -19773,6 +19773,7 @@
         "label": "Video"
       },
       "workers": {
+        "artDirector": "Art director · {{figure}}",
         "steps": "Steps",
         "answer": "Answer",
         "noSteps": "No steps yet",
@@ -21332,7 +21333,6 @@
       "switchProjectOf": "{{name}}, switch project",
       "switchProject": "Switch project",
       "previousProject": "Previous project",
-      "terminal": "Terminal",
       "code": "Code"
     },
     "run": {
@@ -21369,6 +21369,8 @@
       "readingLanguageDescription": "Language the Library reading agent explains and translates papers in.",
       "chatPapersTitle": "Papers mentioned in chat",
       "chatPapersDescription": "When a chat names a paper the project's Library lacks: ask, add it with its PDF, or do nothing.",
+      "outlineCheckTitle": "Check the outline with me before drafting",
+      "outlineCheckDescription": "Off: the Writing agent drafts right away. On: before it drafts the introduction, abstract, method, experiments or related work, it shows its five-line outline in the chat and waits for your yes. You can ask for this in any chat too, for one section: say \"check with me first\".",
       "computeTitle": "Compute hosts",
       "computeDescription": "SSH hosts and GPU servers that run experiments.",
       "paneDescription": "How Aster lays out projects, which agent it starts, and where deadlines, papers and runs live.",
@@ -23358,22 +23360,14 @@
       "createFailed": "Could not create the experiment. {{reason}}",
       "findExperiments": "Find experiments",
       "matches": "{{shown}} of {{total}}",
-      "agentCount": "{{count}} agents",
-      "agentCount_one": "{{count}} agent",
-      "agentCount_other": "{{count}} agents",
-      "noAgents": "No agents running",
       "archived": "Archived",
       "archivedToast": "Archived {{name}}",
       "undo": "Undo",
       "state": {
         "failed": "Failed run",
         "running": "Running",
-        "attention": "Needs input",
-        "taskFailed": "Failed",
-        "done": "Done",
         "idle": "Nothing running"
       },
-      "dismissTask": "Dismiss {{name}}",
       "rename": "Rename",
       "renameField": "Rename {{name}}",
       "archive": "Archive",
@@ -23398,7 +23392,15 @@
       "closedChatsCount": "Closed, {{count}} chats",
       "closedChatsCount_one": "Closed, {{count}} chat",
       "closedChatsCount_other": "Closed, {{count}} chats",
-      "reopenChat": "Reopen {{name}}"
+      "reopenChat": "Reopen {{name}}",
+      "closed": {
+        "remove": "Remove from list",
+        "removeNamed": "Remove {{name}} from Closed",
+        "reopen": "Reopen",
+        "clear": "Clear list",
+        "removed": "Removed ‘{{name}}’ from Closed",
+        "cleared": "Cleared the Closed list"
+      }
     },
     "graph": {
       "actionFailed": "That did not work. {{reason}}",
@@ -24133,6 +24135,7 @@
     "writing": {
       "skeleton": {
         "confirmed": "Confirmed",
+        "confirmedInChat": "Confirmed in the chat: “{{quote}}”",
         "waiting": "Waiting for your confirmation",
         "alreadyConfirmed": "Already confirmed; edit a line to change it.",
         "stateConfirmed": "confirmed",
@@ -25566,9 +25569,8 @@
       "figures": "Diagrams and plots for the paper, drawn with the Figure agent",
       "rebuttal": "Reviews, responses and the rebuttal PDF",
       "library": "Papers and reading",
-      "terminal": "Terminal agents beside the chat",
       "newTerminal": "New terminal",
-      "newTerminalHint": "A shell beside the chat",
+      "newTerminalHint": "A shell in a new tab",
       "filesHint": "The project’s files beside the chat",
       "changesHint": "What changed, staging and commit",
       "backgroundTasksHint": "Agents working in the background",

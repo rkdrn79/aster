@@ -36,6 +36,8 @@ export type StructuredAttentionMobileDeliveryDeps = {
   readWorkspaceLabels: (scope: AgentSessionExecutionLocation) => StructuredAttentionWorkspaceLabels
   /** In-memory only, like the labels: "Notify About Hidden Workspaces" is off and the Filters hide it. */
   isWorkspaceMuted: (scope: AgentSessionExecutionLocation) => boolean
+  /** In-memory only: a worker Aster started on its own (an art director), which pushes nothing. */
+  isQuietSession?: (sessionId: string) => boolean
   dispatch: (event: MobileNotificationDispatchEvent) => void
   /** Withdraws a notification this host delivered; a no-op for one it never sent. */
   reconcile: (state: StructuredAttentionState) => void
@@ -88,8 +90,8 @@ export function createStructuredAttentionMobileDelivery(
       if (!news) {
         return
       }
-      const scope = edge.type === 'prompt' ? edge.prompt.scope : edge.completion.scope
-      if (deps.isWorkspaceMuted(scope)) {
+      const { scope, sessionId } = edge.type === 'prompt' ? edge.prompt : edge.completion
+      if (deps.isWorkspaceMuted(scope) || deps.isQuietSession?.(sessionId)) {
         return
       }
       const settings = deps.readNotificationSettings()!

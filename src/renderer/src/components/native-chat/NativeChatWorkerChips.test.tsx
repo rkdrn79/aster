@@ -12,6 +12,11 @@ const mocks = vi.hoisted(() => ({ callRuntimeRpc: vi.fn() }))
 vi.mock('@/runtime/runtime-rpc-client', () => ({ callRuntimeRpc: mocks.callRuntimeRpc }))
 
 import { NativeChatWorkerChips } from './NativeChatWorkerChips'
+import {
+  forgetResearchHostWorkers,
+  noteResearchHostWorkers
+} from '@/features/research/research-host-workers'
+import type { ResearchWorkerEntry } from '../../../../shared/research/research-inbox'
 type OpenKind = 'subagents' | 'watches'
 
 const roster = subagentRosterOf({
@@ -91,7 +96,26 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  forgetResearchHostWorkers()
 })
+
+function hostWorker(overrides: Partial<ResearchWorkerEntry>): ResearchWorkerEntry {
+  return {
+    id: 'row-1',
+    kind: 'art-director',
+    state: 'working',
+    worktreeId: 'wt-1',
+    label: 'Art director · fig-teaser',
+    startedAt: '2026-12-18T01:00:00.000Z',
+    endedAt: null,
+    startedBy: 'agent',
+    chat: { sessionId: 'critic-1', provider: 'codex' },
+    detail: null,
+    parentSessionId: 'session-1',
+    target: '.aster/figures/fig-teaser',
+    ...overrides
+  }
+}
 
 describe('NativeChatWorkerChips', () => {
   it('draws nothing when no subagent, task or watch is live', async () => {
@@ -236,6 +260,33 @@ describe('NativeChatWorkerChips', () => {
       expect.objectContaining({ chips: true, hasTasksChip: true })
     )
     expect(tasks).toHaveAttribute('aria-controls', last?.listId)
+  })
+
+  it('counts the art director its host started for this chat as a subagent, by its figure', async () => {
+    noteResearchHostWorkers({ hostId: 'ssh:gpu-server', workspaceId: 'wt-1' }, [
+      hostWorker({}),
+      // Another chat's art director, and one at rest between rounds: neither holds this chip.
+      hostWorker({
+        id: 'row-2',
+        chat: { sessionId: 'critic-2', provider: 'codex' },
+        parentSessionId: 'session-2'
+      }),
+      hostWorker({
+        id: 'row-3',
+        chat: { sessionId: 'critic-3', provider: 'codex' },
+        state: 'idle',
+        target: '.aster/figures/fig-method'
+      })
+    ])
+    render(<Harness />)
+    fireEvent.click(await screen.findByRole('button', { name: /1 subagent/ }))
+    expect(screen.getByRole('button', { name: /^Art director · fig-teaser/ })).toHaveTextContent(
+      'Working'
+    )
+    // The one at rest is still there to read, under the live one.
+    expect(screen.getByRole('button', { name: /^Art director · fig-method/ })).toHaveTextContent(
+      'Done'
+    )
   })
 
   it('draws a panel at the 10px radius token, flat, with the shared easing', async () => {

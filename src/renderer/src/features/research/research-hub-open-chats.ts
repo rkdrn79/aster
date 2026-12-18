@@ -94,13 +94,16 @@ export type ResearchHubChatDescriber = (
 /**
  * What Closed lists, newest first: the chats closed here that their host has not opened again,
  * then the ones the upgrade has yet to close. A tab that only left the strip (a subtask) is not a
- * closed chat. A chat its host still has is named as its tab names it now.
+ * closed chat, nor is a worker Aster started. A chat its host still has is named as its tab names
+ * it now.
  */
 export function researchHubClosedChats(
   stack: ResearchHubClosedChatTabs,
   existing: ReadonlySet<string>,
   pending: readonly string[],
-  describe: ResearchHubChatDescriber
+  describe: ResearchHubChatDescriber,
+  /** A worker Aster started (an art director), which is never one of the person's chats. */
+  isWorker: (sessionId: string, name: string | null) => boolean = () => false
 ): ResearchHubClosedChat[] {
   const open = new Set([...existing].filter((id) => !pending.includes(id)))
   const closed: ResearchHubClosedChat[] = []
@@ -109,11 +112,11 @@ export function researchHubClosedChats(
       return
     }
     const live = describe(sessionId)
-    closed.push({
-      sessionId,
-      name: live?.name ?? name ?? null,
-      agent: live?.agent ?? agent ?? null
-    })
+    const shown = live?.name ?? name ?? null
+    if (isWorker(sessionId, shown)) {
+      return
+    }
+    closed.push({ sessionId, name: shown, agent: live?.agent ?? agent ?? null })
   }
   for (const entry of stack.toReversed()) {
     if (!entry.hidden) {

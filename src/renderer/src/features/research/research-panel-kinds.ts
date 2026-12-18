@@ -88,8 +88,7 @@ const SIDEBAR_ROWS: Partial<Record<ResearchPanelKind, ResearchPageShortcut>> = {
   manuscript: 'writing',
   figures: 'figures',
   rebuttal: 'rebuttal',
-  library: 'library',
-  terminal: 'terminal'
+  library: 'library'
 }
 
 /** The sidebar row a panel kind is opened from, whose number key opens it too. */

@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 const sent = vi.hoisted((): { calls: unknown[] } => ({ calls: [] }))
 const launched = vi.hoisted((): { calls: unknown[] } => ({ calls: [] }))
+const storeSettings = vi.hoisted(
+  (): { value: { researchWritingOutlineCheck?: boolean } | undefined } => ({ value: undefined })
+)
 
 vi.mock('@/lib/agent-message-send', () => ({
   sendMessageToAgent: vi.fn(async (args: unknown) => {
@@ -15,6 +18,7 @@ vi.mock('@/runtime/structured-agent-session-owner', () => ({
 vi.mock('@/store', () => ({
   useAppStore: {
     getState: () => ({
+      settings: storeSettings.value,
       unifiedTabsByWorktree: {
         w1: [{ id: 'tab-1', entityId: 'chat-1', worktreeId: 'w1', contentType: 'agent-session' }]
       }
@@ -58,9 +62,21 @@ describe('Writing agent requests', () => {
   it('name the manuscript by its absolute path', () => {
     expect(writingPromptContext(record)).toEqual({
       projectPath: '/work/proj',
-      manuscriptPath: '/work/proj/paper/main.tex'
+      manuscriptPath: '/work/proj/paper/main.tex',
+      outlineCheck: false
     })
     expect(writingPromptContext({ ...record, manuscript: undefined }).manuscriptPath).toBe(null)
+  })
+
+  it('carry the outline-check setting into the prompt context, off unless it is on', () => {
+    try {
+      storeSettings.value = { researchWritingOutlineCheck: true }
+      expect(writingPromptContext(record).outlineCheck).toBe(true)
+      storeSettings.value = { researchWritingOutlineCheck: false }
+      expect(writingPromptContext(record).outlineCheck).toBe(false)
+    } finally {
+      storeSettings.value = undefined
+    }
   })
 
   it('attach the Writing context to the first typed message and again when it changes', () => {

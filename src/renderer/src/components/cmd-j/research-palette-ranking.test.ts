@@ -108,7 +108,7 @@ function rank(query: string) {
     ),
     actionResults: buildCmdJActionResults([
       ...research,
-      ...buildResearchAgentQuickActions('wt-atlas'),
+      ...buildResearchAgentQuickActions(),
       ...getCmdJQuickActions().filter((entry) => !codeTabActions.has(entry.id))
     ])
   })
@@ -141,7 +141,7 @@ describe.each([['en'], ['ko']])('Cmd+J ranks a name above a keyword (%s)', (lang
     ['rebut', 'research:rebuttal'],
     ['library', 'research:library'],
     ['lib', 'research:library'],
-    ['terminal', 'research:terminal'],
+    ['new terminal', 'research:new-terminal'],
     ['chats', 'research:hub'],
     ['chat', 'research:hub'],
     ['graph', 'research:graph'],

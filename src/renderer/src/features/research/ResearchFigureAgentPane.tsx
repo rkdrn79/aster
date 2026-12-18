@@ -12,6 +12,7 @@ import { ResearchChip } from './research-chip'
 import { ResearchFigureAgentWatcher } from './ResearchFigureAgentWatcher'
 import { ResearchFigureChatScope } from './ResearchFigureChatScope'
 import { ResearchFigureCarefulCard } from './ResearchFigureCarefulCard'
+import { openResearchWorkerChat } from './research-worker-chat-open'
 import { ResearchFigureModesBar } from './ResearchFigureModesBar'
 import { useEffectiveFigureModes } from './research-figure-reference-library'
 import type { ProjectFileOwner } from './research-project-files'
@@ -358,6 +359,7 @@ export function ResearchFigureAgentPane({
               <ResearchFigureCarefulCard
                 state={careful}
                 pick={modes.pick}
+                onOpenCritic={(sessionId) => void openResearchWorkerChat(scope, sessionId)}
                 onPick={
                   onSendText
                     ? (name) =>

@@ -20,6 +20,10 @@ import {
   type ResearchWorkerServiceDeps
 } from './research-worker-service'
 import { readResearchWorkerLedger, updateResearchWorkerLedger } from './research-worker-ledger'
+import {
+  forgetResearchAgentWorkerSessions,
+  isResearchAgentWorkerSession
+} from './research-agent-worker-sessions'
 
 const NOW = Date.parse('2026-12-15T03:00:00.000Z')
 
@@ -88,6 +92,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  forgetResearchAgentWorkerSessions()
   resetResearchRunEndEventsForTests()
   vi.unstubAllEnvs()
   await rm(parent, { recursive: true, force: true })
@@ -125,6 +130,108 @@ describe('the art director, started by the host', () => {
       worktreeId: 'wt-1',
       label: 'Art director · fig-teaser',
       chat: { sessionId: 'session-1', provider: 'codex' }
+    })
+  })
+
+  it('records it as a worker of the chat that asked, on the figure it reviews', async () => {
+    await mkdir(join(project, '.aster', 'figures', '.careful'), { recursive: true })
+    await writeFile(
+      careful('fig-teaser.json'),
+      JSON.stringify({
+        version: 1,
+        slug: 'fig-teaser',
+        wantCritic: new Date(clock - 5_000).toISOString(),
+        wantCriticBy: 'paper-chat-0001'
+      })
+    )
+    const workers = service()
+
+    await workers.scan()
+
+    const [row] = await readResearchWorkerLedger(project)
+    expect(row).toMatchObject({
+      parentSessionId: 'paper-chat-0001',
+      target: '.aster/figures/fig-teaser'
+    })
+    // Clients read the same from the list: the chat is a worker, shown under its parent.
+    const [entry] = await workers.list({ project })
+    expect(entry).toMatchObject({
+      kind: 'art-director',
+      startedBy: 'agent',
+      chat: { sessionId: 'session-1' },
+      parentSessionId: 'paper-chat-0001',
+      target: '.aster/figures/fig-teaser'
+    })
+  })
+
+  it('names no parent for an ask an older harness wrote, or one that names no valid chat', async () => {
+    await mkdir(join(project, '.aster', 'figures', '.careful'), { recursive: true })
+    const at = new Date(clock - 5_000).toISOString()
+    await writeFile(careful('fig-a.json'), JSON.stringify({ version: 1, wantCritic: at }))
+    await writeFile(
+      careful('fig-b.json'),
+      JSON.stringify({ version: 1, wantCritic: at, wantCriticBy: '../not a session' })
+    )
+
+    await service().scan()
+
+    const rows = await readResearchWorkerLedger(project)
+    expect(rows.map((row) => row.parentSessionId)).toEqual([null, null])
+  })
+
+  it('marks the art director’s chat as a worker that raises no phone push, a person’s worker not', async () => {
+    await ask('fig-teaser')
+    await service().scan()
+    expect(isResearchAgentWorkerSession('session-1')).toBe(true)
+    expect(isResearchAgentWorkerSession('paper-chat-0001')).toBe(false)
+
+    // After a restart the host knows its workers again from the ledger it reads at start.
+    forgetResearchAgentWorkerSessions()
+    await updateResearchWorkerLedger(project, (rows) => [
+      ...rows,
+      {
+        ...rows[0]!,
+        id: 'person-row',
+        kind: 'sample-judge',
+        startedBy: 'person',
+        chat: { sessionId: 'judge-session', provider: 'claude' }
+      }
+    ])
+    forgetResearchAgentWorkerSessions()
+    await service().list({ project })
+    expect(isResearchAgentWorkerSession('session-1')).toBe(true)
+    expect(isResearchAgentWorkerSession('judge-session')).toBe(false)
+  })
+
+  it('reads a row an older host wrote, which names no parent, as a worker still', async () => {
+    const legacy = {
+      id: 'legacy-1',
+      kind: 'art-director',
+      state: 'idle',
+      worktreeId: 'wt-1',
+      label: 'Art director · fig-a',
+      startedAt: new Date(clock - 60_000).toISOString(),
+      endedAt: null,
+      startedBy: 'agent',
+      chat: { sessionId: 'old-critic-0001', provider: 'claude' },
+      detail: null,
+      subject: 'art-director:.aster/figures/fig-a',
+      served: null
+    }
+    await mkdir(join(project, '.aster', 'local'), { recursive: true })
+    await writeFile(
+      join(project, '.aster', 'local', 'workers.json'),
+      JSON.stringify({ schemaVersion: 1, workers: [legacy] })
+    )
+    sessions.set('old-critic-0001', { state: 'idle', outcome: null })
+
+    const [entry] = await service().list({ project })
+
+    expect(entry).toMatchObject({
+      chat: { sessionId: 'old-critic-0001' },
+      startedBy: 'agent',
+      parentSessionId: null,
+      target: null
     })
   })
 
@@ -201,7 +308,9 @@ describe('the art director, started by the host', () => {
       chat: { sessionId: `old-session-${String(index)}`, provider: 'codex' },
       detail: null,
       subject: `art-director:.aster/figures/other-${String(index)}`,
-      served: 'x'
+      served: 'x',
+      parentSessionId: null,
+      target: null
     }))
     await updateResearchWorkerLedger(
       project,
@@ -266,9 +375,11 @@ describe('what the workers are doing', () => {
         'id',
         'kind',
         'label',
+        'parentSessionId',
         'startedAt',
         'startedBy',
         'state',
+        'target',
         'worktreeId'
       ].toSorted()
     )

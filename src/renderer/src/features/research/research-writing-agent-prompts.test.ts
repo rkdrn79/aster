@@ -93,7 +93,7 @@ describe('Writing agent prompts', () => {
     expect(body).toContain('Do not run a PDF build')
   })
 
-  it('send code to method through writing context, the manifest and a skeleton to confirm', () => {
+  it('send code to method through writing context, the manifest and a skeleton plan', () => {
     const { request, body, label } = parts(
       buildWritingQuickPrompt(context, {
         kind: 'method-from-code',
@@ -105,19 +105,56 @@ describe('Writing agent prompts', () => {
     expect(body).toContain('node H/cli.mjs writing context --code "src" --code "models/core"')
     expect(body).toContain('code manifest')
     expect(body).toContain('which parts are mine and which are borrowed')
-    expect(body).toContain('writing skeleton set --section method --file -')
+    expect(body).toContain('Plan the method skeleton yourself')
+    expect(body).toContain('5. Draft the method section')
     expect(body).toContain('writing check --file "/work/proj/paper/main.tex" --section method')
   })
 
-  it('gate the introduction on its skeleton and results on claims', () => {
+  it('draft the introduction and results right away unless the person asks to check first', () => {
     const intro = parts(buildWritingQuickPrompt(context, { kind: 'intro-from-skeleton' })).body
     expect(intro).toContain('writing skeleton get --section intro')
-    expect(intro).toContain('Draft: ask me to confirm it on the Writing page and stop')
+    expect(intro).toContain('do not ask me to confirm it')
+    expect(intro).toContain('Draft the section directly; do not ask me to confirm an outline first')
+    expect(intro).not.toContain('A draft: ask me to confirm it')
     const results = parts(buildWritingQuickPrompt(context, { kind: 'results-from-runs' })).body
     expect(results).toContain('node H/cli.mjs context')
     expect(results).toContain('node H/cli.mjs claim list')
-    expect(results).toContain('writing skeleton set --section experiments')
+    expect(results).toContain('Plan the experiments skeleton yourself')
     expect(results).toContain('`claim add`')
+    expect(results).not.toContain('Once confirmed')
+  })
+
+  it('tell the agent the outline flow for a request to check first, in both languages', () => {
+    const { body } = parts(buildWritingQuickPrompt(context, { kind: 'intro-from-skeleton' }))
+    for (const phrase of [
+      'check with me first',
+      'show me the skeleton',
+      '확인받고 작성해',
+      '뼈대 먼저 보여줘'
+    ]) {
+      expect(body).toContain(phrase)
+    }
+    expect(body).toContain('writing skeleton set --section intro --review --file -')
+    expect(body).toContain('writing skeleton confirm --section intro --in-chat "<my words>"')
+  })
+
+  it('bring the always-ask flow back for every drafting action when Settings ask for it', () => {
+    const asking = { ...context, outlineCheck: true }
+    const method = parts(
+      buildWritingQuickPrompt(asking, { kind: 'method-from-code', folders: ['src'] })
+    ).body
+    expect(method).toContain('Settings ask you to check the outline with me before every draft')
+    expect(method).toContain('writing skeleton set --section method --review --file -')
+    expect(method).toContain('Once confirmed, draft the method section')
+    const intro = parts(buildWritingQuickPrompt(asking, { kind: 'intro-from-skeleton' })).body
+    expect(intro).toContain('A draft: ask me to confirm it')
+    expect(intro).toContain('writing skeleton set --section intro --review --file -')
+    const results = parts(buildWritingQuickPrompt(asking, { kind: 'results-from-runs' })).body
+    expect(results).toContain('writing skeleton set --section experiments --review --file -')
+    expect(results).toContain('Once confirmed, draft the experiments')
+    // Prompts that draft no section never carry the outline flow.
+    const tighten = parts(buildWritingQuickPrompt(asking, { kind: 'tighten', selection })).body
+    expect(tighten).not.toContain('skeleton')
   })
 
   it('quote the selection to tighten and keep the edit inside it', () => {
@@ -164,6 +201,13 @@ describe('Writing agent prompts', () => {
     const message = buildWritingMessageContext(context)
     expect(message.key).toBe('/work/proj|/work/proj/paper/main.tex')
     expect(message.body).toContain(WRITING_GUIDE_LINE)
+    expect(message.body).toContain('Draft a section right away; do not ask me to confirm')
+    const asking = buildWritingMessageContext({ ...context, outlineCheck: true })
+    // Why a new key: the setting changed, so the next typed message carries the context again.
+    expect(asking.key).toBe('/work/proj|/work/proj/paper/main.tex|outline')
+    expect(asking.body).toContain(
+      'Settings ask you to check the outline with me before every draft'
+    )
     expect(message.body).toContain('"/work/proj/paper/main.tex"')
     expect(buildWritingMessageContext({ ...context, manuscriptPath: null }).body).toContain(
       'the main .tex file named in .aster/project.json'

@@ -97,7 +97,7 @@
   },
   {
     "skill": "aster-writing",
-    "hint": "Writing paper text: follow aster-writing (aster skills get aster-writing); its Route table names the reference for each section; confirm the skeleton and ground every fact.",
+    "hint": "Writing paper text: follow aster-writing (aster skills get aster-writing); its Route table names the reference for each section; plan the skeleton, draft directly and ground every fact.",
     "triggers": {
       "commands": [
         "(?:cli\\.mjs|aster research)\\s+(?:writing\\s+|verify\\b.*--paper)"
@@ -4384,8 +4384,8 @@
   {
     "skill": "aster-writing",
     "reference": "abstract",
-    "hint": "Aster reference aster-writing/abstract: Write or revise the abstract last, from the confirmed skeleton and the body, at published length with sourced numbers.",
-    "summary": "Write or revise the abstract last, from the confirmed skeleton and the body, at published length with sourced numbers.",
+    "hint": "Aster reference aster-writing/abstract: Write or revise the abstract last, from the skeleton and the body, at published length with sourced numbers.",
+    "summary": "Write or revise the abstract last, from the skeleton and the body, at published length with sourced numbers.",
     "when": "Drafting, shortening or checking an abstract, or when its claims and numbers must match the body.",
     "triggers": {
       "commands": [
@@ -4736,8 +4736,8 @@
   {
     "skill": "aster-writing",
     "reference": "ground-rules",
-    "hint": "Aster reference aster-writing/ground-rules: The nine ground rules for drafting paper text: argue, ground every fact, credit, confirm, check, scope, size.",
-    "summary": "The nine ground rules for drafting paper text: argue, ground every fact, credit, confirm, check, scope, size.",
+    "hint": "Aster reference aster-writing/ground-rules: The nine ground rules for drafting paper text: argue, ground every fact, credit, plan, check, scope, size.",
+    "summary": "The nine ground rules for drafting paper text: argue, ground every fact, credit, plan, check, scope, size.",
     "when": "Before any draft or edit of paper text, and when a draft is flagged for invention, padding, overclaiming or misplaced results.",
     "triggers": {
       "prompt": [
@@ -4771,8 +4771,8 @@
   {
     "skill": "aster-writing",
     "reference": "intro",
-    "hint": "Aster reference aster-writing/intro: Draft or revise the introduction paragraph by paragraph from a confirmed skeleton, with gap, insight and contributions.",
-    "summary": "Draft or revise the introduction paragraph by paragraph from a confirmed skeleton, with gap, insight and contributions.",
+    "hint": "Aster reference aster-writing/intro: Draft or revise the introduction paragraph by paragraph from its skeleton, with gap, insight and contributions.",
+    "summary": "Draft or revise the introduction paragraph by paragraph from its skeleton, with gap, insight and contributions.",
     "when": "Writing or revising the introduction, its gap paragraph, teaser figure plan or contributions list.",
     "triggers": {
       "commands": [
@@ -4905,8 +4905,8 @@
   {
     "skill": "aster-writing",
     "reference": "method",
-    "hint": "Aster reference aster-writing/method: Turn code or a confirmed skeleton into a method section ordered by idea, with reasons, notation and no results.",
-    "summary": "Turn code or a confirmed skeleton into a method section ordered by idea, with reasons, notation and no results.",
+    "hint": "Aster reference aster-writing/method: Turn code or a skeleton into a method section ordered by idea, with reasons, notation and no results.",
+    "summary": "Turn code or a skeleton into a method section ordered by idea, with reasons, notation and no results.",
     "when": "Drafting or revising the method or approach section, especially from code, or fixing code leaks and undefined symbols.",
     "triggers": {
       "commands": [
@@ -5115,9 +5115,9 @@
   {
     "skill": "aster-writing",
     "reference": "skeleton",
-    "hint": "Aster reference aster-writing/skeleton: The 5-line skeleton (GAP, WHY-NOT, INSIGHT, APPROACH, EVIDENCE): write, save, show, and wait for the person's confirm.",
-    "summary": "The 5-line skeleton (GAP, WHY-NOT, INSIGHT, APPROACH, EVIDENCE): write, save, show, and wait for the person's confirm.",
-    "when": "Before drafting an introduction, abstract, method or experiments section, or when the skeleton card or its status is mentioned.",
+    "hint": "Aster reference aster-writing/skeleton: The 5-line skeleton: your own plan by default; show it and wait for a yes only when asked to check first.",
+    "summary": "The 5-line skeleton: your own plan by default; show it and wait for a yes only when asked to check first.",
+    "when": "Planning a section, when the person asks to check the outline first, or when the skeleton card or its status is mentioned.",
     "triggers": {
       "commands": [
         "writing\\s+skeleton\\s+(?:get|set|confirm)\\b"
@@ -5138,7 +5138,10 @@
         "writing skeleton",
         "paper skeleton",
         "skeleton lines",
-        ".skeleton.md"
+        ".skeleton.md",
+        "check with me first",
+        "outline first",
+        "show me the skeleton"
       ],
       "ko": [
         "골격 확정",
@@ -5147,7 +5150,10 @@
         "스켈레톤 확정",
         "논문 스켈레톤",
         "스켈레톤 정리",
-        "스켈레톤부터"
+        "스켈레톤부터",
+        "확인받고 작성",
+        "뼈대 먼저",
+        "구조 먼저"
       ]
     }
   },

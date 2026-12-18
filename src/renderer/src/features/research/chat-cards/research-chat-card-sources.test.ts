@@ -239,6 +239,10 @@ describe('skeleton cards', () => {
     expect(draft[0]?.id).not.toBe(rewritten[0]?.id)
   })
 
+  it("leaves out the agent's own plan and a skeleton from before the review flag", () => {
+    expect(skeletonCards([testSkeleton({ review: false })])).toEqual([])
+  })
+
   it('leaves out a confirmed skeleton', () => {
     expect(skeletonCards([testSkeleton({ status: 'confirmed' })])).toEqual([])
   })

@@ -17,6 +17,12 @@ import { researchBackgroundTabIsHidden } from './research-background-tab'
 import { researchChatIsSubtask } from './research-chat-branches'
 import { useResearchSlackBackgroundTasks } from './research-slack-background-tasks'
 import {
+  researchHostWorkerScopesNow,
+  researchHostWorkerTabIds,
+  useResearchHostWorkerScopes,
+  type ResearchHostWorkerScopes
+} from './research-host-workers'
+import {
   researchWritingEditorTabIds,
   useResearchWritingEditors
 } from './research-writing-editor-ownership'
@@ -71,7 +77,8 @@ function hiddenTabIdsForState(
   records: ResearchDocument | null,
   library: ResearchLibraryDocument | null,
   writingEditors: readonly string[],
-  slackTasks: readonly ResearchDelegationRecord[]
+  slackTasks: readonly ResearchDelegationRecord[],
+  hostWorkers: ResearchHostWorkerScopes
 ): string[] {
   const research = state.settings?.researchUiEnabled === true
   const lineage = researchOrchestrationWorkerContexts(state)
@@ -101,8 +108,13 @@ function hiddenTabIdsForState(
   if (!research) {
     return [...workerTabIds]
   }
+  // Workers a host started on its own (an art director) show under the chat that asked for them.
+  const hostWorkerTabIds = researchHostWorkerTabIds(tabs, hostWorkers, ownerOf)
+  const workerIds = hostWorkerTabIds.length
+    ? new Set([...workerTabIds, ...hostWorkerTabIds])
+    : workerTabIds
   return [
-    ...researchHiddenTabIds(tabs, records, library, ownerOf, slackTasks, workerTabIds),
+    ...researchHiddenTabIds(tabs, records, library, ownerOf, slackTasks, workerIds),
     ...researchWritingEditorTabIds(tabs, writingEditors)
   ]
 }
@@ -118,7 +130,8 @@ export function selectResearchHiddenTabIds(
       useResearchRecords.getState().document,
       useResearchLibrary.getState().document,
       useResearchWritingEditors.getState().keys,
-      useResearchSlackBackgroundTasks.getState().entries.map((entry) => entry.delegation)
+      useResearchSlackBackgroundTasks.getState().entries.map((entry) => entry.delegation),
+      researchHostWorkerScopesNow()
     )
   )
 }
@@ -129,10 +142,19 @@ export function useResearchHiddenTabIds(worktreeId: string): ReadonlySet<string>
   const writingEditors = useResearchWritingEditors((state) => state.keys)
   const slackEntries = useResearchSlackBackgroundTasks((state) => state.entries)
   const slackTasks = slackEntries.map((entry) => entry.delegation)
+  const hostWorkers = useResearchHostWorkerScopes()
   const enabled = useAppStore((state) => state.settings?.researchUiEnabled === true)
   const ids = useAppStore(
     useShallow((state) =>
-      hiddenTabIdsForState(state, worktreeId, records, library, writingEditors, slackTasks)
+      hiddenTabIdsForState(
+        state,
+        worktreeId,
+        records,
+        library,
+        writingEditors,
+        slackTasks,
+        hostWorkers
+      )
     )
   )
   useEffect(() => {

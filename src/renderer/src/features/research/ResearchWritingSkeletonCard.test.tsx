@@ -31,10 +31,12 @@ const draft: WritingSkeleton = {
   ],
   missing: ['EVIDENCE'],
   notes: '',
+  review: true,
   updatedAt: '2026-11-17T01:00:00.000Z',
   updatedBy: 'agent',
   confirmedAt: null,
-  confirmedBy: null
+  confirmedBy: null,
+  confirmedQuote: null
 }
 
 it('confirms a skeleton only once every line is filled, sending the edits with it', async () => {

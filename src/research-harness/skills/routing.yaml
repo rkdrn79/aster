@@ -89,7 +89,7 @@
       - which experiments to cut
       - experiments should we cut
 - skill: aster-writing
-  hint: 'Writing paper text: follow aster-writing (aster skills get aster-writing); its Route table names the reference for each section; confirm the skeleton and ground every fact.'
+  hint: 'Writing paper text: follow aster-writing (aster skills get aster-writing); its Route table names the reference for each section; plan the skeleton, draft directly and ground every fact.'
   triggers:
     commands:
       - '(?:cli\.mjs|aster research)\s+(?:writing\s+|verify\b.*--paper)'

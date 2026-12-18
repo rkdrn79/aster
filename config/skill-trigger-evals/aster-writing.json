@@ -720,6 +720,12 @@
         },
         {
           "prompt": "Before drafting, state the gap, why the obvious fix fails, the insight and the approach in one line each."
+        },
+        {
+          "prompt": "Check with me first before you write the intro."
+        },
+        {
+          "prompt": "서론 쓰기 전에 뼈대 먼저 보여줘."
         }
       ],
       "nearMiss": [

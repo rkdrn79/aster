@@ -9,6 +9,7 @@ import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { ChatsTreeRow } from './ResearchSidebarTreeChatsRow'
 import { ConversationTreeRow } from './ResearchSidebarTreeConversationRow'
+import { ClosedChatTreeRow, ClosedChatsTreeRow } from './ResearchSidebarTreeClosedRows'
 import {
   ExperimentFilterTreeRow,
   ExperimentTreeRow,
@@ -342,14 +343,12 @@ export function TreeRowView({
           onToggle={onToggle}
         />
       )
+    case 'chats-closed':
+      return <ClosedChatsTreeRow row={row} label={label} handlers={{ ...shell, onToggle }} />
+    case 'closed-chat':
+      return <ClosedChatTreeRow row={row} label={label} handlers={{ ...shell, onToggle }} />
     case 'planning':
     case 'compute':
-    case 'chats-closed':
-    case 'closed-chat':
-    case 'terminal-worktree':
-    case 'terminal-agent':
-    case 'terminal-task':
-    case 'terminal-empty':
     case 'more':
       return (
         <ResearchTreeItemShell {...shell} label={label}>

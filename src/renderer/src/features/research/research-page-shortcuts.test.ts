@@ -115,12 +115,6 @@ describe('⌘1 to ⌘7 inside a project', () => {
     expect(calls.order).toEqual(['view:research-hub'])
   })
 
-  it('opens ⌘7 as the Terminal panel beside the chat', () => {
-    openResearchPageByIndex(6)
-    expect(panelKinds()).toEqual(['terminal'])
-    expect(calls.order).toEqual(['view:research-hub'])
-  })
-
   it('stacks one panel per key without ever leaving the hub for a full page', () => {
     for (const index of [2, 3, 1, 2]) {
       openResearchPageByIndex(index)
@@ -129,7 +123,8 @@ describe('⌘1 to ⌘7 inside a project', () => {
     expect(calls.order.every((entry) => entry === 'view:research-hub')).toBe(true)
   })
 
-  it('does nothing for 8 and 9, which the tree has no row for', () => {
+  it('does nothing for 7, 8 and 9, which the tree has no row for (7 was Terminal)', () => {
+    openResearchPageByIndex(6)
     openResearchPageByIndex(7)
     openResearchPageByIndex(8)
     expect(calls.order).toEqual([])
@@ -145,26 +140,25 @@ describe('⌘1 to ⌘7 inside a project', () => {
   it('falls back to the full page for a folder the tree has no project for', () => {
     calls.project = null
     openResearchPageByIndex(2)
-    openResearchPageByIndex(6)
-    // Why the hub for Terminal: it has no page; it opens as a panel of the folder's own hub.
-    expect(calls.order).toEqual(['view:research-writing', 'view:research-hub'])
+    openResearchPageByIndex(5)
+    expect(calls.order).toEqual(['view:research-writing', 'view:research-library'])
   })
 })
 
-describe('⌘1 to ⌘7 follow the order the person arranged', () => {
+describe('⌘1 to ⌘6 follow the order the person arranged', () => {
   function arrange(
     change: (order: typeof DEFAULT_RESEARCH_SIDEBAR_ORDER) => typeof DEFAULT_RESEARCH_SIDEBAR_ORDER
   ): void {
     useResearchSidebarTreeState.setState((state) => ({ order: change(state.order) }))
   }
 
-  it('opens what the row in that place is: a moved Terminal answers to ⌘1 ... ⌘2', () => {
-    arrange((order) => moveResearchItem(order, 'terminal', 'top')!.order)
+  it('opens what the row in that place is: a moved Library answers to ⌘1', () => {
+    arrange((order) => moveResearchItem(order, 'library', 'top')!.order)
     openResearchPageByIndex(0)
-    expect(panelKinds()).toEqual(['terminal'])
+    expect(panelKinds()).toEqual(['library'])
     openResearchPageByIndex(1)
     expect(calls.order).toEqual(['view:research-hub', 'view:research-hub'])
-    expect(panelKinds()).toEqual(['terminal'])
+    expect(panelKinds()).toEqual(['library'])
   })
 
   it('moves the number of Chat when Chat is moved down', () => {
@@ -177,19 +171,17 @@ describe('⌘1 to ⌘7 follow the order the person arranged', () => {
 
   it('counts only the spaces that show, and gives a hidden space no number', () => {
     arrange((order) => hideResearchSpace(hideResearchSpace(order, 'figures'), 'rebuttal'))
-    // Chats, Experiments, Writing, Library, Terminal.
+    // Chats, Experiments, Writing, Library.
     openResearchPageByIndex(3)
     expect(panelKinds()).toEqual(['library'])
-    openResearchPageByIndex(4)
-    expect(panelKinds()).toEqual(['library', 'terminal'])
     calls.order.length = 0
+    openResearchPageByIndex(4)
     openResearchPageByIndex(5)
-    openResearchPageByIndex(6)
     expect(calls.order).toEqual([])
   })
 
   it('leaves Home alone: its three rows keep their numbers', () => {
-    arrange((order) => moveResearchItem(order, 'terminal', 'top')!.order)
+    arrange((order) => moveResearchItem(order, 'library', 'top')!.order)
     calls.state.inside = false
     openResearchPageByIndex(0)
     expect(calls.order).toEqual(['home:terminal'])

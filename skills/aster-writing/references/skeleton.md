@@ -2,11 +2,13 @@
 
 ## Why
 
-Drafts written from code or notes bury the insight and order the argument like the code. Five lines the person confirms fix the argument before any prose exists, so the draft is a consequence of a decision the person made.
+Drafts written from code or notes bury the insight and order the argument like the code. Five lines fix the argument before any prose exists. The agent makes that decision and drafts; the person decides it only when they ask to check first, because a skeleton shown for every section is a chore.
 
 ## Do
 
-Write or receive five lines, then get the person's confirmation:
+Plan the five lines for the section you are about to draft. By default they are your own plan: you do not show them or wait for anyone, and the draft follows them.
+
+Five lines:
 
 ```
 GAP:      who fails at what, and the evidence that shows it (number, figure, citation, construction)
@@ -31,19 +33,29 @@ EVIDENCE: Stable perplexity to 4M tokens on 4 model families (claim c3); 22.2x f
 TERM:     attention sink
 ```
 
-Save and show it:
+Plan and save it:
 
-- `node H/cli.mjs writing skeleton set --section <intro|method|experiments|abstract|related> --file -` reads `KEY: text` lines, then free notes. The notes hold the paragraph plan (each paragraph's role, evidence, citations and figure), the Figure 1 plan, open questions, and each EVIDENCE item resolved to a claim, a table, a caption, a section of the manuscript or a data file, else marked MISSING.
-- `node H/cli.mjs writing skeleton get --section <S>` prints the lines, notes, status (`draft` or `confirmed`) and which required lines are still empty. The file lives in the record folder as `writing/<section>.skeleton.md`.
-- Show the skeleton in the chat and stop. The person edits and confirms it on the skeleton card of Aster's Writing page, and Aster sends you a message when they do.
-- If they answer in the chat instead ("confirmed", "just write it"), go ahead and keep MISSING items as visible placeholders.
-- Five lines the person wrote themselves (in the request or their notes) are already their decision: save them with `skeleton set`, then draft.
+- `node H/cli.mjs writing skeleton get --section <S>` prints the lines, notes, status and which required lines are still empty. A `confirmed` skeleton is the person's decision: follow it, and change it only after asking. Otherwise plan the lines yourself.
+- Saving is optional. `node H/cli.mjs writing skeleton set --section <intro|method|experiments|abstract|related> --file -` reads `KEY: text` lines, then free notes (the paragraph plan, the Figure 1 plan, open questions, each EVIDENCE item resolved to a claim, table, caption, manuscript section or data file, else MISSING). Without `--review` it is a plan: the Writing page, inbox and phone show nothing, and nobody waits. It lives in the record folder as `writing/<section>.skeleton.md`.
+- Five lines the person wrote themselves (in the request or notes) are their decision: save them with `skeleton set`, then draft.
 - Any later change to the lines, by the person or the agent, makes the skeleton a draft again.
+
+## Check first
+
+Only when the person asks to check first ("check with me first", "outline first", "show me the skeleton", "확인받고 작성해", "뼈대 먼저 보여줘", "구조 먼저 잡아줘"), or the message carries a `writing outline check` context block (Settings, Research), which asks for it on every section.
+
+1. Save the lines with `node H/cli.mjs writing skeleton set --section <S> --review --file -`. `--review` is what puts the card and an inbox item in front of the person.
+2. Show the skeleton in the chat and stop. Do not draft.
+3. Their answer:
+   - On the Writing page or the chat card: they edit and confirm, and Aster sends you a message. Draft from the confirmed lines.
+   - In the chat: "좋아", "ㅇㅇ", "진행", "OK", "go ahead" is a yes. Run `node H/cli.mjs writing skeleton confirm --section <S> --in-chat "<their words>"`, so the card and inbox clear, then draft.
+   - Changes requested: apply them with `skeleton set --review`, show it again and stop. A yes with small edits: apply them, then confirm in the chat.
+   - "Just write it": draft, keep MISSING items as visible placeholders, leave the skeleton as it is.
 
 ## Do not
 
-- Run `writing skeleton confirm`: the harness refuses it in agent sessions, because the confirmation is the person's.
-- Draft from an unconfirmed skeleton unless the person says to write anyway.
+- Ask the person to confirm a skeleton they did not ask to check, or save one with `--review` for them.
+- Run `writing skeleton confirm` without `--in-chat` (the harness refuses it), or quote words the person did not type in the chat: the Writing page shows them as the reason for the confirmation.
 - Write an INSIGHT that restates the GAP, or an APPROACH that is not a consequence of the INSIGHT.
 - Resolve an EVIDENCE item to a number from memory; no source means MISSING.
 
@@ -52,8 +64,8 @@ Save and show it:
 - [ ] All five required lines are filled, and `writing skeleton get` lists nothing under "Still empty".
 - [ ] Each EVIDENCE item points to a claim id, table, caption, section or data file, or says MISSING.
 - [ ] `BUDGET` is set for the slot, and `TERM` is set when the method has a coined name.
-- [ ] The skeleton was shown in the chat and the draft waited for the person's confirm.
+- [ ] Asked to check first: saved with `--review`, shown in the chat, and the draft waited for a yes.
 
 ## Recovery
 
-`skeleton set` reports "No skeleton lines found": write each line as `KEY: text` with one of the listed keys (a line may continue on the next lines and runs at most 2,000 characters; lines left out of a later `set` keep their text). The status flips back to `draft` after an edit: show the change and wait again, or follow the person's "write anyway". The person's answer contradicts a line: save their wording, do not argue it into the draft.
+`skeleton set` reports "No skeleton lines found": write each line as `KEY: text` with one of the listed keys (a line may continue on the next lines and runs at most 2,000 characters; lines left out of a later `set` keep their text). A skeleton that was asked about stays asked after a later `set`. The person's answer contradicts a line: save their wording, do not argue it into the draft. An older skeleton is a plan nobody waits on; to put it in front of the person, `set --review` it with the same lines.

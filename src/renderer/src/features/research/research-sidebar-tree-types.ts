@@ -4,8 +4,12 @@ import type { ResearchHomeProject } from './research-home-projects'
 import type { ResearchSidebarOrder } from './research-sidebar-order'
 import type { ResearchSidebarTreeOverrides } from './research-sidebar-tree-state'
 
-/** The research spaces under a project, in the order a person starts with. */
-export const RESEARCH_SPACES = ['writing', 'figures', 'rebuttal', 'library', 'terminal'] as const
+/**
+ * The research spaces under a project, in the order a person starts with. Terminal left in 1.4.3:
+ * terminals open as hub tabs (+ → Terminal), and a saved order or hidden list that still names it
+ * drops it when read.
+ */
+export const RESEARCH_SPACES = ['writing', 'figures', 'rebuttal', 'library'] as const
 export type ResearchSpace = (typeof RESEARCH_SPACES)[number]
 
 /** Longer lists show this many rows, then a row that shows the rest. */
@@ -43,45 +47,6 @@ export type ResearchTreeExperiment = {
 }
 
 export type ResearchTreeExperimentFilter = { query: string; showArchived: boolean }
-
-/** A terminal agent of a workspace, as the old Workbench list showed it. */
-export type ResearchTreeTerminalAgent = {
-  /** The unified tab's id. */
-  id: string
-  /** The terminal tab the Terminal panel is pointed at. */
-  terminalId: string
-  label: string
-  workspaceId: string
-  hostId: string | null
-}
-
-export type ResearchTreeTerminalGroup = {
-  workspaceId: string
-  hostId: string | null
-  name: string
-  branch: string | null
-  agents: readonly ResearchTreeTerminalAgent[]
-}
-
-/** A delegated background task still in play. */
-export type ResearchTreeTerminalTask = {
-  id: string
-  task: string
-  phase: 'running' | 'attention' | 'failed' | 'done'
-  /** The lifecycle's own words, for a tooltip. */
-  detail: string
-  /** The workspace the task was asked from, which says which project lists it. */
-  sourceWorkspaceId: string
-  workspaceId: string
-  hostId: string | null
-  /** The agent tab the launch opened, once its host lists it. */
-  tabId: string | null
-}
-
-export type ResearchTreeTerminal = {
-  groups: readonly ResearchTreeTerminalGroup[]
-  tasks: readonly ResearchTreeTerminalTask[]
-}
 
 /** The Experiments filter's state for one project. */
 export const NO_RESEARCH_TREE_EXPERIMENT_FILTER: ResearchTreeExperimentFilter = {
@@ -136,15 +101,6 @@ export type ResearchTreeRow = RowBase &
         conversation: ResearchTreeConversation
       }
     | { kind: 'space'; project: ResearchHomeProject; space: ResearchSpace }
-    | {
-        kind: 'terminal-worktree'
-        project: ResearchHomeProject
-        group: Omit<ResearchTreeTerminalGroup, 'agents'>
-        count: number
-      }
-    | { kind: 'terminal-agent'; project: ResearchHomeProject; agent: ResearchTreeTerminalAgent }
-    | { kind: 'terminal-task'; project: ResearchHomeProject; task: ResearchTreeTerminalTask }
-    | { kind: 'terminal-empty'; project: ResearchHomeProject }
     | { kind: 'more'; project: ResearchHomeProject; hidden: number; showingAll: boolean }
   )
 
@@ -170,11 +126,6 @@ export type ResearchTreeSource = {
   /** Live and archived alike; the filter below decides which rows show. */
   experiments: (project: ResearchHomeProject) => readonly ResearchTreeExperiment[]
   experimentFilter?: (project: ResearchHomeProject) => ResearchTreeExperimentFilter
-  /**
-   * Read only for a project whose Workbench is open. Absent where there are no terminals to
-   * list (a side, a browser), which leaves Workbench a plain row.
-   */
-  terminal?: (project: ResearchHomeProject) => ResearchTreeTerminal
 }
 
 /** A row that never has children. */

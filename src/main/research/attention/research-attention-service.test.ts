@@ -201,8 +201,16 @@ async function seedRecords(): Promise<void> {
   await proposeMemory(project, { type: 'decision', summary: 'Use seeds 0-2' }, { env: {} })
   await setWritingSkeleton(project, 'intro', {
     lines: { GAP: 'Long videos overflow.' },
-    by: 'agent'
+    by: 'agent',
+    review: true
   })
+  // Why: the agent's own plan, and a file from before the review flag, never wait on the person.
+  await setWritingSkeleton(project, 'method', { lines: { GAP: 'Plan only.' }, by: 'agent' })
+  await mkdir(join(project, '.aster', 'writing'), { recursive: true })
+  await writeFile(
+    join(project, '.aster', 'writing', 'abstract.skeleton.md'),
+    '---\nsection: abstract\nstatus: draft\nupdatedAt: 2026-12-01T00:00:00.000Z\nupdatedBy: agent\n---\n\nGAP: Older outline nobody asked for.\n'
+  )
   await defineGraph(project, {
     name: 'Gate',
     experiment: 'main',
@@ -363,6 +371,10 @@ describe('the research inbox on the host', () => {
       plan: 'ablations',
       revision: 2
     })
+    // Only the outline the person was asked about: not the agent's plan, not an older file.
+    expect(parsed.items.filter((item) => item.kind === 'skeleton').map((item) => item.ref)).toEqual(
+      [{ section: 'intro' }]
+    )
     // One workspace by its selector reads the same.
     expect((await attention.list(runtime, `id:${worktreeId}`)).items).toEqual(list.items)
     await expect(attention.list(runtime, project)).rejects.toThrow(/id:<worktree id>/u)

@@ -38,6 +38,7 @@ function inAgentSession() {
 async function skeletonCommand({ project, options, positionals }) {
   const [action] = positionals
   const section = options['--section']
+  const agent = inAgentSession()
   if (action === 'get') {
     return { action, skeleton: await readWritingSkeleton(project, section) }
   }
@@ -47,19 +48,28 @@ async function skeletonCommand({ project, options, positionals }) {
       action,
       skeleton: await setWritingSkeleton(project, section, {
         text,
-        by: inAgentSession() ? 'agent' : 'user'
+        by: agent ? 'agent' : 'user',
+        review: options['--review'] === true
       })
     }
   }
   if (action === 'confirm') {
-    // Why: confirming is the person's decision, as approving a proposal is.
-    if (inAgentSession()) {
+    const quote = options['--in-chat']
+    // Why: confirming is the person's decision, as approving a proposal is. An agent passes on a
+    // yes the person typed in the chat, with their words, and the file keeps those words.
+    if (agent && !quote) {
       throw new HarnessError(
         'forbidden',
-        'writing skeleton confirm is refused inside an agent session; the person confirms the skeleton on the Writing page in Aster'
+        'writing skeleton confirm is the person\'s: they confirm on the Writing page in Aster. When they said yes in the chat, run it again with --in-chat "<their words>"'
       )
     }
-    return { action, skeleton: await confirmWritingSkeleton(project, section, { by: 'user' }) }
+    return {
+      action,
+      skeleton: await confirmWritingSkeleton(project, section, {
+        by: agent ? 'user-in-chat' : 'user',
+        quote
+      })
+    }
   }
   throw new HarnessError('usage', 'writing skeleton takes get, set or confirm')
 }
@@ -83,7 +93,12 @@ export const commands = {
       })
   },
   'writing skeleton': {
-    spec: { values: ['--section', '--file'], positionals: 1, required: ['--section'] },
+    spec: {
+      values: ['--section', '--file', '--in-chat'],
+      booleans: ['--review'],
+      positionals: 1,
+      required: ['--section']
+    },
     run: skeletonCommand
   },
   'writing context': {
@@ -154,14 +169,32 @@ function outlineText(result) {
   return lines.join('\n')
 }
 
+function skeletonStatus(skeleton) {
+  switch (skeleton.status) {
+    case 'missing':
+      return 'not written yet'
+    case 'confirmed': {
+      const when = skeleton.confirmedAt ? ` ${skeleton.confirmedAt}` : ''
+      return skeleton.confirmedQuote
+        ? `confirmed${when} in the chat: "${skeleton.confirmedQuote}"`
+        : `confirmed${when}`
+    }
+    default:
+      return skeleton.review
+        ? 'draft: the person was asked to check it (Writing page, or their yes in the chat)'
+        : 'draft: your own plan, nobody is waiting on it'
+  }
+}
+
+function skeletonSetAdvice(skeleton, section) {
+  return skeleton.review
+    ? `Show it to the person and stop. They confirm it on the Writing page in Aster, or say yes in the chat; then run writing skeleton confirm --section ${section} --in-chat "<their words>". Draft only after that.`
+    : 'Saved as your own plan; nobody is asked to confirm it, so draft from it now. If the person asked to check the outline first, run set again with --review, show it and stop.'
+}
+
 function skeletonText(result) {
   const skeleton = result.skeleton
-  const status = {
-    missing: 'not written yet',
-    draft: 'draft: waiting for the person to confirm it on the Writing page',
-    confirmed: `confirmed${skeleton.confirmedAt ? ` ${skeleton.confirmedAt}` : ''}`
-  }[skeleton.status]
-  const lines = [`${skeleton.path} · ${skeleton.section} · ${status}`]
+  const lines = [`${skeleton.path} · ${skeleton.section} · ${skeletonStatus(skeleton)}`]
   for (const line of skeleton.lines) {
     lines.push(`${line.key}: ${line.text || '(empty)'}`)
   }
@@ -174,7 +207,7 @@ function skeletonText(result) {
       skeleton.missing.length
         ? `Still empty: ${skeleton.missing.join(', ')}.`
         : 'All five lines are filled in.',
-      'Show it to the person and stop: they confirm it on the Writing page in Aster (or answer in the chat). Draft only after that.'
+      skeletonSetAdvice(skeleton, skeleton.section)
     )
   }
   if (result.action === 'confirm') {
@@ -257,13 +290,18 @@ abstract|intro|related|background|method|experiments|conclusion.
   writing outline [--file TEX] [--section S]
                                          Paragraph map: guessed role, first and last sentence,
                                          citations, references, numbers and hedges per paragraph
-  writing skeleton get|set|confirm --section intro|method|experiments|abstract|related [--file PATH|-]
+  writing skeleton get|set|confirm --section intro|method|experiments|abstract|related
+                                         [--file PATH|-] [--review] [--in-chat "WORDS"]
                                          The 5-line logic skeleton (GAP, WHY-NOT, INSIGHT,
                                          APPROACH, EVIDENCE; optional BUDGET, CONTEXT, LOSES, TERM, VARIANT,
                                          CONTRIBUTIONS, ORDER, OMIT, QUESTIONS) in
                                          <record root>/writing/<section>.skeleton.md. set reads
                                          KEY: text lines and notes; any change makes it a draft.
-                                         confirm is the person's: refused in agent sessions
+                                         Without --review it is your own plan and nobody waits
+                                         on it; --review asks the person to check it first (card,
+                                         inbox) and you stop until they say yes. confirm is the
+                                         person's: in an agent session it is refused unless
+                                         --in-chat quotes the yes they typed in the chat
   writing context --code PATH [--code PATH]...
                                          Modules and functions of the code, core candidates,
                                          engineering detail and flags to keep out of the prose

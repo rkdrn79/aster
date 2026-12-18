@@ -1,5 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import {
+  skeletonAwaitsPerson,
   WRITING_SKELETON_REQUIRED_LINES,
   type WritingSkeleton
 } from '../../../../shared/research/research-writing-results'
@@ -142,15 +143,16 @@ function updatedTime(skeleton: WritingSkeleton): number {
 }
 
 /**
- * The skeleton the card asks about: the most recently written draft. A confirmed skeleton the
- * person just confirmed (or opened) stays shown as a one-line row until another draft appears.
+ * The skeleton the card asks about: the most recently written draft the person was asked to
+ * check (the agent's own plans never open the card). A confirmed skeleton the person just
+ * confirmed (or opened) stays shown as a one-line row until another draft appears.
  */
 export function skeletonToShow(
   skeletons: readonly WritingSkeleton[],
   pinnedPath: string | null
 ): WritingSkeleton | null {
   const drafts = skeletons
-    .filter((skeleton) => skeleton.status === 'draft')
+    .filter(skeletonAwaitsPerson)
     .sort((left, right) => updatedTime(right) - updatedTime(left))
   return drafts[0] ?? skeletons.find((skeleton) => skeleton.path === pinnedPath) ?? null
 }

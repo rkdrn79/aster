@@ -218,6 +218,23 @@ test('--review without an art director asks Aster for one and says to retry', as
   })
 })
 
+test('an ask names the Aster chat that made it, so Aster shows the art director under that chat', async () => {
+  await withFigure(async (project, paths) => {
+    await careful(project, '--start', '--rounds', '3')
+    const askFrom = (session) =>
+      exec(
+        process.execPath,
+        [CLI, 'figures', 'careful', '--figure', SLUG, '--want-critic', '--project', project],
+        { cwd: project, env: { ...process.env, ORCA_AGENT_SESSION_ID: session } }
+      )
+    await askFrom('paper-chat-1')
+    assert.equal((await paths.progress()).wantCriticBy, 'paper-chat-1')
+    // An ask from a plain shell names no chat, so an older chat is never named for it.
+    await askFrom('')
+    assert.equal((await paths.progress()).wantCriticBy, null)
+  })
+})
+
 test('--review with Aster away says the ask waits and not to review its own figure', async () => {
   await withFigure(async (project) => {
     await careful(project, '--start', '--rounds', '3')

@@ -7,6 +7,7 @@ import {
 } from './research-conversation-home'
 import { researchChatIsSubtask } from './research-chat-branches'
 import { researchBackgroundTabIsHidden } from './research-background-tab'
+import { researchChatIsDesktopArtDirector } from './research-worker-chat-names'
 import { rebuttalReviewerSessionIds } from './research-rebuttal-reviewer-session'
 import type { ResearchHubScope } from './research-hub-scope'
 
@@ -34,18 +35,20 @@ export function classifyResearchHubConversations(
   scope: ResearchHubScope,
   records: ResearchDocument | null,
   library: ResearchLibraryDocument | null,
-  /** Chats Aster started for research graph nodes: workers, not the person's conversations. */
-  graphWorkers: ReadonlySet<string> = new Set()
+  /** Chats Aster started as workers (graph nodes, a host's art director): not the person's. */
+  workers: ReadonlySet<string> = new Set()
 ): ResearchHubConversations {
   const reviewers = new Set(rebuttalReviewerSessionIds(records, scope))
   const hubChats: ResearchHubChat[] = []
   const pageChats: ResearchHubPageChat[] = []
   for (const tab of chats) {
-    // Why: subtasks open from the chat they report to; reviewer chats play a simulated reviewer.
+    // Why: subtasks open from the chat they report to; reviewer chats play a simulated reviewer;
+    // a worker shows under the chat or figure it works for.
     if (
       researchChatIsSubtask(records, scope, tab.entityId) ||
       reviewers.has(tab.entityId) ||
-      graphWorkers.has(tab.entityId) ||
+      workers.has(tab.entityId) ||
+      researchChatIsDesktopArtDirector(tab) ||
       researchBackgroundTabIsHidden(records, tab, scope.hostId)
     ) {
       continue

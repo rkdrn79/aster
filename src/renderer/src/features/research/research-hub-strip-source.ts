@@ -11,6 +11,8 @@ import { researchGraphWorkerSet, useResearchGraphWorkerSet } from './research-gr
 import { researchHubSessionId, useResearchHubChat } from './research-hub-chat'
 import { researchHubClosingChats } from './research-hub-chat-close'
 import { researchHubReconciled, useResearchHubReconciled } from './research-hub-chat-reconciled'
+import { researchHostWorkerSet, useResearchHostWorkerSet } from './research-host-workers'
+import { researchChatNameIsDesktopArtDirector } from './research-worker-chat-names'
 import { useResearchHubChatTabs } from './research-hub-chat-tabs'
 import type {
   ResearchHubChatTabList,
@@ -42,6 +44,8 @@ export type ResearchHubStripSource = {
   records: ResearchDocument | null
   library: ResearchLibraryDocument | null
   graphWorkers: ReadonlySet<string>
+  /** Chats the host started as workers on its own (research-host-workers.ts). */
+  hostWorkers?: ReadonlySet<string>
   stored: ResearchHubChatTabList | undefined
   closedStack: ResearchHubClosedChatTabs
   /** The chat the person last picked here. */
@@ -60,12 +64,15 @@ export type ResearchHubStripView = ResearchHubStrip &
 /** The strip, the listed chats and Closed for one project, from what the app holds now. */
 export function researchHubStripView(source: ResearchHubStripSource): ResearchHubStripView {
   const { chats } = source
+  const workers = source.hostWorkers?.size
+    ? new Set([...source.graphWorkers, ...source.hostWorkers])
+    : source.graphWorkers
   const conversations = classifyResearchHubConversations(
     chats,
     source.scope,
     source.records,
     source.library,
-    source.graphWorkers
+    workers
   )
   const existing = new Set(chats.map((tab) => tab.entityId))
   const strip = researchHubEffectiveStrip({
@@ -81,10 +88,16 @@ export function researchHubStripView(source: ResearchHubStripSource): ResearchHu
     closing: researchHubClosingChats()
   })
   const byId = new Map(chats.map((tab) => [tab.entityId, tab]))
-  const closed = researchHubClosedChats(source.closedStack, existing, strip.pending, (id) => {
-    const tab = byId.get(id)
-    return tab ? { name: researchChatDisplayTitle(tab), agent: researchChatAgent(tab) } : null
-  })
+  const closed = researchHubClosedChats(
+    source.closedStack,
+    existing,
+    strip.pending,
+    (id) => {
+      const tab = byId.get(id)
+      return tab ? { name: researchChatDisplayTitle(tab), agent: researchChatAgent(tab) } : null
+    },
+    (id, name) => workers.has(id) || (name !== null && researchChatNameIsDesktopArtDirector(name))
+  )
   return { ...strip, ...conversations, chats, closed }
 }
 
@@ -102,6 +115,7 @@ export function useResearchHubStripView(
   const records = useResearchRecords((state) => state.document)
   const library = useResearchLibrary((state) => state.document)
   const graphWorkers = useResearchGraphWorkerSet(scope)
+  const hostWorkers = useResearchHostWorkerSet(scope)
   const stored = useResearchHubChatTabs((state) => (key ? state.tabs[key] : undefined))
   const closedStack = useResearchHubChatTabs((state) => (key ? state.closed[key] : undefined))
   const saved = useResearchHubChat((state) => (key ? state.sessions[key] : undefined))
@@ -116,13 +130,26 @@ export function useResearchHubStripView(
             records,
             library,
             graphWorkers,
+            hostWorkers,
             stored,
             closedStack: closedStack ?? [],
             saved,
             reconciled
           })
         : null,
-    [scope, tabs, terminals, records, library, graphWorkers, stored, closedStack, saved, reconciled]
+    [
+      scope,
+      tabs,
+      terminals,
+      records,
+      library,
+      graphWorkers,
+      hostWorkers,
+      stored,
+      closedStack,
+      saved,
+      reconciled
+    ]
   )
 }
 
@@ -145,6 +172,7 @@ export function researchHubStripViewNow(
     records: useResearchRecords.getState().document,
     library: useResearchLibrary.getState().document,
     graphWorkers: researchGraphWorkerSet(scope),
+    hostWorkers: researchHostWorkerSet(scope),
     stored: tabs[key],
     closedStack: closed[key] ?? [],
     saved: useResearchHubChat.getState().sessions[key],

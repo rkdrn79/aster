@@ -2,6 +2,7 @@ import { translate } from '@/i18n/i18n'
 import { sendMessageToAgent } from '@/lib/agent-message-send'
 import { structuredAgentSessionOwnerForTab } from '@/runtime/structured-agent-session-owner'
 import { useAppStore } from '@/store'
+import { isResearchWritingOutlineCheckOn } from '../../../../shared/research/research-writing-outline-check'
 import type {
   ExperimentRecord,
   ResearchDocument
@@ -36,7 +37,12 @@ export function writingPromptContext(record: WritingRecord): WritingPromptContex
       manuscriptPath = null
     }
   }
-  return { projectPath: record.workspacePath, manuscriptPath }
+  return {
+    projectPath: record.workspacePath,
+    manuscriptPath,
+    // Why read here: the prompt carries the choice to a chat on any host.
+    outlineCheck: isResearchWritingOutlineCheckOn(useAppStore.getState().settings)
+  }
 }
 
 /** The project's Writing chat: the scope's binding, else the owner Experiment's older one. */

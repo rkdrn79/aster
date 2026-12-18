@@ -14,8 +14,7 @@ const SPACE_PLACES: Record<
   writing: { panels: ['manuscript'], page: 'research-writing' },
   figures: { panels: ['figures'], page: 'research-figures' },
   rebuttal: { panels: ['rebuttal'], page: 'research-rebuttal' },
-  library: { panels: ['library'], page: 'research-library' },
-  terminal: { panels: ['terminal'], page: 'terminal' }
+  library: { panels: ['library'], page: 'research-library' }
 }
 
 export type ResearchTreePlace = {
@@ -83,9 +82,6 @@ export function researchTreeRowPlace(
     case 'closed-chat':
     case 'experiment-filter':
     case 'experiment-chat':
-    case 'terminal-worktree':
-    case 'terminal-task':
-    case 'terminal-empty':
     case 'more':
       return null
     case 'project':
@@ -93,7 +89,6 @@ export function researchTreeRowPlace(
     case 'experiments':
     case 'experiment':
     case 'space':
-    case 'terminal-agent':
       break
   }
   if (!place.insideProject || row.project.key !== place.activeProjectKey) {
@@ -127,12 +122,5 @@ export function researchTreeRowPlace(
       }
       return panelOpen(place, (panel) => where.panels.includes(panel.kind)) ? 'open' : null
     }
-    case 'terminal-agent':
-      return panelOpen(
-        place,
-        (panel) => panel.kind === 'terminal' && panel.target === row.agent.terminalId
-      )
-        ? 'open'
-        : null
   }
 }

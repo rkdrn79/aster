@@ -38,7 +38,13 @@ function StatusLine({ skeleton }: { skeleton: WritingSkeleton }): React.JSX.Elem
         )}
       />
       {confirmed
-        ? translate('research.writing.skeleton.confirmed', 'Confirmed')
+        ? skeleton.confirmedQuote
+          ? translate(
+              'research.writing.skeleton.confirmedInChat',
+              'Confirmed in the chat: “{{quote}}”',
+              { quote: skeleton.confirmedQuote }
+            )
+          : translate('research.writing.skeleton.confirmed', 'Confirmed')
         : translate('research.writing.skeleton.waiting', 'Waiting for your confirmation')}
     </span>
   )

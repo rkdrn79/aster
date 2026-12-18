@@ -123,7 +123,7 @@ describe('the sidebar "⋯" menu: Reset order and Show hidden', () => {
 
   it('resets the order, keeps what is hidden hidden, and says so', () => {
     arrange((order) =>
-      hideResearchSpace(moveResearchItem(order, 'terminal', 'top')!.order, 'library')
+      hideResearchSpace(moveResearchItem(order, 'rebuttal', 'top')!.order, 'library')
     )
     render(<ResearchOptionsMenu />)
     openMenu()
@@ -176,31 +176,23 @@ describe("a project side's rail", () => {
       'Writing',
       'Figures',
       'Rebuttal',
-      'Library',
-      'Terminal'
+      'Library'
     ])
   })
 
   it('follows a move and leaves out a hidden space', () => {
     arrange((order) =>
-      hideResearchSpace(moveResearchItem(order, 'terminal', 'top')!.order, 'figures')
+      hideResearchSpace(moveResearchItem(order, 'library', 'top')!.order, 'figures')
     )
     render(
       <TooltipProvider>
         <ResearchSideSidebar />
       </TooltipProvider>
     )
-    expect(railLabels()).toEqual([
-      'Terminal',
-      'Chat',
-      'Experiments',
-      'Writing',
-      'Rebuttal',
-      'Library'
-    ])
-    fireEvent.click(screen.getByRole('button', { name: 'Terminal' }))
-    expect(shared.open.openResearchSpace).toHaveBeenCalledWith(expect.anything(), 'terminal')
+    expect(railLabels()).toEqual(['Library', 'Chat', 'Experiments', 'Writing', 'Rebuttal'])
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+    expect(shared.open.openResearchSpace).toHaveBeenCalledWith(expect.anything(), 'library')
     arrange((order) => moveResearchItem(order, 'chat', 'top')!.order)
-    expect(railLabels().slice(0, 2)).toEqual(['Chat', 'Terminal'])
+    expect(railLabels().slice(0, 2)).toEqual(['Chat', 'Library'])
   })
 })

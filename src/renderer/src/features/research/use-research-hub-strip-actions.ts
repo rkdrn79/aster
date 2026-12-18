@@ -21,6 +21,7 @@ import {
 } from './research-hub-chat-tabs-model'
 import { researchHubTerminalTabId } from './research-hub-open-chats'
 import type { ResearchHubScope } from './research-hub-scope'
+import { useResearchHubTerminalAdoptionOnce } from './research-hub-terminal-adoption'
 import { closeResearchHubTerminal, showResearchHubTerminal } from './research-hub-terminal-tabs'
 
 export type ResearchHubStripActions = {
@@ -62,6 +63,8 @@ export function useResearchHubStripActions(args: {
       }
     }
   }, [scope, strip, byId, reconciled])
+
+  useResearchHubTerminalAdoptionOnce(scope)
 
   const chatCount = byId.size
   useEffect(() => {

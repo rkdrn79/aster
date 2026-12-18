@@ -123,6 +123,23 @@ describe('structured attention mobile delivery', () => {
     expect(isWorkspaceMuted).toHaveBeenCalledWith(SCOPE)
   })
 
+  it('pushes nothing for a worker Aster started on its own, and still for the chat that asked', () => {
+    const isQuietSession = vi.fn((sessionId: string) => sessionId === 'critic-1')
+    const h = harness({ isQuietSession })
+    const critic = (edge: AgentSessionAttentionEdge): AgentSessionAttentionEdge =>
+      edge.type === 'prompt'
+        ? { ...edge, prompt: { ...edge.prompt, sessionId: 'critic-1' } }
+        : { ...edge, completion: { ...edge.completion, sessionId: 'critic-1' } }
+    h.delivery.deliver(critic(PROMPT), SUMMARY)
+    h.delivery.deliver(critic(completion('success')), SUMMARY)
+    h.delivery.deliver(critic(completion('failure', true)), SUMMARY)
+    expect(h.sent).toEqual([])
+    expect(isQuietSession).toHaveBeenCalledWith('critic-1')
+    h.delivery.deliver(PROMPT, SUMMARY)
+    h.delivery.deliver(completion('success'), SUMMARY)
+    expect(h.sent.map((event) => event.agentState)).toEqual(['blocked', 'done'])
+  })
+
   it('still sends when labels cannot be read, worded generically', () => {
     const h = harness({
       readWorkspaceLabels: () => {

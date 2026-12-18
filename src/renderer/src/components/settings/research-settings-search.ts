@@ -110,6 +110,34 @@ export const getResearchWatchWakeSearchEntry = createLocalizedCatalog((): Settin
   targetSectionId: 'research-watch-wake'
 }))
 
+export const getResearchWritingOutlineSearchEntry = createLocalizedCatalog(
+  (): SettingsSearchEntry => ({
+    title: translate(
+      'research.settings.outlineCheckTitle',
+      'Check the outline with me before drafting'
+    ),
+    description: translate(
+      'research.settings.outlineCheckDescription',
+      'Off: the Writing agent drafts right away. On: before it drafts the introduction, abstract, method, experiments or related work, it shows its five-line outline in the chat and waits for your yes. You can ask for this in any chat too, for one section: say "check with me first".'
+    ),
+    keywords: [
+      'writing',
+      'outline',
+      'skeleton',
+      'confirm',
+      'check',
+      'draft',
+      'ask',
+      'intro',
+      'abstract',
+      '뼈대',
+      '스켈레톤',
+      '확인'
+    ],
+    targetSectionId: 'research-writing-outline'
+  })
+)
+
 export const getResearchComputeSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate('research.settings.computeTitle', 'Compute hosts'),
   description: translate(

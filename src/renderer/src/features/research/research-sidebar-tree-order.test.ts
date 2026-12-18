@@ -75,14 +75,13 @@ describe("research sidebar tree rows in the person's order", () => {
       'experiments:a',
       'space:a:writing',
       'space:a:figures',
-      'space:a:rebuttal',
-      'space:a:terminal'
+      'space:a:rebuttal'
     ])
   })
 
   it('puts Chats below a space when the person moved it there', () => {
     let order = DEFAULT_RESEARCH_SIDEBAR_ORDER
-    for (let step = 0; step < 6; step += 1) {
+    for (let step = 0; step < 5; step += 1) {
       order = moveResearchItem(order, 'chat', 'down')!.order
     }
     const rows = buildResearchTreeRows(source({ order, projects: [project('a')] }))
@@ -93,20 +92,15 @@ describe("research sidebar tree rows in the person's order", () => {
       'space:a:figures',
       'space:a:rebuttal',
       'space:a:library',
-      'space:a:terminal',
       'chats:a',
       'chat:a:c1'
     ])
   })
 
   it('leaves out a hidden space, and numbers its siblings without it', () => {
-    const order = hideResearchSpace(
-      hideResearchSpace(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'figures'),
-      'terminal'
-    )
+    const order = hideResearchSpace(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'figures')
     const rows = buildResearchTreeRows(source({ order, projects: [project('a')] }))
     expect(ids(rows)).not.toContain('space:a:figures')
-    expect(ids(rows)).not.toContain('space:a:terminal')
     const children = rows.filter((row) => row.parentId === 'project:a')
     expect(children.map((row) => [row.id, row.position, row.siblings])).toEqual([
       ['chats:a', 1, 5],
@@ -118,9 +112,9 @@ describe("research sidebar tree rows in the person's order", () => {
   })
 
   it('orders the rows of a side too, which shows its project without a project row', () => {
-    const order = moveResearchItem(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'terminal', 'top')!.order
+    const order = moveResearchItem(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'library', 'top')!.order
     const rows = buildResearchTreeRows(source({ order, pinnedProjectKey: 'a', withHome: false }))
-    expect(ids(rows).slice(0, 3)).toEqual(['space:a:terminal', 'chats:a', 'chat:a:c1'])
+    expect(ids(rows).slice(0, 3)).toEqual(['space:a:library', 'chats:a', 'chat:a:c1'])
   })
 
   it('lists the projects as given, which is where their order is applied', () => {
@@ -151,8 +145,7 @@ describe('research sidebar order groups', () => {
       'space:a:writing',
       'space:a:figures',
       'space:a:rebuttal',
-      'space:a:library',
-      'space:a:terminal'
+      'space:a:library'
     ])
   })
 
@@ -162,14 +155,14 @@ describe('research sidebar order groups', () => {
     const chats = groups.find((group) => group.id === 'items:a')!.units[0]
     expect(chats.rowIds).toEqual(['chats:a', 'chat:a:c1'])
     const projectUnit = groups[0].units[0]
-    expect(projectUnit.rowIds).toContain('space:a:terminal')
+    expect(projectUnit.rowIds).toContain('space:a:library')
     expect(projectUnit.rowIds).not.toContain('project:b')
   })
 
   it('says where a row stands among those it can swap with, and nothing for the rest', () => {
     const rows = buildResearchTreeRows(source())
     const groups = researchTreeOrderGroups(rows)
-    expect(researchOrderPlace(groups, 'space:a:library')).toMatchObject({ index: 5, count: 7 })
+    expect(researchOrderPlace(groups, 'space:a:library')).toMatchObject({ index: 5, count: 6 })
     expect(researchOrderPlace(groups, 'project:b')).toMatchObject({ index: 1, count: 2 })
     expect(researchOrderPlace(groups, 'home')).toBeNull()
     expect(researchOrderPlace(groups, 'chat:a:c1')).toBeNull()

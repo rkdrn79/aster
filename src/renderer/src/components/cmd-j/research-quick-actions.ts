@@ -8,7 +8,6 @@ import {
   House,
   MessageSquareReply,
   MessageSquareText,
-  SquareTerminal,
   PenLine,
   Shapes,
   Server,
@@ -180,14 +179,6 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
         BookOpen,
         ['papers', 'read'],
         'library'
-      ),
-      page(
-        'terminal',
-        'Terminal',
-        translate('research.palette.terminal', 'Terminal agents beside the chat'),
-        SquareTerminal,
-        ['terminal', 'agents', 'shell', 'code'],
-        'terminal'
       )
     )
     actions.push(...researchProjectPanelActions(inputs.activeProject))

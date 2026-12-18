@@ -6,6 +6,8 @@ import {
   reopenResearchHubChatTabIn,
   withClosedResearchHubChatTab,
   withoutClosedResearchHubChatTab,
+  withoutClosedResearchHubChatTabs,
+  withRestoredClosedResearchHubChatTabs,
   withResearchHubChatTab,
   type ResearchHubChatTabList,
   type ResearchHubClosedChatTab,
@@ -173,6 +175,27 @@ export function rememberResearchHubClosedChat(
 /** Forgets a closed chat: it is open again, its host no longer has it, or it was deleted. */
 export function forgetResearchHubClosedChat(scope: ResearchHubScope, sessionId: string): void {
   updateClosed(scope, (stack) => withoutClosedResearchHubChatTab(stack, sessionId))
+}
+
+/**
+ * Takes chats off Closed without deleting them (they stay on their host); returns Closed as it
+ * was, for Undo.
+ */
+export function removeResearchHubClosedChats(
+  scope: ResearchHubScope,
+  sessionIds: ReadonlySet<string>
+): ResearchHubClosedChatTabs {
+  const before = researchHubClosedChatTabs(scope)
+  updateClosed(scope, (stack) => withoutClosedResearchHubChatTabs(stack, sessionIds))
+  return before
+}
+
+/** Undo for removeResearchHubClosedChats: Closed as it was, plus what was closed since. */
+export function restoreResearchHubClosedChats(
+  scope: ResearchHubScope,
+  before: ResearchHubClosedChatTabs
+): void {
+  updateClosed(scope, (stack) => withRestoredClosedResearchHubChatTabs(stack, before))
 }
 
 /** Writes the strip as the hub draws it (see researchHubEffectiveStrip). */

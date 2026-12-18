@@ -5,8 +5,7 @@ import type {
   ResearchSpace,
   ResearchTreeExperiment,
   ResearchTreeExperimentStatus,
-  ResearchTreeRow,
-  ResearchTreeTerminalTask
+  ResearchTreeRow
 } from './research-sidebar-tree-types'
 
 /** The status a row shows: the one read from findings and Runs, else the Run catalog's "running". */
@@ -43,19 +42,6 @@ export function researchExperimentRowLabel(experiment: ResearchTreeExperiment): 
     .join(', ')
 }
 
-export function researchTerminalPhaseLabel(phase: ResearchTreeTerminalTask['phase']): string {
-  switch (phase) {
-    case 'running':
-      return translate('research.tree.state.running', 'Running')
-    case 'attention':
-      return translate('research.tree.state.attention', 'Needs input')
-    case 'failed':
-      return translate('research.tree.state.taskFailed', 'Failed')
-    case 'done':
-      return translate('research.tree.state.done', 'Done')
-  }
-}
-
 /** What a group row's number counts, said in its tooltip and to a screen reader. */
 export function researchTreeCountLabel(
   kind: 'chats' | 'experiments' | 'runs',
@@ -90,8 +76,6 @@ export function researchSpaceLabel(space: ResearchSpace): string {
       return translate('research.navigation.rebuttal', 'Rebuttal')
     case 'library':
       return translate('research.navigation.library', 'Library')
-    case 'terminal':
-      return translate('research.navigation.terminal', 'Terminal')
   }
 }
 

@@ -19371,6 +19371,7 @@
         "open": "패널에서 열기"
       },
       "workers": {
+        "artDirector": "아트 디렉터 · {{figure}}",
         "steps": "단계",
         "answer": "답변",
         "noSteps": "아직 단계가 없습니다",
@@ -21243,7 +21244,6 @@
       "skills": "스킬",
       "tasks": "작업",
       "tools": "더 보기",
-      "terminal": "Terminal",
       "code": "Code"
     },
     "hub": {
@@ -21487,6 +21487,8 @@
       "readingLanguageDescription": "라이브러리 읽기 에이전트가 논문을 설명하고 번역할 언어입니다.",
       "chatPapersTitle": "대화에서 언급한 논문",
       "chatPapersDescription": "대화에서 프로젝트 라이브러리에 없는 논문을 말하면, 물어보거나 PDF와 함께 추가하거나 아무것도 하지 않습니다.",
+      "outlineCheckTitle": "쓰기 전에 뼈대를 먼저 확인받기",
+      "outlineCheckDescription": "꺼 두면 Writing 에이전트가 바로 써요. 켜 두면 서론, 초록, 방법, 실험, 관련 연구를 쓰기 전에 다섯 줄 뼈대를 채팅에 먼저 보여주고 '좋아'라는 답을 기다려요. 설정을 켜지 않아도 채팅에서 \"확인받고 작성해\"라고 말하면 그 섹션만 확인받아요.",
       "computeTitle": "컴퓨팅 호스트",
       "computeDescription": "실험을 돌리는 SSH 호스트와 GPU 서버입니다.",
       "paneDescription": "Aster가 프로젝트를 어떻게 배치하고, 어떤 에이전트를 시작하며, 마감일·논문·Run을 어디에 두는지 정합니다.",
@@ -23107,20 +23109,14 @@
       "createFailed": "Experiment를 만들지 못했습니다. {{reason}}",
       "findExperiments": "Experiment 찾기",
       "matches": "{{total}}개 중 {{shown}}개",
-      "agentCount": "에이전트 {{count}}개",
-      "noAgents": "실행 중인 에이전트 없음",
       "archived": "보관됨",
       "archivedToast": "{{name}}을(를) 보관했습니다",
       "undo": "되돌리기",
       "state": {
         "failed": "실패한 Run",
         "running": "실행 중",
-        "attention": "입력 필요",
-        "taskFailed": "실패",
-        "done": "완료",
         "idle": "실행 중인 Run 없음"
       },
-      "dismissTask": "{{name}} 닫기",
       "rename": "이름 바꾸기",
       "renameField": "{{name}} 이름 바꾸기",
       "archive": "보관",
@@ -23143,8 +23139,6 @@
       "experimentCount_other": "Experiment {{count}}개",
       "runCount_one": "Run {{count}}개",
       "runCount_other": "Run {{count}}개",
-      "agentCount_one": "에이전트 {{count}}개",
-      "agentCount_other": "에이전트 {{count}}개",
       "openBeside": "대화 옆에 열림",
       "newChatIn": "{{name}}에서 새 대화",
       "newExperimentMenu": "새 Experiment…",
@@ -23153,7 +23147,15 @@
       "closedChatsCount": "닫은 대화 {{count}}개",
       "closedChatsCount_one": "닫은 대화 {{count}}개",
       "closedChatsCount_other": "닫은 대화 {{count}}개",
-      "reopenChat": "{{name}} 다시 열기"
+      "reopenChat": "{{name}} 다시 열기",
+      "closed": {
+        "remove": "목록에서 빼기",
+        "removeNamed": "닫은 대화에서 {{name}} 빼기",
+        "reopen": "다시 열기",
+        "clear": "목록 비우기",
+        "removed": "‘{{name}}’을(를) 닫은 대화에서 뺐어요",
+        "cleared": "닫은 대화 목록을 비웠어요"
+      }
     },
     "home": {
       "label": "{{product}} 홈",
@@ -23892,6 +23894,7 @@
     "writing": {
       "skeleton": {
         "confirmed": "확인됨",
+        "confirmedInChat": "채팅에서 확인했어요: “{{quote}}”",
         "waiting": "확인 대기 중",
         "alreadyConfirmed": "이미 확인했습니다. 바꾸려면 항목을 수정하세요.",
         "stateConfirmed": "확인됨",
@@ -25325,9 +25328,8 @@
       "figures": "논문용 도식과 플롯. Figure 에이전트로 그립니다",
       "rebuttal": "리뷰, 답변, Rebuttal PDF",
       "library": "논문과 읽기",
-      "terminal": "대화 옆의 터미널 에이전트",
       "newTerminal": "새 터미널",
-      "newTerminalHint": "대화 옆에 셸을 엽니다",
+      "newTerminalHint": "새 탭으로 셸을 열어요",
       "filesHint": "대화 옆에 프로젝트 파일을 엽니다",
       "changesHint": "변경 내용 확인, 스테이징, 커밋",
       "backgroundTasksHint": "백그라운드에서 일하는 에이전트",

@@ -14,7 +14,6 @@ import {
   spaceTreeId
 } from './research-sidebar-tree-ids'
 import { pushExperimentRows } from './research-sidebar-tree-experiments'
-import { pushTerminalRows } from './research-sidebar-tree-terminal'
 import {
   LEAF,
   RESEARCH_TREE_ROWS_SHOWN,
@@ -168,22 +167,15 @@ export function buildResearchTreeRows(source: ResearchTreeSource): ResearchTreeR
     level: number,
     parentId: string | null
   ): void {
-    const spaceId = spaceTreeId(project.key, space)
-    const lists = space === 'terminal' && source.terminal !== undefined
-    const spaceOpen = lists && open(spaceId, false)
     rows.push({
-      id: spaceId,
+      id: spaceTreeId(project.key, space),
       kind: 'space',
       project,
       space,
       level,
       parentId,
-      expandable: lists,
-      expanded: spaceOpen
+      ...leaf
     })
-    if (spaceOpen && source.terminal) {
-      pushTerminalRows(builder, project, source.terminal(project), spaceId, level + 1)
-    }
   }
 
   /** A project's rows in the person's order: Chats, Experiments and the spaces they kept. */

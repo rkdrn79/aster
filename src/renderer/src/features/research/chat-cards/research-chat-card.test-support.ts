@@ -151,19 +151,17 @@ export function testSkeleton(overrides: Partial<WritingSkeleton> = {}): WritingS
       { key: 'GAP', text: 'Streaming LLMs collapse past the training length.', required: true },
       { key: 'WHY-NOT', text: 'Window attention drops the first tokens.', required: true },
       { key: 'INSIGHT', text: 'Models park attention on the first tokens.', required: true },
-      {
-        key: 'APPROACH',
-        text: 'Keep four initial tokens beside a rolling window.',
-        required: true
-      },
+      { key: 'APPROACH', text: 'Keep four initial tokens and a window.', required: true },
       { key: 'EVIDENCE', text: 'Stable perplexity to 4M tokens (claim c3).', required: true }
     ],
     missing: [],
     notes: '',
+    review: true,
     updatedAt: '2026-12-14T08:00:00.000Z',
     updatedBy: 'agent',
     confirmedAt: null,
     confirmedBy: null,
+    confirmedQuote: null,
     ...overrides
   }
 }

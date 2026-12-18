@@ -7,6 +7,7 @@ import { resolveUnifiedTabLabel } from '../../../shared/tab-title-resolution'
 import { toHostSessionTabId } from '../../../shared/terminal-surface-id'
 import type { TerminalTab } from '../../../shared/terminal-tab-types'
 import { formatAgentTypeLabel } from '../../../shared/agent-type-label'
+import { researchChatIsDesktopArtDirector } from '@/features/research/research-worker-chat-names'
 
 // Why: a terminal that never set a title keeps the default label, which names nothing.
 const DEFAULT_TERMINAL_LABEL = /^Terminal( \d+)?$/
@@ -117,6 +118,8 @@ export function buildPhoneSessions(input: {
     Record<string, readonly Pick<TerminalTab, 'id' | 'launchAgent'>[]>
   >
   generatedTitlesEnabled: boolean
+  /** Chats Aster started as workers (an art director): not the person's, so not listed. */
+  workerSessionIds?: ReadonlySet<string>
 }): PhoneSession[] {
   const cardsByTab = new Map<string, DashboardCard[]>()
   for (const card of input.cards) {
@@ -130,6 +133,12 @@ export function buildPhoneSessions(input: {
     }
     for (const tab of tabs) {
       if (tab.contentType !== 'terminal' && tab.contentType !== 'agent-session') {
+        continue
+      }
+      if (
+        tab.contentType === 'agent-session' &&
+        (input.workerSessionIds?.has(tab.entityId) || researchChatIsDesktopArtDirector(tab))
+      ) {
         continue
       }
       const card = mostUrgentCard([

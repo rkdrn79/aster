@@ -7,34 +7,34 @@ import {
 import {
   DEFAULT_RESEARCH_SIDEBAR_ORDER,
   hideResearchSpace,
-  moveResearchItem
+  moveResearchItem,
+  parseResearchSidebarOrder
 } from './research-sidebar-order'
 import { RESEARCH_SPACES } from './research-sidebar-tree'
 
 describe('research page shortcut order', () => {
-  it('follows the tree: Chat, Experiments, Writing, Figures, Rebuttal, Library, Terminal', () => {
+  it('follows the tree: Chat, Experiments, Writing, Figures, Rebuttal, Library', () => {
     expect(RESEARCH_PAGE_SHORTCUTS).toEqual([
       'chat',
       'experiments',
       'writing',
       'figures',
       'rebuttal',
-      'library',
-      'terminal'
+      'library'
     ])
     expect(RESEARCH_PAGE_SHORTCUTS.slice(2)).toEqual([...RESEARCH_SPACES])
   })
 
-  it('maps the number keys one to seven, and nothing past them', () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map((index) => researchPageShortcutTarget(index))).toEqual([
+  it('maps the number keys one to six, and nothing past them now Terminal is gone', () => {
+    expect([0, 1, 2, 3, 4, 5].map((index) => researchPageShortcutTarget(index))).toEqual([
       'chat',
       'experiments',
       'writing',
       'figures',
       'rebuttal',
-      'library',
-      'terminal'
+      'library'
     ])
+    expect(researchPageShortcutTarget(6)).toBeNull()
     expect(researchPageShortcutTarget(7)).toBeNull()
     expect(researchPageShortcutTarget(8)).toBeNull()
     expect(researchPageShortcutTarget(-1)).toBeNull()
@@ -45,7 +45,7 @@ describe('research page shortcut order', () => {
       researchPageShortcutKeys(target)
     expect(chord('chat')).toMatch(/1$/)
     expect(chord('writing')).toMatch(/3$/)
-    expect(chord('terminal')).toMatch(/7$/)
+    expect(chord('library')).toMatch(/6$/)
     expect(chord('writing')?.slice(0, -1)).toBe(chord('chat')?.slice(0, -1))
   })
 
@@ -62,15 +62,24 @@ describe('research page shortcut order', () => {
     ])
     expect(researchPageShortcutKeys('library', undefined, moved)).toMatch(/1$/)
     expect(researchPageShortcutKeys('chat', undefined, moved)).toMatch(/2$/)
-    expect(researchPageShortcutKeys('terminal', undefined, moved)).toMatch(/7$/)
+    expect(researchPageShortcutKeys('rebuttal', undefined, moved)).toMatch(/6$/)
   })
 
   it('skips hidden spaces: later rows move up a number and the hidden one has none', () => {
     const hidden = hideResearchSpace(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'figures')
     expect(researchPageShortcutKeys('figures', undefined, hidden)).toBeNull()
     expect(researchPageShortcutKeys('rebuttal', undefined, hidden)).toMatch(/4$/)
-    expect(researchPageShortcutKeys('terminal', undefined, hidden)).toMatch(/6$/)
-    expect(researchPageShortcutTarget(5, hidden)).toBe('terminal')
-    expect(researchPageShortcutTarget(6, hidden)).toBeNull()
+    expect(researchPageShortcutKeys('library', undefined, hidden)).toMatch(/5$/)
+    expect(researchPageShortcutTarget(4, hidden)).toBe('library')
+    expect(researchPageShortcutTarget(5, hidden)).toBeNull()
+  })
+
+  it('numbers a 1.4.2 order that still names Terminal as if it never had it', () => {
+    const saved = parseResearchSidebarOrder({
+      items: ['chat', 'terminal', 'experiments', 'writing', 'figures', 'rebuttal', 'library']
+    })
+    expect(researchPageShortcutKeys('experiments', undefined, saved)).toMatch(/2$/)
+    expect(researchPageShortcutTarget(5, saved)).toBe('library')
+    expect(researchPageShortcutTarget(6, saved)).toBeNull()
   })
 })

@@ -81,6 +81,35 @@ describe('buildPhoneSessions', () => {
     ])
   })
 
+  it('leaves out the chats Aster started as workers: the host’s art directors and this desktop’s', () => {
+    const chat = (id: string, label: string, customLabel: string | null = null): Tab => ({
+      ...tab(id, label, 1),
+      contentType: 'agent-session',
+      agentSessionAgent: 'claude',
+      customLabel
+    })
+    const sessions = buildPhoneSessions({
+      tabsByWorktree: {
+        [WORKTREE]: [
+          chat('paper-chat', 'Paper'),
+          chat('critic-1', 'Fig 1 Art Direction'),
+          chat('desk-critic', 'Claude', 'Art director · Teaser'),
+          chat('person-art', 'Teaser art direction ideas')
+        ]
+      },
+      cards: [],
+      previews: new Map(),
+      previewsLoaded: true,
+      terminalTabsByWorktree: {},
+      generatedTitlesEnabled: false,
+      workerSessionIds: new Set(['critic-1'])
+    })
+    expect(sessions.map((session) => session.tabId).toSorted()).toEqual([
+      'paper-chat',
+      'person-art'
+    ])
+  })
+
   it('reads host previews for tabs the web client mirrors under a web-terminal id', () => {
     const [session] = buildPhoneSessions({
       tabsByWorktree: { [WORKTREE]: [tab('web-terminal-host-tab', 'clock', 1)] },

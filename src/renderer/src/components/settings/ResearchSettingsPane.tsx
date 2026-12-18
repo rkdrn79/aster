@@ -45,8 +45,10 @@ import {
   getResearchFigureReferencesSearchEntry,
   getResearchMirrorsSearchEntry,
   getResearchReadingLanguageSearchEntry,
-  getResearchWatchWakeSearchEntry
+  getResearchWatchWakeSearchEntry,
+  getResearchWritingOutlineSearchEntry
 } from './research-settings-search'
+import { ResearchWritingOutlineSetting } from './ResearchWritingOutlineSetting'
 import { getResearchWatchWakeOptions } from './research-watch-wake-copy'
 import { normalizeResearchWatchWakeMode } from '../../../../shared/research/research-watch-wake-mode'
 
@@ -99,6 +101,13 @@ export function ResearchSettingsPane({
         ) : null,
         shown(getResearchFigureReferencesSearchEntry()) ? (
           <ResearchFigureReferencesSetting key="figure-references" />
+        ) : null,
+        shown(getResearchWritingOutlineSearchEntry()) ? (
+          <ResearchWritingOutlineSetting
+            key="writing-outline"
+            settings={settings}
+            updateSettings={updateSettings}
+          />
         ) : null,
         shown(getResearchWatchWakeSearchEntry()) ? (
           <ResearchWatchWakeSetting

@@ -186,16 +186,16 @@ describe('WorktreeJumpPalette in the Research layout', () => {
     expect(names[0]).toContain('Repo 2')
     expect(names[1]).toContain('Repo 1')
     expect(names[1]).toContain('Current')
-    const pageTitles = names.slice(2, 9).map((name) => name.trim())
+    const pageTitles = names.slice(2, 8).map((name) => name.trim())
     expect(pageTitles).toEqual([
       'Chats',
       'Experiments',
       'Writing',
       'Figures',
       'Rebuttal',
-      'Library',
-      'Terminal'
+      'Library'
     ])
+    expect(names).not.toContain('Terminal')
   })
 
   it('opens a page of the open project as a hub panel, and another project on its own', async () => {

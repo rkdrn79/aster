@@ -8,7 +8,7 @@ In the writing bench, naive introductions described instead of arguing: most car
 
 ## Do
 
-1. Confirm the five-line skeleton first (`node H/cli.mjs writing skeleton get --section intro`); draft from its paragraph plan, not from the code or notes.
+1. Read the five-line skeleton first (`node H/cli.mjs writing skeleton get --section intro`); a confirmed one is the plan. With none, plan the lines yourself from the notes and the paper. Draft from the paragraph plan, not from the code or notes.
 2. Set the budget: about 570 words (published 370-830) in 4-8 paragraphs of about 86 words, one to 1.5 pages. Put it in the skeleton as `BUDGET`. Name the VARIANT in the hand-off: classic gap; diagnostic question; observation-led; reframing; method-forward (a method-forward intro is fine when related work carries the critique).
 3. Write the moves in order, one job per paragraph, the first sentence stating the point:
    - context with specific, cited facts (no "In recent years");
@@ -48,6 +48,6 @@ In the writing bench, naive introductions described instead of arguing: most car
 
 ## Recovery
 
-- The skeleton is unconfirmed: show it, stop, and wait. Draft anyway only when the person says "just write it", and keep MISSING evidence as placeholders.
+- The person asked to check the outline first and it is still a draft: show it, stop, and wait for their yes (the skeleton reference has the flow). Otherwise draft without asking, and keep MISSING evidence as placeholders.
 - Over budget: delete restating and announcing sentences first, then merge paragraphs that share a job.
 - No gap evidence exists: write the gap as a visible placeholder and list the evidence needed in the hand-off.

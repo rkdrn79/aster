@@ -31,10 +31,12 @@ function skeleton(overrides: Partial<WritingSkeleton> = {}): WritingSkeleton {
     ],
     missing: ['EVIDENCE'],
     notes: '',
+    review: true,
     updatedAt: '2026-11-17T01:00:00.000Z',
     updatedBy: 'agent',
     confirmedAt: null,
     confirmedBy: null,
+    confirmedQuote: null,
     ...overrides
   }
 }
@@ -78,6 +80,13 @@ describe('skeleton card', () => {
     expect(skeletonToShow([confirmed], null)).toBe(null)
     expect(skeletonToShow([confirmed], 'a')?.path).toBe('a')
     expect(skeletonToShow([skeleton({ status: 'missing' })], null)).toBe(null)
+  })
+
+  it("never opens the card for the agent's own plan, only for one the person was asked about", () => {
+    const plan = skeleton({ path: 'plan', review: false })
+    expect(skeletonToShow([plan], null)).toBe(null)
+    const asked = skeleton({ path: 'asked', updatedAt: '2026-11-10T00:00:00.000Z' })
+    expect(skeletonToShow([plan, asked], null)?.path).toBe('asked')
   })
 
   it('titles the card by the section name', () => {

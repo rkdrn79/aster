@@ -3,12 +3,15 @@ import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { closeTerminalTab } from '@/components/terminal/terminal-tab-actions'
 import { resolveTerminalWorktreeRoute } from '@/lib/terminal-worktree-route'
+import { getResolvedExecutionHostIdForWorktree } from '@/lib/resolved-worktree-execution-host'
 import { createWebRuntimeSessionTerminal } from '@/runtime/web-runtime-terminal-creation'
 import { isWebRuntimeSessionActive } from '@/runtime/web-runtime-session-environment'
 import { researchHubChatTabList, saveResearchHubChatTabs } from './research-hub-chat-tabs'
 import { researchHubTerminalEntry } from './research-hub-open-chats'
-import type { ResearchHubScope } from './research-hub-scope'
-import { showResearchHubTerminal } from './research-hub-shown-terminal'
+import { useResearchHubChat } from './research-hub-chat'
+import { researchHubChatKey, type ResearchHubScope } from './research-hub-scope'
+import { showResearchHubTerminal, useResearchHubShownTerminal } from './research-hub-shown-terminal'
+import { openResearchView } from './research-navigation'
 import { createResearchShellTerminal } from './research-terminal-launch'
 
 export {
@@ -119,4 +122,27 @@ export function closeResearchHubTerminal(
       onClosed()
     }
   })
+}
+
+/**
+ * "New terminal" from anywhere (⌘K, an `aster://panel/terminal` link): a new terminal tab in the
+ * open project's hub, beside the tab on screen, with the hub brought forward. False without a
+ * project to open it in.
+ */
+export function openResearchHubTerminalHere(): boolean {
+  const state = useAppStore.getState()
+  const workspaceId = state.activeWorktreeId
+  const hostId = workspaceId ? getResolvedExecutionHostIdForWorktree(state, workspaceId) : null
+  if (!workspaceId || !hostId) {
+    return false
+  }
+  const scope = { hostId, workspaceId }
+  const key = researchHubChatKey(scope)
+  const terminal = useResearchHubShownTerminal.getState().byScope[key]
+  const after = terminal
+    ? researchHubTerminalEntry(terminal)
+    : (useResearchHubChat.getState().sessions[key] ?? null)
+  openResearchView('research-hub')
+  void openResearchHubTerminal(scope, after)
+  return true
 }

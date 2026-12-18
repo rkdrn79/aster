@@ -1463,16 +1463,16 @@
     {
       "name": "aster-writing",
       "sourcePath": "skills/aster-writing",
-      "packageDigest": "8acadad30187752bfdb419381e2b525246b1d161ada1e6914079f23539b78aa4",
+      "packageDigest": "d52eb10902ef00b8cdfbdfbcfdb83034ef800560035739664659f35225a7def1",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 11078,
+          "size": 11885,
           "executable": false,
           "classification": "text",
-          "exactSha256": "cd8ce9c1ea4480c20b3c491fb03f7737c09f8ac6ab85f2ffa981f2a5fe51b0fa",
-          "textNormalizedSha256": "cd8ce9c1ea4480c20b3c491fb03f7737c09f8ac6ab85f2ffa981f2a5fe51b0fa",
-          "identitySha256": "cd8ce9c1ea4480c20b3c491fb03f7737c09f8ac6ab85f2ffa981f2a5fe51b0fa"
+          "exactSha256": "d05724932078c59e781f16819cb3ac300234123ad2af81c787db33fe5aeac7e8",
+          "textNormalizedSha256": "d05724932078c59e781f16819cb3ac300234123ad2af81c787db33fe5aeac7e8",
+          "identitySha256": "d05724932078c59e781f16819cb3ac300234123ad2af81c787db33fe5aeac7e8"
         },
         {
           "path": "agents/openai.yaml",
@@ -1485,12 +1485,12 @@
         },
         {
           "path": "references/abstract.md",
-          "size": 4467,
+          "size": 4457,
           "executable": false,
           "classification": "text",
-          "exactSha256": "6e4d6353d568b3594af0fff7cc21d19abee6c787ae391a4608a768b72e421faa",
-          "textNormalizedSha256": "6e4d6353d568b3594af0fff7cc21d19abee6c787ae391a4608a768b72e421faa",
-          "identitySha256": "6e4d6353d568b3594af0fff7cc21d19abee6c787ae391a4608a768b72e421faa"
+          "exactSha256": "3f25a9193eb12c07526fe9c52900c59f4316a8e54f841d2414904139e6f2391a",
+          "textNormalizedSha256": "3f25a9193eb12c07526fe9c52900c59f4316a8e54f841d2414904139e6f2391a",
+          "identitySha256": "3f25a9193eb12c07526fe9c52900c59f4316a8e54f841d2414904139e6f2391a"
         },
         {
           "path": "references/anonymity-audit.md",
@@ -1539,12 +1539,12 @@
         },
         {
           "path": "references/experiments-setup.md",
-          "size": 4293,
+          "size": 4338,
           "executable": false,
           "classification": "text",
-          "exactSha256": "5a8bd84772d8bd736c296702e506519d031dc7080c1021aeb8686988aa39b6f3",
-          "textNormalizedSha256": "5a8bd84772d8bd736c296702e506519d031dc7080c1021aeb8686988aa39b6f3",
-          "identitySha256": "5a8bd84772d8bd736c296702e506519d031dc7080c1021aeb8686988aa39b6f3"
+          "exactSha256": "c5151cb3c8cdb4e0fbf3d237a684743aa71df4fc754891944426a5aa76f1e94e",
+          "textNormalizedSha256": "c5151cb3c8cdb4e0fbf3d237a684743aa71df4fc754891944426a5aa76f1e94e",
+          "identitySha256": "c5151cb3c8cdb4e0fbf3d237a684743aa71df4fc754891944426a5aa76f1e94e"
         },
         {
           "path": "references/figures-and-tables-in-text.md",
@@ -1557,21 +1557,21 @@
         },
         {
           "path": "references/ground-rules.md",
-          "size": 5833,
+          "size": 6002,
           "executable": false,
           "classification": "text",
-          "exactSha256": "5b77b0f2e0ef1d6459b4eb84fe082dde8d9bc1af885bc670321e06496b8c9ec2",
-          "textNormalizedSha256": "5b77b0f2e0ef1d6459b4eb84fe082dde8d9bc1af885bc670321e06496b8c9ec2",
-          "identitySha256": "5b77b0f2e0ef1d6459b4eb84fe082dde8d9bc1af885bc670321e06496b8c9ec2"
+          "exactSha256": "f277bdbd890ab3c8c135944591b863586c6e3c8c5c9d245c9c270130cf11b5a2",
+          "textNormalizedSha256": "f277bdbd890ab3c8c135944591b863586c6e3c8c5c9d245c9c270130cf11b5a2",
+          "identitySha256": "f277bdbd890ab3c8c135944591b863586c6e3c8c5c9d245c9c270130cf11b5a2"
         },
         {
           "path": "references/intro.md",
-          "size": 4967,
+          "size": 5126,
           "executable": false,
           "classification": "text",
-          "exactSha256": "bf920071be674a0847c22e90477aae2d26045ed5119d6d7b842ef5eb650f248b",
-          "textNormalizedSha256": "bf920071be674a0847c22e90477aae2d26045ed5119d6d7b842ef5eb650f248b",
-          "identitySha256": "bf920071be674a0847c22e90477aae2d26045ed5119d6d7b842ef5eb650f248b"
+          "exactSha256": "a96ed7e4713ad7141ac8d7cb2b921bace3b73b00881cfa26ddd872eab720cc9a",
+          "textNormalizedSha256": "a96ed7e4713ad7141ac8d7cb2b921bace3b73b00881cfa26ddd872eab720cc9a",
+          "identitySha256": "a96ed7e4713ad7141ac8d7cb2b921bace3b73b00881cfa26ddd872eab720cc9a"
         },
         {
           "path": "references/latex-compile-triage.md",
@@ -1593,12 +1593,12 @@
         },
         {
           "path": "references/method.md",
-          "size": 5489,
+          "size": 5543,
           "executable": false,
           "classification": "text",
-          "exactSha256": "423ddebadc4b86217506f7d5867e8de746660c4fc8352bfafd031587f4e38601",
-          "textNormalizedSha256": "423ddebadc4b86217506f7d5867e8de746660c4fc8352bfafd031587f4e38601",
-          "identitySha256": "423ddebadc4b86217506f7d5867e8de746660c4fc8352bfafd031587f4e38601"
+          "exactSha256": "388fb93ba0d3919397bf02f733b6c70ae9ec1102c9ee2b861ff09704c3cda259",
+          "textNormalizedSha256": "388fb93ba0d3919397bf02f733b6c70ae9ec1102c9ee2b861ff09704c3cda259",
+          "identitySha256": "388fb93ba0d3919397bf02f733b6c70ae9ec1102c9ee2b861ff09704c3cda259"
         },
         {
           "path": "references/related-work.md",
@@ -1638,12 +1638,12 @@
         },
         {
           "path": "references/skeleton.md",
-          "size": 4797,
+          "size": 6133,
           "executable": false,
           "classification": "text",
-          "exactSha256": "064b920985134d9a95d3eb827575a6fad266e654ea498207328a655045747dc0",
-          "textNormalizedSha256": "064b920985134d9a95d3eb827575a6fad266e654ea498207328a655045747dc0",
-          "identitySha256": "064b920985134d9a95d3eb827575a6fad266e654ea498207328a655045747dc0"
+          "exactSha256": "0fce57aeb2bbe204f1595eb1b8cb3f3f2838c2c3c745a6b589b68a5fe15c99f8",
+          "textNormalizedSha256": "0fce57aeb2bbe204f1595eb1b8cb3f3f2838c2c3c745a6b589b68a5fe15c99f8",
+          "identitySha256": "0fce57aeb2bbe204f1595eb1b8cb3f3f2838c2c3c745a6b589b68a5fe15c99f8"
         },
         {
           "path": "references/strong-papers.md",

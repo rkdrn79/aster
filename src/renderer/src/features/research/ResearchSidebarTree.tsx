@@ -18,8 +18,6 @@ import {
   reopenResearchConversation,
   openResearchExperiment,
   openResearchExperimentChat,
-  openResearchTerminalAgent,
-  openResearchTerminalTask,
   openResearchExperiments,
   openResearchProjectHub,
   openResearchSpace,
@@ -81,10 +79,6 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
   }
 
   function activate(row: ResearchTreeRow): void {
-    // Why nothing for a note: "No agents running" is not a place.
-    if (row.kind === 'terminal-empty') {
-      return
-    }
     switch (row.kind) {
       case 'home':
       case 'planning':
@@ -122,15 +116,6 @@ export function ResearchSidebarTree({ pinned }: { pinned: boolean }): React.JSX.
         return
       case 'experiment-filter':
         focusTreeRowInput(rootRef.current, row.id)
-        return
-      case 'terminal-worktree':
-        toggle(row)
-        return
-      case 'terminal-agent':
-        openResearchTerminalAgent(row.project, row.agent)
-        return
-      case 'terminal-task':
-        openResearchTerminalTask(row.project, row.task)
         return
       case 'space':
         openResearchSpace(row.project, row.space)

@@ -1,4 +1,5 @@
 import type { ResearchInboxItem } from '../../../shared/research/research-inbox'
+import { skeletonAwaitsPerson } from '../../../shared/research/research-writing-results'
 import type { ResearchProposal } from '../../../shared/research/research-proposals'
 import type {
   ResearchClaimsAuditResult,
@@ -178,8 +179,9 @@ export async function researchRecordInboxItems(
   await source('writing skeletons', async () => {
     const items: ResearchInboxItem[] = []
     for (const skeleton of await listResearchHostSkeletons(root)) {
-      // Why not the person's own drafts: only what an agent wrote waits on their confirm.
-      if (skeleton.status === 'draft' && skeleton.updatedBy !== 'user') {
+      // Why not the person's own drafts: only what an agent wrote waits on their confirm. Why
+      // `review`: an agent's plan the person never asked to check is not theirs to decide.
+      if (skeletonAwaitsPerson(skeleton) && skeleton.updatedBy !== 'user') {
         keep(
           items,
           buildResearchInboxItem('skeleton', target, {

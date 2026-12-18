@@ -5,6 +5,7 @@ import type { ExternalConversationSettings } from './external-conversation-setti
 import type { ModelWorkGlobalSettings } from './model-work-categories'
 import type { NativeChatGlobalSettings } from './native-chat-appearance-settings'
 import type { ResearchWatchWakeGlobalSettings } from './research/research-watch-wake-mode'
+import type { ResearchWritingOutlineGlobalSettings } from './research/research-writing-outline-check'
 import type { ServerAutoUpdateSettings } from './server-auto-update'
 import type { WorktreeDeletionPreferences } from './worktree-deletion-preferences'
 
@@ -16,5 +17,6 @@ export type GlobalSettingsBase = NativeChatGlobalSettings &
   ServerAutoUpdateSettings &
   ClaudeTokenSavingGlobalSettings &
   ResearchWatchWakeGlobalSettings &
+  ResearchWritingOutlineGlobalSettings &
   ModelWorkGlobalSettings &
   AsterSkillGlobalSettings

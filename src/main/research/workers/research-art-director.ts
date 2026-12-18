@@ -6,6 +6,7 @@ import {
   figuresFolderFor,
   isFigureSlug
 } from '../../../research-harness/research-figures-model.mjs'
+import { isAgentSessionId } from '../../../shared/agent-session-record'
 import { resolveResearchWorkspacePath, type ResearchProjectRoot } from '../research-project-files'
 
 // Careful drawing's art director, started by the host (docs/ASTER-MAC-OFF.md D2). `figures careful
@@ -24,6 +25,9 @@ export type WantedCritic = {
   slug: string
   /** The record's `wantCritic`: when the agent asked. */
   wantCritic: string
+  /** The record's `wantCriticBy`: the chat that asked, which the art director works for. Null for
+   *  an ask a harness older than 1.4.3 wrote, or one made from a plain shell. */
+  askedBy: string | null
 }
 
 type Critic = { address: string; agent: string; startedAt: string; served?: string }
@@ -123,7 +127,13 @@ export async function scanWantedCritics(
       if (field(failure, 'wantCritic') === wantCritic) {
         continue
       }
-      wanting.push({ folder, slug, wantCritic })
+      const askedBy = field(record, 'wantCriticBy')
+      wanting.push({
+        folder,
+        slug,
+        wantCritic,
+        askedBy: isAgentSessionId(askedBy) ? askedBy : null
+      })
     }
   }
   return wanting

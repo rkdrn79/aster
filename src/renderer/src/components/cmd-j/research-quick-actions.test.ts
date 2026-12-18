@@ -148,7 +148,6 @@ describe('Cmd+J destinations that head the empty palette', () => {
       'Figures',
       'Rebuttal',
       'Library',
-      'Terminal',
       'Graph',
       'Project memory'
     ])
@@ -192,7 +191,6 @@ describe('Cmd+J destinations inside a project', () => {
       'figures',
       'rebuttal',
       'library',
-      'terminal',
       'graph',
       'memory'
     ])
@@ -204,8 +202,7 @@ describe('Cmd+J destinations inside a project', () => {
     ['writing', 'writing'],
     ['figures', 'figures'],
     ['rebuttal', 'rebuttal'],
-    ['library', 'library'],
-    ['terminal', 'terminal']
+    ['library', 'library']
   ])('opens %s as a hub panel, not the old full page', async (id, target) => {
     await run(id)
     expect(calls.openPage).toHaveBeenCalledWith(PROJECT, target)

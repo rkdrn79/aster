@@ -127,12 +127,28 @@ export const writingSkeletonSchema = z.object({
   lines: z.array(writingSkeletonLineSchema).catch([]),
   missing: z.array(z.string()).catch([]),
   notes: z.string().catch(''),
+  /** The person asked to check this outline before drafting; false is the agent's own plan. */
+  review: z.boolean().catch(false),
   updatedAt: nullableText.optional().transform((value) => value ?? null),
   updatedBy: nullableText.optional().transform((value) => value ?? null),
   confirmedAt: nullableText.optional().transform((value) => value ?? null),
-  confirmedBy: nullableText.optional().transform((value) => value ?? null)
+  /** `user` on the Writing page, `user-in-chat` when the agent passed on a yes from the chat. */
+  confirmedBy: nullableText.optional().transform((value) => value ?? null),
+  /** The person's own words behind a confirmation in the chat. */
+  confirmedQuote: nullableText.optional().transform((value) => value ?? null)
 })
 export type WritingSkeleton = z.infer<typeof writingSkeletonSchema>
+
+/**
+ * A skeleton the person was asked about and has not confirmed: what the card, the inbox, the
+ * badges and a phone push show. The agent's own plans (no `review`) and skeletons saved before
+ * the flag existed never wait on anyone.
+ */
+export function skeletonAwaitsPerson(
+  skeleton: Pick<WritingSkeleton, 'status' | 'review'>
+): boolean {
+  return skeleton.status === 'draft' && skeleton.review
+}
 
 export const writingSkeletonListSchema = z.object({
   skeletons: z.array(writingSkeletonSchema).catch([])

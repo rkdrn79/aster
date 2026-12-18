@@ -6,7 +6,11 @@ import path from 'node:path'
 import test from 'node:test'
 import { listCodeFolders } from './research-writing-context.mjs'
 import { parseBibitems, parseBibtex } from './research-writing-bib.mjs'
-import { parseSkeletonText, setWritingSkeleton } from './research-writing-skeleton.mjs'
+import {
+  confirmWritingSkeleton,
+  parseSkeletonText,
+  setWritingSkeleton
+} from './research-writing-skeleton.mjs'
 
 const cli = path.join(import.meta.dirname, 'cli.mjs')
 const outsideAgent = {
@@ -142,6 +146,88 @@ test('writing skeleton: set from stdin is a draft; the agent cannot confirm it; 
     )
     const shown = await runCli(['writing', 'skeleton', 'get', '--section', 'intro'], { cwd: root })
     assert.match(shown.stdout, /^\.aster\/writing\/intro\.skeleton\.md · intro · confirmed/)
+  })
+})
+
+const COMPLETE_SKELETON = `${SKELETON}\nEVIDENCE: Stable perplexity to 4M tokens (claim c3).`
+
+test("writing skeleton: a skeleton is the agent's own plan until it asks the person to check it", async () => {
+  await withProject(async (root) => {
+    const agent = { cwd: root, env: { CLAUDECODE: '1' }, input: COMPLETE_SKELETON }
+    const set = ['writing', 'skeleton', 'set', '--section', 'intro', '--file', '-']
+    const plan = await runJson(set, agent)
+    assert.equal(plan.body.skeleton.status, 'draft')
+    assert.equal(plan.body.skeleton.review, false)
+    const planText = await runCli(set, agent)
+    assert.match(planText.stdout, /intro · draft: your own plan, nobody is waiting on it/)
+    assert.match(planText.stdout, /draft from it now/)
+    const asked = await runJson([...set, '--review'], agent)
+    assert.equal(asked.body.skeleton.review, true)
+    const askedText = await runCli([...set, '--review'], agent)
+    assert.match(askedText.stdout, /the person was asked to check it/)
+    assert.match(askedText.stdout, /confirm --section intro --in-chat/)
+    // Why: the person's card edit and the agent's revision keep the question open.
+    const revised = await runJson(set, agent)
+    assert.equal(revised.body.skeleton.review, true)
+    const file = path.join(root, '.aster', 'writing', 'intro.skeleton.md')
+    assert.match(
+      await readFile(file, 'utf8'),
+      /^---\nsection: intro\nstatus: draft\nreview: asked\n/
+    )
+  })
+})
+
+test('writing skeleton: a file from before the review flag is a plan nobody waits on', async () => {
+  await withProject(async (root) => {
+    await mkdir(path.join(root, '.aster', 'writing'), { recursive: true })
+    await writeFile(
+      path.join(root, '.aster', 'writing', 'intro.skeleton.md'),
+      '---\nsection: intro\nstatus: draft\nupdatedAt: 2026-12-01T00:00:00.000Z\nupdatedBy: agent\n---\n\nGAP: g\nWHY-NOT: w\nINSIGHT: i\nAPPROACH: a\nEVIDENCE: e\n'
+    )
+    const read = await runJson(['writing', 'skeleton', 'get', '--section', 'intro'], { cwd: root })
+    assert.equal(read.body.skeleton.status, 'draft')
+    assert.equal(read.body.skeleton.review, false)
+  })
+})
+
+test('writing skeleton: an agent passes on the yes the person typed in the chat, with their words', async () => {
+  await withProject(async (root) => {
+    const agent = { cwd: root, env: { CLAUDECODE: '1' } }
+    await runJson(['writing', 'skeleton', 'set', '--section', 'intro', '--file', '-', '--review'], {
+      ...agent,
+      input: COMPLETE_SKELETON
+    })
+    const bare = await runJson(['writing', 'skeleton', 'confirm', '--section', 'intro'], agent)
+    assert.equal(bare.body.error.code, 'forbidden')
+    assert.match(bare.body.error.message, /--in-chat/)
+    const empty = await runJson(
+      ['writing', 'skeleton', 'confirm', '--section', 'intro', '--in-chat', ''],
+      agent
+    )
+    assert.equal(empty.body.error.code, 'usage')
+    const said = await runJson(
+      ['writing', 'skeleton', 'confirm', '--section', 'intro', '--in-chat', 'ㅇㅇ 진행해'],
+      agent
+    )
+    assert.equal(said.code, 0, said.stderr)
+    assert.equal(said.body.skeleton.status, 'confirmed')
+    assert.equal(said.body.skeleton.confirmedBy, 'user-in-chat')
+    assert.equal(said.body.skeleton.confirmedQuote, 'ㅇㅇ 진행해')
+    assert.equal(said.body.skeleton.review, true)
+    const shown = await runCli(['writing', 'skeleton', 'get', '--section', 'intro'], agent)
+    assert.match(shown.stdout, /confirmed .* in the chat: "ㅇㅇ 진행해"/)
+    // Why: a later edit voids the chat confirmation like any other.
+    await runJson(['writing', 'skeleton', 'set', '--section', 'intro', '--file', '-'], {
+      ...agent,
+      input: 'INSIGHT: a changed insight'
+    })
+    const after = await runJson(['writing', 'skeleton', 'get', '--section', 'intro'], agent)
+    assert.equal(after.body.skeleton.status, 'draft')
+    assert.equal(after.body.skeleton.confirmedQuote, null)
+    await assert.rejects(
+      confirmWritingSkeleton(root, 'intro', { by: 'user-in-chat' }),
+      /needs the person's own words/
+    )
   })
 })
 
@@ -294,4 +380,5 @@ test('writing alone prints the group usage', async () => {
   const result = await runCli(['writing'], { cwd: os.tmpdir() })
   assert.match(result.stdout, /writing check \[--file TEX\] \[--section S\]/)
   assert.match(result.stdout, /writing skeleton get\|set\|confirm/)
+  assert.match(result.stdout, /--review\] \[--in-chat/)
 })

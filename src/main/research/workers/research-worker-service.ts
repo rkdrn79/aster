@@ -80,7 +80,9 @@ export function createResearchWorkerService(deps: ResearchWorkerServiceDeps) {
       startedBy: 'agent',
       worktreeId: project.worktreeId,
       subject: `art-director:${want.folder}/${want.slug}`,
-      served: want.wantCritic
+      served: want.wantCritic,
+      parentSessionId: want.askedBy,
+      target: `${want.folder}/${want.slug}`
     })
     await rows.add(project.project, row)
     const launched = await launchHostWorkerWithFallback(deps.launcher, reviewer.provider, {

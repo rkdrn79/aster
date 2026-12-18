@@ -9,7 +9,6 @@ import {
   MessageSquareReply,
   MessageSquareText,
   Shapes,
-  SquareTerminal,
   type LucideIcon
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -29,7 +28,6 @@ import {
   researchClosedChatRowLabel,
   researchExperimentRowLabel,
   researchSpaceLabel,
-  researchTerminalPhaseLabel,
   researchTreeCountLabel
 } from './research-sidebar-tree-labels'
 import { ResearchTreeExtraContent } from './ResearchSidebarTreeExtraContent'
@@ -57,9 +55,6 @@ export function researchTreeIndentPx(row: ResearchTreeRow, guided = true): numbe
     row.kind === 'experiment' ||
     row.kind === 'experiment-filter' ||
     row.kind === 'experiment-chat' ||
-    row.kind === 'terminal-agent' ||
-    row.kind === 'terminal-task' ||
-    row.kind === 'terminal-empty' ||
     row.kind === 'more'
   const guideGap = guided && row.level > 1 ? GROUP_GUIDE_GAP_PX : 0
   return (row.level - 1) * TREE_INDENT_PX + guideGap + (leafUnderGroup ? LEAF_EXTRA_INDENT_PX : 0)
@@ -74,8 +69,7 @@ export const RESEARCH_SPACE_ICONS: Record<ResearchSpace, LucideIcon> = {
   writing: FilePenLine,
   figures: Shapes,
   rebuttal: MessageSquareReply,
-  library: BookOpen,
-  terminal: SquareTerminal
+  library: BookOpen
 }
 
 /** The state a project's row shows, as the one dot it carries and the words for it. */
@@ -138,17 +132,6 @@ export function researchTreeRowLabel(
       return translate('research.tree.findExperiments', 'Find experiments')
     case 'experiment-chat':
       return researchChatRowLabel(row.conversation.tab)
-    case 'terminal-worktree':
-      return `${row.group.name}, ${translate('research.tree.agentCount', '{{count}} agents', {
-        count: row.count,
-        defaultValue_one: '{{count}} agent'
-      })}`
-    case 'terminal-agent':
-      return row.agent.label
-    case 'terminal-task':
-      return `${row.task.task}, ${researchTerminalPhaseLabel(row.task.phase)}`
-    case 'terminal-empty':
-      return translate('research.tree.noAgents', 'No agents running')
     case 'space':
       return researchSpaceLabel(row.space)
     case 'more':
@@ -372,10 +355,6 @@ export function ResearchTreeRowContent({
     case 'experiment':
     case 'chats-closed':
     case 'closed-chat':
-    case 'terminal-worktree':
-    case 'terminal-agent':
-    case 'terminal-task':
-    case 'terminal-empty':
       return <ResearchTreeExtraContent row={row} onToggle={onToggle} />
     case 'space': {
       const Icon = RESEARCH_SPACE_ICONS[row.space]

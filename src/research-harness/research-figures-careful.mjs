@@ -5,7 +5,9 @@
 //
 // Everything lives in the figure's own folder F (beside its .excalidraw), kept out of Git:
 //   F/.careful/.gitignore           `*`
-//   F/.careful/<slug>.json          progress (harness-owned, written atomically)
+//   F/.careful/<slug>.json          progress (harness-owned, written atomically); an ask for an art
+//                                   director is `wantCritic` (when) and `wantCriticBy` (the asking
+//                                   chat's Aster session, so Aster shows the art director under it)
 //   F/.careful/<slug>.critic.json   { address, agent, startedAt, served }: the app writes it, we only read
 //   F/.careful/<slug>.critic-error.json   { wantCritic, message, at }: the app writes it when it could not
 //                                   start the art director that ask wanted (--review says why)
@@ -19,6 +21,7 @@ import { figurePage, figurePreviewPaths } from './research-figures-model.mjs'
 import { figureRendererState } from './research-figures-preview.mjs'
 import { RECIPES, referenceImage, referenceLibrary } from './research-figures-refs.mjs'
 import { FIGURE_ART_DIRECTOR_RULE } from './research-figures-style-rules.mjs'
+import { agentIdentityFromEnvironment } from './research-agent-identity.mjs'
 import { HarnessError } from './research-harness-error.mjs'
 import { projectLayout } from './research-layout.mjs'
 
@@ -31,6 +34,11 @@ const START_FIRST = (slug) =>
   `Start careful drawing first: figures careful --figure ${slug} --start --rounds N`
 
 const now = () => new Date().toISOString()
+/** A new ask for an art director: when, and the Aster chat that asked (null from a plain shell). */
+const criticAsk = () => ({
+  wantCritic: now(),
+  wantCriticBy: agentIdentityFromEnvironment()?.sessionId ?? null
+})
 const exists = (file) =>
   stat(file).then(
     () => true,
@@ -306,7 +314,7 @@ export async function recordDone(ctx, note) {
 /** `--want-critic`: asks Aster for a new art director chat (the old one has ended). */
 export async function wantCritic(ctx) {
   const record = await requireProgress(ctx)
-  const state = await writeProgress(ctx, { ...record, wantCritic: now() })
+  const state = await writeProgress(ctx, { ...record, ...criticAsk() })
   await askForCritic(ctx, state)
   return { action: 'want-critic', slug: ctx.slug, state }
 }
@@ -424,9 +432,7 @@ export async function requestReview(ctx, { library = null } = {}) {
     // Why keep an earlier ask: bumping it on every call would make the chat Aster just started
     // look like an answer to an older ask.
     const state =
-      critic || record.wantCritic
-        ? record
-        : await writeProgress(ctx, { ...record, wantCritic: now() })
+      critic || record.wantCritic ? record : await writeProgress(ctx, { ...record, ...criticAsk() })
     await askForCritic(ctx, state)
     const failure = await readCriticFailure(ctx, state)
     const renderer = await figureRendererState(ctx.project)

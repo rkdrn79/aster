@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Tab } from '../../../../shared/tab-types'
 import type { ResearchHomeProject } from './research-home-projects'
-import type { ResearchTreeExperiment, ResearchTreeTerminal } from './research-sidebar-tree'
+import type { ResearchTreeExperiment } from './research-sidebar-tree'
 
 /** A typed null for the hoisted state below, which tests fill in. */
 function nothing<T>(): T | null {
@@ -32,14 +32,11 @@ const shared = vi.hoisted(() => ({
   },
   dismiss: vi.fn(),
   experiments: nothing<ResearchTreeExperiment[]>(),
-  terminal: nothing<ResearchTreeTerminal>(),
   open: {
     openResearchSpace: vi.fn(),
     openResearchExperiments: vi.fn(),
     openResearchExperiment: vi.fn(),
     openResearchExperimentChat: vi.fn(),
-    openResearchTerminalAgent: vi.fn(),
-    openResearchTerminalTask: vi.fn(),
     openResearchConversation: vi.fn(),
     openResearchProjectHub: vi.fn(),
     openResearchTreeHome: vi.fn(),
@@ -167,8 +164,7 @@ vi.mock('./use-research-sidebar-tree', async () => {
           experiments: (entry) =>
             entry.key === 'a' ? (shared.experiments ?? fixtures.EXPERIMENTS) : [],
           experimentFilter: (entry) =>
-            experimentFilterModule.researchExperimentFilter(overrides, filters, entry.key),
-          ...(shared.terminal ? { terminal: () => shared.terminal! } : {})
+            experimentFilterModule.researchExperimentFilter(overrides, filters, entry.key)
         }),
         projects: fixtures.PROJECTS,
         activeProject: fixtures.PROJECTS[0],
@@ -191,7 +187,6 @@ beforeEach(() => {
   shared.view = 'research-hub'
   shared.layout = emptyLayout()
   shared.experiments = null
-  shared.terminal = null
   for (const mock of Object.values(shared.open)) {
     mock.mockReset()
   }
@@ -549,95 +544,11 @@ describe('research sidebar tree Experiment chats', () => {
   })
 })
 
-describe('research sidebar tree Terminal agents', () => {
-  const agents: ResearchTreeTerminal = {
-    groups: [
-      {
-        workspaceId: 'wt-a',
-        hostId: 'local',
-        name: 'Atlas',
-        branch: 'main',
-        agents: [
-          {
-            id: 'tab-1',
-            terminalId: 'term-1',
-            label: 'Sweep babysitter',
-            workspaceId: 'wt-a',
-            hostId: 'local'
-          }
-        ]
-      }
-    ],
-    tasks: [
-      {
-        id: 'd1',
-        task: 'Rerun the sweep',
-        phase: 'attention',
-        detail: 'Agent needs input',
-        sourceWorkspaceId: 'wt-a',
-        workspaceId: 'wt-a',
-        hostId: 'local',
-        tabId: 'tab-d'
-      }
-    ]
-  }
-
-  it('is folded until opened, then lists agents and tasks', () => {
-    shared.terminal = agents
+describe('research sidebar tree without Terminal', () => {
+  it('shows no Terminal row in a project: terminals are hub tabs', () => {
     render(<ResearchSidebarTree pinned={false} />)
-    expect(item('Terminal').getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByRole('treeitem', { name: 'Sweep babysitter' })).toBeNull()
-    fireEvent.click(within(item('Terminal')).getByRole('button', { name: 'Expand' }))
-    expect(useResearchSidebarTreeState.getState().overrides['space:a:terminal']).toBe(true)
-    expect(shared.open.openResearchSpace).not.toHaveBeenCalled()
-  })
-
-  it("focuses the agent's terminal panel with a click or Enter", () => {
-    shared.terminal = agents
-    useResearchSidebarTreeState.setState({ overrides: { 'space:a:terminal': true } })
-    render(<ResearchSidebarTree pinned={false} />)
-    fireEvent.click(item('Sweep babysitter'))
-    expect(shared.open.openResearchTerminalAgent).toHaveBeenCalledWith(
-      PROJECTS[0],
-      expect.objectContaining({ terminalId: 'term-1' })
-    )
-    item('Rerun the sweep, Needs input').focus()
-    fireEvent.keyDown(item('Rerun the sweep, Needs input'), { key: 'Enter' })
-    expect(shared.open.openResearchTerminalTask).toHaveBeenCalledWith(
-      PROJECTS[0],
-      expect.objectContaining({ id: 'd1', tabId: 'tab-d' })
-    )
-  })
-
-  it('lets a task that waits on the person be dismissed without opening it', () => {
-    shared.terminal = agents
-    useResearchSidebarTreeState.setState({ overrides: { 'space:a:terminal': true } })
-    render(<ResearchSidebarTree pinned={false} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss Rerun the sweep' }))
-    expect(shared.dismiss).toHaveBeenCalledWith(['d1'])
-    expect(shared.open.openResearchTerminalTask).not.toHaveBeenCalled()
-  })
-
-  it('says so when nothing is running, and the note opens nothing', () => {
-    shared.terminal = { groups: [], tasks: [] }
-    useResearchSidebarTreeState.setState({ overrides: { 'space:a:terminal': true } })
-    render(<ResearchSidebarTree pinned={false} />)
-    const note = item('No agents running')
-    fireEvent.click(note)
-    fireEvent.keyDown(note, { key: 'Enter' })
-    expect(shared.open.openResearchTerminalAgent).not.toHaveBeenCalled()
-  })
-
-  it('walks Terminal with Right and Left like any group', () => {
-    shared.terminal = agents
-    render(<ResearchSidebarTree pinned={false} />)
-    item('Terminal').focus()
-    fireEvent.keyDown(item('Terminal'), { key: 'ArrowRight' })
-    expect(useResearchSidebarTreeState.getState().overrides['space:a:terminal']).toBe(true)
-    fireEvent.keyDown(item('Terminal'), { key: 'ArrowRight' })
-    expect(document.activeElement).toBe(item('Sweep babysitter'))
-    fireEvent.keyDown(item('Sweep babysitter'), { key: 'ArrowLeft' })
-    expect(document.activeElement).toBe(item('Terminal'))
+    expect(screen.queryByRole('treeitem', { name: /^Terminal/ })).toBeNull()
+    expect(item('Library')).toBeTruthy()
   })
 })
 
@@ -647,7 +558,7 @@ describe('research sidebar tree shortcut hints', () => {
     expect(item('Chats').title).toMatch(/^Chats \(.*1\)$/)
     expect(item('Experiments').title).toMatch(/^Experiments \(.*2\)$/)
     expect(item('Writing').title).toMatch(/^Writing \(.*3\)$/)
-    expect(item('Terminal').title).toMatch(/^Terminal \(.*7\)$/)
+    expect(item('Library').title).toMatch(/^Library \(.*6\)$/)
   })
 })
 

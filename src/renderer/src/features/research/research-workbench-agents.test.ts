@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ResearchDelegationRecord } from '../../../../shared/research/research-records'
 import type { Tab } from '../../../../shared/tab-types'
 import type { TerminalTab } from '../../../../shared/terminal-tab-types'
-import { researchWorkbenchAgentGroups, researchWorkbenchTasks } from './research-workbench-agents'
-import type { ResearchDelegationRow } from './use-research-delegation-rows'
+import { researchWorkbenchAgentGroups } from './research-workbench-agents'
 
 function terminalTab(id: string, worktreeId: string, overrides: Partial<Tab> = {}): Tab {
   return {
@@ -157,59 +156,5 @@ describe('research Workbench agent groups', () => {
     }
     expect(groups({ ...options, slackTasks: [task(false)] })[0].agents).toEqual([])
     expect(groups({ ...options, slackTasks: [task(true)] })[0].agents).toHaveLength(1)
-  })
-})
-
-describe('research Workbench tasks', () => {
-  function row(
-    id: string,
-    phase: ResearchDelegationRow['activity']['phase'],
-    overrides: Partial<ResearchDelegationRow> = {}
-  ): ResearchDelegationRow {
-    return {
-      delegation: {
-        ...delegation(id),
-        sourceWorkspaceId: 'main',
-        targetWorkspaceId: 'try',
-        targetHostId: 'local'
-      },
-      tab: undefined,
-      status: null,
-      reachable: true,
-      activity: { phase, label: `label ${phase}`, observedAt: 0, leavesAt: null },
-      live: phase !== 'finished',
-      active: phase === 'running',
-      ...overrides
-    }
-  }
-
-  it('lists the tasks still in play with where they run', () => {
-    const tab = terminalTab('a', 'try')
-    expect(
-      researchWorkbenchTasks([
-        row('1', 'running', { tab }),
-        row('2', 'attention'),
-        row('3', 'failed')
-      ])
-    ).toEqual([
-      {
-        id: '1',
-        task: 'task 1',
-        phase: 'running',
-        detail: 'label running',
-        sourceWorkspaceId: 'main',
-        workspaceId: 'try',
-        hostId: 'local',
-        tabId: 'tab-a'
-      },
-      expect.objectContaining({ id: '2', phase: 'attention', tabId: null }),
-      expect.objectContaining({ id: '3', phase: 'failed' })
-    ])
-  })
-
-  it('drops finished and dismissed tasks', () => {
-    expect(
-      researchWorkbenchTasks([row('1', 'finished'), row('2', 'running', { live: false })])
-    ).toEqual([])
   })
 })

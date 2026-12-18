@@ -6,6 +6,7 @@ import type {
 import type { ManuscriptSelection } from '@/components/editor/manuscript-selection-revision'
 import {
   checkLoopLine,
+  outlineGuideLine,
   skeletonGateLine,
   WRITING_GUIDE_LINE,
   WRITING_HONESTY_LINE,
@@ -22,6 +23,8 @@ export type WritingPromptContext = {
   projectPath: string
   /** The main .tex file, or null before the project has one. */
   manuscriptPath: string | null
+  /** Settings, Research: check the outline with the person before every draft. Absent is off. */
+  outlineCheck?: boolean
 }
 
 /** A finding the person sends to be fixed, with the severity the check gave it. */
@@ -115,7 +118,7 @@ export function buildWritingQuickPrompt(
     request.kind === 'tighten' ? request.selection.filePath : manuscriptTarget(context)
   const body = [
     ...writingHeaderLines(context),
-    ...(section ? [skeletonGateLine(section)] : []),
+    ...(section ? [skeletonGateLine(section, context.outlineCheck === true)] : []),
     '',
     ...(request.kind === 'tighten' ? selectionBlock(request.selection) : []),
     ...(request.kind === 'check-fix' ? checkFindingLines(request.findings, request.total) : []),
@@ -157,11 +160,12 @@ export type WritingMessageContext = { key: string; label: string; body: string }
 /** What the first typed message of a Writing chat carries, and the key that says it changed. */
 export function buildWritingMessageContext(context: WritingPromptContext): WritingMessageContext {
   return {
-    key: `${context.projectPath}|${context.manuscriptPath ?? ''}`,
+    // Why the flag in the key: the context is sent again once the person flips the setting.
+    key: `${context.projectPath}|${context.manuscriptPath ?? ''}${context.outlineCheck ? '|outline' : ''}`,
     label: 'Writing',
     body: [
       ...writingHeaderLines(context),
-      'For a request that drafts a section (method, introduction, experiments, abstract, related work), follow the guide: the five-line skeleton first, confirmed by the person before you draft.',
+      outlineGuideLine(context.outlineCheck === true),
       checkLoopLine(manuscriptTarget(context), null)
     ].join('\n')
   }

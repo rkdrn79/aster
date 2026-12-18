@@ -10,7 +10,6 @@ import {
   selectResearchInsideProject,
   type ResearchPage
 } from './research-navigation'
-import { openResearchPanel } from './research-panel-dock-store'
 import { openResearchExperiments, openResearchSpace } from './research-sidebar-open'
 import { useResearchSidebarTreeState } from './research-sidebar-tree-state'
 import {
@@ -18,9 +17,8 @@ import {
   type ResearchPageShortcut
 } from './research-page-shortcut-order'
 
-/** Where a project the sidebar cannot name (a bare folder) still goes: the full page. Terminal
- *  has none; it opens as a panel of the folder's own hub. */
-const FULL_PAGES: Record<Exclude<ResearchPageShortcut, 'terminal'>, ResearchPage> = {
+/** Where a project the sidebar cannot name (a bare folder) still goes: the full page. */
+const FULL_PAGES: Record<ResearchPageShortcut, ResearchPage> = {
   chat: 'research-hub',
   experiments: 'research-experiments',
   writing: 'research-writing',
@@ -29,13 +27,8 @@ const FULL_PAGES: Record<Exclude<ResearchPageShortcut, 'terminal'>, ResearchPage
   library: 'research-library'
 }
 
-/** A page of the open workspace when no project names it: its full page, or its hub's panel. */
+/** A page of the open workspace when no project names it: its full page. */
 export function openResearchFolderPage(target: ResearchPageShortcut): void {
-  if (target === 'terminal') {
-    openResearchPanel({ kind: 'terminal' })
-    openResearchView('research-hub')
-    return
-  }
   openResearchView(FULL_PAGES[target])
 }
 

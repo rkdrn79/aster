@@ -8,7 +8,7 @@ In the writing bench, naive abstracts ran 1.4 times the published length. Abstra
 
 ## Do
 
-1. Write it last, from the confirmed skeleton and the finished body. One paragraph of 5-9 sentences (published range 4-11), about 170 words (150-230; published median 175-183), one role per sentence. A lower venue limit wins.
+1. Write it last, from the skeleton and the finished body. One paragraph of 5-9 sentences (published range 4-11), about 170 words (150-230; published median 175-183), one role per sentence. A lower venue limit wins.
 2. Pick the order the paper's gap calls for and say which in the hand-off:
    - Gap-first: context, problem, prior limits, insight, approach, result, comparison. The default.
    - Approach-first: approach, insight or mechanism, result, comparison. For papers whose method name carries the gap.

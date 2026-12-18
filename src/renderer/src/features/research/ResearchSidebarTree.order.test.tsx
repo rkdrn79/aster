@@ -22,8 +22,6 @@ const shared = vi.hoisted(() => ({
     openResearchExperiments: vi.fn(),
     openResearchExperiment: vi.fn(),
     openResearchExperimentChat: vi.fn(),
-    openResearchTerminalAgent: vi.fn(),
-    openResearchTerminalTask: vi.fn(),
     openResearchConversation: vi.fn(),
     openResearchProjectHub: vi.fn(),
     openResearchTreeHome: vi.fn(),
@@ -239,8 +237,7 @@ const DEFAULT_ROWS = [
   'space:a:writing',
   'space:a:figures',
   'space:a:rebuttal',
-  'space:a:library',
-  'space:a:terminal'
+  'space:a:library'
 ]
 
 describe('sidebar order: Alt+Up and Alt+Down', () => {
@@ -255,8 +252,7 @@ describe('sidebar order: Alt+Up and Alt+Down', () => {
       'space:a:figures',
       'space:a:writing',
       'space:a:rebuttal',
-      'space:a:library',
-      'space:a:terminal'
+      'space:a:library'
     ])
     expect(document.activeElement).toBe(item('Figures'))
     expect(useResearchSidebarTreeState.getState().order.items.slice(2, 4)).toEqual([
@@ -269,10 +265,10 @@ describe('sidebar order: Alt+Up and Alt+Down', () => {
 
   it('says where the row went, and when it cannot go further', () => {
     render(<ResearchSidebarTree pinned={false} />)
-    fireEvent.keyDown(item('Library'), { key: 'ArrowDown', altKey: true })
-    expect(status()).toBe('Moved Library to position 7 of 7')
-    fireEvent.keyDown(item('Library'), { key: 'ArrowDown', altKey: true })
-    expect(status().trim()).toBe('Library is already last')
+    fireEvent.keyDown(item('Rebuttal'), { key: 'ArrowDown', altKey: true })
+    expect(status()).toBe('Moved Rebuttal to position 6 of 6')
+    fireEvent.keyDown(item('Rebuttal'), { key: 'ArrowDown', altKey: true })
+    expect(status().trim()).toBe('Rebuttal is already last')
     fireEvent.keyDown(item('Chats'), { key: 'ArrowUp', altKey: true })
     expect(status()).toBe('Chats is already first')
     expect(projectRowIds('a')[0]).toBe('chats:a')
@@ -322,24 +318,24 @@ describe('sidebar order: Alt+Up and Alt+Down', () => {
 
   it('moves the rows of a side too, which has no project row', () => {
     render(<ResearchSidebarTree pinned />)
-    fireEvent.keyDown(item('Terminal'), { key: 'ArrowUp', altKey: true })
+    fireEvent.keyDown(item('Library'), { key: 'ArrowUp', altKey: true })
     const labels = screen
       .getAllByRole('treeitem')
       .filter((row) => row.getAttribute('aria-level') === '1')
       .map((row) => row.dataset.treeId)
-    expect(labels.slice(-3)).toEqual(['space:a:rebuttal', 'space:a:terminal', 'space:a:library'])
+    expect(labels.slice(-3)).toEqual(['space:a:figures', 'space:a:library', 'space:a:rebuttal'])
   })
 })
 
 describe('sidebar order: shortcut hints follow the rows', () => {
   it('shows the number a row has now, and none for a hidden space', () => {
     useResearchSidebarTreeState.setState({
-      order: moveResearchItem(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'terminal', 'top')!.order
+      order: moveResearchItem(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'library', 'top')!.order
     })
     render(<ResearchSidebarTree pinned={false} />)
-    expect(item('Terminal').getAttribute('title')).toMatch(/^Terminal \(.*1\)$/)
+    expect(item('Library').getAttribute('title')).toMatch(/^Library \(.*1\)$/)
     expect(item('Chats').getAttribute('title')).toMatch(/^Chats \(.*2\)$/)
-    expect(item('Library').getAttribute('title')).toMatch(/^Library \(.*7\)$/)
+    expect(item('Rebuttal').getAttribute('title')).toMatch(/^Rebuttal \(.*6\)$/)
   })
 
   it('renumbers after a move and after a space is hidden', () => {
@@ -383,7 +379,7 @@ describe('sidebar order: the row menu', () => {
     fireEvent.contextMenu(item('Library'), { button: 2, clientX: 20, clientY: 40 })
     fireEvent.click(screen.getByRole('menuitem', { name: /Move to top/ }))
     expect(projectRowIds('a')[0]).toBe('space:a:library')
-    expect(status()).toBe('Moved Library to position 1 of 7')
+    expect(status()).toBe('Moved Library to position 1 of 6')
   })
 
   it('turns off Move up and Move to top on the first row, and Move down on the last', () => {
@@ -401,7 +397,7 @@ describe('sidebar order: the row menu', () => {
     expect(screen.queryByRole('menuitem', { name: 'Hide in all projects' })).toBeNull()
     cleanup()
     render(<ResearchSidebarTree pinned={false} />)
-    fireEvent.contextMenu(item('Terminal'), { button: 2, clientX: 20, clientY: 40 })
+    fireEvent.contextMenu(item('Library'), { button: 2, clientX: 20, clientY: 40 })
     expect(screen.getByRole('menuitem', { name: /Move down/ }).getAttribute('aria-disabled')).toBe(
       'true'
     )
@@ -436,8 +432,7 @@ describe('sidebar order: the row menu', () => {
       'experiments:a',
       'space:a:writing',
       'space:a:figures',
-      'space:a:library',
-      'space:a:terminal'
+      'space:a:library'
     ])
     expect(status()).toBe('Sidebar order reset')
     expect(useResearchSidebarTreeState.getState().order.items).toEqual(
@@ -520,13 +515,13 @@ describe('sidebar order: dragging the grip', () => {
 
   it('shows a grip on rows that can move, and none on Home or a chat', () => {
     render(<ResearchSidebarTree pinned={false} />)
-    for (const id of ['project:a', 'chats:a', 'experiments:a', 'space:a:terminal']) {
+    for (const id of ['project:a', 'chats:a', 'experiments:a', 'space:a:library']) {
       expect(document.querySelector(`[data-tree-id="${id}"] [data-tree-grip]`)).not.toBeNull()
     }
     for (const id of ['home', 'compute', 'chat:a:chat-1']) {
       expect(document.querySelector(`[data-tree-id="${id}"] [data-tree-grip]`)).toBeNull()
     }
-    const grip = gripOf('space:a:terminal')
+    const grip = gripOf('space:a:library')
     expect(grip.getAttribute('aria-hidden')).toBe('true')
     // Why: it fades in and out, and does so without motion when the person asked for none.
     expect(grip.className).toContain('motion-reduce:transition-none')
@@ -535,7 +530,7 @@ describe('sidebar order: dragging the grip', () => {
 
   it('drags a space to a new place, drawing one thin line where it would land', () => {
     render(<ResearchSidebarTree pinned={false} />)
-    press('space:a:terminal', 374)
+    press('space:a:library', 344)
     pointer('pointermove', 240)
     // Writing's row top is 240; the line sits on it, one pixel up so it centres in the gap.
     expect(dropLine()?.style.top).toBe('239px')
@@ -547,14 +542,13 @@ describe('sidebar order: dragging the grip', () => {
     expect(projectRowIds('a')).toEqual([
       'chats:a',
       'experiments:a',
-      'space:a:terminal',
+      'space:a:library',
       'space:a:writing',
       'space:a:figures',
-      'space:a:rebuttal',
-      'space:a:library'
+      'space:a:rebuttal'
     ])
-    expect(status()).toBe('Moved Terminal to position 3 of 7')
-    expect(item('Terminal').getAttribute('title')).toMatch(/3\)$/)
+    expect(status()).toBe('Moved Library to position 3 of 6')
+    expect(item('Library').getAttribute('title')).toMatch(/3\)$/)
   })
 
   it('dims the row being dragged and what is open under it', () => {
@@ -596,7 +590,7 @@ describe('sidebar order: dragging the grip', () => {
 
   it('starts after the pointer has travelled five pixels', () => {
     render(<ResearchSidebarTree pinned={false} />)
-    press('space:a:terminal', 374)
+    press('space:a:library', 344)
     pointer('pointermove', 372)
     expect(dropLine()).toBeNull()
     pointer('pointermove', 240)
@@ -606,7 +600,7 @@ describe('sidebar order: dragging the grip', () => {
 
   it('cancels with Escape, and when the pointer is cancelled', () => {
     render(<ResearchSidebarTree pinned={false} />)
-    press('space:a:terminal', 374)
+    press('space:a:library', 344)
     pointer('pointermove', 240)
     expect(dropLine()).not.toBeNull()
     act(() => {
@@ -616,7 +610,7 @@ describe('sidebar order: dragging the grip', () => {
     pointer('pointerup', 240)
     expect(projectRowIds('a')).toEqual(DEFAULT_ROWS)
 
-    press('space:a:terminal', 374)
+    press('space:a:library', 344)
     pointer('pointermove', 240)
     act(() => {
       window.dispatchEvent(new MouseEvent('pointercancel'))
@@ -632,12 +626,12 @@ describe('sidebar order: dragging the grip', () => {
     pointer('pointermove', 5000)
     pointer('pointerup', 5000)
     expect(projectRowIds('a').at(-1)).toBe('space:a:writing')
-    expect(status()).toBe('Moved Writing to position 7 of 7')
+    expect(status()).toBe('Moved Writing to position 6 of 6')
     // Over the other project's rows, a space still only reorders among the spaces.
     expect(projectIds()).toEqual(['project:a', 'project:b'])
     expect(useResearchSidebarTreeState.getState().order.projects).toEqual([])
 
-    press('space:a:writing', 374)
+    press('space:a:writing', 344)
     pointer('pointermove', -400)
     pointer('pointerup', -400)
     expect(projectRowIds('a')[0]).toBe('space:a:writing')
@@ -651,7 +645,7 @@ describe('sidebar order: dragging the grip', () => {
     expect(dropLine()).toBeNull()
     pointer('pointermove', 430)
     // Under the last project the line sits inside its edge, so the sidebar's own edge cannot cut it.
-    expect(dropLine()?.style.top).toBe(`${13 * 30 + 28 - 2}px`)
+    expect(dropLine()?.style.top).toBe(`${12 * 30 + 28 - 2}px`)
     pointer('pointerup', 430)
     expect(projectIds()).toEqual(['project:b', 'project:a'])
     expect(useResearchSidebarTreeState.getState().order.projects).toEqual(['b', 'a'])
@@ -676,7 +670,7 @@ describe('sidebar order: dragging the grip', () => {
 
   it('ignores a press that is not the primary button', () => {
     render(<ResearchSidebarTree pinned={false} />)
-    fireEvent.pointerDown(gripOf('space:a:terminal'), { button: 2, clientX: 0, clientY: 374 })
+    fireEvent.pointerDown(gripOf('space:a:library'), { button: 2, clientX: 0, clientY: 344 })
     pointer('pointermove', 240)
     expect(dropLine()).toBeNull()
   })
@@ -688,17 +682,17 @@ describe('sidebar order: dragging the grip', () => {
     press('space:a:library', 344)
     pointer('pointermove', 100)
     pointer('pointerup', 100)
-    expect(region.textContent).toBe('Moved Library to position 1 of 7')
+    expect(region.textContent).toBe('Moved Library to position 1 of 6')
   })
 
   it('drags the rows of a side, which has no project row', () => {
     render(<ResearchSidebarTree pinned />)
-    // Rows: Chats(0), chat-1(1), chat-2(2), Experiments(3), then the spaces (4..8).
-    press('space:a:terminal', 8 * 30 + 14)
+    // Rows: Chats(0), chat-1(1), chat-2(2), Experiments(3), then the spaces (4..7).
+    press('space:a:library', 7 * 30 + 14)
     pointer('pointermove', 14)
     pointer('pointerup', 14)
     const first = screen.getAllByRole('treeitem')[0]
-    expect(first.dataset.treeId).toBe('space:a:terminal')
+    expect(first.dataset.treeId).toBe('space:a:library')
   })
 })
 
@@ -718,9 +712,27 @@ describe('sidebar order: kept across windows and restarts', () => {
       'chats:a',
       'experiments:a',
       'space:a:writing',
-      'space:a:rebuttal',
-      'space:a:terminal'
+      'space:a:rebuttal'
     ])
+  })
+
+  it('reads a 1.4.2 saved order that still names Terminal without it, and no error', async () => {
+    const { parseResearchSidebarTreeSaved } = await import('./research-sidebar-tree-state')
+    const saved = parseResearchSidebarTreeSaved({
+      version: 2,
+      folds: { 'space:a:terminal': true },
+      order: {
+        projects: [],
+        items: ['chat', 'terminal', 'experiments', 'writing', 'figures', 'rebuttal', 'library'],
+        hidden: ['terminal']
+      }
+    })
+    expect(saved).not.toBeNull()
+    useResearchSidebarTreeState.setState(saved ?? {})
+    render(<ResearchSidebarTree pinned={false} />)
+    expect(projectRowIds('a')).toEqual(DEFAULT_ROWS)
+    expect(useResearchSidebarTreeState.getState().order.hidden).toEqual([])
+    expect(item('Library').getAttribute('title')).toMatch(/^Library \(.*6\)$/)
   })
 
   it('follows a move another window saved', async () => {
@@ -731,7 +743,7 @@ describe('sidebar order: kept across windows and restarts', () => {
       folds: {},
       order: {
         projects: ['b', 'a'],
-        items: moveResearchItem(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'terminal', 'top')!.order.items,
+        items: moveResearchItem(DEFAULT_RESEARCH_SIDEBAR_ORDER, 'library', 'top')!.order.items,
         hidden: []
       }
     })
@@ -742,6 +754,6 @@ describe('sidebar order: kept across windows and restarts', () => {
       )
     })
     expect(projectIds()).toEqual(['project:b', 'project:a'])
-    expect(projectRowIds('a')[0]).toBe('space:a:terminal')
+    expect(projectRowIds('a')[0]).toBe('space:a:library')
   })
 })

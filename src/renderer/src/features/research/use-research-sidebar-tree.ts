@@ -15,6 +15,7 @@ import {
   type ResearchHomeProject
 } from './research-home-projects'
 import { useResearchGraphWorkerScopes } from './research-graph-workers'
+import { useResearchHostWorkerReads, useResearchHostWorkerScopes } from './research-host-workers'
 import { researchChatSessionTabs } from './research-chat-session-tabs'
 import { researchHubChatKey, useResearchHubChat } from './research-hub-chat'
 import { useResearchHubReconciledStore } from './research-hub-chat-reconciled'
@@ -31,7 +32,6 @@ import {
   buildResearchTreeRows,
   sortResearchTreeProjects,
   projectTreeId,
-  spaceTreeId,
   type ResearchTreeConversation,
   type ResearchTreeRow
 } from './research-sidebar-tree'
@@ -39,8 +39,6 @@ import { applyResearchProjectOrder } from './research-sidebar-order'
 import { researchSidebarTreeOpen, useResearchSidebarTreeState } from './research-sidebar-tree-state'
 import { phoneTreeExperiments } from './research-tree-experiments'
 import { useResearchTreeExperiments } from './use-research-tree-experiments'
-import { useResearchTreeTerminal } from './use-research-tree-terminal'
-import { researchWindowSideId } from './research-window-surface'
 
 const NO_TABS: readonly Tab[] = []
 const NO_WORKERS: ReadonlySet<string> = new Set()
@@ -115,6 +113,16 @@ export function useResearchSidebarTreeRows(options: {
   const closedHubTabs = useResearchHubChatTabs((state) => state.closed)
   const reconciledScopes = useResearchHubReconciledStore((state) => state.byScope)
   const graphWorkers = useResearchGraphWorkerScopes()
+  const hostWorkers = useResearchHostWorkerScopes()
+  // Why each open project: its host may have started a worker (an art director) whose tab it lists.
+  const workerScopes = openWorkspaceIds.flatMap((workspaceId) => {
+    const hostId = getResolvedExecutionHostIdForWorktree(useAppStore.getState(), workspaceId)
+    return hostId ? [{ hostId, workspaceId }] : []
+  })
+  useResearchHostWorkerReads(
+    workerScopes,
+    Object.values(tabsByWorkspace).reduce((count, tabs) => count + tabs.length, 0)
+  )
   const conversations = useMemo(() => {
     const byProject = new Map<string, ResearchSidebarProjectChats>()
     const state = useAppStore.getState()
@@ -136,6 +144,7 @@ export function useResearchSidebarTreeRows(options: {
           records,
           library,
           graphWorkers: graphWorkers[key] ?? NO_WORKERS,
+          hostWorkers: hostWorkers[key]?.sessions ?? NO_WORKERS,
           stored: openHubTabs,
           closed: closedHubTabs,
           saved: savedSessions,
@@ -148,6 +157,7 @@ export function useResearchSidebarTreeRows(options: {
     activeWorkspaceId,
     closedHubTabs,
     graphWorkers,
+    hostWorkers,
     library,
     openHubTabs,
     projects,
@@ -164,19 +174,6 @@ export function useResearchSidebarTreeRows(options: {
     records,
     enabled: !web
   })
-  // Why not in a side or a browser: a side has no terminals, and a browser's are the host's.
-  const terminalEnabled = !web && !options.pinned && researchWindowSideId() === null
-  const terminal = useResearchTreeTerminal(
-    terminalEnabled
-      ? projects.filter(
-          (project) =>
-            projectOpen(project) &&
-            researchSidebarTreeOpen(overrides, spaceTreeId(project.key, 'terminal'), false)
-        )
-      : [],
-    records
-  )
-
   const rows = useMemo(
     () =>
       buildResearchTreeRows({
@@ -197,8 +194,7 @@ export function useResearchSidebarTreeRows(options: {
           const workspaceId = researchProjectWorkspace(project, activeWorkspaceId).id
           return phoneTreeExperiments(overviews[workspaceId], workspaceId)
         },
-        experimentFilter,
-        ...(terminalEnabled ? { terminal } : {})
+        experimentFilter
       }),
     [
       active?.key,
@@ -212,9 +208,7 @@ export function useResearchSidebarTreeRows(options: {
       overrides,
       overviews,
       projects,
-      web,
-      terminal,
-      terminalEnabled
+      web
     ]
   )
   const hubSessionId = active ? conversations.get(active.key)?.hubSessionId : undefined

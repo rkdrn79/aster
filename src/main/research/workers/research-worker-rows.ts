@@ -18,6 +18,8 @@ export type NewWorkerRow = Pick<ResearchWorkerRow, 'kind' | 'label' | 'startedBy
   worktreeId: string | null
   subject: string
   served?: string | null
+  parentSessionId?: string | null
+  target?: string | null
 }
 
 export function createWorkerRows(deps: {
@@ -42,7 +44,9 @@ export function createWorkerRows(deps: {
       chat: null,
       detail: null,
       subject: input.subject,
-      served: input.served ?? null
+      served: input.served ?? null,
+      parentSessionId: input.parentSessionId ?? null,
+      target: input.target ?? null
     }
   }
 

@@ -17,6 +17,8 @@ import {
 } from './native-chat-worker-chips'
 import { workerChipLabel, workerChipsSummary } from './native-chat-worker-chip-words'
 import { nativeChatOrchestrationWorkers } from './native-chat-orchestration-workers'
+import { nativeChatHostWorkers } from './native-chat-host-workers'
+import { useResearchHostWorkersFor } from '@/features/research/research-host-workers'
 import { NativeChatWorkerDot } from './NativeChatWorkerDot'
 import { useChatResearchWatches } from './use-chat-research-watches'
 import {
@@ -69,9 +71,14 @@ export function NativeChatWorkerChips(props: {
       unifiedTabsByWorktree: state.unifiedTabsByWorktree
     }))
   )
+  // Workers its host started for this chat (an art director it asked for) count as its subagents.
+  const hostWorkers = useResearchHostWorkersFor(props.sessionId)
   const orchestrationWorkers = useMemo(
-    () => nativeChatOrchestrationWorkers(sources, props.paneKey),
-    [sources, props.paneKey]
+    () => [
+      ...nativeChatOrchestrationWorkers(sources, props.paneKey),
+      ...nativeChatHostWorkers(hostWorkers, props.paneKey, sources.unifiedTabsByWorktree)
+    ],
+    [sources, props.paneKey, hostWorkers]
   )
   const watches = useChatResearchWatches({
     target: props.target,

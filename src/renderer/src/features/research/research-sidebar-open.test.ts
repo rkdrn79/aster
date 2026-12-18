@@ -81,8 +81,6 @@ import {
   openResearchProjectPanel,
   openResearchSpace,
   openResearchTreeHome,
-  openResearchTerminalAgent,
-  openResearchTerminalTask,
   researchProjectWorkspace,
   researchSpacePanelRequests,
   researchSpaceWindowPage,
@@ -143,13 +141,9 @@ describe('what a space asks the dock to show', () => {
     expect(researchSpacePanelRequests('library')).toEqual([{ kind: 'library' }])
   })
 
-  it('opens Terminal as the terminal panel alone', () => {
-    expect(researchSpacePanelRequests('terminal')).toEqual([{ kind: 'terminal' }])
-  })
-
   it('names the project window page each space pops out as', () => {
     expect(researchSpaceWindowPage('writing')).toBe('research-writing')
-    expect(researchSpaceWindowPage('terminal')).toBe('research-chats')
+    expect(researchSpaceWindowPage('library')).toBe('research-library')
   })
 })
 
@@ -192,25 +186,16 @@ describe('opening a space', () => {
     expect(calls.order).toEqual(['enter:wt-a', 'view:research-hub'])
   })
 
-  it('opens Terminal as the terminal panel, once', () => {
-    openResearchSpace(PROJECT_A, 'terminal')
-    expect(kinds('project-a')).toEqual(['terminal'])
-    const layout = researchPanelDockLayout('project-a')
-    expect(layout.panels[layout.columns[0].activeId].kind).toBe('terminal')
-    openResearchSpace(PROJECT_A, 'terminal')
-    expect(kinds('project-a')).toEqual(['terminal'])
-  })
-
   it('opens a browser or phone the page of every space, since it has no dock', () => {
     calls.web = true
     openResearchSpace(PROJECT_A, 'writing')
     openResearchSpace(PROJECT_A, 'rebuttal')
-    openResearchSpace(PROJECT_A, 'terminal')
+    openResearchSpace(PROJECT_A, 'library')
     expect(kinds('project-a')).toEqual([])
     expect(calls.order).toEqual([
       'view:research-writing',
       'view:research-rebuttal',
-      'view:terminal'
+      'view:research-library'
     ])
   })
 
@@ -219,13 +204,6 @@ describe('opening a space', () => {
     openResearchExperiment(PROJECT_A, { id: 'baseline', name: 'Baseline', workspaceId: 'wt-a' })
     expect(kinds('project-a')).toEqual([])
     expect(calls.order).toEqual(['drawer:false', 'active:terminal', 'phone:experiment:baseline'])
-  })
-
-  it("opens a side's Terminal row as its own chats, since a side has no terminals", () => {
-    calls.side = 'side-1'
-    openResearchSpace(PROJECT_A, 'terminal')
-    expect(kinds('project-a')).toEqual([])
-    expect(calls.order).toEqual(['view:terminal'])
   })
 
   it('opens Experiments as the Runs panel and one Experiment as its notebook', () => {
@@ -316,53 +294,5 @@ describe('opening an Experiment chat', () => {
       [JSON.stringify(['host:wt-a2', 'wt-a2'])]: 'session-7'
     })
     expect(calls.order).toEqual(['enter:wt-a2', 'view:research-hub'])
-  })
-})
-
-describe('opening a Workbench agent', () => {
-  it('gives the agent its own Terminal panel, pointed at its terminal', () => {
-    openResearchTerminalAgent(PROJECT_A, { terminalId: 'term-1', workspaceId: 'wt-a' })
-    openResearchTerminalAgent(PROJECT_A, { terminalId: 'term-2', workspaceId: 'wt-a' })
-    openResearchTerminalAgent(PROJECT_A, { terminalId: 'term-1', workspaceId: 'wt-a' })
-    const layout = researchPanelDockLayout('project-a')
-    expect(Object.values(layout.panels).map((panel) => [panel.kind, panel.target])).toEqual([
-      ['terminal', 'term-1'],
-      ['terminal', 'term-2']
-    ])
-    expect(layout.panels[layout.columns[0].activeId].target).toBe('term-1')
-    expect(calls.order).toEqual(['view:research-hub', 'view:research-hub', 'view:research-hub'])
-  })
-
-  it('switches to the workspace the agent runs in first', () => {
-    openResearchTerminalAgent(PROJECT_A, { terminalId: 'term-9', workspaceId: 'wt-a2' })
-    expect(calls.order).toEqual(['enter:wt-a2', 'view:research-hub'])
-  })
-})
-
-describe('opening a delegated task', () => {
-  const terminal = { id: 'term-3', worktreeId: 'wt-a' }
-
-  it('opens a terminal task as its Terminal panel', () => {
-    calls.tabs = {
-      'wt-a': [{ ...testTab('3', 'Sweep'), contentType: 'terminal', entityId: 'term-3' }]
-    }
-    calls.terminals = { 'wt-a': [terminal] }
-    openResearchTerminalTask(PROJECT_A, { tabId: '3', workspaceId: 'wt-a' })
-    const layout = researchPanelDockLayout('project-a')
-    expect(Object.values(layout.panels).map((panel) => [panel.kind, panel.target])).toEqual([
-      ['terminal', 'term-3']
-    ])
-  })
-
-  it('shows a chat task in the hub, and has nowhere to go for a tab no host lists', () => {
-    calls.tabs = { 'wt-a': [testTab('4', 'Chat task')] }
-    openResearchTerminalTask(PROJECT_A, { tabId: '4', workspaceId: 'wt-a' })
-    expect(useResearchHubChat.getState().sessions).toEqual({
-      [JSON.stringify(['host:wt-a', 'wt-a'])]: 'session-4'
-    })
-    calls.order.length = 0
-    openResearchTerminalTask(PROJECT_A, { tabId: 'unlisted', workspaceId: 'wt-a' })
-    openResearchTerminalTask(PROJECT_A, { tabId: null, workspaceId: 'wt-a' })
-    expect(calls.order).toEqual([])
   })
 })

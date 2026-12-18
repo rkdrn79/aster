@@ -11,11 +11,11 @@ import {
 /** What a number key opens inside a project: one of the rows its tree lists. */
 export type ResearchPageShortcut = ResearchProjectItem
 
-/** The numbers as a person starts with them: Chat first, Terminal last. */
+/** The numbers as a person starts with them: Chat first, Library last. */
 export const RESEARCH_PAGE_SHORTCUTS: readonly ResearchPageShortcut[] = RESEARCH_PROJECT_ITEMS
 
 /**
- * ⌘1 to ⌘7, one per row the tree shows, in the order it shows them: after a row is moved or a
+ * ⌘1 to ⌘6, one per row the tree shows, in the order it shows them: after a row is moved or a
  * space hidden the numbers follow, so 8 and 9 do nothing and a hidden space has no number.
  */
 export function researchPageShortcutTarget(

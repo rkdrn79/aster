@@ -40,18 +40,6 @@ export function experimentChatTreeId(
 export function archivedTreeId(projectKey: string): string {
   return `archived:${projectKey}`
 }
-export function terminalWorktreeTreeId(projectKey: string, workspaceId: string): string {
-  return `terminal-worktree:${projectKey}:${workspaceId}`
-}
-export function terminalAgentTreeId(projectKey: string, tabId: string): string {
-  return `terminal-agent:${projectKey}:${tabId}`
-}
-export function terminalTaskTreeId(projectKey: string, taskId: string): string {
-  return `terminal-task:${projectKey}:${taskId}`
-}
-export function terminalEmptyTreeId(projectKey: string): string {
-  return `terminal-empty:${projectKey}`
-}
 export function spaceTreeId(projectKey: string, space: ResearchSpace): string {
   return `space:${projectKey}:${space}`
 }

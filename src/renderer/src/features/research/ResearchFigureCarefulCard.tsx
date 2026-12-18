@@ -73,12 +73,15 @@ function RoundBars({ done, rounds }: { done: number; rounds: number }): React.JS
 export function ResearchFigureCarefulCard({
   state,
   pick,
-  onPick
+  onPick,
+  onOpenCritic
 }: {
   state: CarefulState
   pick: FigureSketchPick
   /** Tells the Figure agent which sketch the person picked; resolves to an error or null. */
   onPick: ((name: string) => Promise<string | null>) | null
+  /** Opens the art director's chat, which is a worker and so is in no chat list. */
+  onOpenCritic?: (sessionId: string) => void
 }): React.JSX.Element | null {
   const [picking, setPicking] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -90,6 +93,17 @@ export function ResearchFigureCarefulCard({
   const latest = record.reviews.at(-1) ?? null
   const earlier = record.reviews.slice(0, -1).toReversed()
   const canPick = pick === 'person' && !record.chose && onPick !== null && sketches.length > 1
+  const criticSessionId = critic?.address.startsWith('orca_session_id:')
+    ? critic.address.slice('orca_session_id:'.length)
+    : null
+  const directorText = critic
+    ? translate('research.figures.careful.director', 'Art director: {{agent}} chat', {
+        agent: critic.agent || translate('research.figures.careful.agentFallback', 'agent')
+      })
+    : translate(
+        'research.figures.careful.directorStarts',
+        'Art director starts at the first review'
+      )
 
   return (
     <section
@@ -101,16 +115,18 @@ export function ResearchFigureCarefulCard({
         <span role="status" className="font-medium text-foreground">
           {carefulPhase(record, pick)}
         </span>
-        <span className="truncate text-2xs text-muted-foreground">
-          {critic
-            ? translate('research.figures.careful.director', 'Art director: {{agent}} chat', {
-                agent: critic.agent || translate('research.figures.careful.agentFallback', 'agent')
-              })
-            : translate(
-                'research.figures.careful.directorStarts',
-                'Art director starts at the first review'
-              )}
-        </span>
+        {critic && criticSessionId && onOpenCritic ? (
+          <button
+            type="button"
+            data-figure-careful-director=""
+            onClick={() => onOpenCritic(criticSessionId)}
+            className="truncate rounded-md px-1 text-2xs text-muted-foreground outline-none transition-colors duration-(--duration-fast) ease-out-quint hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+          >
+            {directorText}
+          </button>
+        ) : (
+          <span className="truncate text-2xs text-muted-foreground">{directorText}</span>
+        )}
       </header>
       {record.chose ? <RoundBars done={record.reviews.length} rounds={record.rounds} /> : null}
       {sketches.length ? (

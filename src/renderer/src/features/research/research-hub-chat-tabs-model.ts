@@ -149,6 +149,30 @@ export function withoutClosedResearchHubChatTab(
     : stack
 }
 
+/** The stack without these chats: what "Remove from list" and "Clear list" leave in Closed. */
+export function withoutClosedResearchHubChatTabs(
+  stack: ResearchHubClosedChatTabs,
+  sessionIds: ReadonlySet<string>
+): ResearchHubClosedChatTabs {
+  return stack.some((closed) => sessionIds.has(closed.sessionId))
+    ? stack.filter((closed) => !sessionIds.has(closed.sessionId))
+    : stack
+}
+
+/**
+ * Undo for a removal: the stack as it was, in its order, then whatever was closed since. A chat
+ * that came back open meanwhile is let go again by the hub, as any open chat is.
+ */
+export function withRestoredClosedResearchHubChatTabs(
+  current: ResearchHubClosedChatTabs,
+  before: ResearchHubClosedChatTabs
+): ResearchHubClosedChatTabs {
+  const kept = new Set(before.map((closed) => closed.sessionId))
+  return [...before, ...current.filter((closed) => !kept.has(closed.sessionId))].slice(
+    -MAX_RESEARCH_HUB_CLOSED_CHAT_TABS
+  )
+}
+
 /** Puts a closed tab back at the place it had, or at the end when the strip is shorter now. */
 export function reopenResearchHubChatTabIn(
   list: ResearchHubChatTabList,

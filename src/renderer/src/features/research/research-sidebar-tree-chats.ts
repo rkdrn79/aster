@@ -35,6 +35,8 @@ export function researchSidebarProjectChats(input: {
   records: ResearchDocument | null
   library: ResearchLibraryDocument | null
   graphWorkers: ReadonlySet<string>
+  /** Chats the host started as workers on its own (an art director). */
+  hostWorkers?: ReadonlySet<string>
   stored: SavedRecord<ResearchHubChatTabList>
   closed: SavedRecord<ResearchHubClosedChatTabs>
   saved: Readonly<Record<string, string>>
@@ -49,6 +51,7 @@ export function researchSidebarProjectChats(input: {
     records: input.records,
     library: input.library,
     graphWorkers: input.graphWorkers,
+    ...(input.hostWorkers ? { hostWorkers: input.hostWorkers } : {}),
     stored,
     closedStack: input.closed[key] ?? [],
     saved: input.saved[key],

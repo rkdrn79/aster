@@ -3849,8 +3849,6 @@
       "title": "Research UI"
     },
     "tree": {
-      "agentCount_one": "{{count}} agent",
-      "agentCount_other": "{{count}} agents",
       "chatCount_one": "{{count}} chat",
       "chatCount_other": "{{count}} chats",
       "closedChatsCount_one": "Closed, {{count}} chat",

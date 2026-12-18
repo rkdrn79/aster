@@ -72,6 +72,19 @@ describe('Research', () => {
     })
   })
 
+  it('lists the outline check only when it is on, and turns it off again', async () => {
+    const write = vi.fn()
+    const off = settingsWith({ researchWritingOutlineCheck: false })
+    expect(planSectionReset('research', off, vi.fn(), defaults)).toBeNull()
+    const settings = settingsWith({ researchWritingOutlineCheck: true })
+    const plan = planSectionReset('research', settings, write, defaults)
+    expect(plan?.labels).toEqual(['Check the outline with me before drafting'])
+    await plan?.reset()
+    expect(write).toHaveBeenLastCalledWith({ researchWritingOutlineCheck: false })
+    await plan?.undo()
+    expect(write).toHaveBeenLastCalledWith({ researchWritingOutlineCheck: true })
+  })
+
   it('also resets the choices kept on this device, and puts them back on undo', async () => {
     store.set('aster.library.chatPapers.mode', 'auto')
     store.set('aster.library.readingLanguage', 'ja')

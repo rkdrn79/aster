@@ -27,6 +27,7 @@ import { useResearchHubShownTerminalId } from './research-hub-terminal-tabs'
 import { RESEARCH_HUB_CHAT_PANEL_ID, researchHubChatTabDomId } from './ResearchHubChatTab'
 import { ResearchHubTerminalSurface } from './ResearchHubTerminalSurface'
 import { withResearchPanelContext } from './research-panel-context'
+import { withWritingOutlineContext } from './research-writing-outline-context'
 import {
   researchPanelDockLayout,
   setResearchPanelDockWidth,
@@ -228,10 +229,13 @@ export function ResearchHubPage(): React.JSX.Element {
   // Why read at send time: the context names what is open when the person presses send.
   const decorateMessage = useCallback(
     (_sessionId: string, text: string) =>
-      withResearchPanelContext(
-        text,
-        researchPanelDockLayout(projectKey),
-        useResearchPanelSubjects.getState().subjects
+      withWritingOutlineContext(
+        withResearchPanelContext(
+          text,
+          researchPanelDockLayout(projectKey),
+          useResearchPanelSubjects.getState().subjects
+        ),
+        useAppStore.getState().settings
       ),
     [projectKey]
   )

@@ -6,6 +6,7 @@ import { orchestrationWorkersOf } from '@/components/native-chat/native-chat-orc
 import { buildPhoneSessions, type PhoneSession } from './phone-sessions'
 import { nestPhoneSessions, type PhoneSessionFamily } from './phone-session-families'
 import { usePhoneTerminalPreviews } from './phone-terminal-previews'
+import { usePhoneHostWorkerSessions } from './use-phone-host-workers'
 
 /** Every session across workspaces, most urgent first. */
 export function usePhoneSessions(): PhoneSession[] {
@@ -17,6 +18,9 @@ export function usePhoneSessions(): PhoneSession[] {
   const snapshot = useLiveDashboardSnapshot()
   const previews = usePhoneTerminalPreviews((state) => state.byTabId)
   const previewsLoaded = usePhoneTerminalPreviews((state) => state.loaded)
+  const workerSessionIds = usePhoneHostWorkerSessions(
+    Object.values(tabsByWorktree).reduce((count, tabs) => count + tabs.length, 0)
+  )
   return useMemo(
     () =>
       buildPhoneSessions({
@@ -25,7 +29,8 @@ export function usePhoneSessions(): PhoneSession[] {
         previews,
         previewsLoaded,
         terminalTabsByWorktree,
-        generatedTitlesEnabled
+        generatedTitlesEnabled,
+        workerSessionIds
       }),
     [
       tabsByWorktree,
@@ -33,7 +38,8 @@ export function usePhoneSessions(): PhoneSession[] {
       snapshot.cards,
       previews,
       previewsLoaded,
-      generatedTitlesEnabled
+      generatedTitlesEnabled,
+      workerSessionIds
     ]
   )
 }

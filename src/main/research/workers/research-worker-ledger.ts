@@ -7,6 +7,7 @@ import {
   RESEARCH_WORKER_STATES,
   type ResearchWorkerEntry
 } from '../../../shared/research/research-inbox'
+import { noteResearchWorkerRows } from './research-agent-worker-sessions'
 
 // The worker ledger (docs/ASTER-MAC-OFF.md D2): every worker this host started for a project,
 // kept in the project's git-ignored local state (`.aster/local/workers.json`), so Background
@@ -32,7 +33,12 @@ const rowSchema = z.object({
   /** What the worker serves, to keep one per figure: `art-director:<folder>/<slug>`. */
   subject: z.string().max(600).nullable().default(null),
   /** The ask it was started for (the careful record's `wantCritic`), when it has one. */
-  served: z.string().max(64).nullable().default(null)
+  served: z.string().max(64).nullable().default(null),
+  /** The chat it works for (the agent that asked), which shows it as its worker. Null on a row an
+   *  older host wrote and on one a person started. */
+  parentSessionId: z.string().max(200).nullable().default(null),
+  /** What it works on, project-relative: a figure as `<folder>/<slug>`. */
+  target: z.string().max(600).nullable().default(null)
 })
 export type ResearchWorkerRow = z.infer<typeof rowSchema>
 
@@ -66,6 +72,7 @@ async function readRows(file: string): Promise<ResearchWorkerRow[]> {
 /** The project's rows, newest first. */
 export async function readResearchWorkerLedger(project: string): Promise<ResearchWorkerRow[]> {
   const rows = await readRows(researchWorkerLedgerPath(project)).catch(() => [])
+  noteResearchWorkerRows(rows)
   return rows.toSorted((a, b) => b.startedAt.localeCompare(a.startedAt))
 }
 
@@ -81,6 +88,7 @@ export function updateResearchWorkerLedger(
     const next = change(await readRows(file).catch(() => []))
       .filter((row) => row.endedAt === null || Date.parse(row.endedAt) > cutoff)
       .slice(-MAX_ROWS)
+    noteResearchWorkerRows(next)
     await mkdir(path.dirname(file), { recursive: true })
     const temp = `${file}.${String(process.pid)}.tmp`
     await writeFile(temp, `${JSON.stringify({ schemaVersion: 1, workers: next }, null, 2)}\n`, {

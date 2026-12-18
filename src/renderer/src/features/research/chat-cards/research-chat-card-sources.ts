@@ -4,7 +4,10 @@ import type {
   ResearchClaimsAuditResult,
   ResearchUnbackedNumbers
 } from '../../../../../shared/research/research-harness-results'
-import type { WritingSkeleton } from '../../../../../shared/research/research-writing-results'
+import {
+  skeletonAwaitsPerson,
+  type WritingSkeleton
+} from '../../../../../shared/research/research-writing-results'
 import type { ResearchRunWatchSummary } from '../../../../../shared/research/research-run-agent-status'
 import type { ResearchMemoryList } from '../../../../../shared/research/research-memory'
 import { groupResearchParkedWatches } from '../../../../../shared/research/research-watch-parked'
@@ -164,20 +167,18 @@ export function rebuttalCards(
   return [...replies, ...changes]
 }
 
-/** A skeleton draft the Writing agent proposed and the person has not confirmed. */
+/** A skeleton the person asked to check first and has not confirmed; the agent's own plans stay out. */
 export function skeletonCards(
   skeletons: readonly WritingSkeleton[],
   now = Date.now()
 ): ResearchChatCardOf<'skeleton'>[] {
-  return skeletons
-    .filter((skeleton) => skeleton.status === 'draft')
-    .map((skeleton) => ({
-      // The time in the id: a newer draft after a decision asks again.
-      id: `skeleton:${skeleton.path}@${skeleton.updatedAt ?? ''}`,
-      kind: 'skeleton' as const,
-      at: timeOf(skeleton.updatedAt, now),
-      data: { skeleton }
-    }))
+  return skeletons.filter(skeletonAwaitsPerson).map((skeleton) => ({
+    // The time in the id: a newer draft after a decision asks again.
+    id: `skeleton:${skeleton.path}@${skeleton.updatedAt ?? ''}`,
+    kind: 'skeleton' as const,
+    at: timeOf(skeleton.updatedAt, now),
+    data: { skeleton }
+  }))
 }
 
 /** Claims and decisions an agent proposed for the project's memory that wait for the person. */

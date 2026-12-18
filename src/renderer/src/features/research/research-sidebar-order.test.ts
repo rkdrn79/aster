@@ -108,15 +108,14 @@ describe('research sidebar order: projects', () => {
 })
 
 describe('research sidebar order: rows under a project', () => {
-  it('starts as Chats, Experiments, Writing, Figures, Rebuttal, Library, Terminal', () => {
+  it('starts as Chats, Experiments, Writing, Figures, Rebuttal, Library; Terminal is gone', () => {
     expect(visibleResearchItems(DEFAULT_RESEARCH_SIDEBAR_ORDER)).toEqual([
       'chat',
       'experiments',
       'writing',
       'figures',
       'rebuttal',
-      'library',
-      'terminal'
+      'library'
     ])
     expect(isDefaultResearchOrder(DEFAULT_RESEARCH_SIDEBAR_ORDER)).toBe(true)
   })
@@ -129,17 +128,16 @@ describe('research sidebar order: rows under a project', () => {
       'writing',
       'figures',
       'library',
-      'rebuttal',
-      'terminal'
+      'rebuttal'
     ])
     expect(items(moveResearchItem(order(), 'chat', 'down'))?.slice(0, 2)).toEqual([
       'experiments',
       'chat'
     ])
-    expect(items(moveResearchItem(order(), 'terminal', 'top'))?.[0]).toBe('terminal')
+    expect(items(moveResearchItem(order(), 'library', 'top'))?.[0]).toBe('library')
     expect(moveResearchItem(order(), 'chat', 'up')).toBeNull()
     expect(moveResearchItem(order(), 'chat', 'top')).toBeNull()
-    expect(moveResearchItem(order(), 'terminal', 'down')).toBeNull()
+    expect(moveResearchItem(order(), 'library', 'down')).toBeNull()
   })
 
   it('skips hidden spaces when it moves, and leaves them in their slot', () => {
@@ -152,36 +150,33 @@ describe('research sidebar order: rows under a project', () => {
       'experiments',
       'rebuttal',
       'writing',
-      'library',
-      'terminal'
+      'library'
     ])
-    expect(change).toMatchObject({ position: 3, count: 6 })
+    expect(change).toMatchObject({ position: 3, count: 5 })
     // Figures kept a slot among the others, so showing it again puts it somewhere sensible.
-    expect(change!.order.items).toHaveLength(7)
+    expect(change!.order.items).toHaveLength(6)
     expect(change!.order.hidden).toEqual(['figures'])
   })
 
   it('drops a row on a gap of the rows that show', () => {
-    expect(moveResearchItemTo(order(), 'terminal', 2)?.order.items).toEqual([
+    expect(moveResearchItemTo(order(), 'library', 2)?.order.items).toEqual([
       'chat',
       'experiments',
-      'terminal',
+      'library',
       'writing',
       'figures',
-      'rebuttal',
-      'library'
+      'rebuttal'
     ])
-    expect(moveResearchItemTo(order(), 'chat', 7)?.order.items.at(-1)).toBe('chat')
+    expect(moveResearchItemTo(order(), 'chat', 6)?.order.items.at(-1)).toBe('chat')
     expect(moveResearchItemTo(order(), 'chat', 1)).toBeNull()
     expect(moveResearchItemTo(order(), 'writing', 3)).toBeNull()
     const hidden = order({ hidden: ['writing'] })
-    expect(visibleResearchItems(moveResearchItemTo(hidden, 'terminal', 2)!.order)).toEqual([
+    expect(visibleResearchItems(moveResearchItemTo(hidden, 'library', 2)!.order)).toEqual([
       'chat',
       'experiments',
-      'terminal',
+      'library',
       'figures',
-      'rebuttal',
-      'library'
+      'rebuttal'
     ])
   })
 
@@ -192,8 +187,8 @@ describe('research sidebar order: rows under a project', () => {
   })
 
   it('hides and shows a space, and lists what is hidden in slot order', () => {
-    const hidden = hideResearchSpace(hideResearchSpace(order(), 'terminal'), 'writing')
-    expect(hiddenResearchSpaces(hidden)).toEqual(['writing', 'terminal'])
+    const hidden = hideResearchSpace(hideResearchSpace(order(), 'library'), 'writing')
+    expect(hiddenResearchSpaces(hidden)).toEqual(['writing', 'library'])
     expect(hideResearchSpace(hidden, 'writing')).toBe(hidden)
     const back = showResearchSpace(hidden, 'writing')
     expect(visibleResearchItems(back)).toContain('writing')
@@ -209,7 +204,7 @@ describe('research sidebar order: rows under a project', () => {
   it('resets the order but keeps what was hidden', () => {
     const arranged = order({
       projects: ['b', 'a'],
-      items: ['terminal', ...RESEARCH_PROJECT_ITEMS.filter((item) => item !== 'terminal')],
+      items: ['library', ...RESEARCH_PROJECT_ITEMS.filter((item) => item !== 'library')],
       hidden: ['rebuttal']
     })
     const reset = resetResearchSidebarOrder(arranged)
@@ -232,7 +227,7 @@ describe('research sidebar order: saved data', () => {
     const parsed = parseResearchSidebarOrder({
       projects: ['b', 7, 'b', '', 'a'],
       items: ['library', 'bogus', 'library', 'chat'],
-      hidden: ['terminal', 'terminal', 'nope']
+      hidden: ['rebuttal', 'rebuttal', 'nope']
     })
     expect(parsed.projects).toEqual(['b', 'a'])
     expect(parsed.items).toEqual([
@@ -241,10 +236,35 @@ describe('research sidebar order: saved data', () => {
       'experiments',
       'writing',
       'figures',
-      'rebuttal',
-      'terminal'
+      'rebuttal'
     ])
-    expect(parsed.hidden).toEqual(['terminal'])
+    expect(parsed.hidden).toEqual(['rebuttal'])
+  })
+
+  it('drops the Terminal space a 1.4.2 order or hidden list still names, keeping the rest', () => {
+    const parsed = parseResearchSidebarOrder({
+      projects: ['a'],
+      items: ['terminal', 'library', 'chat', 'experiments', 'writing', 'figures', 'rebuttal'],
+      hidden: ['terminal', 'figures']
+    })
+    expect(parsed.items).toEqual([
+      'library',
+      'chat',
+      'experiments',
+      'writing',
+      'figures',
+      'rebuttal'
+    ])
+    expect(parsed.hidden).toEqual(['figures'])
+    expect(visibleResearchItems(parsed)).toEqual([
+      'library',
+      'chat',
+      'experiments',
+      'writing',
+      'rebuttal'
+    ])
+    // Only Terminal hidden: nothing is hidden any more.
+    expect(parseResearchSidebarOrder({ hidden: ['terminal'] }).hidden).toEqual([])
   })
 
   it('keeps a long project list within a cap', () => {

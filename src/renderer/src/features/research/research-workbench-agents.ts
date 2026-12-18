@@ -10,12 +10,25 @@ import {
   collectProjectAgentGroups,
   type ResearchAgentWorkspace
 } from './research-project-agent-groups'
-import type {
-  ResearchTreeTerminalAgent,
-  ResearchTreeTerminalGroup,
-  ResearchTreeTerminalTask
-} from './research-sidebar-tree'
-import type { ResearchDelegationRow } from './use-research-delegation-rows'
+
+/** A terminal of a workspace, as the old Terminal space listed it. */
+export type ResearchWorkbenchTerminal = {
+  /** The unified tab's id. */
+  id: string
+  /** The terminal tab a hub tab or the Terminal panel is pointed at. */
+  terminalId: string
+  label: string
+  workspaceId: string
+  hostId: string | null
+}
+
+export type ResearchWorkbenchTerminalGroup = {
+  workspaceId: string
+  hostId: string | null
+  name: string
+  branch: string | null
+  agents: readonly ResearchWorkbenchTerminal[]
+}
 
 function tabLabel(tab: Tab): string {
   return tab.customLabel ?? tab.aiVaultTitle?.title ?? tab.label
@@ -27,10 +40,10 @@ function terminalIdOf(tab: Tab, terminals: readonly TerminalTab[]): string | nul
 }
 
 /**
- * The live terminal agents of a project, and the terminals open as hub tabs, grouped by workspace
- * as the old Workbench list had them. A delegated task stays out until it was promoted to the Workbench, and a worker an
- * orchestrating agent started is listed under its parent, not here; a pinned worker stays.
- * Agent chats are not here: they are the project's chats.
+ * The live terminal agents of a project, and the other terminals named in `hubTerminalIds`,
+ * grouped by workspace as the old Workbench list had them. A delegated task stays out until it was
+ * promoted to the Workbench, and a worker an orchestrating agent started is listed under its
+ * parent, not here; a pinned worker stays. Agent chats are not here: they are the project's chats.
  */
 export function researchWorkbenchAgentGroups(input: {
   workspaces: readonly ResearchAgentWorkspace[]
@@ -41,9 +54,9 @@ export function researchWorkbenchAgentGroups(input: {
   /** Slack tasks the remote host reported; they hide or show their tab the same way. */
   slackTasks: readonly ResearchDelegationRecord[]
   workerTabIds: ReadonlySet<string>
-  /** Terminals open as hub tabs, listed beside the agents though no agent runs in them. */
+  /** Terminals listed beside the agents though no agent runs in them. */
   hubTerminalIds?: ReadonlySet<string>
-}): ResearchTreeTerminalGroup[] {
+}): ResearchWorkbenchTerminalGroup[] {
   return collectProjectAgentGroups(
     input.workspaces,
     input.unifiedTabsByWorktree,
@@ -52,7 +65,7 @@ export function researchWorkbenchAgentGroups(input: {
     input.hubTerminalIds
   ).map((group) => {
     const terminals = input.terminalTabsByWorktree[group.workspace.id] ?? []
-    const agents: ResearchTreeTerminalAgent[] = []
+    const agents: ResearchWorkbenchTerminal[] = []
     for (const tab of group.tabs) {
       if (tab.contentType !== 'terminal' || tab.viewMode === 'chat') {
         continue
@@ -81,22 +94,4 @@ export function researchWorkbenchAgentGroups(input: {
       agents
     }
   })
-}
-
-/** The delegated tasks still in play, as rows: running, waiting on the person, failed, or just done. */
-export function researchWorkbenchTasks(
-  rows: readonly ResearchDelegationRow[]
-): ResearchTreeTerminalTask[] {
-  return rows
-    .filter((row) => row.live && row.activity.phase !== 'finished')
-    .map((row) => ({
-      id: row.delegation.id,
-      task: row.delegation.task,
-      phase: row.activity.phase === 'finished' ? 'done' : row.activity.phase,
-      detail: row.activity.label,
-      sourceWorkspaceId: row.delegation.sourceWorkspaceId,
-      workspaceId: row.delegation.targetWorkspaceId,
-      hostId: row.delegation.targetHostId,
-      tabId: row.tab?.id ?? null
-    }))
 }

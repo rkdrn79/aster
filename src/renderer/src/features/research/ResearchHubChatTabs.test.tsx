@@ -60,6 +60,10 @@ vi.mock('./research-hub-chat-tab-state', async (importOriginal) => ({
 // Why: closing on the host and settling 1.4.1 projects go through the runtime; here they answer.
 vi.mock('./research-window-tab-actions', () => ({ closeResearchChatTab: host.closeChat }))
 vi.mock('./research-hub-chat-reconcile', () => ({ reconcileResearchHubChats: vi.fn() }))
+// Why: the 1.4.3 terminal adoption reads the project from the store; its own test covers it.
+vi.mock('./research-hub-terminal-adoption', () => ({
+  useResearchHubTerminalAdoptionOnce: () => undefined
+}))
 vi.mock('@/lib/activate-ai-vault-structured-session', () => ({
   revealStructuredSession: vi.fn(async () => 'revealed')
 }))
@@ -603,6 +607,13 @@ describe('a terminal as a hub tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close zsh' }))
     expect(onShow).not.toHaveBeenCalled()
     expect(researchHubChatTabList(SCOPE)).toEqual(['a', 'terminal:term-1', 'b'])
+  })
+
+  it('wears the dot of the agent running in it, as the old Terminal list did', () => {
+    live.states = { 'term-1': 'needs-you' }
+    renderStrip('a')
+    expect(tab(/^zsh/).querySelector('[data-research-hub-chat-tab-dot="needs-you"]')).not.toBeNull()
+    expect(tab(/^zsh/).getAttribute('aria-label')).toBe('zsh, Terminal, Needs you')
   })
 
   it('drops out when the terminal was closed elsewhere', () => {

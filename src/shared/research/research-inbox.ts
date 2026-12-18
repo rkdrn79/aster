@@ -417,4 +417,8 @@ export type ResearchWorkerEntry = {
   chat: { sessionId: string; provider: string | null } | null
   /** One line on a failure or why it is idle; never agent text. */
   detail: string | null
+  /** The chat it works for: the agent that asked for it. Absent from hosts before 1.4.3. */
+  parentSessionId?: string | null
+  /** What it works on, project-relative: a figure as `<folder>/<slug>`. Absent before 1.4.3. */
+  target?: string | null
 }

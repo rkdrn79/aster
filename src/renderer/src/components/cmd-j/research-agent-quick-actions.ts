@@ -10,7 +10,7 @@ import {
 } from '@/features/research/research-navigation'
 import { openResearchPanel } from '@/features/research/research-panel-dock-store'
 import type { ResearchPanelKind } from '@/features/research/research-panel-dock-layout'
-import { createResearchShellTerminal } from '@/features/research/research-terminal-launch'
+import { openResearchHubTerminalHere } from '@/features/research/research-hub-terminal-tabs'
 import {
   openResearchAgentDialog,
   type ResearchAgentDialog
@@ -61,15 +61,15 @@ function openDialog(dialog: ResearchAgentDialog): void {
 }
 
 /** What the Code layout's header and tab bar offered, done beside the open project's chat. */
-export function buildResearchAgentQuickActions(workspaceId: string): CmdJQuickAction[] {
+export function buildResearchAgentQuickActions(): CmdJQuickAction[] {
   return [
     action(
       'new-terminal',
       translate('research.palette.newTerminal', 'New terminal'),
-      translate('research.palette.newTerminalHint', 'A shell beside the chat'),
+      translate('research.palette.newTerminalHint', 'A shell in a new tab'),
       SquareTerminal,
       ['new terminal', 'shell', 'terminal tab', 'workbench'],
-      () => openPanel('terminal', createResearchShellTerminal(workspaceId) ?? undefined)
+      () => void openResearchHubTerminalHere()
     ),
     action(
       'files',
@@ -127,8 +127,6 @@ export function useResearchAgentQuickActions(): CmdJQuickAction[] {
   return useMemo(() => {
     // Why: the rows' text is made here, so a language change has to rebuild them.
     void language
-    return enabled && insideProject && workspaceId
-      ? buildResearchAgentQuickActions(workspaceId)
-      : []
+    return enabled && insideProject && workspaceId ? buildResearchAgentQuickActions() : []
   }, [enabled, insideProject, language, workspaceId])
 }

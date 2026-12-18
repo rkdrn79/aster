@@ -84,7 +84,7 @@ describe('research sidebar order, saved with the folds', () => {
   })
 
   it("applies a change to what storage holds now, so another window's move is kept", () => {
-    updateResearchSidebarOrder((order) => hideResearchSpace(order, 'terminal'))
+    updateResearchSidebarOrder((order) => hideResearchSpace(order, 'library'))
     // Another window moved a project after this window loaded.
     localStorage.setItem(
       RESEARCH_SIDEBAR_TREE_STORAGE_KEY,
@@ -109,10 +109,10 @@ describe('research sidebar order, saved with the folds', () => {
     useResearchSidebarTreeState.setState({
       overrides: { 'project:a': false, 'chats:a': false }
     })
-    updateResearchSidebarOrder((order) => moveResearchItem(order, 'terminal', 'top')?.order ?? null)
+    updateResearchSidebarOrder((order) => moveResearchItem(order, 'library', 'top')?.order ?? null)
     const saved = parseResearchSidebarTreeSaved(stored())
     expect(saved?.overrides).toEqual({ 'project:a': false, 'chats:a': false })
-    expect(saved?.order.items[0]).toBe('terminal')
+    expect(saved?.order.items[0]).toBe('library')
   })
 
   it('reads the v1 folds when v2 has not been written yet, and leaves v1 as it was', () => {
@@ -146,7 +146,7 @@ describe('research sidebar order, saved with the folds', () => {
     const saved = parseResearchSidebarTreeSaved(stored())
     expect(saved?.overrides).toEqual({ 'new:node': true, 'another:node': true })
     expect(saved?.order.items[0]).toBe('library')
-    expect(saved?.order.items).toHaveLength(7)
+    expect(saved?.order.items).toHaveLength(6)
     expect(saved?.order.hidden).toEqual(['writing'])
 
     expect(parseResearchSidebarTreeSaved({ version: 3 })).toBeNull()

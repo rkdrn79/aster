@@ -138,6 +138,18 @@ export const getResearchWritingOutlineSearchEntry = createLocalizedCatalog(
   })
 )
 
+export const getResearchExperimentsShownSearchEntry = createLocalizedCatalog(
+  (): SettingsSearchEntry => ({
+    title: translate('research.settings.experimentsShownTitle', 'Show Experiments'),
+    description: translate(
+      'research.settings.experimentsShownDescription',
+      'On: the sidebar, the + Panel menu and ⌘K offer Experiments, and Aster keeps their Runs current while you look at them. Off: Experiments are hidden and Aster reads no Runs for them. Agents can still record and launch Runs either way.'
+    ),
+    keywords: ['experiments', 'experiment', 'runs', 'run', 'sidebar', 'hide', 'show', '숨기기'],
+    targetSectionId: 'research-experiments-shown'
+  })
+)
+
 export const getResearchComputeSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate('research.settings.computeTitle', 'Compute hosts'),
   description: translate(
@@ -194,6 +206,7 @@ export const getResearchFigureReferencesSearchEntry = createLocalizedCatalog(
 export function getResearchSettingsSearchEntries(): SettingsSearchEntry[] {
   return [
     getResearchUiSearchEntry(),
+    getResearchExperimentsShownSearchEntry(),
     getResearchDefaultAgentSearchEntry(),
     getModelByWorkSearchEntry(),
     getModelByWorkSubagentSearchEntry(),

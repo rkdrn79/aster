@@ -43,6 +43,7 @@ import {
   type ResearchPaletteDock
 } from './research-panel-quick-actions'
 import { useResearchPanelDockLayout } from '@/features/research/research-panel-dock-store'
+import { useResearchExperimentsShown } from '@/features/research/research-experiments-in-view'
 import type { CmdJQuickAction } from './quick-actions'
 
 export type ResearchPaletteInputs = {
@@ -54,6 +55,12 @@ export type ResearchPaletteInputs = {
   activeProject?: ResearchHomeProject | null
   /** The open project's panel dock, when it has panels to fold or unfold. */
   dock?: ResearchPaletteDock | null
+  /** Settings › Research › Show Experiments; false leaves out the Experiments pages. */
+  showExperiments?: boolean
+}
+
+function isExperimentsAction(action: CmdJQuickAction): boolean {
+  return action.id === 'research:experiments' || action.id.startsWith('research:experiment:')
 }
 
 function openSettings(): void {
@@ -225,12 +232,15 @@ export function buildResearchQuickActions(inputs: ResearchPaletteInputs): CmdJQu
       )
     }
   }
-  return actions
+  return inputs.showExperiments === false
+    ? actions.filter((action) => !isExperimentsAction(action))
+    : actions
 }
 
 /** Research destinations while the Research layout is on; nothing in the Code layout. */
 export function useResearchQuickActions(): CmdJQuickAction[] {
   const enabled = useAppStore((state) => state.settings?.researchUiEnabled === true)
+  const showExperiments = useResearchExperimentsShown()
   const insideProject = useAppStore(selectResearchInsideProject)
   const workspaceId = useAppStore((state) => state.activeWorktreeId)
   const hostId = useAppStore((state) => getResolvedExecutionHostIdForWorktree(state, workspaceId))
@@ -262,9 +272,12 @@ export function useResearchQuickActions(): CmdJQuickAction[] {
       experiments,
       insideProject,
       activeProject: findResearchActiveProject(projects, workspaceId, activeHostId).project,
-      dock: projectKey && panelCount > 0 ? { projectKey, panelCount, collapsed, keybindings } : null
+      dock:
+        projectKey && panelCount > 0 ? { projectKey, panelCount, collapsed, keybindings } : null,
+      showExperiments
     })
   }, [
+    showExperiments,
     activeHostId,
     collapsed,
     document,

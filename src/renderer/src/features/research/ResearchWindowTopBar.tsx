@@ -6,10 +6,11 @@ import { SegmentIndicator, useSegmentIndicator } from '@/components/ui/segment-i
 import { cn } from '@/lib/utils'
 import { getShortcutPlatform } from '@/lib/shortcut-platform'
 import { uiZoomFactorFromLevel } from '../../../../shared/ui-zoom-level'
+import type { ResearchWindowPage } from '../../../../shared/research-page-window'
 import {
-  RESEARCH_WINDOW_PAGES,
-  type ResearchWindowPage
-} from '../../../../shared/research-page-window'
+  researchWindowPagesShown,
+  useResearchExperimentsShown
+} from './research-experiments-in-view'
 import { researchWindowPageLabel } from './research-window-page-labels'
 
 /** Keeps `--ui-zoom-factor` current here; the main window publishes its own, this window follows it. */
@@ -46,6 +47,7 @@ export function ResearchWindowTopBar({
   onOpenInMain: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
+  const showExperiments = useResearchExperimentsShown()
   const setNav = useSegmentIndicator<HTMLElement>('[aria-current="page"]', true)
   const isMac = getShortcutPlatform() === 'darwin'
   useZoomFactorVariable()
@@ -64,7 +66,7 @@ export function ResearchWindowTopBar({
         className="group/pages relative flex min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-none [-webkit-app-region:no-drag]"
       >
         <SegmentIndicator />
-        {RESEARCH_WINDOW_PAGES.map((page) => {
+        {researchWindowPagesShown(showExperiments).map((page) => {
           const current = page === currentPage
           return (
             <button

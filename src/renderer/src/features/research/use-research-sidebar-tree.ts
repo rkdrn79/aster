@@ -39,6 +39,7 @@ import { applyResearchProjectOrder } from './research-sidebar-order'
 import { researchSidebarTreeOpen, useResearchSidebarTreeState } from './research-sidebar-tree-state'
 import { phoneTreeExperiments } from './research-tree-experiments'
 import { useResearchTreeExperiments } from './use-research-tree-experiments'
+import { useResearchExperimentsShown } from './research-experiments-in-view'
 
 const NO_TABS: readonly Tab[] = []
 const NO_WORKERS: ReadonlySet<string> = new Set()
@@ -80,6 +81,7 @@ export function useResearchSidebarTreeRows(options: {
   const savedSessions = useResearchHubChat((state) => state.sessions)
   const openHubTabs = useResearchHubChatTabs((state) => state.tabs)
   const web = isWebClientLocation()
+  const showExperiments = useResearchExperimentsShown()
   const overviews = usePhoneResearchOverviews((state) => state.byWorktreeId)
   const active = useMemo(
     () =>
@@ -94,7 +96,7 @@ export function useResearchSidebarTreeRows(options: {
     [active?.key, allProjects, options.pinned]
   )
   usePhoneResearchOverviewRefresh(
-    web && active ? [researchProjectWorkspace(active, activeWorkspaceId).id] : []
+    web && showExperiments && active ? [researchProjectWorkspace(active, activeWorkspaceId).id] : []
   )
   const projectOpen = (project: ResearchHomeProject): boolean =>
     options.pinned ||
@@ -172,7 +174,7 @@ export function useResearchSidebarTreeRows(options: {
     projectOpen,
     overrides,
     records,
-    enabled: !web
+    enabled: !web && showExperiments
   })
   const rows = useMemo(
     () =>
@@ -184,6 +186,7 @@ export function useResearchSidebarTreeRows(options: {
         canCreateExperiments: !web,
         overrides,
         order,
+        showExperiments,
         conversations: (project): ResearchTreeConversation[] =>
           conversations.get(project.key)?.open ?? [],
         closedChats: (project) => conversations.get(project.key)?.closed ?? [],
@@ -206,6 +209,7 @@ export function useResearchSidebarTreeRows(options: {
       options.withHome,
       order,
       overrides,
+      showExperiments,
       overviews,
       projects,
       web

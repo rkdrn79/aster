@@ -21489,6 +21489,8 @@
       "chatPapersDescription": "대화에서 프로젝트 라이브러리에 없는 논문을 말하면, 물어보거나 PDF와 함께 추가하거나 아무것도 하지 않습니다.",
       "outlineCheckTitle": "쓰기 전에 뼈대를 먼저 확인받기",
       "outlineCheckDescription": "꺼 두면 Writing 에이전트가 바로 써요. 켜 두면 서론, 초록, 방법, 실험, 관련 연구를 쓰기 전에 다섯 줄 뼈대를 채팅에 먼저 보여주고 '좋아'라는 답을 기다려요. 설정을 켜지 않아도 채팅에서 \"확인받고 작성해\"라고 말하면 그 섹션만 확인받아요.",
+      "experimentsShownTitle": "Experiments 보기",
+      "experimentsShownDescription": "켜 두면 사이드바, + Panel 메뉴, ⌘K에 Experiments가 보이고, 보고 있는 동안에만 Run을 최신으로 불러와요. 꺼 두면 Experiments를 숨기고 Run을 읽지 않아요. 어느 쪽이든 에이전트는 Run을 기록하고 실행할 수 있어요.",
       "computeTitle": "컴퓨팅 호스트",
       "computeDescription": "실험을 돌리는 SSH 호스트와 GPU 서버입니다.",
       "paneDescription": "Aster가 프로젝트를 어떻게 배치하고, 어떤 에이전트를 시작하며, 마감일·논문·Run을 어디에 두는지 정합니다.",

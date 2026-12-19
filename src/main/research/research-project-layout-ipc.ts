@@ -2,12 +2,12 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { resolveDesktopAuthorizedPath } from '../ipc/local-file-access-resolution'
 import { mainProcessState } from '../startup/main-process-state'
-import { readCatalog } from '../../research-harness/research-catalog.mjs'
 import { migrateProjectLayout } from '../../research-harness/research-migrate.mjs'
 import {
   createExperiment,
   initializeResearchProject
 } from '../../research-harness/research-project.mjs'
+import { readIndexedCatalog } from './research-run-index'
 
 const workspaceSchema = z.object({ workspacePath: z.string().min(1).max(4096) }).strict()
 const initializeSchema = workspaceSchema.extend({
@@ -46,7 +46,7 @@ export function registerResearchProjectLayoutIpcHandlers(): void {
   ipcMain.handle('researchProjectLayout:readCatalog', async (_event, input: unknown) => {
     const { workspacePath } = workspaceSchema.parse(input)
     try {
-      return await readCatalog(await authorizedProjectPath(workspacePath))
+      return await readIndexedCatalog(await authorizedProjectPath(workspacePath))
     } catch (error) {
       // Why: a plain project is normal and polled; a rejected invoke would log an error each time.
       if (error instanceof Error && Reflect.get(error, 'code') === 'project_not_found') {

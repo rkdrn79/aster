@@ -8,6 +8,7 @@ import type { ProjectCatalog } from './research-project-catalog'
 import {
   catalogRunCandidate,
   catalogRunSourceKey,
+  resetCatalogRunImportFailuresForTests,
   syncCatalogRunRecords
 } from './research-catalog-run-import'
 import { attachResearchRunRecord, detachResearchRun } from './research-run-record-links'
@@ -76,6 +77,7 @@ const entry: ProjectCatalog['experiments'][number] = {
 
 describe('catalog Run import', () => {
   beforeEach(() => {
+    resetCatalogRunImportFailuresForTests()
     mocks.read.mockReset()
     mocks.manifest.mockReset()
     mocks.fileExists.mockReset()
@@ -315,5 +317,45 @@ describe('catalog Run import', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('reads at most 50 Runs a pass and waits before reading a Run that failed again', async () => {
+    const runs = Array.from({ length: 120 }, (_, index) => {
+      const id = `seed-${index}`
+      const dir = `research/experiments/lora-r16/runs/${id}`
+      return {
+        id,
+        name: id,
+        manifest: `${dir}/run.json`,
+        metrics: `${dir}/metrics.jsonl`,
+        log: null,
+        config: null
+      }
+    })
+    mocks.read.mockRejectedValue(new Error('No metrics yet'))
+    const catalog: ProjectCatalog = {
+      schemaVersion: 1,
+      manuscript: { source: 'research/manuscript/main.tex', pdf: null },
+      experiments: [{ ...entry, runs }]
+    }
+    const context = {
+      hostId: 'local' as const,
+      workspaceId: 'workspace-1',
+      workspacePath: '/tmp/project',
+      projectId: null,
+      projectName: null,
+      workspaceName: null,
+      hostLabel: null
+    }
+
+    const first = await syncCatalogRunRecords(context, catalog)
+    expect(mocks.read).toHaveBeenCalledTimes(50)
+    expect(first).toHaveLength(50)
+
+    // The next pass reads the next 50 and reports the first 50 again without reading them.
+    const second = await syncCatalogRunRecords(context, catalog)
+    expect(mocks.read).toHaveBeenCalledTimes(100)
+    expect(second).toHaveLength(100)
+    expect(new Set(mocks.read.mock.calls.map(([run]) => run.name)).size).toBe(100)
   })
 })

@@ -8,6 +8,7 @@ import {
   DEFAULT_RESEARCH_WATCH_WAKE_MODE,
   normalizeResearchWatchWakeMode
 } from '../../../../shared/research/research-watch-wake-mode'
+import { isResearchExperimentsShown } from '../../../../shared/research/research-experiments-shown'
 import { isResearchWritingOutlineCheckOn } from '../../../../shared/research/research-writing-outline-check'
 import { translate } from '@/i18n/i18n'
 import {
@@ -31,7 +32,8 @@ import {
   getResearchChatPapersSearchEntry,
   getResearchReadingLanguageSearchEntry,
   getResearchWatchWakeSearchEntry,
-  getResearchWritingOutlineSearchEntry
+  getResearchWritingOutlineSearchEntry,
+  getResearchExperimentsShownSearchEntry
 } from './research-settings-search'
 
 /** One thing a section's reset puts back, kept in Settings (the same on every window). */
@@ -150,6 +152,13 @@ function sectionResetItems(sectionId: string): SectionResetItems | null {
               normalizeResearchWatchWakeMode(settings.researchWatchWakeMode) ===
               DEFAULT_RESEARCH_WATCH_WAKE_MODE,
             defaultPatch: () => ({ researchWatchWakeMode: DEFAULT_RESEARCH_WATCH_WAKE_MODE })
+          },
+          {
+            id: 'experiments-shown',
+            label: getResearchExperimentsShownSearchEntry().title,
+            keys: ['researchShowExperiments'],
+            isDefault: (settings) => isResearchExperimentsShown(settings),
+            defaultPatch: () => ({ researchShowExperiments: true })
           },
           {
             id: 'writing-outline',

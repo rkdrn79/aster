@@ -22,13 +22,10 @@ import { isDescendantOrEqual } from '../../ipc/filesystem-path-containment'
 import {
   RESEARCH_PROJECT_JSON_MAX_BYTES,
   readResearchProjectCatalog,
+  readResearchProjectRunManifest,
   researchProjectRunFiles
 } from '../research-project-catalog-read'
-import {
-  parseResearchProjectFile,
-  readResearchProjectJson,
-  type ResearchProjectRoot
-} from '../research-project-files'
+import { parseResearchProjectFile, type ResearchProjectRoot } from '../research-project-files'
 import type { ResearchAttentionSignalEntry } from './research-attention-state'
 import { graphNodeAsBound } from './research-decision-binding'
 import { buildResearchInboxItem, type ResearchInboxTarget } from './research-inbox-items'
@@ -185,7 +182,7 @@ export async function pausedRemoteRunItems(
     for (const entry of experiment.runs.slice(-RECENT_RUNS)) {
       const files = researchProjectRunFiles(root, experiment.slug, entry.id, entry)
       const manifest = parseResearchProjectFile(
-        await readResearchProjectJson(root, files.manifest, RESEARCH_PROJECT_JSON_MAX_BYTES),
+        await readResearchProjectRunManifest(root, files.manifest, RESEARCH_PROJECT_JSON_MAX_BYTES),
         researchRunManifestSchema,
         'run.json'
       )

@@ -20,20 +20,31 @@ type CatalogRun = CatalogExperiment['runs'][number]
 const OUTPUTS_RECHECK_MS = 60_000
 // Why: outputs.jsonl usually appears after training ends, so a miss is retried later.
 const outputsMissedAt = new Map<string, number>()
+// Why bounded: each check below is a host file read, and a project with thousands of Runs made
+// one pass thousands of them. A Run that could not be added waits before it is read again, and
+// a pass reads at most this many; the rest follow on later passes.
+const IMPORT_RETRY_MS = 120_000
+const MAX_RUN_READS_PER_PASS = 50
+const importFailures = new Map<string, { at: number; message: string }>()
 
 /** The Run folder's outputs.jsonl, when it exists, so Qualitative Compare finds it unasked. */
 async function catalogOutputsPath(
   experiment: ExperimentRecord,
-  run: CatalogRun
+  run: CatalogRun,
+  budget: { reads: number }
 ): Promise<string | null> {
   const outputs = catalogWorkspacePath(
     experiment.workspacePath,
     run.manifest.replace(/run\.json$/u, 'outputs.jsonl')
   )
   const missed = outputsMissedAt.get(outputs)
-  if (missed !== undefined && Date.now() - missed < OUTPUTS_RECHECK_MS) {
+  if (
+    (missed !== undefined && Date.now() - missed < OUTPUTS_RECHECK_MS) ||
+    budget.reads >= MAX_RUN_READS_PER_PASS
+  ) {
     return null
   }
+  budget.reads += 1
   const exists = await researchFileExists(experiment, outputs)
   if (exists) {
     outputsMissedAt.delete(outputs)
@@ -90,6 +101,12 @@ export function catalogRunCandidate(
   }
 }
 
+/** Test seam: forgets the Runs that could not be added. */
+export function resetCatalogRunImportFailuresForTests(): void {
+  importFailures.clear()
+  outputsMissedAt.clear()
+}
+
 export async function syncCatalogRunRecords(
   context: ReturnType<typeof selectResearchWorkspaceContext>,
   catalog: ProjectCatalog
@@ -113,6 +130,7 @@ export async function syncCatalogRunRecords(
   // Why: only a never-set path is filled in; null means the user cleared it.
   const foundOutputs = new Map<string, string>()
   const issues: string[] = []
+  const budget = { reads: 0 }
   for (const entry of catalog.experiments) {
     const experiment = document.experiments.find(
       (record) =>
@@ -124,21 +142,32 @@ export async function syncCatalogRunRecords(
       continue
     }
     for (const run of entry.runs) {
+      // Set once this pass reads the Run, so a failure there waits before the next read.
+      let sourceKey: string | null = null
       try {
         const candidate = catalogRunCandidate(experiment, entry, run)
         const attached = attachedBySource.get(candidate.sourcePath)
         if (attached && attached.outputsPath === undefined) {
-          const outputs = await catalogOutputsPath(experiment, run)
+          const outputs = await catalogOutputsPath(experiment, run, budget)
           if (outputs) {
             foundOutputs.set(attached.id, outputs)
           }
         }
-        if (
-          existingSources.has(candidate.sourcePath) ||
-          detachedSources.has(catalogRunSourceKey(candidate))
-        ) {
+        const key = catalogRunSourceKey(candidate)
+        if (existingSources.has(candidate.sourcePath) || detachedSources.has(key)) {
           continue
         }
+        const failed = importFailures.get(key)
+        if (failed && Date.now() - failed.at < IMPORT_RETRY_MS) {
+          issues.push(`${run.name}: ${failed.message}`)
+          continue
+        }
+        if (budget.reads >= MAX_RUN_READS_PER_PASS) {
+          continue
+        }
+        budget.reads += 1
+        importFailures.delete(key)
+        sourceKey = key
         const [observation, manifest] = await Promise.all([
           observeResearchRun(candidate),
           readResearchRunManifest(candidate)
@@ -158,7 +187,7 @@ export async function syncCatalogRunRecords(
           throw new Error('The CSV has no metric columns')
         }
         existingSources.add(candidate.sourcePath)
-        const outputs = await catalogOutputsPath(experiment, run)
+        const outputs = await catalogOutputsPath(experiment, run, { reads: 0 })
         candidates.push({
           ...candidate,
           ...(outputs ? { outputsPath: outputs } : {}),
@@ -177,7 +206,11 @@ export async function syncCatalogRunRecords(
           observedAt: manifest.execution?.observedAt ?? null
         })
       } catch (cause) {
-        issues.push(`${run.name}: ${cause instanceof Error ? cause.message : String(cause)}`)
+        const message = cause instanceof Error ? cause.message : String(cause)
+        issues.push(`${run.name}: ${message}`)
+        if (sourceKey) {
+          importFailures.set(sourceKey, { at: Date.now(), message })
+        }
       }
     }
   }

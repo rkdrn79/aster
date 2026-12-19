@@ -150,16 +150,19 @@ function creationTime(value) {
   return typeof value === 'string' && value ? value : '9999'
 }
 
-async function scanRuns(experimentRoot, relative, skipped) {
+/** How a scan reaches the disk; the desktop and orcad pass a cached reader (research-run-index.ts). */
+export const catalogFileReader = { subdirectories, readRecord, isRegularFile }
+
+async function scanRuns(experimentRoot, relative, skipped, reader) {
   const runs = []
-  for (const id of await subdirectories(path.join(experimentRoot, 'runs'))) {
+  for (const id of await reader.subdirectories(path.join(experimentRoot, 'runs'))) {
     const runRelative = `${relative}/runs/${id}`
     if (!passes(() => safeIdentifier(id, 'Run ID'))) {
       skipped.push({ path: runRelative, reason: 'folder name is not a Run ID' })
       continue
     }
     const runDirectory = path.join(experimentRoot, 'runs', id)
-    const manifest = await readRecord(path.join(runDirectory, 'run.json'))
+    const manifest = await reader.readRecord(path.join(runDirectory, 'run.json'))
     if (manifest.error || manifest.value.externalRunId !== id) {
       skipped.push({
         path: `${runRelative}/run.json`,
@@ -179,7 +182,7 @@ async function scanRuns(experimentRoot, relative, skipped) {
         manifest: `${runRelative}/run.json`,
         metrics: `${runRelative}/metrics.jsonl`,
         log: `${runRelative}/train.log`,
-        config: (await isRegularFile(path.join(runDirectory, 'config.json')))
+        config: (await reader.isRegularFile(path.join(runDirectory, 'config.json')))
           ? `${runRelative}/config.json`
           : null
       }
@@ -192,17 +195,17 @@ async function scanRuns(experimentRoot, relative, skipped) {
  * Experiments and Runs of an `.aster` project, read from their folders in creation order.
  * `skipped` lists folders that are not (yet) a valid Experiment or Run, for `validate`.
  */
-export async function scanCatalogExperiments(project) {
+export async function scanCatalogExperiments(project, reader = catalogFileReader) {
   const experimentsRoot = path.join(project, ASTER_DIRECTORY, 'experiments')
   const experiments = []
   const skipped = []
-  for (const slug of await subdirectories(experimentsRoot)) {
+  for (const slug of await reader.subdirectories(experimentsRoot)) {
     const relative = `${ASTER_DIRECTORY}/experiments/${slug}`
     if (!passes(() => safeExperimentSlug(slug))) {
       skipped.push({ path: relative, reason: 'folder name is not an Experiment slug' })
       continue
     }
-    const metadata = await readRecord(path.join(experimentsRoot, slug, 'experiment.json'))
+    const metadata = await reader.readRecord(path.join(experimentsRoot, slug, 'experiment.json'))
     if (metadata.error || metadata.value.slug !== slug || typeof metadata.value.name !== 'string') {
       skipped.push({
         path: `${relative}/experiment.json`,
@@ -217,28 +220,45 @@ export async function scanCatalogExperiments(project) {
         slug,
         name: metadata.value.name,
         path: relative,
-        runs: await scanRuns(path.join(experimentsRoot, slug), relative, skipped)
+        runs: await scanRuns(path.join(experimentsRoot, slug), relative, skipped, reader)
       }
     })
   }
   return { experiments: experiments.sort(byCreation).map((item) => item.entry), skipped }
 }
 
+// Why on globalThis: the host imports these modules from disk at run time as well as through its
+// bundle, two copies of this file that must see one setting.
+const SHARED_CATALOG_READ = Symbol.for('aster.research.sharedCatalogRead')
+
+/**
+ * Lets a long-lived host (the desktop's main process, orcad) answer every reader-less
+ * `readCatalog` from its Run index, so harness code it runs in-process stops rescanning each
+ * run.json. The CLI never sets it. `read` must return a copy the caller may change.
+ */
+export function setSharedCatalogRead(read) {
+  globalThis[SHARED_CATALOG_READ] = read ?? undefined
+}
+
 /**
  * The project's catalog in the version 1 shape every reader uses. For `.aster` projects the
  * Experiments and Runs are scanned and `claims` is set once the claims ledger exists.
  */
-export async function readCatalog(project) {
+export async function readCatalog(project, reader) {
+  const shared = reader ? undefined : globalThis[SHARED_CATALOG_READ]
+  if (typeof shared === 'function') {
+    return shared(project)
+  }
+  reader ??= catalogFileReader
   const { layout, catalog } = await readStoredCatalog(project)
   if (layout.kind !== 'aster') {
     return catalog
   }
   const claims = `${ASTER_DIRECTORY}/claims.json`
-  const hasClaims = await isRegularFile(path.join(project, ASTER_DIRECTORY, 'claims.json'))
   return {
     ...catalog,
-    ...(hasClaims ? { claims } : {}),
-    experiments: (await scanCatalogExperiments(project)).experiments
+    ...((await isRegularFile(path.join(project, claims))) ? { claims } : {}),
+    experiments: (await scanCatalogExperiments(project, reader)).experiments
   }
 }
 
@@ -246,7 +266,8 @@ export async function readCatalog(project) {
 export async function updateCatalog(project, transform) {
   const target = catalogPath(project)
   await withFileLock(`${target}.lock`, async () => {
-    const next = transform(await readCatalog(project))
+    // Why the plain reader: a write starts from the folders as they are, never a cached copy.
+    const next = transform(await readCatalog(project, catalogFileReader))
     if (projectLayout(project).kind === 'aster') {
       for (const key of DERIVED_KEYS) {
         delete next[key]

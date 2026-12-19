@@ -36,8 +36,11 @@ import { registerResearchFiguresIpcHandlers } from '../research/research-figures
 import { registerFigureReferenceIpcHandlers } from '../research/research-figure-references-ipc'
 import { registerResearchSlackIpcHandlers } from '../research/research-slack-ipc'
 import { registerPhoneRelaySetupIpcHandlers } from '../research/phone-relay-setup-ipc'
+import { installResearchRunIndexForHarness } from '../research/research-run-index'
 
 export function registerMainProcessIpcHandlers(): void {
+  // Before any handler runs harness code: its catalog reads go through the Run index.
+  installResearchRunIndexForHarness()
   registerResearchRecordsIpcHandlers()
   registerResearchComputeIpcHandlers()
   registerResearchLatexIpcHandlers()

@@ -8,7 +8,7 @@ import {
 import { notePausedRemoteRun } from '../research/attention/research-remote-run-paused-note'
 import { readResearchRunWatches } from '../research/research-run-watch-store'
 import { resolveResearchProjectRoot } from '../research/research-project-files'
-import { readResearchProject } from '../research/research-project-overview'
+import { readResearchRunStates } from '../research/research-run-states'
 import { onResearchRunEnd } from '../research/workers/research-run-end-events'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { setPhoneNotifyControl } from '../runtime/phone-notify/phone-notify-control'
@@ -27,18 +27,7 @@ async function readWatchedRuns(
   runtime: OrcaRuntimeService,
   worktreeId: string
 ): Promise<PhoneNotifyWatchedRun[]> {
-  const overview = await readResearchProject(
-    await resolveResearchProjectRoot(runtime, `id:${worktreeId}`)
-  )
-  return overview.experiments.flatMap((experiment) =>
-    experiment.runs.map((run) => ({
-      experiment: experiment.slug,
-      experimentName: experiment.name || experiment.slug,
-      run: run.id,
-      runName: run.name || run.id,
-      state: run.state
-    }))
-  )
+  return readResearchRunStates(await resolveResearchProjectRoot(runtime, `id:${worktreeId}`))
 }
 
 /**

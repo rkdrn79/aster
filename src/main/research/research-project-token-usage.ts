@@ -10,10 +10,11 @@ import { encodeClaudeProjectPaths } from '../ai-vault/claude-project-dir-encodin
 import { claudeProjectsRootDirs } from '../ai-vault/session-scanner-roots'
 import {
   readResearchProjectCatalog,
+  readResearchProjectRunManifest,
   researchProjectRunFiles,
   RESEARCH_PROJECT_JSON_MAX_BYTES
 } from './research-project-catalog-read'
-import { readResearchProjectJson, type ResearchProjectRoot } from './research-project-files'
+import type { ResearchProjectRoot } from './research-project-files'
 import {
   scanTranscriptDir,
   tokenLedgerCacheRoot,
@@ -117,7 +118,7 @@ async function readRunLaunches(root: ResearchProjectRoot): Promise<{
     const read = await Promise.all(
       batch.map(async ({ slug, run }) => {
         const files = researchProjectRunFiles(root, slug, run.id, run)
-        const file = await readResearchProjectJson(
+        const file = await readResearchProjectRunManifest(
           root,
           files.manifest,
           RESEARCH_PROJECT_JSON_MAX_BYTES

@@ -46,9 +46,11 @@ import {
   getResearchMirrorsSearchEntry,
   getResearchReadingLanguageSearchEntry,
   getResearchWatchWakeSearchEntry,
-  getResearchWritingOutlineSearchEntry
+  getResearchWritingOutlineSearchEntry,
+  getResearchExperimentsShownSearchEntry
 } from './research-settings-search'
 import { ResearchWritingOutlineSetting } from './ResearchWritingOutlineSetting'
+import { ResearchExperimentsShownSetting } from './ResearchExperimentsShownSetting'
 import { getResearchWatchWakeOptions } from './research-watch-wake-copy'
 import { normalizeResearchWatchWakeMode } from '../../../../shared/research/research-watch-wake-mode'
 
@@ -73,6 +75,13 @@ export function ResearchSettingsPane({
       spacing="section"
       sections={[
         shown(getResearchUiSearchEntry()) ? <ResearchUiSetting key="layout" /> : null,
+        shown(getResearchExperimentsShownSearchEntry()) ? (
+          <ResearchExperimentsShownSetting
+            key="experiments-shown"
+            settings={settings}
+            updateSettings={updateSettings}
+          />
+        ) : null,
         shown(getResearchDefaultAgentSearchEntry()) ? (
           <ResearchDefaultAgentSetting
             key="agent"

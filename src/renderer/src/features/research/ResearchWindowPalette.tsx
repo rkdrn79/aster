@@ -13,12 +13,13 @@ import { useAppStore } from '@/store'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/app-keyboard-router'
 import { getShortcutPlatform } from '@/lib/shortcut-platform'
 import { keybindingMatchesAction } from '../../../../shared/keybindings'
-import {
-  RESEARCH_WINDOW_PAGES,
-  type ResearchWindowPage
-} from '../../../../shared/research-page-window'
+import type { ResearchWindowPage } from '../../../../shared/research-page-window'
 import { researchWindowPageLabel } from './research-window-page-labels'
 import { useResearchRecords } from './research-records-store'
+import {
+  researchWindowPagesShown,
+  useResearchExperimentsShown
+} from './research-experiments-in-view'
 import { selectResearchExperimentRecord } from './research-experiment-select'
 
 // Why the same carve-outs as the main window's ⌘K: terminals clear and code editors start chords
@@ -83,15 +84,17 @@ export function ResearchWindowPalette({
   }, [])
 
   const document = useResearchRecords((state) => state.document)
+  const showExperiments = useResearchExperimentsShown()
   const experiments = useMemo(
     () =>
       (document?.experiments ?? []).filter(
         (experiment) =>
+          showExperiments &&
           !experiment.archived &&
           experiment.workspaceId === workspaceId &&
           (hostId === null || experiment.hostId === hostId)
       ),
-    [document, hostId, workspaceId]
+    [document, hostId, showExperiments, workspaceId]
   )
 
   const run = (action: () => void | Promise<void>): void => {
@@ -115,7 +118,7 @@ export function ResearchWindowPalette({
       <CommandList>
         <CommandEmpty>{t('research.window.palette.empty', 'Nothing matches')}</CommandEmpty>
         <CommandGroup heading={t('research.window.palette.sections', 'Sections')}>
-          {RESEARCH_WINDOW_PAGES.map((page) => (
+          {researchWindowPagesShown(showExperiments).map((page) => (
             <CommandItem
               key={page}
               value={`section ${researchWindowPageLabel(page)}`}

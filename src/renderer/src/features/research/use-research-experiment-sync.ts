@@ -8,9 +8,9 @@ import { selectResearchWorkspaceContext } from './research-workspace-context'
 import { useCatalogExperimentSync } from './use-catalog-experiment-sync'
 
 /**
- * What the sidebar's Experiments always did, listed or not: bring the open workspace's harness
- * Experiments and Runs into the records, and restore the Experiment it last showed. Returns the
- * sync's notice, if any Run could not be added.
+ * What the sidebar's Experiments do: bring the open workspace's harness Experiments and Runs into
+ * the records while the person looks at Experiments, and restore the Experiment it last showed.
+ * Returns the sync's notice, if any Run could not be added.
  */
 export function useResearchExperimentSync(): string | null {
   const context = useAppStore(useShallow(selectResearchWorkspaceContext))

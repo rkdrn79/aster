@@ -1,8 +1,7 @@
+import { join } from 'node:path'
 import { z } from 'zod'
-import { readCatalog } from '../../research-harness/research-catalog.mjs'
 import {
   layoutRelativePaths,
-  runRelativePath,
   safeExperimentSlug,
   safeIdentifier
 } from '../../research-harness/research-layout.mjs'
@@ -15,10 +14,12 @@ import {
 } from '../../shared/research/research-project-api'
 import { isENOENT } from '../ipc/filesystem-path-containment'
 import {
+  readResearchProjectJson,
   resolveResearchProjectPath,
   unreadableResearchProjectFile,
   type ResearchProjectRoot
 } from './research-project-files'
+import { indexedRecord, readIndexedCatalog } from './research-run-index'
 
 // Same cap as research-run-files.ts.
 export const RESEARCH_PROJECT_JSON_MAX_BYTES = 256 * 1024
@@ -57,6 +58,26 @@ export function checkedResearchRunName(
   return { slug: safeExperimentSlug(experiment), runId: safeIdentifier(run, 'Run ID') }
 }
 
+// Why memoized by the raw catalog: the index hands back the same object while nothing changed,
+// and checking thousands of Runs against the schema on every read cost more than the scan.
+const checkedCatalogs = new WeakMap<object, ResearchProjectCatalogRead>()
+/** Projects whose Experiments folder leads outside the workspace: their Runs are read the checked
+ *  way, file by file, never handed out from the index. */
+const linkedExperimentFolders = new Set<string>()
+
+async function noteExperimentsFolder(root: ResearchProjectRoot): Promise<void> {
+  try {
+    await resolveResearchProjectPath(root, layoutRelativePaths(root.path).experiments)
+    linkedExperimentFolders.delete(root.path)
+  } catch (error) {
+    if (isENOENT(error)) {
+      linkedExperimentFolders.delete(root.path)
+    } else {
+      linkedExperimentFolders.add(root.path)
+    }
+  }
+}
+
 /** The catalog (project.json) without the entries whose slug or Run ID the harness would refuse. */
 export async function readResearchProjectCatalog(
   root: ResearchProjectRoot
@@ -66,7 +87,8 @@ export async function readResearchProjectCatalog(
   try {
     // Why check first: the harness reads the layout as found and would follow a linked records folder.
     await resolveResearchProjectPath(root, catalog)
-    raw = await readCatalog(root.path)
+    await noteExperimentsFolder(root)
+    raw = await readIndexedCatalog(root.path)
   } catch (error) {
     const absent =
       isENOENT(error) ||
@@ -76,6 +98,18 @@ export async function readResearchProjectCatalog(
       skipped: 0
     }
   }
+  const memo = raw && typeof raw === 'object' ? checkedCatalogs.get(raw) : undefined
+  if (memo) {
+    return memo
+  }
+  const checked = checkCatalog(raw, catalog)
+  if (raw && typeof raw === 'object') {
+    checkedCatalogs.set(raw, checked)
+  }
+  return checked
+}
+
+function checkCatalog(raw: unknown, catalog: string): ResearchProjectCatalogRead {
   const parsed = researchProjectCatalogSchema.safeParse(raw)
   if (!parsed.success) {
     return {
@@ -111,6 +145,22 @@ export function findResearchProjectCatalogRun(
     : null
 }
 
+// Why remembered briefly: the layout check is a synchronous stat, and readers that walk thousands
+// of Runs asked for it once per Run on the main thread.
+const LAYOUT_MEMO_MS = 1_000
+const experimentsFolders = new Map<string, { folder: string; at: number }>()
+
+function experimentsFolder(projectPath: string): string {
+  const now = Date.now()
+  const memo = experimentsFolders.get(projectPath)
+  if (memo && now - memo.at < LAYOUT_MEMO_MS) {
+    return memo.folder
+  }
+  const folder = layoutRelativePaths(projectPath).experiments
+  experimentsFolders.set(projectPath, { folder, at: now })
+  return folder
+}
+
 /** A Run's project-relative files: the catalog's paths when it lists the Run, else the harness layout. */
 export function researchProjectRunFiles(
   root: ResearchProjectRoot,
@@ -118,11 +168,41 @@ export function researchProjectRunFiles(
   runId: string,
   entry: ResearchProjectCatalogRun | null
 ): { dir: string; manifest: string; metrics: string; log: string | null } {
-  const dir = runRelativePath(root.path, slug, runId)
+  const { slug: safeSlug, runId: safeRun } = checkedResearchRunName(slug, runId)
+  const dir = `${experimentsFolder(root.path)}/${safeSlug}/runs/${safeRun}`
   return {
     dir,
     manifest: entry?.manifest ?? `${dir}/run.json`,
     metrics: entry?.metrics ?? `${dir}/metrics.jsonl`,
     log: entry?.log ?? null
   }
+}
+
+/**
+ * A Run's run.json as the catalog read just before this found it, else read from disk. Call it
+ * after `readResearchProjectCatalog`, so the index has checked the file.
+ */
+export async function readResearchProjectRunManifest(
+  root: ResearchProjectRoot,
+  relativePath: string,
+  maxBytes: number,
+  onRead?: (bytes: number) => void
+): Promise<ResearchProjectFile<unknown>> {
+  const cached = indexedRunManifest(root, relativePath, maxBytes)
+  if (cached) {
+    onRead?.(cached.size)
+    return { status: 'present', value: cached.value }
+  }
+  return readResearchProjectJson(root, relativePath, maxBytes, onRead)
+}
+
+/** run.json as the latest catalog read of `root` found it; null when it did not read it. */
+export function indexedRunManifest(
+  root: ResearchProjectRoot,
+  relativePath: string,
+  maxBytes: number
+): { value: Record<string, unknown>; size: number } | null {
+  return linkedExperimentFolders.has(root.path)
+    ? null
+    : indexedRecord(root.path, join(root.path, relativePath), maxBytes)
 }

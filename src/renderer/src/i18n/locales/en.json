@@ -21371,6 +21371,8 @@
       "chatPapersDescription": "When a chat names a paper the project's Library lacks: ask, add it with its PDF, or do nothing.",
       "outlineCheckTitle": "Check the outline with me before drafting",
       "outlineCheckDescription": "Off: the Writing agent drafts right away. On: before it drafts the introduction, abstract, method, experiments or related work, it shows its five-line outline in the chat and waits for your yes. You can ask for this in any chat too, for one section: say \"check with me first\".",
+      "experimentsShownTitle": "Show Experiments",
+      "experimentsShownDescription": "On: the sidebar, the + Panel menu and ⌘K offer Experiments, and Aster keeps their Runs current while you look at them. Off: Experiments are hidden and Aster reads no Runs for them. Agents can still record and launch Runs either way.",
       "computeTitle": "Compute hosts",
       "computeDescription": "SSH hosts and GPU servers that run experiments.",
       "paneDescription": "How Aster lays out projects, which agent it starts, and where deadlines, papers and runs live.",

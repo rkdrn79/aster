@@ -11,6 +11,7 @@ import {
   harnessExperimentSlug,
   researchHarnessBridge
 } from './use-research-harness-experiment'
+import { useResearchExperimentsShown } from './research-experiments-in-view'
 
 type LiveSnapshot = {
   live: ReadonlyMap<string, ResearchRunStatusFacts>
@@ -63,6 +64,8 @@ export function useResearchHomeActivity(
 ): ReadonlyMap<string, ResearchHomeActivity> {
   const records = useResearchRecords((state) => state.document)
   const [snapshot, setSnapshot] = useState<LiveSnapshot>(NO_LIVE)
+  // Off in Settings: the counts come from the records alone, with no Run read on the host.
+  const shown = useResearchExperimentsShown()
 
   useEffect(() => {
     void useResearchRecords.getState().load()
@@ -95,7 +98,7 @@ export function useResearchHomeActivity(
   )
 
   useEffect(() => {
-    if (!candidates.length) {
+    if (!shown || !candidates.length) {
       return
     }
     let active = true
@@ -112,7 +115,7 @@ export function useResearchHomeActivity(
       active = false
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- records are rebuilt on every write; only the candidate Runs decide a reread.
-  }, [candidateKey])
+  }, [candidateKey, shown])
 
   return useMemo(() => {
     const dismissed = new Map<string, ReadonlySet<string>>()

@@ -23,12 +23,9 @@ import {
   type ResearchPanelDockLayout,
   type ResearchPanelKind
 } from './research-panel-dock-layout'
-import {
-  RESEARCH_PANEL_ICONS,
-  RESEARCH_PANEL_MENU_KINDS,
-  researchPanelLabel
-} from './research-panel-kinds'
+import { RESEARCH_PANEL_ICONS, researchPanelLabel } from './research-panel-kinds'
 import { useResearchPanelShortcut } from './research-panel-tab-label'
+import { researchPanelMenuKinds, useResearchExperimentsShown } from './research-experiments-in-view'
 
 function PanelMenuItem({
   kind,
@@ -100,6 +97,7 @@ export function ResearchPanelMenu({
   layout: ResearchPanelDockLayout
 }): React.JSX.Element {
   const openKinds = new Set(Object.values(layout.panels).map((panel) => panel.kind))
+  const showExperiments = useResearchExperimentsShown()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -112,7 +110,7 @@ export function ResearchPanelMenu({
         <DropdownMenuLabel>
           {translate('research.panels.menuTitle', 'Open beside the chat')}
         </DropdownMenuLabel>
-        {RESEARCH_PANEL_MENU_KINDS.map((kind) => (
+        {researchPanelMenuKinds(showExperiments).map((kind) => (
           <PanelMenuItem
             key={kind}
             kind={kind}

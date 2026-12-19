@@ -119,6 +119,8 @@ export type ResearchTreeSource = {
   overrides: ResearchSidebarTreeOverrides
   /** The order and hidden spaces the person chose; absent means the default order. */
   order?: ResearchSidebarOrder
+  /** Settings › Research › Show Experiments; false leaves the Experiments row out. */
+  showExperiments?: boolean
   /** Read only for a project that is open in the tree, newest first. */
   conversations: (project: ResearchHomeProject) => readonly ResearchTreeConversation[]
   /** The chats closed in the project, newest first, under a folded Closed row. */

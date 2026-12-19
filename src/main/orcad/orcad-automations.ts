@@ -11,6 +11,7 @@ import { resolveOrcadInstallRoot } from './orcad-app-paths'
 import { createRuntimeAutomationService } from '../automations/runtime-automation-service'
 import { isFinalAutomationRunStatus } from '../../shared/automations-types'
 import { registerOrcadKeepAliveReason } from './orcad-keep-alive'
+import { installResearchRunIndexForHarness } from '../research/research-run-index'
 
 type AutomationStore = Pick<Store, 'listAutomations' | 'listAutomationRuns'>
 
@@ -22,6 +23,8 @@ export function startOrcadAutomations(
   store: Store,
   registerCleanup: (cleanup: () => void) => void
 ): void {
+  // Harness code this host runs in-process reads catalogs through the Run index, like its RPCs.
+  installResearchRunIndexForHarness()
   const service = createRuntimeAutomationService({ store, runtime, headless: true })
   stopScheduler = () => service.stop()
   // Stops before the store flushes, so no run is written after the final profile save.

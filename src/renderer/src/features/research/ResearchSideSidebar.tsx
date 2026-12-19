@@ -23,6 +23,7 @@ import { researchExperimentsCurrent, researchSpaceCurrent } from './research-sid
 import { RESEARCH_SPACE_ICONS, researchSpaceLabel } from './ResearchSidebarTreeRow'
 import { RESEARCH_SPACES } from './research-sidebar-tree'
 import { toggleResearchSideSidebar, useResearchSideSidebarCollapsed } from './research-side-sidebar'
+import { useResearchExperimentsShown } from './research-experiments-in-view'
 
 function RailButton({
   label,
@@ -74,6 +75,7 @@ function ResearchSideRail(): React.JSX.Element {
     RESEARCH_SPACES.some((space) => researchSpaceCurrent(space, place))
   // Why the person's order: the rail is the same list as the full sidebar, as icons.
   const order = useResearchSidebarTreeState((state) => state.order)
+  const showExperiments = useResearchExperimentsShown()
   const railItem = (item: ResearchProjectItem): React.ReactNode => {
     if (item === 'chat') {
       return (
@@ -91,7 +93,7 @@ function ResearchSideRail(): React.JSX.Element {
       return null
     }
     if (item === 'experiments') {
-      return (
+      return showExperiments ? (
         <RailButton
           key={item}
           label={translate('research.navigation.experiments', 'Experiments')}
@@ -100,7 +102,7 @@ function ResearchSideRail(): React.JSX.Element {
         >
           <FlaskConical aria-hidden />
         </RailButton>
-      )
+      ) : null
     }
     const Icon = RESEARCH_SPACE_ICONS[item]
     return (

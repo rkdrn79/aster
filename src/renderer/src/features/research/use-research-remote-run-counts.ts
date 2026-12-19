@@ -5,6 +5,7 @@ import { useResearchRecords } from './research-records-store'
 import { researchRunRemoteWaiting } from './research-run-remote-text'
 import type { ResearchRunStatusFacts } from './research-run-status-label'
 import { harnessExperimentSlug, researchHarnessBridge } from './use-research-harness-experiment'
+import { useResearchExperimentsShown, useWindowVisible } from './research-experiments-in-view'
 
 const NO_COUNTS: ReadonlyMap<string, number> = new Map()
 
@@ -61,11 +62,17 @@ export function useResearchRemoteRunCounts(
   const candidateKey = JSON.stringify(
     candidates.map((entry) => [entry.experiment.workspacePath, entry.slug])
   )
+  const shown = useResearchExperimentsShown()
+  const windowVisible = useWindowVisible()
 
   useEffect(() => {
     const { runStatuses } = researchHarnessBridge()
-    if (!runStatuses || !candidates.length) {
+    if (!runStatuses || !candidates.length || !shown) {
       setCounts(NO_COUNTS)
+      return
+    }
+    // Why: each sample would read every listed Experiment's Runs for a window nobody sees.
+    if (!windowVisible) {
       return
     }
     let active = true
@@ -85,7 +92,7 @@ export function useResearchRemoteRunCounts(
       active = false
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- records are rebuilt on every write; only the candidate Experiments and the page's refresh decide a reread.
-  }, [candidateKey, refreshKey])
+  }, [candidateKey, refreshKey, shown, windowVisible])
 
   return counts
 }

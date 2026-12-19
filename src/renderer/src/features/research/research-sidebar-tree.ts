@@ -188,7 +188,9 @@ export function buildResearchTreeRows(source: ResearchTreeSource): ResearchTreeR
       if (item === 'chat') {
         pushChatRows(project, level, parentId)
       } else if (item === 'experiments') {
-        pushExperimentRows(builder, project, level, parentId)
+        if (source.showExperiments !== false) {
+          pushExperimentRows(builder, project, level, parentId)
+        }
       } else {
         pushSpaceRows(project, item, level, parentId)
       }

@@ -11,6 +11,7 @@ import { researchRunManifestSchema } from '../../shared/research/research-run-ma
 import {
   RESEARCH_PROJECT_JSON_MAX_BYTES,
   readResearchProjectCatalog,
+  readResearchProjectRunManifest,
   researchProjectRunFiles
 } from './research-project-catalog-read'
 import {
@@ -58,7 +59,12 @@ async function readRunOverview(
   }
   const files = researchProjectRunFiles(root, slug, entry.id, entry)
   const manifest = parseResearchProjectFile(
-    await readResearchProjectJson(root, files.manifest, RESEARCH_PROJECT_JSON_MAX_BYTES, charge),
+    await readResearchProjectRunManifest(
+      root,
+      files.manifest,
+      RESEARCH_PROJECT_JSON_MAX_BYTES,
+      charge
+    ),
     researchRunManifestSchema,
     'run.json'
   )

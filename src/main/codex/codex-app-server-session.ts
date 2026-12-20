@@ -13,6 +13,12 @@ import {
   type CodexAppServerSpawn
 } from './codex-app-server-process-tree-kill'
 import { createProviderRecordReader } from '../provider-process/provider-record-reader'
+import {
+  codexVersionFromInitialize,
+  type CodexAppServerSessionInfo
+} from './codex-app-server-version'
+
+export type { CodexAppServerSessionInfo }
 
 // Why: `codex app-server` is Orca's sanctioned RPC surface into Codex-owned
 // state (hook trust hashes, the sqlite thread index). This module owns the
@@ -112,7 +118,8 @@ export function isCodexMethodNotFoundError(error: unknown): boolean {
  */
 export async function runCodexAppServerSession<T>(
   invocation: CodexAppServerInvocation,
-  body: (rpc: CodexAppServerRpc) => Promise<T>,
+  // Why optional: test doubles of this runner hand the body only its rpc.
+  body: (rpc: CodexAppServerRpc, session?: CodexAppServerSessionInfo) => Promise<T>,
   spawnImpl: CodexAppServerSpawn = spawnCodexAppServerProcess
 ): Promise<T> {
   // Why: a default-home grant must run against the real ~/.codex, so strip an
@@ -321,11 +328,12 @@ export async function runCodexAppServerSession<T>(
 
   try {
     const session = async (): Promise<T> => {
-      await requestRpc('initialize', {
+      const initialized = await requestRpc('initialize', {
         clientInfo: { name: 'orca_desktop', title: 'Orca', version: '0.0.0' }
       })
       notify('initialized')
-      return body({ request: requestRpc, notify })
+      const codexVersion = codexVersionFromInitialize(initialized)
+      return body({ request: requestRpc, notify }, { codexVersion })
     }
     // Why: the timeout owns the whole callback, including time between RPCs;
     // killing the child alone cannot settle a callback awaiting unrelated work.

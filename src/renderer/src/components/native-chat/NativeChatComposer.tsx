@@ -202,7 +202,7 @@ const NativeChatComposerPane = forwardRef<NativeChatComposerHandle, NativeChatCo
     const handlePasteEvent = useNativeChatComposerHandle(ref, {
       attachmentScopeKey: draftScopeKey,
       textareaRef,
-      isComposing: imeEnterGesture.isComposing,
+      imeEnterGesture,
       caret,
       setDraft,
       setCaret,

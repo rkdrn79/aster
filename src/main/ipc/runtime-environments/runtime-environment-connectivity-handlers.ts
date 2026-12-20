@@ -15,6 +15,7 @@ import {
 } from './runtime-environment-host-service-ops'
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime-client-error'
 import { RuntimeRpcCallQueueOverloadError } from '../../../shared/runtime-rpc-call-queue'
+import type { RuntimeRpcCallLaneHint } from '../../../shared/runtime-rpc-call-lanes'
 import type { RuntimeRpcFailure, RuntimeRpcResponse } from '../../../shared/runtime-rpc-envelope'
 import type { RuntimeStatus } from '../../../shared/runtime-types'
 import type { Store } from '../../persistence'
@@ -253,6 +254,7 @@ function registerPassiveCallHandler(getUserDataPath: () => string): void {
         timeoutMs?: number
         expectedEnvironmentPairingRevision?: number
         expectedEnvironmentRuntimeId?: string
+        lane?: RuntimeRpcCallLaneHint
       }
     ): Promise<RuntimeRpcResponse<unknown>> => {
       const environment = resolveEnvironment(getUserDataPath(), args.selector)
@@ -287,7 +289,10 @@ function registerPassiveCallHandler(getUserDataPath: () => string): void {
           args.timeoutMs,
           args.expectedEnvironmentPairingRevision,
           undefined,
-          { expectedEnvironmentRuntimeId: args.expectedEnvironmentRuntimeId }
+          {
+            expectedEnvironmentRuntimeId: args.expectedEnvironmentRuntimeId,
+            ...(args.lane === 'interactive' ? { lane: args.lane } : {})
+          }
         )
       } catch (error) {
         const failure = runtimeEnvironmentCallFailure(environment, args.method, error)

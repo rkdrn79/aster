@@ -1,6 +1,5 @@
 import { useContext, useMemo } from 'react'
 import { ChevronDown, GitBranch, GitFork } from 'lucide-react'
-import { toast } from 'sonner'
 import type { RuntimeClientTarget } from '../../../../shared/runtime-client-target'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
@@ -13,6 +12,7 @@ import {
 import { NativeChatBranchNavigationContext } from '@/components/native-chat/native-chat-branch-context'
 import { executionHostIdForStructuredTarget } from '@/runtime/structured-agent-session-owner'
 import { openResearchChatHere } from './research-chat-branch-run'
+import { openResearchChatRevealing } from './research-chat-open-revealing'
 import { useResearchChatBranchLineage } from './use-research-chat-branch-lineage'
 import { ResearchChatStatusBadge } from './ResearchChatStatusBadge'
 
@@ -47,16 +47,12 @@ export function ResearchChatBranchBar({
   if (!scope || (!parent && !showBranches)) {
     return null
   }
+  // A closed chat, or one never shown here, is published by its host again first.
   const open = (id: string): void => {
     if (navigation) {
       navigation.open(id)
-    } else if (!openResearchChatHere(scope, id)) {
-      toast.error(
-        translate(
-          'research.chatBranches.closed',
-          'That chat is closed, so it cannot be opened from here'
-        )
-      )
+    } else {
+      void openResearchChatRevealing(scope, id, (shown) => openResearchChatHere(scope, shown))
     }
   }
   return (

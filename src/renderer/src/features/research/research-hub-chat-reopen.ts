@@ -27,10 +27,11 @@ function hasChat(scope: ResearchHubScope, sessionId: string): boolean {
   )
 }
 
-function cannotOpen(
-  outcome: 'gone' | 'host-cannot-open' | 'unreachable' | 'missing',
-  remote: boolean
-): void {
+/** Why a chat did not open again: its host holds no record of it, cannot open it, did not answer,
+ *  or published no tab. */
+export type ResearchHubReopenFailure = 'gone' | 'host-cannot-open' | 'unreachable' | 'missing'
+
+function cannotOpen(outcome: ResearchHubReopenFailure, remote: boolean): void {
   switch (outcome) {
     case 'gone':
       toast.error(
@@ -81,12 +82,14 @@ function settle(
 
 /**
  * Opens a closed chat again (Undo, ⌘⇧T or the sidebar's Closed list) and shows it. A chat its host
- * still lists (one only taken off the strip) comes back at once. True once it is back.
+ * still lists (one only taken off the strip) comes back at once. True once it is back. `report`
+ * says why it did not, as the surface that asked words it (the Closed list's lines by default).
  */
 export async function reopenResearchHubClosedChat(
   scope: ResearchHubScope,
   entry: ResearchHubClosedChatTab,
-  show: (sessionId: string) => void = (sessionId) => bindResearchHubChat(scope, sessionId)
+  show: (sessionId: string) => void = (sessionId) => bindResearchHubChat(scope, sessionId),
+  report: (failure: ResearchHubReopenFailure, remote: boolean) => void = cannotOpen
 ): Promise<boolean> {
   const { sessionId } = entry
   if (hasChat(scope, sessionId)) {
@@ -103,7 +106,7 @@ export async function reopenResearchHubClosedChat(
     if (outcome === 'gone') {
       forgetResearchHubClosedChat(scope, sessionId)
     }
-    cannotOpen(outcome, remote)
+    report(outcome, remote)
     return false
   }
   if (!remote) {
@@ -111,7 +114,7 @@ export async function reopenResearchHubClosedChat(
   }
   if (!(await whenResearchSessionTab(scope.workspaceId, sessionId))) {
     clearResearchHubChatClosing(sessionId)
-    cannotOpen('missing', remote)
+    report('missing', remote)
     return false
   }
   settle(scope, entry, show)

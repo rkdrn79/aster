@@ -49,15 +49,31 @@ function firstTurnId(page: unknown): string | null {
   return typeof id === 'string' && id ? id : null
 }
 
+/** A refusal that names the Codex that made it, when it said which it is. */
+function refused(
+  reason: 'unsupported' | 'provider-refused',
+  codexVersion: string | null | undefined,
+  why: string
+): AgentSessionBranchCopy {
+  // Why on the host: the person's toast says only who refused; the cause stays in this log.
+  console.warn(`[codex-branch] ${reason}${codexVersion ? ` (Codex ${codexVersion})` : ''}: ${why}`)
+  return { ok: false, reason, ...(codexVersion ? { providerVersion: codexVersion } : {}) }
+}
+
+const describe = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error)
+
 /**
  * `thread/fork` of `threadId` through `lastTurnId` (inclusive; all turns when null), answered with
  * the new thread. A Codex that ignored `lastTurnId` would copy turns the branch must not have, so
- * the copy's newest turn is checked before anything adopts it.
+ * the copy's newest turn is checked before anything adopts it. Codex 0.177 and 0.179 take and
+ * answer these calls alike (codex-structured-branch-fork.test.ts holds both, as recorded).
  */
 export async function forkCodexThread(
   rpc: Pick<CodexAppServerRpc, 'request'>,
   threadId: string,
-  lastTurnId: string | null
+  lastTurnId: string | null,
+  codexVersion?: string | null
 ): Promise<AgentSessionBranchCopy> {
   let forked: unknown
   try {
@@ -67,14 +83,15 @@ export async function forkCodexThread(
       excludeTurns: true
     })
   } catch (error) {
-    return {
-      ok: false,
-      reason: isCodexAppServerUnsupportedError(error) ? 'unsupported' : 'provider-refused'
-    }
+    return refused(
+      isCodexAppServerUnsupportedError(error) ? 'unsupported' : 'provider-refused',
+      codexVersion,
+      describe(error)
+    )
   }
   const forkId = readCodexThreadId(forked)
   if (!forkId || forkId === threadId) {
-    return { ok: false, reason: 'provider-refused' }
+    return refused('provider-refused', codexVersion, `thread/fork answered thread ${forkId}`)
   }
   if (lastTurnId) {
     const newest = await rpc
@@ -86,7 +103,11 @@ export async function forkCodexThread(
       })
       .then(firstTurnId, () => null)
     if (newest !== lastTurnId) {
-      return { ok: false, reason: 'provider-refused' }
+      return refused(
+        'provider-refused',
+        codexVersion,
+        `the copy ends at ${newest}, not ${lastTurnId}`
+      )
     }
   }
   return { ok: true, providerSessionId: forkId }
@@ -119,24 +140,34 @@ export function createCodexBranchFork(
     }
     const lastTurnId = cut.kind === 'before-turn' ? cut.keptTurnId : null
     const codexHome = requireLegacyAgentSessionAccountHome(record.accountHome).path
-    const cwd = await deps.resolveWorkspacePath(record.location.workspaceId)
-    const { command, environment } = await resolveCodexStructuredInvocation({
-      ...deps,
-      resolveWorkingDirectory: () => cwd
-    })
-    const args = codexStructuredLaunchArgs(await deps.resolveLaunchArgs())
-    return (deps.runSession ?? runCodexAppServerSession)(
-      {
-        command,
-        args: [...args, 'app-server'],
-        cwd,
-        cliPath: command,
-        env: { ...definedEnv(environment), CODEX_HOME: codexHome },
-        envToDelete: [NATIVE_CHAT_SCRATCH_DIR_ENV, LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV],
-        timeoutMs: FORK_SESSION_TIMEOUT_MS,
-        treeKillOnFinish: true
-      },
-      (rpc) => forkCodexThread(rpc, head.nativeId, lastTurnId)
-    )
+    const location = record.location
+    try {
+      const cwd = await deps.resolveWorkspacePath(location.workspaceId)
+      const { command, environment } = await resolveCodexStructuredInvocation({
+        ...deps,
+        resolveWorkingDirectory: () => cwd
+      })
+      const args = codexStructuredLaunchArgs(await deps.resolveLaunchArgs())
+      return await (deps.runSession ?? runCodexAppServerSession)(
+        {
+          command,
+          args: [...args, 'app-server'],
+          cwd,
+          cliPath: command,
+          env: { ...definedEnv(environment), CODEX_HOME: codexHome },
+          envToDelete: [NATIVE_CHAT_SCRATCH_DIR_ENV, LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV],
+          timeoutMs: FORK_SESSION_TIMEOUT_MS,
+          treeKillOnFinish: true
+        },
+        (rpc, session) => forkCodexThread(rpc, head.nativeId, lastTurnId, session?.codexVersion)
+      )
+    } catch (error) {
+      // An app-server that would not start or answer is Codex not copying, not a broken branch.
+      return refused(
+        isCodexAppServerUnsupportedError(error) ? 'unsupported' : 'provider-refused',
+        null,
+        describe(error)
+      )
+    }
   }
 }

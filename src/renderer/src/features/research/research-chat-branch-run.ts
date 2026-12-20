@@ -11,9 +11,10 @@ import type { RuntimeClientTarget } from '../../../../shared/runtime-client-targ
 import { isTuiAgent } from '../../../../shared/tui-agent-config'
 import { useAppStore } from '@/store'
 import { activateAndRevealWorkspace } from '@/lib/worktree-activation'
+import { translate } from '@/i18n/i18n'
 import {
   prepareStructuredAgentSessionBranch,
-  supportsStructuredAgentSessionBranch
+  structuredAgentSessionBranchSupport
 } from '@/runtime/structured-agent-session-branch-client'
 import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/native-chat-composer-draft-store'
 import { returnMessageToComposer } from '@/components/native-chat/structured-agent-session-message-hand-back'
@@ -26,7 +27,9 @@ import {
   type ResearchChatScope
 } from './research-chat-branches'
 import {
-  RESEARCH_CHAT_BRANCH_HOST_UPDATE,
+  researchChatBranchHostUpdateText,
+  researchChatBranchLaunchFailedText,
+  researchChatBranchOfflineText,
   researchChatBranchReasonCopy
 } from './research-chat-branch-copy'
 import { launchResearchChat } from './research-chat-launch'
@@ -112,7 +115,12 @@ export async function branchResearchChat(
 ): Promise<ResearchChatBranchOutcome> {
   const key = pendingKey(source)
   if (pending.has(key)) {
-    return { error: 'A copy of this chat is already being made.' }
+    return {
+      error: translate(
+        'research.chatBranches.alreadyCopying',
+        'A copy of this chat is already being made.'
+      )
+    }
   }
   if (!isTuiAgent(source.agent)) {
     return { error: researchChatBranchReasonCopy('unsupported', source.agent) }
@@ -121,15 +129,23 @@ export async function branchResearchChat(
   pending.add(key)
   changed()
   try {
-    if (!(await supportsStructuredAgentSessionBranch(source.target))) {
-      return { error: RESEARCH_CHAT_BRANCH_HOST_UPDATE }
+    const support = await structuredAgentSessionBranchSupport(source.target)
+    if (support !== 'supported') {
+      return {
+        error:
+          support === 'unreachable'
+            ? researchChatBranchOfflineText()
+            : researchChatBranchHostUpdateText()
+      }
     }
     const prepared = await prepareStructuredAgentSessionBranch(source.target, {
       sessionId: source.sessionId,
       beforeItemId: request.beforeItemId
     })
     if (!prepared.ok) {
-      return { error: researchChatBranchReasonCopy(prepared.reason, agent) }
+      return {
+        error: researchChatBranchReasonCopy(prepared.reason, agent, prepared.providerVersion)
+      }
     }
     await useResearchRecords.getState().load()
     const document = useResearchRecords.getState().document
@@ -162,7 +178,11 @@ export async function branchResearchChat(
       ...(prompt ? { prompt } : {})
     })
     if ('error' in launched) {
-      return launched
+      console.warn(
+        '[research-branch] the copy was made but its chat did not start:',
+        launched.error
+      )
+      return { error: researchChatBranchLaunchFailedText() }
     }
     if (request.at === 'message' && request.edit) {
       returnMessageToComposer(
@@ -184,7 +204,11 @@ export async function branchResearchChat(
     return { sessionId: launched.sessionId, name }
   } catch (cause) {
     return {
-      error: `This chat could not be copied. ${cause instanceof Error ? cause.message : String(cause)}`
+      error: translate(
+        'research.chatBranches.copyFailed',
+        'This chat could not be copied. {{reason}}',
+        { reason: cause instanceof Error ? cause.message : String(cause) }
+      )
     }
   } finally {
     pending.delete(key)

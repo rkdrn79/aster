@@ -84,7 +84,8 @@ export function structuredSessionNotices({
   composerError,
   claudeSignIn = null,
   availability = null,
-  hostPermission = null
+  hostPermission = null,
+  onResend = null
 }: {
   launch: {
     lifecycle: StructuredAgentSessionLaunchLifecycle | null
@@ -99,6 +100,8 @@ export function structuredSessionNotices({
   availability?: NativeChatComposerNotice | null
   /** Why this chat's host may not take a turn, from `useNativeChatHostPermissionGate`. */
   hostPermission?: NativeChatComposerNotice | null
+  /** Sends the composer again; given when the returned message never left this computer. */
+  onResend?: (() => void) | null
 }): NativeChatComposerNotice[] {
   // A host held for its permission mode already says why nothing starts; Retry returns with it.
   const launchNotice = nativeChatLaunchNotice({
@@ -118,7 +121,16 @@ export function structuredSessionNotices({
             key: 'session',
             kind: 'error' as const,
             text: sessionError,
-            ...(launchNotice ? { action: launchNotice.action } : {})
+            ...(launchNotice
+              ? { action: launchNotice.action }
+              : onResend
+                ? {
+                    action: {
+                      label: translate('components.native-chat.notices.resend', 'Send again'),
+                      onClick: onResend
+                    }
+                  }
+                : {})
           }
         ]
       : []),

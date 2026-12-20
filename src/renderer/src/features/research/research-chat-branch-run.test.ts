@@ -22,7 +22,8 @@ const mocks = vi.hoisted(
 )
 
 vi.mock('@/runtime/structured-agent-session-branch-client', () => ({
-  supportsStructuredAgentSessionBranch: mocks.supports,
+  structuredAgentSessionBranchSupport: async () =>
+    (await Reflect.apply(mocks.supports, undefined, [])) ? 'supported' : 'unsupported',
   prepareStructuredAgentSessionBranch: mocks.prepare
 }))
 vi.mock('./research-chat-launch', () => ({ launchResearchChat: mocks.launch }))

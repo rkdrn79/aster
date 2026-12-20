@@ -171,4 +171,6 @@ export type NativeChatComposerHandle = {
   pasteFromClipboard: () => void
   /** Whether a node is inside the composer's own input, not merely the chat pane. */
   contains: (node: Node | null) => boolean
+  /** Sends what the composer holds, as its Send button does: a notice's Send again. */
+  submit?: () => void
 }

@@ -181,10 +181,12 @@ describe('a send whose reply was lost with the link', () => {
     mocks.item.mockResolvedValueOnce({ itemId: 'found' })
     const sent = send()
     expect(await sent.outcome).toBe('recorded')
+    // The person is waiting on it, so it skips bulk reads queued for the same server.
     expect(mocks.item).toHaveBeenCalledWith(
       target,
       SESSION,
-      agentJournalSubmissionKey(sent.clientMessageId)
+      agentJournalSubmissionKey(sent.clientMessageId),
+      { lane: 'interactive' }
     )
   })
 

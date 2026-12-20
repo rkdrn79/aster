@@ -20,6 +20,7 @@ import {
 import {
   getStructuredAgentSessionPendingSends,
   getStructuredAgentSessionSendNotice,
+  structuredAgentSessionSendNoticeCanResend,
   structuredAgentSessionSendsHeld,
   subscribeToStructuredAgentSessionPendingSends
 } from './structured-agent-session-pending-sends'
@@ -75,6 +76,9 @@ export function useStructuredAgentSessionSends(args: {
     getStructuredAgentSessionSendNotice(sessionId)
   )
   const held = useSyncExternalStore(subscribe, () => structuredAgentSessionSendsHeld(sessionId))
+  const errorCanResend = useSyncExternalStore(subscribe, () =>
+    structuredAgentSessionSendNoticeCanResend(sessionId)
+  )
 
   useEffect(() => {
     noteStructuredAgentSessionFence(sessionId, fence)
@@ -153,6 +157,8 @@ export function useStructuredAgentSessionSends(args: {
     held,
     /** Why the last message came back to the composer, until the next send. */
     error: notice,
+    /** That message never left this computer, so sending the composer again is safe. */
+    errorCanResend,
     send,
     stopSends: () => stopStructuredAgentSessionSends(sessionId)
   }

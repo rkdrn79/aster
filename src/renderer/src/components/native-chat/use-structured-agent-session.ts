@@ -279,6 +279,8 @@ export function useStructuredAgentSession(args: {
     /** Why the last message came back to the composer; a failed read is worded from
      *  `readRefusal`, never its text. */
     error: sends.error,
+    /** Send again is safe: the message that came back never left this computer. */
+    errorCanResend: sends.errorCanResend,
     /** The refusal the failed read met, while `status` is `error`. */
     readRefusal: transportEnabled ? state.readRefusal : undefined,
     hasOlder: transportEnabled && state.hasOlder,

@@ -3415,6 +3415,7 @@
         "runCompactWhenDone": "Run /compact when it's done.",
         "savedByNewerOrca": "Chats were saved by a newer Aster.",
         "sendOutcomeLost": "Aster couldn't confirm your message reached the agent. Check the chat, then send it again if needed.",
+        "serverBusy": "The server is busy, so your message hasn't been sent yet.",
         "settleEarlierMessage": "Wait for your earlier message to go through, or retry it.",
         "shrinkQueue": "Delete a queued message, or wait for one to go through, then try again.",
         "startNewChat": "Start a new chat to continue.",

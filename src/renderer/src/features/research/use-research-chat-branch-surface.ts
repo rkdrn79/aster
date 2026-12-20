@@ -14,25 +14,28 @@ import type { RuntimeClientTarget } from '../../../../shared/runtime-client-targ
 import type { Tab } from '../../../../shared/tab-types'
 import { useAppStore } from '@/store'
 import { executionHostIdForStructuredTarget } from '@/runtime/structured-agent-session-owner'
-import { supportsStructuredAgentSessionBranch } from '@/runtime/structured-agent-session-branch-client'
+import { structuredAgentSessionBranchSupport } from '@/runtime/structured-agent-session-branch-client'
 import {
   NativeChatBranchNavigationContext,
   type NativeChatBranchSurface
 } from '@/components/native-chat/native-chat-branch-context'
 import {
-  RESEARCH_CHAT_BRANCH_HOST_UPDATE,
   researchChatBranchAgentBlock,
   researchChatBranchEarlierBlock,
+  researchChatBranchHostUpdateText,
   researchChatBranchReasonCopy
 } from './research-chat-branch-copy'
 import {
-  openResearchChatHere,
   useResearchChatBranchPending,
   type ResearchChatBranchRequest,
   type ResearchChatCopyRequest
 } from './research-chat-branch-run'
 import type { NativeChatRewindSurface } from '@/components/native-chat/use-native-chat-rewind'
-import { researchChatTabLabel, runResearchChatBranch } from './research-chat-branch-actions'
+import {
+  openResearchChatOrReveal,
+  researchChatTabLabel,
+  runResearchChatBranch
+} from './research-chat-branch-actions'
 
 const EMPTY_TABS: readonly Tab[] = []
 
@@ -85,12 +88,16 @@ export function useResearchChatBranchSurface(
       (candidate) => candidate.id === tabId
     )
   )
-  const [hostSupports, setHostSupports] = useState<boolean | null>(null)
+  // Why three answers: a server that did not answer is asked again on the click, which then says
+  // it is disconnected; only one that answered without the capability needs an update.
+  const [hostSupports, setHostSupports] = useState<
+    'supported' | 'unsupported' | 'unreachable' | null
+  >(null)
   useEffect(() => {
     let current = true
-    void supportsStructuredAgentSessionBranch(target).then((supported) => {
+    void structuredAgentSessionBranchSupport(target).then((support) => {
       if (current) {
-        setHostSupports(supported)
+        setHostSupports(support)
       }
     })
     return () => {
@@ -116,9 +123,11 @@ export function useResearchChatBranchSurface(
   const latestOnly = agentSessionBranchReach(agent) === 'latest-only'
   const disabledReason =
     researchChatBranchAgentBlock(agent) ??
-    (hostSupports === false ? RESEARCH_CHAT_BRANCH_HOST_UPDATE : null) ??
-    (!scope || controller.status !== 'ready' ? 'Wait for the chat to finish connecting.' : null) ??
-    (pending ? 'Making the branch…' : null) ??
+    (hostSupports === 'unsupported' ? researchChatBranchHostUpdateText() : null) ??
+    (!scope || controller.status !== 'ready'
+      ? translate('research.chatBranches.connecting', 'Wait for the chat to finish connecting.')
+      : null) ??
+    (pending ? translate('research.chatBranches.making', 'Making the branch…') : null) ??
     (latestOnly && isWorking ? researchChatBranchReasonCopy('busy', agent) : null)
 
   return useMemo<NativeChatBranchSurface>(() => {
@@ -126,7 +135,7 @@ export function useResearchChatBranchSurface(
       if (navigation) {
         navigation.open(id)
       } else if (scope) {
-        openResearchChatHere(scope, id)
+        openResearchChatOrReveal(scope, id)
       }
     }
     const run = (request: ResearchChatBranchRequest, copy?: ResearchChatCopyRequest): void => {

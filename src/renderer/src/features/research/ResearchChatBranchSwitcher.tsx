@@ -13,20 +13,30 @@ import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { ResearchChatScope } from './research-chat-branches'
 import { useResearchChatBranchLineage } from './use-research-chat-branch-lineage'
+import { openResearchChatRevealing } from './research-chat-open-revealing'
 import { ResearchChatStatusBadge } from './ResearchChatStatusBadge'
 
 const INDENT = ['', 'pl-3', 'pl-6'] as const
 
-/** A pane's chat navigation for branches: opening one binds it to the pane's subject. Its identity
- *  holds while `open` changes, so the chat's rows keep theirs. */
+/** A pane's chat navigation for branches: opening one binds it to the pane's subject with `open`.
+ *  A relative with no tab here (closed, or never shown) is published by its host again first, as
+ *  a reopen does. Its identity holds while `open` changes, so the chat's rows keep theirs. */
 export function useResearchPaneBranchNavigation(
-  open: (sessionId: string) => void
+  scope: ResearchChatScope,
+  open: (sessionId: string) => unknown
 ): NativeChatBranchNavigation {
-  const latest = useRef(open)
+  const latest = useRef({ scope, open })
   useLayoutEffect(() => {
-    latest.current = open
+    latest.current = { scope, open }
   })
-  return useMemo(() => ({ switcher: true, open: (sessionId) => latest.current(sessionId) }), [])
+  return useMemo(
+    () => ({
+      switcher: true,
+      open: (sessionId) =>
+        void openResearchChatRevealing(latest.current.scope, sessionId, latest.current.open)
+    }),
+    []
+  )
 }
 
 /** The compact switcher a subject's pane shows when its chat has branches: the whole family, the

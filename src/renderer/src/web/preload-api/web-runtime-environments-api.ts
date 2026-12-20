@@ -147,7 +147,8 @@ export function createRuntimeEnvironmentsApi(): NonNullable<
       params,
       timeoutMs,
       expectedEnvironmentPairingRevision,
-      expectedEnvironmentRuntimeId
+      expectedEnvironmentRuntimeId,
+      lane
     }) =>
       callEnvironmentEnvelope(
         selector,
@@ -155,7 +156,8 @@ export function createRuntimeEnvironmentsApi(): NonNullable<
         params,
         timeoutMs,
         expectedEnvironmentPairingRevision,
-        expectedEnvironmentRuntimeId
+        expectedEnvironmentRuntimeId,
+        lane
       ),
     cancelSubscription: async ({ subscriptionId }) => {
       pendingSubscriptions.get(subscriptionId)?.abort()

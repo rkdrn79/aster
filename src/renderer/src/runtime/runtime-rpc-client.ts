@@ -26,6 +26,16 @@ type RuntimeCompatibilityCacheEntry = {
 
 const runtimeCompatibilityChecks = new Map<string, RuntimeCompatibilityCacheEntry>()
 
+function newRuntimeCompatibilityEntry(provenCompatible: boolean): RuntimeCompatibilityCacheEntry {
+  return {
+    check: Promise.resolve(),
+    failedAt: null,
+    provenCompatible,
+    status: null,
+    statusCheckedAt: null
+  }
+}
+
 export async function callRuntimeRpc<TResult>(
   target: RuntimeClientTarget,
   method: string,
@@ -39,6 +49,8 @@ export async function callRuntimeRpc<TResult>(
     expectedEnvironmentPairingRevision?: number
     expectedEnvironmentRuntimeId?: string
     beforeSend?: () => void
+    /** A person is waiting on it (a send's check): it skips the server's queued bulk calls. */
+    lane?: 'interactive'
   } = {}
 ): Promise<TResult> {
   if (options.signal?.aborted) {
@@ -81,7 +93,8 @@ export async function callRuntimeRpc<TResult>(
           timeoutMs: options.timeoutMs,
           signal: options.signal,
           expectedEnvironmentPairingRevision,
-          expectedEnvironmentRuntimeId: options.expectedEnvironmentRuntimeId
+          expectedEnvironmentRuntimeId: options.expectedEnvironmentRuntimeId,
+          ...(options.lane ? { lane: options.lane } : {})
         })
   return unwrapRuntimeRpcResult<TResult>(response as RuntimeRpcResponse<TResult>)
 }
@@ -98,13 +111,7 @@ export async function ensureRuntimeEnvironmentCompatible(
   if (cached) {
     return cached.check
   }
-  const entry: RuntimeCompatibilityCacheEntry = {
-    check: Promise.resolve(),
-    failedAt: null,
-    provenCompatible: false,
-    status: null,
-    statusCheckedAt: null
-  }
+  const entry = newRuntimeCompatibilityEntry(false)
   const check = (async () => {
     const response = await callRuntimeEnvironmentWithRevision({
       environmentId,
@@ -215,13 +222,7 @@ export function markRuntimeEnvironmentCompatible(environmentId: string): void {
   if (!trimmed) {
     return
   }
-  rememberRuntimeEnvironmentCompatibility(trimmed, {
-    check: Promise.resolve(),
-    failedAt: null,
-    provenCompatible: true,
-    status: null,
-    statusCheckedAt: null
-  })
+  rememberRuntimeEnvironmentCompatibility(trimmed, newRuntimeCompatibilityEntry(true))
 }
 
 export async function getRuntimeEnvironmentStatus(
@@ -229,13 +230,7 @@ export async function getRuntimeEnvironmentStatus(
   timeoutMs?: number
 ): Promise<RuntimeStatus> {
   const trimmed = environmentId.trim()
-  const entry: RuntimeCompatibilityCacheEntry = {
-    check: Promise.resolve(),
-    failedAt: null,
-    provenCompatible: false,
-    status: null,
-    statusCheckedAt: null
-  }
+  const entry = newRuntimeCompatibilityEntry(false)
   // Why: publish the in-flight probe before awaiting so concurrent cold-cache
   // capability lookups coalesce onto this one status.get (via the cache-hit path
   // in runtimeEnvironmentSupportsCapability) instead of each firing their own.

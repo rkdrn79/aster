@@ -12,7 +12,9 @@ import {
   listFigureFolder
 } from '../../../../research-harness/research-figures-model.mjs'
 import { plotFilePaths } from '../../../../research-harness/research-figures-plot-files.mjs'
+import { forEachWithConcurrency, mapWithConcurrency } from '../../../../shared/map-with-concurrency'
 import {
+  isMissingProjectFile,
   listProjectDirectory,
   projectFileSignature,
   readProjectText,
@@ -30,10 +32,16 @@ export type FigureListingSnapshot = {
   manuscriptSignature: string
 }
 
-async function signatureOf(owner: ProjectFileOwner, path: string): Promise<string> {
+/** Stats in flight at once per listing: a project with hundreds of figures must not put a stat for
+ *  each in its server's call queue at the same moment. */
+const SIGNATURE_READS_AT_ONCE = 4
+
+/** A file's size:mtime, `''` when it does not exist, and null when its host could not say (busy or
+ *  out of reach), which proves nothing about the file. */
+async function signatureOf(owner: ProjectFileOwner, path: string): Promise<string | null> {
   return projectFileSignature(owner, path).then(
     (stat) => stat.signature,
-    () => ''
+    (error: unknown) => (isMissingProjectFile(error) ? '' : null)
   )
 }
 
@@ -43,12 +51,11 @@ async function readPublications(
 ): Promise<Record<string, FigurePublication>> {
   const folder = `${work}/published`
   const entries = (await listProjectDirectory(owner, folder).catch(() => null)) ?? []
-  const records = await Promise.all(
-    entries
-      .filter((entry) => entry.name.endsWith('.json'))
-      .map((entry) =>
-        readProjectText(owner, `${folder}/${entry.name}`).then(parsePublicationRecord, () => null)
-      )
+  const records = await mapWithConcurrency(
+    entries.filter((entry) => entry.name.endsWith('.json')),
+    SIGNATURE_READS_AT_ONCE,
+    (entry) =>
+      readProjectText(owner, `${folder}/${entry.name}`).then(parsePublicationRecord, () => null)
   )
   return Object.fromEntries(
     records.filter((record) => record !== null).map((record) => [record.slug, record])
@@ -74,7 +81,9 @@ export function plotSignaturePaths(plot: ListedPlot, manuscript: string): string
 export async function readFigureListing(
   owner: ProjectFileOwner,
   folders: { work: string; paper: string },
-  manuscript: string
+  manuscript: string,
+  /** The last pass's signatures: a stat that fails now keeps the one it had. */
+  previous: Readonly<Record<string, string>> = {}
 ): Promise<FigureListingSnapshot> {
   const [workEntries, sourceEntries, paperEntries] = await Promise.all([
     listProjectDirectory(owner, folders.work),
@@ -102,13 +111,11 @@ export async function readFigureListing(
     ...listing.others.map((entry) => `${entry.folder}/${entry.name}`)
   ]
   const signatures: Record<string, string> = {}
-  await Promise.all(
-    paths.map(async (path) => {
-      signatures[path] = await signatureOf(owner, path)
-    })
-  )
+  await forEachWithConcurrency(paths, SIGNATURE_READS_AT_ONCE, async (path) => {
+    signatures[path] = (await signatureOf(owner, path)) ?? previous[path] ?? ''
+  })
   const [manuscriptSignature, publications] = await Promise.all([
-    signatureOf(owner, manuscript),
+    signatureOf(owner, manuscript).then((signature) => signature ?? previous[manuscript] ?? ''),
     readPublications(owner, folders.work)
   ])
   return { listing, signatures, publications, manuscriptSignature }

@@ -1,5 +1,11 @@
 /** Reads `length` bytes at `offset`; must return exactly that many bytes. */
-export type RangedFileBlockReader = (offset: number, length: number) => Promise<Uint8Array>
+/** `signal` aborts once the file is given up on, so a block still waiting for its turn is never
+ *  sent. */
+export type RangedFileBlockReader = (
+  offset: number,
+  length: number,
+  signal?: AbortSignal
+) => Promise<Uint8Array>
 
 export type RangedFileProgress = { loaded: number; total: number }
 
@@ -93,6 +99,7 @@ export function createRangedFile({
   let filling = false
   let failure: unknown = null
   const done = Promise.withResolvers<Uint8Array<ArrayBuffer>>()
+  const givenUp = new AbortController()
   // Why: a caller that never awaits `complete` must not see an unhandled rejection on abort.
   done.promise.catch(() => {})
 
@@ -102,6 +109,7 @@ export function createRangedFile({
       return
     }
     failure = error ?? new RangedFileAbortedError()
+    givenUp.abort(failure)
     urgent.length = 0
     filling = false
     for (const list of waiters.values()) {
@@ -174,7 +182,7 @@ export function createRangedFile({
     let lastError: unknown = null
     for (let attempt = 0; attempt < READ_ATTEMPTS && failure === null; attempt += 1) {
       try {
-        const chunk = await readBlock(offset, length)
+        const chunk = await readBlock(offset, length, givenUp.signal)
         if (chunk.length !== length) {
           throw new RangedFileChangedError()
         }

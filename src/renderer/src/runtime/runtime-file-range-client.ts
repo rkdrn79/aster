@@ -12,6 +12,8 @@ import { toRuntimeWorktreeSelector } from './runtime-worktree-selector'
 import { captureRuntimeEnvironmentRequestRevision } from './runtime-environment-revision'
 import { PRODUCT_NAME } from '../../../shared/product-brand'
 import { decodeBase64Bytes } from '@/lib/fast-base64'
+import { PrioritySemaphore } from '../../../shared/priority-semaphore'
+import { throwIfSignalAborted } from '../../../shared/abort-signal-reason'
 
 /** Under `files.readChunk`'s 512 KiB cap (hosts since September), and a multiple of 3 so its
  *  base64 carries no padding. Local IPC keeps the stricter shared range cap. */
@@ -70,20 +72,43 @@ export function statRemoteRuntimeFile(
   )
 }
 
-export function readRemoteRuntimeFileChunk(
+// Why per server: every open PDF, preview and thumbnail reads its own blocks four at a time, and
+// together they must leave the server's call queue room for everything else. A read still waiting
+// here when its reader gives up (viewer closed, file changed) leaves without ever being sent.
+const REMOTE_CHUNK_READS_PER_ENVIRONMENT = 6
+const environmentChunkReads = new Map<string, PrioritySemaphore>()
+
+function environmentChunkPermits(environmentId: string): PrioritySemaphore {
+  let permits = environmentChunkReads.get(environmentId)
+  if (!permits) {
+    permits = new PrioritySemaphore(REMOTE_CHUNK_READS_PER_ENVIRONMENT)
+    environmentChunkReads.set(environmentId, permits)
+  }
+  return permits
+}
+
+export async function readRemoteRuntimeFileChunk(
   remote: RuntimeRemoteFileAddress,
   offset: number,
-  length: number
+  length: number,
+  signal?: AbortSignal
 ): Promise<RuntimeFileReadChunkResult> {
-  return callRuntimeRpc<RuntimeFileReadChunkResult>(
-    remote.target,
-    'files.readChunk',
-    { worktree: remote.worktree, relativePath: remote.relativePath, offset, length },
-    {
-      timeoutMs: 60_000,
-      expectedEnvironmentPairingRevision: remote.expectedEnvironmentPairingRevision
-    }
-  )
+  const release = await environmentChunkPermits(remote.target.environmentId).acquire(0, signal)
+  try {
+    throwIfSignalAborted(signal)
+    // Not given the signal: an abortable call takes the subscription path around the call queue.
+    return await callRuntimeRpc<RuntimeFileReadChunkResult>(
+      remote.target,
+      'files.readChunk',
+      { worktree: remote.worktree, relativePath: remote.relativePath, offset, length },
+      {
+        timeoutMs: 60_000,
+        expectedEnvironmentPairingRevision: remote.expectedEnvironmentPairingRevision
+      }
+    )
+  } finally {
+    release()
+  }
 }
 
 export async function statRuntimeReadTarget(
@@ -103,14 +128,15 @@ export async function statRuntimeReadTarget(
 export async function readRuntimeFileRange(
   args: RuntimeFileReadArgs,
   offset: number,
-  length: number
+  length: number,
+  signal?: AbortSignal
 ): Promise<Uint8Array<ArrayBuffer>> {
   validateFileRangeRequest(offset, length)
   const remote = rangeReadTarget(args)
   let result: RuntimeFileReadChunkResult
   try {
     result = remote
-      ? await readRemoteRuntimeFileChunk(remote, offset, length)
+      ? await readRemoteRuntimeFileChunk(remote, offset, length, signal)
       : await window.api.fs.readFileChunk({
           filePath: args.filePath,
           connectionId: args.connectionId,
@@ -138,7 +164,8 @@ export type RuntimeFileBlockReader = {
   remote: boolean
   blockBytes: number
   concurrency: number
-  read: (offset: number, length: number) => Promise<Uint8Array<ArrayBuffer>>
+  /** `signal`: the reader gave up, so a block still waiting for its turn is never sent. */
+  read: (offset: number, length: number, signal?: AbortSignal) => Promise<Uint8Array<ArrayBuffer>>
 }
 
 /** Whole-file reads in blocks: larger ones over a paired runtime, pinned to its current pairing. */
@@ -149,7 +176,7 @@ export function runtimeFileBlockReader(args: RuntimeFileReadArgs): RuntimeFileBl
       remote: false,
       blockBytes: MAX_FILE_RANGE_READ_BYTES,
       concurrency: LOCAL_FILE_BLOCK_CONCURRENCY,
-      read: (offset, length) => readRuntimeFileRange(args, offset, length)
+      read: (offset, length, signal) => readRuntimeFileRange(args, offset, length, signal)
     }
   }
   const remote: RuntimeRemoteFileAddress = {
@@ -163,8 +190,8 @@ export function runtimeFileBlockReader(args: RuntimeFileReadArgs): RuntimeFileBl
     remote: true,
     blockBytes: REMOTE_FILE_BLOCK_BYTES,
     concurrency: REMOTE_FILE_BLOCK_CONCURRENCY,
-    read: async (offset, length) => {
-      const result = await readRemoteRuntimeFileChunk(remote, offset, length)
+    read: async (offset, length, signal) => {
+      const result = await readRemoteRuntimeFileChunk(remote, offset, length, signal)
       const bytes = decodeBase64Bytes(result.contentBase64)
       if (bytes.length !== result.bytesRead) {
         throw new Error('The host returned an invalid file chunk.')

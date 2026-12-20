@@ -19060,6 +19060,7 @@
         "notAvailable": "This isn't available in this chat.",
         "cannotRunHere": "Aster can't run this agent in a chat here.",
         "unreachable": "Aster couldn't reach the agent.",
+        "serverBusy": "The server is busy, so your message hasn't been sent yet.",
         "recordFailed": "Aster couldn't save this to the chat's history.",
         "attachmentExpired": "This attachment expired.",
         "reattachFile": "Remove it and attach it again.",
@@ -19149,6 +19150,7 @@
         "continuedOutsideRewound": "Continued outside this chat. Earlier replies above are no longer in this conversation's history.",
         "stoppedBeforeStart": "Stopped manually",
         "dismiss": "Dismiss",
+        "resend": "Send again",
         "copyError": "Copy error",
         "orcaStopUpdate": "Aster on {{machine}} restarted for an update while this response was in progress.",
         "orcaStopQuit": "Aster on {{machine}} was closed while this response was in progress.",
@@ -23552,7 +23554,6 @@
       "branchedFrom": "Branched from",
       "forkedFrom": "Forked from",
       "subtaskOf": "Subtask of",
-      "closed": "That chat is closed, so it cannot be opened from here",
       "open": "Open {{label}}",
       "message": "message {{number}}",
       "count": "Branches ({{count}})",
@@ -23564,7 +23565,31 @@
         "needsYou": "Needs you",
         "done": "Done"
       },
-      "imagesWait": "This message has images, so it waits in the new chat to send"
+      "imagesWait": "This message has images, so it waits in the new chat to send",
+      "reason": {
+        "unsupported": "{{agent}} chats can't branch yet.",
+        "unsupportedVersion": "{{agent}} on this server can't copy chats (version {{version}}). Update {{agent}} there.",
+        "latestOnly": "{{agent}} chats can branch only from the latest message.",
+        "invalidTarget": "A branch can't start at this message. Try the agent's reply before it.",
+        "notSaved": "{{agent}} hasn't saved this chat yet. Try again after it replies.",
+        "busy": "Wait for the agent to finish, then branch.",
+        "refused": "{{agent}} couldn't copy this chat. Nothing was changed.",
+        "refusedVersion": "{{agent}} couldn't copy this chat (version {{version}}). Nothing was changed."
+      },
+      "hostUpdate": "Update Aster on this server to branch its chats.",
+      "offline": "The server isn't connected. Try again once it is.",
+      "launchFailed": "The copy was made, but its new chat didn't start. This chat is unchanged.",
+      "alreadyCopying": "A copy of this chat is already being made.",
+      "copyFailed": "This chat could not be copied. {{reason}}",
+      "connecting": "Wait for the chat to finish connecting.",
+      "making": "Making the branch…",
+      "forkedTo": "Forked to {{name}}",
+      "openFork": "Open",
+      "cannotCopyHere": "This chat can't be copied here.",
+      "openFailed": {
+        "gone": "This chat was deleted.",
+        "offline": "The server isn't connected, so this chat can't open now."
+      }
     },
     "rebuttal": {
       "paperChange": {
@@ -24675,7 +24700,6 @@
         "fromChat": "From chat {{title}}",
         "conversation": "conversation",
         "openChat": "Open the chat this paper came from",
-        "chatGone": "That chat is not open in this project anymore",
         "askedForBy": "Asked for by {{agent}}",
         "addedByAgent": "Added by an agent",
         "askedBy": "asked by {{agent}}",

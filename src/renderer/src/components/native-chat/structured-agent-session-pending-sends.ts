@@ -36,6 +36,9 @@ type SessionSends = {
   entries: readonly StructuredAgentSessionPendingSend[]
   /** Why the last message went back to the composer; cleared by the next send. */
   notice: string | null
+  /** That message never left this computer (the server was busy or out of reach), so sending the
+   *  composer again is safe. Cleared with any new notice. */
+  noticeCanResend: boolean
   /** Writes that keep every send out meanwhile: a /clear, whose host refuses them. */
   holds: number
   listeners: Set<() => void>
@@ -50,6 +53,7 @@ function sessionSends(sessionId: string): SessionSends {
     state = {
       entries: EMPTY_STRUCTURED_AGENT_SESSION_SENDS,
       notice: null,
+      noticeCanResend: false,
       holds: 0,
       listeners: new Set()
     }
@@ -63,7 +67,7 @@ export function publishStructuredAgentSessionSends(
   change: Partial<Omit<SessionSends, 'listeners'>>
 ): void {
   const state = sessionSends(sessionId)
-  Object.assign(state, change)
+  Object.assign(state, 'notice' in change ? { noticeCanResend: false } : {}, change)
   for (const listener of state.listeners) {
     listener()
   }
@@ -129,6 +133,12 @@ export function holdStructuredAgentSessionSends(sessionId: string): () => void {
 
 export function getStructuredAgentSessionSendNotice(sessionId: string): string | null {
   return sessions.get(sessionId)?.notice ?? null
+}
+
+/** The notice is about a message that never left this computer, so Send again is offered. */
+export function structuredAgentSessionSendNoticeCanResend(sessionId: string): boolean {
+  const state = sessions.get(sessionId)
+  return state?.notice != null && state.noticeCanResend
 }
 
 /** Says once, on the chat's line, why text came back to its composer. */

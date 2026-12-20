@@ -1,26 +1,58 @@
 import { abortSignalReason } from './abort-signal-reason'
+import { RuntimeRpcCallFifo } from './runtime-rpc-call-fifo'
 import { REMOTE_RUNTIME_MAX_PREPARED_RPC_BYTES } from './remote-runtime-memory-limits'
+import {
+  isLongWaitRuntimeMethod,
+  runtimeRpcCallLane,
+  type RuntimeRpcCallLane,
+  type RuntimeRpcCallLaneHint
+} from './runtime-rpc-call-lanes'
+import {
+  RuntimeRpcCallQueueAccounting,
+  type RuntimeRpcQueueOverloadScope,
+  type RuntimeRpcQueuePressureListener
+} from './runtime-rpc-call-queue-accounting'
+
+export { isBackgroundRuntimeMethod } from './runtime-rpc-call-lanes'
 
 const DEFAULT_REMOTE_RUNTIME_CALL_CONCURRENCY = 8
 const DEFAULT_REMOTE_RUNTIME_BACKGROUND_CALL_CONCURRENCY = 2
+/** Interactive calls run in slots of their own, on top of the bulk lanes' slots. */
+const DEFAULT_REMOTE_RUNTIME_INTERACTIVE_CALL_CONCURRENCY = 4
 export const RUNTIME_RPC_MAX_QUEUED_CALLS_PER_SELECTOR = 256
 export const RUNTIME_RPC_MAX_QUEUED_CALLS_TOTAL = 2_048
+/** A person makes these one at a time; a server holding this many unsent is not answering. */
+export const RUNTIME_RPC_MAX_QUEUED_INTERACTIVE_CALLS_PER_SELECTOR = 64
 export const RUNTIME_RPC_QUEUE_OVERLOAD_CODE = 'runtime_rpc_queue_overloaded'
 
 export class RuntimeRpcCallQueueOverloadError extends Error {
   readonly code = RUNTIME_RPC_QUEUE_OVERLOAD_CODE
 
-  constructor(readonly scope: 'selector' | 'global' | 'memory') {
+  constructor(readonly scope: RuntimeRpcQueueOverloadScope) {
     super('Remote runtime call queue is full; retry after current calls finish.')
     this.name = 'RuntimeRpcCallQueueOverloadError'
   }
 }
 
-type QueuedRuntimeCall<T> = {
-  background: boolean
+export type RuntimeRpcCallQueueOptions = {
+  interactiveConcurrency?: number
+  maxInteractiveQueuedPerSelector?: number
+  /** Bytes interactive calls may retain, apart from the bulk lanes' budget. */
+  maxInteractiveRetainedBytes?: number
+  onPressure?: RuntimeRpcQueuePressureListener
+  warningDepth?: number
+  recoveredDepth?: number
+}
+
+type AnyQueuedCall = {
+  selector: string
+  method: string
+  /** Identical reads asked while this one waits share its answer. */
+  joinKey?: string
+  lane: RuntimeRpcCallLane
   retainedBytes: number
-  run: () => Promise<T>
-  resolve: (value: T) => void
+  /** Runs the caller's work and settles its promise with the outcome; never rejects itself. */
+  runAndSettle: () => Promise<void>
   reject: (error: unknown) => void
   started: boolean
   signal?: AbortSignal
@@ -28,238 +60,266 @@ type QueuedRuntimeCall<T> = {
 }
 
 type RuntimeCallQueue = {
+  /** Running bulk (foreground and background) calls; interactive ones count apart. */
   active: number
   backgroundActive: number
-  foreground: (QueuedRuntimeCall<unknown> | undefined)[]
-  foregroundHead: number
-  background: (QueuedRuntimeCall<unknown> | undefined)[]
-  backgroundHead: number
-}
-
-export function isBackgroundRuntimeMethod(method: string): boolean {
-  return (
-    method === 'hostedReview.forBranch' ||
-    method === 'github.prForBranch' ||
-    method === 'github.listWorkItems' ||
-    method === 'github.countWorkItems' ||
-    method === 'git.status' ||
-    method === 'git.history' ||
-    method === 'git.conflictOperation' ||
-    method === 'git.branchCompare' ||
-    method === 'git.upstreamStatus' ||
-    method === 'worktree.prefetchCreateBase'
-  )
-}
-
-// Why its own lane: these reply only when slow host work finishes (worktree.rm when Git has deleted
-// the checkout, a model catalog read that waits on the first listing), so they would hold the
-// foreground slots listing refreshes and sends need; the background lane's slots belong to status.
-function isLongWaitRuntimeMethod(method: string): boolean {
-  return method === 'worktree.rm' || method === 'agentSession.modelCatalog'
+  interactiveActive: number
+  lanes: Record<RuntimeRpcCallLane, RuntimeRpcCallFifo<AnyQueuedCall>>
+  /** Joinable reads not yet started, by join key, with the promise their callers share. */
+  waiting: Map<string, { call: AnyQueuedCall; settled: Promise<unknown> }>
 }
 
 export class RuntimeRpcCallQueuePool {
   private readonly queues = new Map<string, RuntimeCallQueue>()
+  private readonly accounting: RuntimeRpcCallQueueAccounting
+  private readonly interactiveConcurrency: number
+  private readonly maxInteractiveQueuedPerSelector: number
+  private readonly maxInteractiveRetainedBytes: number
+  /** Queued bulk calls across every server; interactive ones are capped per server instead. */
   private queuedCallCount = 0
   private retainedCallBytes = 0
+  private retainedInteractiveBytes = 0
 
   constructor(
     private readonly concurrency = DEFAULT_REMOTE_RUNTIME_CALL_CONCURRENCY,
     private readonly backgroundConcurrency = DEFAULT_REMOTE_RUNTIME_BACKGROUND_CALL_CONCURRENCY,
     private readonly maxQueuedPerSelector = RUNTIME_RPC_MAX_QUEUED_CALLS_PER_SELECTOR,
     private readonly maxQueuedTotal = RUNTIME_RPC_MAX_QUEUED_CALLS_TOTAL,
-    private readonly maxRetainedBytes = REMOTE_RUNTIME_MAX_PREPARED_RPC_BYTES
-  ) {}
+    private readonly maxRetainedBytes = REMOTE_RUNTIME_MAX_PREPARED_RPC_BYTES,
+    options: RuntimeRpcCallQueueOptions = {}
+  ) {
+    this.interactiveConcurrency =
+      options.interactiveConcurrency ?? DEFAULT_REMOTE_RUNTIME_INTERACTIVE_CALL_CONCURRENCY
+    this.maxInteractiveQueuedPerSelector =
+      options.maxInteractiveQueuedPerSelector ??
+      RUNTIME_RPC_MAX_QUEUED_INTERACTIVE_CALLS_PER_SELECTOR
+    this.maxInteractiveRetainedBytes =
+      options.maxInteractiveRetainedBytes ?? Math.floor(maxRetainedBytes / 4)
+    this.accounting = new RuntimeRpcCallQueueAccounting(
+      options.onPressure,
+      options.warningDepth,
+      options.recoveredDepth
+    )
+  }
 
   enqueue<T>(
     selector: string,
     method: string,
     run: () => Promise<T>,
     retainedBytes = 0,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    options: { lane?: RuntimeRpcCallLaneHint; joinKey?: string | null } = {}
   ): Promise<T> {
     if (signal?.aborted) {
       return Promise.reject(abortSignalReason(signal))
     }
+    const lane = runtimeRpcCallLane(method, options.lane)
     // Same concurrency bound, counted apart from the selector's other calls; global caps still apply.
-    const queueKey = isLongWaitRuntimeMethod(method) ? `${selector}\u0000long-wait` : selector
-    if (this.queuedCallCount >= this.maxQueuedTotal) {
-      return Promise.reject(new RuntimeRpcCallQueueOverloadError('global'))
+    const queueKey =
+      lane !== 'interactive' && isLongWaitRuntimeMethod(method)
+        ? `${selector}\u0000long-wait`
+        : selector
+    // A caller that can cancel keeps its own call, so another's abort never ends it.
+    const joinKey = signal ? undefined : (options.joinKey ?? undefined)
+    const joined = joinKey ? this.queues.get(queueKey)?.waiting.get(joinKey) : undefined
+    if (joined) {
+      this.accounting.joined(selector)
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: one join key is one method with one set of arguments, so the waiting call answers with this caller's T.
+      return joined.settled as Promise<T>
     }
-    const existingQueue = this.queues.get(queueKey)
-    if (existingQueue && this.queuedCount(existingQueue) >= this.maxQueuedPerSelector) {
-      return Promise.reject(new RuntimeRpcCallQueueOverloadError('selector'))
-    }
-    if (
-      !Number.isSafeInteger(retainedBytes) ||
-      retainedBytes < 0 ||
-      this.retainedCallBytes + retainedBytes > this.maxRetainedBytes
-    ) {
-      return Promise.reject(new RuntimeRpcCallQueueOverloadError('memory'))
+    const scope = this.admissionFailure(queueKey, lane, retainedBytes)
+    if (scope) {
+      this.accounting.rejected(selector, method, scope)
+      return Promise.reject(new RuntimeRpcCallQueueOverloadError(scope))
     }
 
     const queue = this.getQueue(queueKey)
-    return new Promise<T>((resolve, reject) => {
-      const call: QueuedRuntimeCall<T> = {
-        background: isBackgroundRuntimeMethod(method),
+    const settled = new Promise<T>((resolve, reject) => {
+      const call: AnyQueuedCall = {
+        selector,
+        method,
+        ...(joinKey ? { joinKey } : {}),
+        lane,
         retainedBytes,
-        run,
-        resolve,
+        runAndSettle: () => {
+          let work: Promise<T>
+          try {
+            work = run()
+          } catch (error) {
+            // Why: callers rely on queued work starting immediately, but sync
+            // validation errors must still flow through the cleanup path.
+            work = Promise.reject(error)
+          }
+          return work.then(resolve, reject)
+        },
         reject,
         started: false,
         signal
       }
-      const targetQueue = call.background ? queue.background : queue.foreground
-      targetQueue.push(call as QueuedRuntimeCall<unknown>)
-      this.queuedCallCount += 1
-      this.retainedCallBytes += retainedBytes
+      queue.lanes[lane].push(call)
+      if (lane !== 'interactive') {
+        this.queuedCallCount += 1
+      }
+      this.retain(call, 1)
+      this.accounting.queued(selector, method, lane)
       if (signal) {
         call.onAbort = () => this.cancelQueuedCall(queueKey, queue, call)
         signal.addEventListener('abort', call.onAbort, { once: true })
       }
-      this.pump(queueKey, queue)
+      if (joinKey) {
+        queue.waiting.set(joinKey, { call, settled: Promise.resolve() })
+      }
     })
+    const waiting = joinKey ? queue.waiting.get(joinKey) : undefined
+    if (waiting) {
+      waiting.settled = settled
+    }
+    this.pump(queueKey, queue)
+    return settled
   }
 
-  private getQueue(selector: string): RuntimeCallQueue {
-    let queue = this.queues.get(selector)
+  /** What one server's queue holds now, busiest methods first. */
+  snapshot(selector: string): ReturnType<RuntimeRpcCallQueueAccounting['snapshot']> {
+    return this.accounting.snapshot(selector)
+  }
+
+  private admissionFailure(
+    queueKey: string,
+    lane: RuntimeRpcCallLane,
+    retainedBytes: number
+  ): RuntimeRpcQueueOverloadScope | null {
+    if (!Number.isSafeInteger(retainedBytes) || retainedBytes < 0) {
+      return 'memory'
+    }
+    const lanes = this.queues.get(queueKey)?.lanes
+    if (lane === 'interactive') {
+      if ((lanes?.interactive.size ?? 0) >= this.maxInteractiveQueuedPerSelector) {
+        return 'interactive'
+      }
+      return this.retainedInteractiveBytes + retainedBytes > this.maxInteractiveRetainedBytes
+        ? 'memory'
+        : null
+    }
+    if (this.queuedCallCount >= this.maxQueuedTotal) {
+      return 'global'
+    }
+    if (
+      (lanes?.foreground.size ?? 0) + (lanes?.background.size ?? 0) >=
+      this.maxQueuedPerSelector
+    ) {
+      return 'selector'
+    }
+    return this.retainedCallBytes + retainedBytes > this.maxRetainedBytes ? 'memory' : null
+  }
+
+  /** Counts a call's inputs into (`1`) or out of (`-1`) its lane's byte budget. */
+  private retain(call: AnyQueuedCall, direction: 1 | -1): void {
+    const delta = direction * call.retainedBytes
+    if (call.lane === 'interactive') {
+      this.retainedInteractiveBytes = Math.max(0, this.retainedInteractiveBytes + delta)
+    } else {
+      this.retainedCallBytes = Math.max(0, this.retainedCallBytes + delta)
+    }
+  }
+
+  private getQueue(queueKey: string): RuntimeCallQueue {
+    let queue = this.queues.get(queueKey)
     if (!queue) {
       queue = {
         active: 0,
         backgroundActive: 0,
-        foreground: [],
-        foregroundHead: 0,
-        background: [],
-        backgroundHead: 0
+        interactiveActive: 0,
+        lanes: {
+          interactive: new RuntimeRpcCallFifo(),
+          foreground: new RuntimeRpcCallFifo(),
+          background: new RuntimeRpcCallFifo()
+        },
+        waiting: new Map()
       }
-      this.queues.set(selector, queue)
+      this.queues.set(queueKey, queue)
     }
     return queue
   }
 
-  private pump(selector: string, queue: RuntimeCallQueue): void {
+  private pump(queueKey: string, queue: RuntimeCallQueue): void {
+    // Interactive calls first, in their own slots: bulk calls holding every slot cannot hold them.
+    while (queue.interactiveActive < this.interactiveConcurrency) {
+      const call = queue.lanes.interactive.take()
+      if (!call) {
+        break
+      }
+      this.start(queueKey, queue, call)
+    }
     while (queue.active < this.concurrency) {
-      let call = this.takeForeground(queue)
+      let call = queue.lanes.foreground.take()
       if (!call && queue.backgroundActive < this.backgroundConcurrency) {
-        call = this.takeBackground(queue)
+        call = queue.lanes.background.take()
       }
       if (!call) {
         break
       }
-
-      call.started = true
-      if (call.signal && call.onAbort) {
-        call.signal.removeEventListener('abort', call.onAbort)
-      }
-
-      queue.active += 1
-      if (call.background) {
-        queue.backgroundActive += 1
-      }
-      // Why: runtime streams and worktree actions share transport capacity with
-      // per-card status refreshes, so decorative calls must not stampede it.
-      let runPromise: Promise<unknown>
-      try {
-        runPromise = call.run()
-      } catch (error) {
-        // Why: callers rely on queued work starting immediately, but sync
-        // validation errors must still flow through the cleanup path.
-        runPromise = Promise.reject(error)
-      }
-      void runPromise.then(call.resolve, call.reject).finally(() => {
-        this.retainedCallBytes = Math.max(0, this.retainedCallBytes - call.retainedBytes)
-        queue.active = Math.max(0, queue.active - 1)
-        if (call.background) {
-          queue.backgroundActive = Math.max(0, queue.backgroundActive - 1)
-        }
-        if (queue.active === 0 && this.isEmpty(queue)) {
-          this.queues.delete(selector)
-          return
-        }
-        this.pump(selector, queue)
-      })
+      this.queuedCallCount = Math.max(0, this.queuedCallCount - 1)
+      this.start(queueKey, queue, call)
     }
   }
 
-  private cancelQueuedCall<T>(
-    selector: string,
-    queue: RuntimeCallQueue,
-    call: QueuedRuntimeCall<T>
-  ): void {
-    if (call.started || !call.signal) {
+  private start(queueKey: string, queue: RuntimeCallQueue, call: AnyQueuedCall): void {
+    call.started = true
+    if (call.joinKey && queue.waiting.get(call.joinKey)?.call === call) {
+      queue.waiting.delete(call.joinKey)
+    }
+    if (call.signal && call.onAbort) {
+      call.signal.removeEventListener('abort', call.onAbort)
+    }
+    this.slots(queue, call, 1)
+    this.accounting.started(call.selector, call.method, call.lane)
+    // Why: runtime streams and worktree actions share transport capacity with
+    // per-card status refreshes, so decorative calls must not stampede it.
+    void call.runAndSettle().finally(() => {
+      this.retain(call, -1)
+      this.slots(queue, call, -1)
+      this.accounting.finished(call.selector, call.method)
+      this.settle(queueKey, queue)
+    })
+  }
+
+  private slots(queue: RuntimeCallQueue, call: AnyQueuedCall, direction: 1 | -1): void {
+    if (call.lane === 'interactive') {
+      queue.interactiveActive = Math.max(0, queue.interactiveActive + direction)
       return
     }
-    const targetQueue = call.background ? queue.background : queue.foreground
-    const head = call.background ? queue.backgroundHead : queue.foregroundHead
-    const index = targetQueue.indexOf(call as QueuedRuntimeCall<unknown>, head)
-    if (index === -1) {
+    queue.active = Math.max(0, queue.active + direction)
+    if (call.lane === 'background') {
+      queue.backgroundActive = Math.max(0, queue.backgroundActive + direction)
+    }
+  }
+
+  private settle(queueKey: string, queue: RuntimeCallQueue): void {
+    if (queue.active === 0 && queue.interactiveActive === 0 && this.isEmpty(queue)) {
+      this.queues.delete(queueKey)
       return
     }
-    targetQueue.splice(index, 1)
-    this.queuedCallCount = Math.max(0, this.queuedCallCount - 1)
-    this.retainedCallBytes = Math.max(0, this.retainedCallBytes - call.retainedBytes)
+    this.pump(queueKey, queue)
+  }
+
+  private cancelQueuedCall(queueKey: string, queue: RuntimeCallQueue, call: AnyQueuedCall): void {
+    if (call.started || !call.signal || !queue.lanes[call.lane].remove(call)) {
+      return
+    }
+    if (call.lane !== 'interactive') {
+      this.queuedCallCount = Math.max(0, this.queuedCallCount - 1)
+    }
+    this.retain(call, -1)
+    this.accounting.cancelled(call.selector, call.method, call.lane)
     call.reject(abortSignalReason(call.signal))
-    if (queue.active === 0 && this.isEmpty(queue)) {
-      this.queues.delete(selector)
-      return
-    }
-    this.pump(selector, queue)
-  }
-
-  private takeForeground(queue: RuntimeCallQueue): QueuedRuntimeCall<unknown> | undefined {
-    if (queue.foregroundHead >= queue.foreground.length) {
-      return undefined
-    }
-    const call = queue.foreground[queue.foregroundHead]
-    queue.foreground[queue.foregroundHead] = undefined
-    queue.foregroundHead += 1
-    this.queuedCallCount = Math.max(0, this.queuedCallCount - 1)
-    this.compactForeground(queue)
-    return call
-  }
-
-  private takeBackground(queue: RuntimeCallQueue): QueuedRuntimeCall<unknown> | undefined {
-    if (queue.backgroundHead >= queue.background.length) {
-      return undefined
-    }
-    const call = queue.background[queue.backgroundHead]
-    queue.background[queue.backgroundHead] = undefined
-    queue.backgroundHead += 1
-    this.queuedCallCount = Math.max(0, this.queuedCallCount - 1)
-    this.compactBackground(queue)
-    return call
-  }
-
-  private compactForeground(queue: RuntimeCallQueue): void {
-    if (queue.foregroundHead <= 32 || queue.foregroundHead * 2 < queue.foreground.length) {
-      return
-    }
-    // Head indexes avoid repeated shifts; compaction bounds the consumed prefix.
-    queue.foreground.splice(0, queue.foregroundHead)
-    queue.foregroundHead = 0
-  }
-
-  private compactBackground(queue: RuntimeCallQueue): void {
-    if (queue.backgroundHead <= 32 || queue.backgroundHead * 2 < queue.background.length) {
-      return
-    }
-    queue.background.splice(0, queue.backgroundHead)
-    queue.backgroundHead = 0
+    this.settle(queueKey, queue)
   }
 
   private isEmpty(queue: RuntimeCallQueue): boolean {
     return (
-      queue.foregroundHead >= queue.foreground.length &&
-      queue.backgroundHead >= queue.background.length
-    )
-  }
-
-  private queuedCount(queue: RuntimeCallQueue): number {
-    return (
-      queue.foreground.length -
-      queue.foregroundHead +
-      queue.background.length -
-      queue.backgroundHead
+      queue.lanes.interactive.size === 0 &&
+      queue.lanes.foreground.size === 0 &&
+      queue.lanes.background.size === 0
     )
   }
 }

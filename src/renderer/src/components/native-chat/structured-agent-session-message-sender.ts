@@ -112,7 +112,11 @@ function noteAnswer(
   outcome: NonNullable<Awaited<ReturnType<typeof attemptStructuredAgentSessionSend>>>
 ): void {
   if (outcome.kind === 'not-sent') {
-    noteStructuredAgentSessionSendAnswered(clientMessageId, 'not-sent')
+    noteStructuredAgentSessionSendAnswered(
+      clientMessageId,
+      'not-sent',
+      outcome.code ? { code: outcome.code } : {}
+    )
     return
   }
   noteStructuredAgentSessionSendAnswered(clientMessageId, outcome.evidence.kind, {

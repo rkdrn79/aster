@@ -41,13 +41,23 @@ export type AgentSessionBranchCut =
  *  keeps nothing, so the branch starts empty. */
 export type AgentSessionBranchCopy =
   | { ok: true; providerSessionId: string | null }
-  | { ok: false; reason: AgentSessionBranchReason }
+  | AgentSessionBranchRefusal
+
+/** Why no copy was made. `providerVersion`: the agent CLI's version when it said no itself
+ *  ("0.179.0"), so the person can tell an old or changed CLI from a chat that can't branch. */
+export type AgentSessionBranchRefusal = {
+  ok: false
+  reason: AgentSessionBranchReason
+  providerVersion?: string
+}
 
 /** The host's answer: the copy, and how many of the chat's messages (the person's and the agent's,
  *  as the chat shows them) it keeps, which names where the branch was made. */
 export type AgentSessionBranchResult =
   | { ok: true; providerSessionId: string | null; keptMessages: number }
-  | { ok: false; reason: AgentSessionBranchReason }
+  | AgentSessionBranchRefusal
+
+const PROVIDER_VERSION_MAX = 64
 
 export function isAgentSessionBranchResult(value: unknown): value is AgentSessionBranchResult {
   if (!value || typeof value !== 'object') {
@@ -65,7 +75,13 @@ export function isAgentSessionBranchResult(value: unknown): value is AgentSessio
     )
   }
   const reason: unknown = Reflect.get(value, 'reason')
-  return ok === false && AGENT_SESSION_BRANCH_REASONS.some((known) => known === reason)
+  const version: unknown = Reflect.get(value, 'providerVersion')
+  return (
+    ok === false &&
+    AGENT_SESSION_BRANCH_REASONS.some((known) => known === reason) &&
+    (version === undefined ||
+      (typeof version === 'string' && version.length > 0 && version.length <= PROVIDER_VERSION_MAX))
+  )
 }
 
 /** How far each agent's chats can branch: from any finished message, or only from the latest. */

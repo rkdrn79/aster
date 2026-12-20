@@ -19,6 +19,26 @@ export function supportsStructuredAgentSessionBranch(
   return runtimeTargetSupportsCapability(target, STRUCTURED_AGENT_SESSION_BRANCH_RUNTIME_CAPABILITY)
 }
 
+/** The same, telling a server that did not answer (`unreachable`) from one too old to branch, so
+ *  the person is not sent to update a server that is only disconnected. */
+export async function structuredAgentSessionBranchSupport(
+  target: RuntimeClientTarget
+): Promise<'supported' | 'unsupported' | 'unreachable'> {
+  if (target.kind === 'local') {
+    return (await supportsStructuredAgentSessionBranch(target)) ? 'supported' : 'unsupported'
+  }
+  try {
+    return (await runtimeEnvironmentSupportsCapability(
+      target.environmentId,
+      STRUCTURED_AGENT_SESSION_BRANCH_RUNTIME_CAPABILITY
+    ))
+      ? 'supported'
+      : 'unsupported'
+  } catch {
+    return 'unreachable'
+  }
+}
+
 /** Whether the target's host advertises `capability`; unknown or unreachable reads as no. */
 export async function runtimeTargetSupportsCapability(
   target: RuntimeClientTarget,

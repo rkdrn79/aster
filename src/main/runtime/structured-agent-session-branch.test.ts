@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentSessionBranchCut } from '../../shared/agent-session-branch'
+import {
+  isAgentSessionBranchResult,
+  type AgentSessionBranchCopy,
+  type AgentSessionBranchCut
+} from '../../shared/agent-session-branch'
 import type { AgentSessionRecord } from '../../shared/agent-session-record'
 import { claudeProviderHandle } from '../../shared/agent-session-provider-handle-encoding'
 import { agentSessionRecordFixture } from '../native-chat/agent-session-record-test-fixture'
@@ -35,10 +39,12 @@ function rig(input: {
     provider: input.provider ?? 'claude',
     providerHandleChain: input.chain ?? [HEAD]
   })
-  const forkForBranch = vi.fn(async (_input: { cut: AgentSessionBranchCut }) => ({
-    ok: true as const,
-    providerSessionId: 'copy-1'
-  }))
+  const forkForBranch = vi.fn(
+    async (_input: { cut: AgentSessionBranchCut }): Promise<AgentSessionBranchCopy> => ({
+      ok: true,
+      providerSessionId: 'copy-1'
+    })
+  )
   const branchCut = vi.fn(async (): Promise<StructuredBranchCutAnswer> =>
     input.answer === undefined ? ALL : input.answer
   )
@@ -78,6 +84,30 @@ describe('prepareStructuredAgentSessionBranch', () => {
       'm2-key'
     )
     expect(forkForBranch.mock.calls[0]![0].cut).toEqual(cut)
+  })
+
+  it("passes on the version of a CLI that refused, so the person's toast can name it", async () => {
+    const { run, forkForBranch } = rig({
+      provider: 'codex',
+      answer: {
+        cut: { kind: 'before-turn', beforeTurnId: 't3', keptTurnId: 't2' },
+        keptMessages: 4
+      }
+    })
+    forkForBranch.mockResolvedValueOnce({
+      ok: false,
+      reason: 'provider-refused',
+      providerVersion: '0.179.0'
+    })
+    const answer = await run('m5')
+    expect(answer).toEqual({ ok: false, reason: 'provider-refused', providerVersion: '0.179.0' })
+    // A client reads the answer as the wire carries it; an older host's answer, without a version,
+    // reads as before.
+    expect(isAgentSessionBranchResult(JSON.parse(JSON.stringify(answer)))).toBe(true)
+    expect(isAgentSessionBranchResult({ ok: false, reason: 'provider-refused' })).toBe(true)
+    expect(
+      isAgentSessionBranchResult({ ok: false, reason: 'provider-refused', providerVersion: 7 })
+    ).toBe(false)
   })
 
   it('refuses an unknown chat, an agent that cannot branch, and one with no importer', async () => {

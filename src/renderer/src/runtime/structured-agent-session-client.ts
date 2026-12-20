@@ -118,12 +118,14 @@ export function supportsStructuredAgentSessionItemDetail(
 export async function readStructuredAgentSessionItem(
   target: RuntimeClientTarget,
   sessionId: string,
-  itemId: string
+  itemId: string,
+  options: { lane?: 'interactive' } = {}
 ): Promise<AgentJournalRenderItem | null> {
   const result = await callRuntimeRpc<{ item: AgentJournalRenderItem | null }>(
     target,
     'agentSession.item',
-    { sessionId, itemId }
+    { sessionId, itemId },
+    options
   )
   return result?.item ?? null
 }
@@ -145,8 +147,9 @@ export async function callStructuredAgentSession<TResult>(
   target: RuntimeClientTarget,
   method: string,
   params?: unknown,
-  /** For a caller that checked the remote host's compatibility itself, just before. */
-  options: { skipCompatibilityCheck?: true } = {}
+  /** `skipCompatibilityCheck`: for a caller that checked the remote host's compatibility itself,
+   *  just before. `lane`: a person is waiting on it, so it skips the server's queued bulk calls. */
+  options: { skipCompatibilityCheck?: true; lane?: 'interactive' } = {}
 ): Promise<TResult> {
   if (
     method === 'agentSession.rewind' &&
@@ -161,7 +164,7 @@ export async function callStructuredAgentSession<TResult>(
     )
   }
   const timeoutMs = STRUCTURED_AGENT_SESSION_METHOD_TIMEOUT_MS.get(method)
-  return timeoutMs === undefined && !options.skipCompatibilityCheck
+  return timeoutMs === undefined && !options.skipCompatibilityCheck && !options.lane
     ? callRuntimeRpc<TResult>(target, method, params)
     : callRuntimeRpc<TResult>(target, method, params, {
         ...(timeoutMs === undefined ? {} : { timeoutMs }),

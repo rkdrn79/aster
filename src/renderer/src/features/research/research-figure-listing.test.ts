@@ -17,7 +17,8 @@ vi.mock('./research-project-files', () => ({
   readProjectText: async (_owner: unknown, path: string) => {
     throw new Error(`ENOENT ${path}`)
   },
-  writeProjectText: async () => undefined
+  writeProjectText: async () => undefined,
+  isMissingProjectFile: (error: unknown) => String(error).includes('ENOENT')
 }))
 
 import { plotSignaturePaths, readFigureListing } from './research-figure-listing'

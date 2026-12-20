@@ -80,6 +80,7 @@ const SENTENCES: Record<AgentSessionWriteNoticeSentence, () => string> = {
   cannotRunHere: () =>
     translate('components.native-chat.writeNotice.cannotRunHere', COPY.cannotRunHere),
   unreachable: () => translate('components.native-chat.writeNotice.unreachable', COPY.unreachable),
+  serverBusy: () => translate('components.native-chat.writeNotice.serverBusy', COPY.serverBusy),
   recordFailed: () =>
     translate('components.native-chat.writeNotice.recordFailed', COPY.recordFailed),
   attachmentExpired: () =>

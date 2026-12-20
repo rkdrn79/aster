@@ -110,6 +110,7 @@ export const runtimeEnvironmentsApi = {
     timeoutMs?: number
     expectedEnvironmentPairingRevision?: number
     expectedEnvironmentRuntimeId?: string
+    lane?: 'interactive'
   }): Promise<RuntimeRpcResponse<unknown>> => ipcRenderer.invoke('runtimeEnvironments:call', args),
   cancelSubscription: (args: { subscriptionId: string }): Promise<void> =>
     ipcRenderer.invoke('runtimeEnvironments:unsubscribe', args).then(() => undefined),

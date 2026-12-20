@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useImeEnterGestureOwnership } from '@/lib/ime-composition-keyboard-event'
 
 /**
@@ -6,17 +6,27 @@ import { useImeEnterGestureOwnership } from '@/lib/ime-composition-keyboard-even
  * through the send the composer registers once it has built one.
  */
 export function useNativeChatImeEnterGesture(): {
-  imeEnterGesture: ReturnType<typeof useImeEnterGestureOwnership>
+  imeEnterGesture: NativeChatImeEnterGesture
   submitHangulEnterWith: (submit: () => void) => void
 } {
   const submitRef = useRef<() => void>(() => {})
-  const imeEnterGesture = useImeEnterGestureOwnership({
+  const ownership = useImeEnterGestureOwnership({
     onHangulEnter: () => submitRef.current()
   })
+  const submitRegistered = useCallback(() => submitRef.current(), [])
+  const imeEnterGesture = useMemo(
+    () => ({ ...ownership, submitRegistered }),
+    [ownership, submitRegistered]
+  )
   return {
     imeEnterGesture,
     submitHangulEnterWith: (submit) => {
       submitRef.current = submit
     }
   }
+}
+
+export type NativeChatImeEnterGesture = ReturnType<typeof useImeEnterGestureOwnership> & {
+  /** Runs the send the composer registered, as its Send button would (a notice's Send again). */
+  submitRegistered: () => void
 }

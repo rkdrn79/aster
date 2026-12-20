@@ -15,6 +15,8 @@ import {
 import { withRuntimeUnreachableHint } from './runtime-environment-unreachable-hint'
 import { decodeSessionTabsDeltaEvents } from './runtime-environment-session-tabs-delta-decoding'
 import { enqueueRuntimeCall } from './runtime-environment-call-queue'
+import type { RuntimeRpcCallLaneHint } from '../../../shared/runtime-rpc-call-lanes'
+import { runtimeRpcCallJoinKey } from '../../../shared/runtime-rpc-call-join'
 import {
   sendRemoteRuntimeConnectionRequestAbortable,
   sendRemoteRuntimeRequestAbortable
@@ -38,7 +40,12 @@ export async function callRuntimeEnvironment(
   timeoutMs?: number,
   expectedEnvironmentPairingRevision?: number,
   envelope?: RuntimeOrchestrationEnvelope,
-  options?: { signal?: AbortSignal; expectedEnvironmentRuntimeId?: string }
+  options?: {
+    signal?: AbortSignal
+    expectedEnvironmentRuntimeId?: string
+    /** A person is waiting on this call: it skips queued bulk work. */
+    lane?: RuntimeRpcCallLaneHint
+  }
 ): Promise<RuntimeRpcResponse<unknown>> {
   if (method === 'status.get') {
     const environment = resolveEnvironment(userDataPath, selector)
@@ -139,7 +146,18 @@ export async function callRuntimeEnvironment(
         markEnvironmentUsedFromResponse(userDataPath, currentEnvironment.id, response)
         return response
       },
-      options?.signal
+      options?.signal,
+      options?.lane,
+      // An orchestration envelope names its caller, so only plain reads share an answer.
+      envelope
+        ? null
+        : runtimeRpcCallJoinKey(
+            method,
+            params,
+            timeoutMs,
+            expectedEnvironmentPairingRevision,
+            options?.expectedEnvironmentRuntimeId
+          )
     )
   } catch (error) {
     if (error instanceof Error && error.name !== 'AbortError') {

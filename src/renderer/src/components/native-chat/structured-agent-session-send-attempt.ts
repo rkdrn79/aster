@@ -24,6 +24,7 @@ import {
 import { ensureRuntimeEnvironmentCompatible } from '@/runtime/runtime-rpc-client'
 import type { RuntimeClientTarget } from '../../../../shared/runtime-client-target'
 import { RuntimeRpcCallError } from '@/runtime/runtime-rpc-result'
+import { RUNTIME_RPC_QUEUE_OVERLOAD_CODE } from '../../../../shared/remote-runtime-client-error-classification'
 import { isRuntimeCompatBlockError } from '@/runtime/runtime-protocol-compat'
 import {
   agentSessionThrownFailure,
@@ -59,7 +60,8 @@ async function knownFence(target: RuntimeClientTarget, sessionId: string): Promi
   const history = await callStructuredAgentSession<AgentSessionHistoryResult>(
     target,
     'agentSession.history',
-    { sessionId, direction: 'tail', limit: 1 }
+    { sessionId, direction: 'tail', limit: 1 },
+    { lane: 'interactive' }
   )
   const fence = history.page.fence ?? (!history.ok ? history.fence : undefined)
   if (typeof fence !== 'number') {
@@ -83,19 +85,29 @@ export type StructuredAgentSessionSendAttempt =
       /** A thrown answer's RPC code, for the trace. */
       thrownCode?: string
     }
-  /** It failed before its request went out, so nothing was sent: why, in the composer's words. */
-  | { kind: 'not-sent'; parts: AgentSessionWriteNoticePart[] }
+  /** It failed before its request went out, so nothing was sent: why, in the composer's words, and
+   *  the code that said so, for the trace. */
+  | { kind: 'not-sent'; parts: AgentSessionWriteNoticePart[]; code?: string }
 
 const NOT_SENT = agentSessionWriteNotDoneParts('composer-send')
 
 /** The code a remote call gets when its environment's pairing or identity changed under it. */
 const RUNTIME_ENVIRONMENT_CHANGED = 'runtime_environment_changed'
 
-/** What a failure before the request says: this client and the server can't talk, what the host
- *  refused, that Orca couldn't reach it, or only that nothing was sent. */
+/** This computer's queue for the server was full, so the request never left it. */
+function turnedAwayByBusyQueue(error: unknown): boolean {
+  return error instanceof RuntimeRpcCallError && error.code === RUNTIME_RPC_QUEUE_OVERLOAD_CODE
+}
+
+/** What a failure before the request says: this client and the server can't talk, the server is
+ *  too busy to take it yet, what the host refused, that Orca couldn't reach it, or only that
+ *  nothing was sent. */
 function notSentParts(error: unknown): AgentSessionWriteNoticePart[] {
   if (isRuntimeCompatBlockError(error) && error instanceof Error) {
     return [{ text: error.message }, 'notDoneSend']
+  }
+  if (turnedAwayByBusyQueue(error)) {
+    return ['serverBusy']
   }
   const rpcCode = error instanceof RuntimeRpcCallError ? error.code : undefined
   return readAgentSessionErrorRefusal(error)
@@ -119,7 +131,13 @@ export async function attemptStructuredAgentSessionSend(args: {
     }
     fence = await knownFence(target, entry.sessionId)
   } catch (error) {
-    return args.abandoned() ? null : { kind: 'not-sent', parts: notSentParts(error) }
+    return args.abandoned()
+      ? null
+      : {
+          kind: 'not-sent',
+          parts: notSentParts(error),
+          ...(error instanceof RuntimeRpcCallError ? { code: error.code } : {})
+        }
   }
   if (args.abandoned()) {
     return null
@@ -152,9 +170,14 @@ export async function attemptStructuredAgentSessionSend(args: {
     answer = { kind: 'result', result }
   } catch (error) {
     // This window answers it before forwarding anything (the server was re-paired, as a managed
-    // server's update does), so the request never went out.
-    if (error instanceof RuntimeRpcCallError && error.code === RUNTIME_ENVIRONMENT_CHANGED) {
-      return args.abandoned() ? null : { kind: 'not-sent', parts: notSentParts(error) }
+    // server's update does, or its queue here was full), so the request never went out.
+    if (
+      error instanceof RuntimeRpcCallError &&
+      (error.code === RUNTIME_ENVIRONMENT_CHANGED || turnedAwayByBusyQueue(error))
+    ) {
+      return args.abandoned()
+        ? null
+        : { kind: 'not-sent', parts: notSentParts(error), code: error.code }
     }
     answer = {
       kind: 'thrown',

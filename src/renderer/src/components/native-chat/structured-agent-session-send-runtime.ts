@@ -101,6 +101,14 @@ function returnToComposer(entry: StructuredAgentSessionPendingSend): boolean {
   }
 }
 
+/** Notices for a message that never left this computer: the server's queue here was full, or the
+ *  server could not be reached before the request went out. */
+function neverLeft(parts: readonly AgentSessionWriteNoticePart[]): boolean {
+  return (
+    parts.includes('serverBusy') || (parts.includes('unreachable') && parts.includes('notDoneSend'))
+  )
+}
+
 export function handBack(
   entry: StructuredAgentSessionPendingSend,
   notice: readonly AgentSessionWriteNoticePart[] | null,
@@ -110,12 +118,15 @@ export function handBack(
     if (entry.callerKeepsText) {
       return
     }
-    const parts: readonly AgentSessionWriteNoticePart[] | null = returnToComposer(entry)
+    const returned = returnToComposer(entry)
+    const parts: readonly AgentSessionWriteNoticePart[] | null = returned
       ? notice
       : [...(notice ?? []), 'messageNotSaved']
     if (parts) {
       publishStructuredAgentSessionSends(entry.sessionId, {
-        notice: agentSessionWriteNoticeText([...parts])
+        notice: agentSessionWriteNoticeText([...parts]),
+        // Back in the box and never out of this computer: one click sends it as typed.
+        noticeCanResend: returned && neverLeft(parts)
       })
     }
   } finally {

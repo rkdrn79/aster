@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
+import { startResearchPacedPoll } from './research-paced-poll'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { figureCanvasBusy, takeFigureFile } from './research-figure-agent-write'
@@ -197,13 +198,9 @@ export function useFigureAgentFollow(core: FigureFollowCore) {
     if (initialText === null) {
       return
     }
-    const tick = (): void => void check().catch(() => undefined)
-    const timer = window.setInterval(tick, POLL_MS)
-    window.addEventListener('focus', tick)
-    return () => {
-      window.clearInterval(timer)
-      window.removeEventListener('focus', tick)
-    }
+    // The open figure keeps its fast follow, but one check at a time and none while hidden: a slow
+    // server stretches the gap instead of stacking stats in its queue.
+    return startResearchPacedPoll(check, POLL_MS)
   }, [initialText, check])
 
   /** Makes the agent's whole turn one ⌘Z step; false when the person edited during it. */

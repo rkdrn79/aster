@@ -3,12 +3,8 @@ import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { ResearchRunRecord } from '../../../../shared/research/research-records'
-import { readResearchTextFile } from './research-file-reader'
-import {
-  configSeedKey,
-  notebookResultRows,
-  runSummaryOf
-} from './research-experiment-notebook-results'
+import { readConfigSeedKeys } from './research-config-seed-keys'
+import { notebookResultRows, runSummaryOf } from './research-experiment-notebook-results'
 import type { ExperimentWorkspace } from './research-experiment-workspace-state'
 import {
   summaryMetricLabel,
@@ -38,15 +34,9 @@ function useConfigSeedKeys(runs: readonly ResearchRunRecord[]): ReadonlyMap<stri
   )
   useEffect(() => {
     let active = true
-    const withConfig = runs.filter((run) => run.configPath)
-    void Promise.all(
-      withConfig.map(async (run): Promise<[string, string | null]> => {
-        const content = await readResearchTextFile(run, run.configPath ?? '').catch(() => null)
-        return [run.id, content === null ? null : configSeedKey(content)]
-      })
-    ).then((entries) => {
+    void readConfigSeedKeys(runs, () => active).then((keys) => {
       if (active) {
-        setLoaded({ key, keys: new Map(entries) })
+        setLoaded({ key, keys })
       }
     })
     return () => {

@@ -6,6 +6,7 @@ import {
   type CarefulCritic,
   type CarefulRecord
 } from './research-figure-careful'
+import { researchPollInterval, startResearchPacedPoll } from './research-paced-poll'
 import type { ProjectFileOwner } from './research-project-files'
 
 const POLL_MS = 2500
@@ -65,11 +66,13 @@ export function useCarefulState(
         setState({ record, critic, sketches: shown })
       }
     }
-    void poll()
-    const timer = window.setInterval(() => void poll(), POLL_MS)
+    // One read at a time, none while hidden, and on a server no more often than its floor.
+    const stop = startResearchPacedPoll(poll, researchPollInterval(owner.hostId, POLL_MS), {
+      immediately: true
+    })
     return () => {
       live = false
-      window.clearInterval(timer)
+      stop()
     }
   }, [owner, folder, slug, enabled])
   return state

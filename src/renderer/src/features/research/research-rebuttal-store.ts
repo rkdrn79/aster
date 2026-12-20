@@ -1,5 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import { useEffect } from 'react'
+import { researchPollInterval, startResearchPacedPoll } from './research-paced-poll'
 import { create } from 'zustand'
 import { isHostUnreachableCause } from './research-host-records'
 import { rebuttalOwnerKey, type RebuttalOwner } from './research-rebuttal-files'
@@ -151,12 +152,11 @@ export function useRebuttalAutoRefresh(owner: RebuttalOwner | null, active: bool
     if (!owner || !active) {
       return
     }
-    const check = (): void => void refreshIfChanged(owner)
-    const timer = window.setInterval(check, REFRESH_MS)
-    window.addEventListener('focus', check)
-    return () => {
-      window.clearInterval(timer)
-      window.removeEventListener('focus', check)
-    }
+    // One check at a time, none while hidden, and on a server no more often than its floor: each
+    // check lists the folder and stats every rebuttal file there, from every view that follows it.
+    return startResearchPacedPoll(
+      () => refreshIfChanged(owner),
+      researchPollInterval(owner.hostId, REFRESH_MS)
+    )
   }, [owner, active])
 }

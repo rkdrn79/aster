@@ -257,7 +257,9 @@ export function NativeChatStructuredSession(
     composerError: composerError ?? continuation.continueError,
     claudeSignIn,
     availability,
-    hostPermission: hostPermission.notice
+    hostPermission: hostPermission.notice,
+    onResend:
+      controller.errorCanResend && composerShown ? () => composerRef.current?.submit?.() : null
   })
   if (hostNotice) {
     notices.push(hostNotice)

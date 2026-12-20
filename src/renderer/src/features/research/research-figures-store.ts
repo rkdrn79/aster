@@ -12,8 +12,8 @@ import {
   type FigureListing,
   type FigurePublication
 } from '../../../../research-harness/research-figures-locations.mjs'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
 import { figureFileText } from './research-figure-document'
+import { researchPollInterval, startResearchPacedPoll } from './research-paced-poll'
 import { withFigureTitle } from './research-figure-list-model'
 import { ensureFigureWorkFolder, readFigureListing } from './research-figure-listing'
 import {
@@ -79,10 +79,9 @@ const INITIAL: FiguresState = {
   error: null
 }
 const SELECTED_KEY = 'aster.research-figures-selected.v1'
+// On a server, at least the research poll floor: each pass lists several folders over the tunnel.
+// The open figure keeps its own, faster sync, so this only decides how soon a new figure appears.
 const REFRESH_MS = 3000
-// Why slower for a server: each pass lists several folders over the tunnel. The open figure keeps
-// its own, faster sync, so this only decides how soon a new figure appears in the list.
-const REMOTE_REFRESH_MS = 10_000
 export const DEFAULT_MANUSCRIPT = 'paper/main.tex'
 
 export const useResearchFigures = create<FiguresState>(() => INITIAL)
@@ -257,10 +256,16 @@ export async function refreshFigureList(owner: ProjectFileOwner): Promise<void> 
   if (!folder || !paperFolder || loading || ownerKey !== projectOwnerKey(owner)) {
     return
   }
+  // A file whose stat fails this pass keeps its last signature, so a busy server is not read as
+  // every thumbnail changing.
   const next = await readFigureListing(
     owner,
     { work: folder, paper: paperFolder },
-    manuscript ?? DEFAULT_MANUSCRIPT
+    manuscript ?? DEFAULT_MANUSCRIPT,
+    {
+      ...signatures,
+      [manuscript ?? DEFAULT_MANUSCRIPT]: useResearchFigures.getState().manuscriptSignature
+    }
   )
   const current = useResearchFigures.getState()
   if (current.ownerKey !== ownerKey || current.folder !== folder) {
@@ -293,21 +298,12 @@ export function useFigureListAutoRefresh(owner: ProjectFileOwner | null): void {
     if (!owner) {
       return
     }
-    // Why not hidden: a minimised window reads nothing; focus brings the list up to date again.
-    const check = (): void => {
-      if (document.visibilityState !== 'hidden') {
-        void refreshFigureList(owner).catch(() => undefined)
-      }
-    }
-    const timer = window.setInterval(
-      check,
-      owner.hostId === LOCAL_EXECUTION_HOST_ID ? REFRESH_MS : REMOTE_REFRESH_MS
+    // One pass at a time, none while hidden (focus brings the list up to date again), and on a
+    // server no more often than its floor: each pass stats every listed file there.
+    return startResearchPacedPoll(
+      () => refreshFigureList(owner),
+      researchPollInterval(owner.hostId, REFRESH_MS)
     )
-    window.addEventListener('focus', check)
-    return () => {
-      window.clearInterval(timer)
-      window.removeEventListener('focus', check)
-    }
   }, [owner])
 }
 

@@ -19,7 +19,8 @@ vi.mock('./research-chat-branch-actions', () => ({
   researchChatTabLabel: (tab: { customLabel: string }) => tab.customLabel
 }))
 vi.mock('@/runtime/structured-agent-session-branch-client', () => ({
-  supportsStructuredAgentSessionBranch: mocks.supports
+  structuredAgentSessionBranchSupport: async () =>
+    (await mocks.supports()) ? 'supported' : 'unsupported'
 }))
 vi.mock('@/store', () => ({
   useAppStore: Object.assign(

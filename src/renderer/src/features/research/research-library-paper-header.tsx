@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import type { ArxivPaperMetadata, LibraryPaper } from '../../../../shared/research/research-library'
 import type { DoiPaperMetadata } from '../../../../shared/research/research-library-doi'
 import { updateLibraryPaper } from './research-library-paper-records'
-import { openResearchChatHere } from './research-chat-branch-run'
+import { openResearchChatOrReveal } from './research-chat-branch-actions'
 
 type FieldChange = { value: string } | { error: string }
 
@@ -234,16 +234,8 @@ function PaperOrigin({ paper }: { paper: LibraryPaper }): React.JSX.Element | nu
             'research.library.header.openChat',
             'Open the chat this paper came from'
           )}
-          onClick={() => {
-            if (!openResearchChatHere(paper.scope, sessionId)) {
-              toast.message(
-                translate(
-                  'research.library.header.chatGone',
-                  'That chat is not open in this project anymore'
-                )
-              )
-            }
-          }}
+          // A chat closed since, or never shown here, is published by its host again first.
+          onClick={() => openResearchChatOrReveal(paper.scope, sessionId)}
         >
           {chatLabel}
         </button>

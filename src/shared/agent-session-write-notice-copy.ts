@@ -50,6 +50,7 @@ export const AGENT_SESSION_WRITE_NOTICE_COPY = {
   notAvailable: "This isn't available in this chat.",
   cannotRunHere: `${PRODUCT_NAME} can't run this agent in a chat here.`,
   unreachable: `${PRODUCT_NAME} couldn't reach the agent.`,
+  serverBusy: "The server is busy, so your message hasn't been sent yet.",
   recordFailed: `${PRODUCT_NAME} couldn't save this to the chat's history.`,
   attachmentExpired: 'This attachment expired.',
   reattachFile: 'Remove it and attach it again.',

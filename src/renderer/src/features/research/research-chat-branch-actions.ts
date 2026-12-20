@@ -4,6 +4,7 @@
 import { toast } from 'sonner'
 import type { Tab } from '../../../../shared/tab-types'
 import { formatAgentTypeLabel } from '../../../../shared/agent-type-label'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import {
   structuredAgentSessionOwnerForTab,
@@ -18,6 +19,9 @@ import {
   type ResearchChatCopyRequest
 } from './research-chat-branch-run'
 import { researchChatBranchAgentBlock } from './research-chat-branch-copy'
+import type { ResearchChatScope } from './research-chat-branches'
+import { openResearchChatRevealing } from './research-chat-open-revealing'
+import { openResearchHubChatTab, researchHubChatTabList } from './research-hub-chat-tabs'
 
 // A paired server publishes the new chat's tab after it answers.
 const BRANCH_TAB_WAIT_MS = 15_000
@@ -51,6 +55,20 @@ export function researchChatBranchSourceForTab(tab: Tab): ResearchChatBranchSour
     : null
 }
 
+/** Opens a chat where chats open here, publishing its tab again first when it has none. */
+export function openResearchChatOrReveal(scope: ResearchChatScope, sessionId: string): void {
+  void openResearchChatRevealing(scope, sessionId, (shown) => openResearchChatHere(scope, shown))
+}
+
+/** A copy the person made of a hub tab is their chat too (1.4.2: the person's chats are the hub's
+ *  tabs, and Chats lists them): a branch joins the strip as it opens, a fork waits there. A copy
+ *  of a page's chat stays with that page, as the chat does. */
+function keepCopyAsHubTab(source: ResearchChatBranchSource, sessionId: string): void {
+  if (researchHubChatTabList(source)?.includes(source.sessionId)) {
+    openResearchHubChatTab(source, sessionId)
+  }
+}
+
 /** Makes the copy and, for a branch, opens it with `open` (by default where chats open here). A
  *  fork stays in the background with a quiet notice that opens it; a subtask shows in its chat.
  *  Failures are said in a toast; nothing is changed by one. */
@@ -69,15 +87,19 @@ export async function runResearchChatBranch(
     if (open) {
       open(outcome.sessionId)
     } else {
-      openResearchChatHere(source, outcome.sessionId)
+      openResearchChatOrReveal(source, outcome.sessionId)
     }
   }
   if (copy.kind === 'subtask') {
     return outcome.sessionId
   }
+  keepCopyAsHubTab(source, outcome.sessionId)
   await waitForChatTab(source.workspaceId, outcome.sessionId, BRANCH_TAB_WAIT_MS)
   if (copy.kind === 'fork') {
-    toast(`Forked to ${outcome.name}`, { action: { label: 'Open', onClick: openCopy } })
+    toast(
+      translate('research.chatBranches.forkedTo', 'Forked to {{name}}', { name: outcome.name }),
+      { action: { label: translate('research.chatBranches.openFork', 'Open'), onClick: openCopy } }
+    )
   } else {
     openCopy()
   }
@@ -93,7 +115,9 @@ export function branchResearchChatTab(
 ): void {
   const source = researchChatBranchSourceForTab(tab)
   if (!source) {
-    toast.error("This chat can't be copied here.")
+    toast.error(
+      translate('research.chatBranches.cannotCopyHere', "This chat can't be copied here.")
+    )
     return
   }
   const blocked = researchChatBranchAgentBlock(source.agent)

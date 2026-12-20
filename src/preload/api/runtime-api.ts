@@ -138,6 +138,8 @@ export type RuntimeApi = {
       timeoutMs?: number
       expectedEnvironmentPairingRevision?: number
       expectedEnvironmentRuntimeId?: string
+      /** A person is waiting on it: it skips the server's queued bulk calls. */
+      lane?: 'interactive'
     }) => Promise<RuntimeRpcResponse<unknown>>
     cancelSubscription: (args: { subscriptionId: string }) => Promise<void>
     subscribe: (

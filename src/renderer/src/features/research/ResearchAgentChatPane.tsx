@@ -162,7 +162,7 @@ export function ResearchAgentChatPane({
   const sessionTarget = structuredAgentSessionTargetForHost(sessionOwner)
   const branchScope = useMemo(() => ({ hostId, workspaceId }), [hostId, workspaceId])
   // A branch made or opened here binds to this pane's subject, so its quick actions follow.
-  const branchNavigation = useResearchPaneBranchNavigation((sessionId) => void bind(sessionId))
+  const branchNavigation = useResearchPaneBranchNavigation(branchScope, bind)
   const boundLabel = boundSession
     ? researchChatDisplayTitle(boundSession)
     : copy.missing(Boolean(boundSessionId))
@@ -246,7 +246,7 @@ export function ResearchAgentChatPane({
     <ResearchChatBranchSwitcher
       scope={branchScope}
       sessionId={boundSession.entityId}
-      onSwitch={(sessionId) => void bind(sessionId)}
+      onSwitch={branchNavigation.open}
     />
   ) : null
   const optionsMenu = (

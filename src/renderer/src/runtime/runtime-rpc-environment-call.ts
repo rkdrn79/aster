@@ -15,6 +15,8 @@ async function callRuntimeEnvironmentOnce(args: {
   signal?: AbortSignal
   expectedEnvironmentPairingRevision?: number
   expectedEnvironmentRuntimeId?: string
+  /** A person is waiting on it: it skips the server's queued bulk calls. */
+  lane?: 'interactive'
 }): Promise<unknown> {
   if (args.signal) {
     return callAbortableRuntimeEnvironment(
@@ -33,6 +35,7 @@ async function callRuntimeEnvironmentOnce(args: {
     params: args.params,
     timeoutMs: args.timeoutMs,
     expectedEnvironmentPairingRevision: args.expectedEnvironmentPairingRevision,
-    expectedEnvironmentRuntimeId: args.expectedEnvironmentRuntimeId
+    expectedEnvironmentRuntimeId: args.expectedEnvironmentRuntimeId,
+    ...(args.lane ? { lane: args.lane } : {})
   })
 }

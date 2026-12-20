@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { researchPollInterval, startResearchPacedPoll } from './research-paced-poll'
 import { Check, Layers, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -53,11 +54,13 @@ export function ResearchFigureVariantStrip({
         setVariants(shown)
       }
     }
-    void poll()
-    const timer = window.setInterval(() => void poll(), POLL_MS)
+    // One read at a time, none while hidden, and on a server no more often than its floor.
+    const stop = startResearchPacedPoll(poll, researchPollInterval(target.owner.hostId, POLL_MS), {
+      immediately: true
+    })
     return () => {
       live = false
-      window.clearInterval(timer)
+      stop()
     }
   }, [target])
 

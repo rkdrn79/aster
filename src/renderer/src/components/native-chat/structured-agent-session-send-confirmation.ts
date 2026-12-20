@@ -67,10 +67,12 @@ export async function checkStructuredAgentSessionSendHeld(
   const key = agentJournalSubmissionKey(clientMessageId)
   let page: AgentSessionHistoryResult['page']
   try {
+    // The person is waiting on this answer: it skips bulk reads queued for the same server.
     const history = await callStructuredAgentSession<AgentSessionHistoryResult>(
       target,
       'agentSession.history',
-      { sessionId, direction: 'tail', limit: CHECK_PAGE_LIMIT }
+      { sessionId, direction: 'tail', limit: CHECK_PAGE_LIMIT },
+      { lane: 'interactive' }
     )
     page = history.page
   } catch (error) {
@@ -100,7 +102,9 @@ export async function checkStructuredAgentSessionSendHeld(
       // An older host and a long chat: nothing here can tell, so it is not called lost.
       return { kind: 'unreachable' }
     }
-    const item = await readStructuredAgentSessionItem(target, sessionId, key)
+    const item = await readStructuredAgentSessionItem(target, sessionId, key, {
+      lane: 'interactive'
+    })
     return item ? { kind: 'held', cursor, hostState: 'row' } : { kind: 'absent' }
   } catch {
     return { kind: 'unreachable' }

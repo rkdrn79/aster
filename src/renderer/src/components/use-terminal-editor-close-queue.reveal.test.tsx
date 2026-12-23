@@ -53,7 +53,11 @@ const closeFile = vi.fn((fileId: string) => {
   store.openFiles = store.openFiles.filter((file) => file.id !== fileId)
 })
 
-type Base = Parameters<typeof useTerminalEditorCloseFoundation>[0]
+type Base = Parameters<typeof useTerminalEditorCloseFoundation>[0] &
+  Pick<
+    Parameters<typeof useTerminalEditorCloseQueue>[0],
+    'activeWorktreeId' | 'closeFile' | 'setActiveFile' | 'setActiveTabType'
+  >
 
 function mountCloseQueue() {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the close hooks read only these projection fields; the rest of the workspace projection is unused here.

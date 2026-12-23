@@ -5,6 +5,7 @@ import type {
 } from '../../shared/terminal-preview'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { isDashboardPopoutRenderer } from '../window/dashboard-popout-window'
+import { isResearchPageWindowRenderer } from '../window/research-page-window'
 import { isTrustedUIRenderer } from './ui'
 import {
   TERMINAL_PREVIEW_OUTPUT_BATCH_MAX_BYTES,
@@ -20,8 +21,14 @@ function isValidPtyId(value: unknown): value is string {
 // Why: the preview dialog has two hosts — the pop-out window and the main
 // renderer's in-window overlay. The trusted UI renderer already has full PTY
 // access through the regular terminal channels, so admitting it adds no reach.
+// A project window or side shows its project's terminals the same way: it owns
+// no PTY, so this stream is its only view of one.
 function isTerminalPreviewRenderer(sender: WebContents): boolean {
-  return isDashboardPopoutRenderer(sender) || isTrustedUIRenderer(sender)
+  return (
+    isDashboardPopoutRenderer(sender) ||
+    isTrustedUIRenderer(sender) ||
+    isResearchPageWindowRenderer(sender)
+  )
 }
 /** Pop-out terminal transport with an atomic snapshot/live boundary. */
 export function registerTerminalPreviewHandlers(runtime: OrcaRuntimeService): void {

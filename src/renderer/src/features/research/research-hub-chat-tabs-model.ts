@@ -74,6 +74,24 @@ export function moveResearchHubChatTabIn(
   return next
 }
 
+/**
+ * `drawn` (a strip as one window draws it, perhaps reordered) with the entries of `stored` it did
+ * not draw put back in their slots, so a window that draws fewer tabs than another (a project
+ * window drawing from a copy of the tabs) never drops the other's.
+ */
+export function keepUndrawnResearchHubChatTabs(
+  stored: ResearchHubChatTabList,
+  drawn: ResearchHubChatTabList
+): ResearchHubChatTabList {
+  const next = [...drawn]
+  stored.forEach((entry, slot) => {
+    if (!next.includes(entry)) {
+      next.splice(Math.min(slot, next.length), 0, entry)
+    }
+  })
+  return next.length === drawn.length ? drawn : next
+}
+
 /** The next or previous tab from the shown one, wrapping around; null with no tabs. */
 export function cycleResearchHubChatTab(
   list: ResearchHubChatTabList,

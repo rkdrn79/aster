@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { realpath } from 'node:fs/promises'
 import path from 'node:path'
-import { readCatalog } from './research-catalog.mjs'
+import { readCatalogView } from './research-catalog.mjs'
 import { readClaimsLedger } from './research-claims.mjs'
 import { readLedgerEntries } from './research-jsonl-ledger.mjs'
 import { experimentPaths, loopLedgerPath } from './research-layout.mjs'
@@ -14,13 +14,14 @@ import { experimentRuns, TERMINAL_RUN_STATES } from './research-state-records.mj
  */
 export async function researchStateFingerprint(projectPath) {
   const project = await realpath(projectPath)
-  const catalog = await readCatalog(project)
+  const catalog = await readCatalogView(project)
   const runs = {}
   const proposals = {}
   let reviews = 0
   let decisions = 0
   for (const group of catalog.experiments ?? []) {
-    for (const run of await experimentRuns(project, group)) {
+    // Why no stages: the fingerprint keeps states only, and stages cost a stat per Run.
+    for (const run of (await experimentRuns(project, group, { stages: false })).runs) {
       runs[run.ref] = run.state
     }
     const proposalEntries = await readLedgerEntries(

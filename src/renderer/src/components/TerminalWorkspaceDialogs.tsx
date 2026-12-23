@@ -1,4 +1,3 @@
-import { basename } from '../lib/path'
 import {
   Dialog,
   DialogContent,
@@ -10,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import type { TerminalController } from './use-terminal-controller'
+import { EditorUnsavedCloseDialog } from './editor/EditorUnsavedCloseDialog'
 
 export function TerminalWorkspaceDialogs({
   controller
@@ -29,45 +29,13 @@ export function TerminalWorkspaceDialogs({
   } = controller
   return (
     <>
-      <Dialog
+      <EditorUnsavedCloseDialog
         open={saveDialogFileId !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            handleSaveDialogCancel()
-          }
-        }}
-      >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-sm">
-              {translate('auto.components.Terminal.21295c6b8c', 'Unsaved changes')}
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              {saveDialogFile
-                ? translate(
-                    'auto.components.Terminal.61ed600d29',
-                    '"{{value0}}" has unsaved changes. Do you want to save before closing?',
-                    { value0: basename(saveDialogFile.relativePath) }
-                  )
-                : translate(
-                    'auto.components.Terminal.46e08bc5c8',
-                    'This file has unsaved changes.'
-                  )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={handleSaveDialogCancel}>
-              {translate('auto.components.Terminal.f82e9f02df', 'Cancel')}
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={handleSaveDialogDiscard}>
-              {translate('auto.components.Terminal.0037b21794', "Don't save")}
-            </Button>
-            <Button type="button" size="sm" onClick={handleSaveDialogSave}>
-              {translate('auto.components.Terminal.cd51e28d8b', 'Save')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        file={saveDialogFile ?? null}
+        onSave={handleSaveDialogSave}
+        onDiscard={handleSaveDialogDiscard}
+        onCancel={handleSaveDialogCancel}
+      />
 
       <Dialog
         open={windowCloseDialogOpen}

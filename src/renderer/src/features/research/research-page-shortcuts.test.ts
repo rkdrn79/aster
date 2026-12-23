@@ -33,7 +33,12 @@ vi.mock('@/phone-shell/phone-navigation-store', () => ({
 }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 vi.mock('./research-chat-launch', () => ({ launchResearchChat: vi.fn() }))
-vi.mock('./research-window-surface', () => ({ researchWindowSideId: () => null }))
+vi.mock('./research-window-surface', () => ({
+  researchWindowSideId: () => null,
+  researchWindowSurfaceTarget: () => null,
+  isResearchWindowSurface: () => false,
+  isResearchPopOutWindow: () => false
+}))
 vi.mock('./research-navigation', () => ({
   selectResearchInsideProject: () => calls.state.inside,
   enterResearchWorkspace: (workspace: { id: string }) => calls.order.push(`enter:${workspace.id}`),

@@ -1,8 +1,9 @@
 import { lstat, readFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { agentIdentityFromEnvironment } from './research-agent-identity.mjs'
-import { readCatalog } from './research-catalog.mjs'
+import { readCatalogView, withCatalogSnapshot } from './research-catalog.mjs'
 import { runChecks } from './research-checks.mjs'
+import { CHECK_INPUTS_RECHECK_MS } from './research-checks-cache.mjs'
 import { readExperimentBrief } from './research-experiment-brief.mjs'
 import { withFileLock, writeJsonAtomically } from './research-file-transactions.mjs'
 import { HarnessError } from './research-harness-error.mjs'
@@ -73,15 +74,24 @@ function seriesPoints(series, metric, split) {
 }
 
 /** Brief, baseline series, and rule findings shared by every Run of one Experiment. */
-async function experimentContext(project, slug) {
+/**
+ * What organizing needs besides the Run: the brief, the baseline's metrics and the findings. For
+ * one Run (`target`) only the findings that name it are computed, and finished Runs checked
+ * within the last minute are not stat'ed again: organizing runs on every Run end, and a full
+ * check of a sweep's thousands of Runs per end made a host's CPU follow the sweep.
+ */
+async function experimentContext(project, slug, target = null) {
   const brief = await readExperimentBrief(project, slug).catch(() => null)
   const baseline = brief?.baseline
     ? await resolveRunReference(project, brief.baseline).catch(() => null)
     : null
+  const checks = target
+    ? { experiment: slug, run: target.ref, reuseInputsWithinMs: CHECK_INPUTS_RECHECK_MS }
+    : { experiment: slug }
   return {
     brief,
     baseline: baseline ? { ref: baseline.ref, series: await metricSeries(baseline.paths) } : null,
-    findings: (await runChecks(project, { experiment: slug })).findings
+    findings: (await runChecks(project, checks)).findings
   }
 }
 
@@ -183,7 +193,7 @@ function catalogRun(project, slug, entry) {
 
 async function experimentRuns(project, experiment) {
   const slug = experimentSlug(experiment)
-  const group = (await readCatalog(project)).experiments.find((entry) => entry.slug === slug)
+  const group = (await readCatalogView(project)).experiments.find((entry) => entry.slug === slug)
   if (!group) {
     throw new HarnessError(
       'experiment_not_found',
@@ -197,7 +207,11 @@ async function experimentRuns(project, experiment) {
  * Recomputes summary.json for one Run or every catalog Run of an Experiment. Notes are kept;
  * an Experiment's Runs that cannot be organized are listed in `errors`.
  */
-export async function organizeRuns(projectPath, { run = null, experiment = null } = {}) {
+export function organizeRuns(projectPath, options = {}) {
+  return withCatalogSnapshot(() => organizeInSnapshot(projectPath, options))
+}
+
+async function organizeInSnapshot(projectPath, { run = null, experiment = null }) {
   if (Boolean(run) === Boolean(experiment)) {
     throw new HarnessError('usage', 'Pass either --run EXPERIMENT/RUN or --experiment SLUG')
   }
@@ -207,7 +221,7 @@ export async function organizeRuns(projectPath, { run = null, experiment = null 
     const summary = await organizeRun(
       project,
       target,
-      await experimentContext(project, target.experiment)
+      await experimentContext(project, target.experiment, target)
     )
     return { organized: 1, runs: [summary], errors: [] }
   }

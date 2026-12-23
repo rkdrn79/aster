@@ -37,6 +37,7 @@ import { ResearchHubNewMenu, type ResearchHubNewMenuHandle } from './ResearchHub
 import { useResearchHubChatTabKeys } from './use-research-hub-chat-tab-keys'
 import { researchHubTabStripMask, useResearchHubTabStrip } from './use-research-hub-chat-tab-strip'
 import { useResearchHubStripActions } from './use-research-hub-strip-actions'
+import { closeEmptyResearchWindow } from './research-window-surface'
 
 const HUB_TAB_DRAG_TYPE = 'application/x-aster-hub-chat-tab'
 
@@ -170,6 +171,8 @@ export function ResearchHubChatTabs({
       if (shown) {
         close(shown)
         focusComposerSoon()
+      } else {
+        closeEmptyResearchWindow()
       }
       return
     }

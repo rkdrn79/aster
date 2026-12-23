@@ -2,7 +2,7 @@ import { lstat, open, readdir, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { contextAnalyses } from './research-analysis.mjs'
 import { auditClaims, readClaimsLedger } from './research-claims.mjs'
-import { readCatalog } from './research-catalog.mjs'
+import { readCatalogView } from './research-catalog.mjs'
 import { runStages } from './research-evidence.mjs'
 import { derivedExperimentStatus, readExperimentBrief } from './research-experiment-brief.mjs'
 import { experimentSlug, loopLedgerPath, runPaths, runReference } from './research-layout.mjs'
@@ -45,7 +45,7 @@ async function loadRun(project, slug, entry) {
 export async function listRuns(projectPath, { experiment: selected = null, state = null } = {}) {
   const project = await realpath(projectPath)
   const experiment = experimentFilter(selected)
-  const catalog = await readCatalog(project)
+  const catalog = await readCatalogView(project)
   const runs = []
   const evidence = []
   for (const group of catalog.experiments) {
@@ -168,7 +168,7 @@ export async function projectContext(
 ) {
   const project = await realpath(projectPath)
   const experiment = experimentFilter(selected)
-  const catalog = await readCatalog(project)
+  const catalog = await readCatalogView(project)
   const pdf = catalog.manuscript?.pdf ?? null
   const pdfExists = pdf
     ? await lstat(path.join(project, pdf)).then(

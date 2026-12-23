@@ -124,6 +124,7 @@ export abstract class OrcaRuntimeWithRestoreStructuredAgentSessionTabsOnce exten
     if (!(ORCA_LAYOUT_OWNER_IS_MAIN && input.placedByWindow)) {
       this.saveWindowlessAgentSessionTab(input.workspaceId, input)
     }
+    this.showOpenedChatTabToEveryClient(input)
     this.projectStructuredAgentSessionTab(input)
   }
 

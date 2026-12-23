@@ -1,6 +1,6 @@
 import { mkdir, open, realpath } from 'node:fs/promises'
 import path from 'node:path'
-import { readCatalog } from './research-catalog.mjs'
+import { readCatalogView } from './research-catalog.mjs'
 import { withFileLock, writeJsonAtomically } from './research-file-transactions.mjs'
 import { HarnessError } from './research-harness-error.mjs'
 import { localStatePaths } from './research-layout.mjs'
@@ -51,7 +51,7 @@ export async function readStateNotes(projectPath) {
 /** `state note`: replaces one agent-filled section, or clears it. */
 export async function writeStateNote(projectPath, { section, text, clear = false }) {
   const project = await realpath(projectPath)
-  await readCatalog(project)
+  await readCatalogView(project)
   if (!STATE_NOTE_SECTIONS.includes(section)) {
     throw new HarnessError(
       'invalid_argument',

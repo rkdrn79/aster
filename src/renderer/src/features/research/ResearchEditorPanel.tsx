@@ -12,12 +12,31 @@ import {
 } from './research-panel-host'
 import { ResearchPanelToolbar } from './ResearchPanelToolbar'
 import { retargetResearchPanel } from './research-panel-dock-store'
+import { isResearchEditorTabId, researchEditorFileOfId } from './research-editor-file-id'
 
-/** A path a panel link named, relative to the workspace or absolute inside it. */
+/**
+ * The file a panel's target names: an edit tab's id (a window that does not have the file open yet,
+ * a dock copied from another window), or a path a link named, relative to the workspace or absolute
+ * inside it. Null for a diff's id, which only the window that opened the diff can show.
+ */
 function workspaceFile(
   target: string,
   workspacePath: string
-): { filePath: string; relativePath: string } | null {
+): { filePath: string; relativePath: string; worktreeId?: string } | null {
+  const owned = researchEditorFileOfId(target)
+  if (owned) {
+    const inside = owned.filePath.startsWith(`${workspacePath}/`)
+    return {
+      filePath: owned.filePath,
+      relativePath: inside
+        ? owned.filePath.slice(workspacePath.length + 1)
+        : basename(owned.filePath),
+      worktreeId: owned.worktreeId
+    }
+  }
+  if (isResearchEditorTabId(target)) {
+    return null
+  }
   const trimmed = target.replace(/^\.\//, '')
   if (trimmed.startsWith(workspacePath)) {
     return { filePath: trimmed, relativePath: trimmed.slice(workspacePath.length + 1) }
@@ -67,8 +86,9 @@ export function ResearchEditorPanel(): React.JSX.Element {
     }
     const fileId = useAppStore.getState().openFile(
       {
-        ...named,
-        worktreeId: workspaceId,
+        filePath: named.filePath,
+        relativePath: named.relativePath,
+        worktreeId: named.worktreeId ?? workspaceId,
         language: detectLanguage(named.filePath),
         mode: 'edit'
       },

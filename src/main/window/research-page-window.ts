@@ -23,9 +23,9 @@ import {
 
 const WIDTH = 1180
 const HEIGHT = 820
-// Why: the window's top bar (project, pages, Open in main window) is a 44px band on the shell, so
-// the macOS traffic lights centre in it at 22 CSS px (×zoom), as the main window's do in its header.
-const TITLEBAR_CSS_CENTER = 22
+// Why: the window's title bar is its hub's 48px header, inset 8px on the shell, so the macOS
+// traffic lights centre in it at 32 CSS px (×zoom).
+const TITLEBAR_CSS_CENTER = 32
 
 function syncResearchWindowTrafficLights(window: BrowserWindow, zoomLevel: number): void {
   if (process.platform !== 'darwin' || window.isDestroyed()) {

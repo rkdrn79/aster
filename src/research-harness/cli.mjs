@@ -28,6 +28,9 @@ import { migrateProjectLayout } from './research-migrate.mjs'
 import { createExperiment, createRun, initializeResearchProject } from './research-project.mjs'
 import { cancelRun, runCancelText } from './research-run-cancel.mjs'
 import { execRun } from './research-run-exec.mjs'
+import { flushRunIndexes, installRunIndexForHarness } from './research-run-index.mjs'
+import { exitWhenFlushed } from './research-cli-deadline.mjs'
+import { setCheckCachePersistence } from './research-checks-cache.mjs'
 import { execRemoteRun, remoteRunExitCode } from './research-remote-run.mjs'
 import { backstopAfter, backstopBefore } from './research-rules-backstop.mjs'
 import { rulesPointerLine } from './research-rules-pointer.mjs'
@@ -460,15 +463,20 @@ const allTextOutput = Object.assign({}, ...laneClis.map((cli) => cli.textOutput)
 })
 
 async function main(argv) {
+  // Why: one command may resolve a Run per claim; the index (kept in .aster/local/) turns each
+  // catalog read after the first into stats, and the first into stats of what the last one saw.
+  installRunIndexForHarness({ persist: true })
+  setCheckCachePersistence(true)
   const json = requestsJson(argv)
   const io = { notice: (message) => process.stderr.write(`[aster] ${message}\n`) }
+  let command = null
   try {
     const { name, rest } = splitCommand(argv)
     if (!name || name === '--help' || name === 'help' || name === '-h') {
       process.stdout.write(usage)
       return
     }
-    const command = allCommands[name]
+    command = allCommands[name]
     // Why: `figures` or `figures --help` alone prints that group's commands, from every module
     // that has some (diagrams and plots both live under figures).
     const group = laneClis.filter((cli) =>
@@ -528,6 +536,11 @@ async function main(argv) {
       )
     }
     process.exitCode = 1
+  } finally {
+    await flushRunIndexes().catch(() => {})
+    if (command?.exitWhenDone) {
+      await exitWhenFlushed()
+    }
   }
 }
 

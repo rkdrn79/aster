@@ -1,7 +1,6 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { closeTerminalTab } from '@/components/terminal/terminal-tab-actions'
 import { resolveTerminalWorktreeRoute } from '@/lib/terminal-worktree-route'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/resolved-worktree-execution-host'
 import { createWebRuntimeSessionTerminal } from '@/runtime/web-runtime-terminal-creation'
@@ -12,7 +11,7 @@ import { useResearchHubChat } from './research-hub-chat'
 import { researchHubChatKey, type ResearchHubScope } from './research-hub-scope'
 import { showResearchHubTerminal, useResearchHubShownTerminal } from './research-hub-shown-terminal'
 import { openResearchView } from './research-navigation'
-import { createResearchShellTerminal } from './research-terminal-launch'
+import { closeResearchTerminal, createResearchShellTerminal } from './research-terminal-launch'
 
 export {
   showResearchHubTerminal,
@@ -109,7 +108,7 @@ export function closeResearchHubTerminal(
   terminalTabId: string,
   onClosed: () => void
 ): void {
-  closeTerminalTab(terminalTabId, {
+  closeResearchTerminal(terminalTabId, {
     onClosed: () => {
       const entry = researchHubTerminalEntry(terminalTabId)
       const strip = researchHubChatTabList(scope) ?? []

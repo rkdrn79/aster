@@ -1,5 +1,5 @@
 import { auditClaims, scanUnbackedNumbers } from './research-claims.mjs'
-import { readCatalog } from './research-catalog.mjs'
+import { readCatalogView } from './research-catalog.mjs'
 import { readExperimentBrief } from './research-experiment-brief.mjs'
 import { HarnessError } from './research-harness-error.mjs'
 import { experimentSlug, runPaths } from './research-layout.mjs'
@@ -13,7 +13,7 @@ export async function verifyResearch(
   project,
   { experiment = null, run = null, paper = false } = {}
 ) {
-  const catalog = await readCatalog(project)
+  const catalog = await readCatalogView(project)
   const selectedExperiment = experiment ? experimentSlug(experiment) : null
   if (selectedExperiment && !catalog.experiments.some((item) => item.slug === selectedExperiment)) {
     throw new HarnessError(

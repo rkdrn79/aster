@@ -6,6 +6,7 @@ import { ResearchSplitButton } from './ResearchSplitButton'
 import { isResearchWindowSurface } from './research-window-surface'
 import { usePublishResearchPanelContext, useResearchPanelHost } from './research-panel-host'
 import { ResearchPanelToolbar } from './ResearchPanelToolbar'
+import { useResearchPageHeaderChrome } from './research-page-header-chrome'
 
 type ResearchPageHeaderProps = {
   title: string
@@ -26,6 +27,7 @@ export function ResearchPageHeader({
   const sidebarOpen = useLeftSidebarDocked()
   const compactViewport = useCompactViewport()
   const inPanel = useResearchPanelHost() !== null
+  const chrome = useResearchPageHeaderChrome()
   // Why: a panel's tab already names the page; its file or count shows on the tab instead.
   usePublishResearchPanelContext(inPanel && typeof context === 'string' ? context : null)
 
@@ -57,22 +59,25 @@ export function ResearchPageHeader({
       data-research-page-header=""
       className="relative flex min-h-12 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-background py-2 pl-6"
       style={
-        compactViewport
-          ? { paddingRight: '1.5rem' }
-          : {
-              // Why: collapsed, the floating window controls sit over the header's top-left corner.
-              paddingLeft: sidebarOpen
-                ? undefined
-                : 'calc(var(--collapsed-sidebar-header-width) + 1rem)',
-              // Why: keeps actions clear of window controls and the Workbench's right-sidebar toggle.
-              paddingRight: 'calc(var(--window-controls-width, 0px) + 2.5rem)'
-            }
+        chrome
+          ? // Why first: a project window's header is its title bar at every width.
+            { paddingLeft: chrome.leftInset, paddingRight: chrome.rightInset }
+          : compactViewport
+            ? { paddingRight: '1.5rem' }
+            : {
+                // Why: collapsed, the floating window controls sit over the header's top-left corner.
+                paddingLeft: sidebarOpen
+                  ? undefined
+                  : 'calc(var(--collapsed-sidebar-header-width) + 1rem)',
+                // Why: keeps actions clear of window controls and the Workbench's right-sidebar toggle.
+                paddingRight: 'calc(var(--window-controls-width, 0px) + 2.5rem)'
+              }
       }
     >
       {/* Why: the header drags the window, and Electron lets only a no-drag descendant carve a drag
           region; the floating controls painted over these padding strips are siblings, so without
           these they would move the window instead of taking the click. */}
-      {sidebarOpen ? null : (
+      {sidebarOpen || chrome ? null : (
         <div
           aria-hidden
           data-research-page-header-clearance="left"
@@ -80,7 +85,7 @@ export function ResearchPageHeader({
           style={{ width: 'calc(var(--collapsed-sidebar-header-width) + 1rem)' }}
         />
       )}
-      {compactViewport ? null : (
+      {compactViewport || chrome ? null : (
         <div
           aria-hidden
           data-research-page-header-clearance="right"
@@ -97,6 +102,7 @@ export function ResearchPageHeader({
           style={{ width: 'calc(var(--collapsed-sidebar-header-width) - 1.5rem)' }}
         />
       ) : null}
+      {chrome?.leading}
       {heading ?? (
         <div className="flex min-w-0 flex-[1_1_12rem] items-baseline gap-2">
           <h1 className="max-w-full shrink-0 truncate text-base font-medium leading-tight">
@@ -110,6 +116,7 @@ export function ResearchPageHeader({
       <div data-research-page-actions="" className="flex min-w-0 flex-wrap items-center gap-2">
         {actions}
         <ResearchSplitButton />
+        {chrome?.trailing}
       </div>
     </header>
   )

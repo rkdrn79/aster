@@ -25,7 +25,6 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { AgentIcon } from '@/lib/agent-catalog'
-import { closeTerminalTab } from '@/components/terminal/terminal-tab-actions'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import {
@@ -39,12 +38,16 @@ import { openResearchPanel, retargetResearchPanel } from './research-panel-dock-
 import { useResearchActiveProject } from './research-home-projects'
 import { openResearchAgentDialog } from './research-agent-dialogs'
 import {
+  closeResearchTerminal,
   createResearchShellTerminal,
   findResearchTerminal,
   launchResearchTerminalAgent,
+  renameResearchTerminal,
   researchTerminalLabel,
   startResearchTerminalInBackground
 } from './research-terminal-launch'
+import { isResearchWindowSurface } from './research-window-surface'
+import { launchTerminalAgentThroughMainWindow } from './research-window-terminals'
 import {
   ResearchTerminalNewButton,
   researchAgentName,
@@ -140,6 +143,15 @@ export function ResearchTerminalPanel(): React.JSX.Element {
     if (!workspaceId) {
       return
     }
+    if (isResearchWindowSurface()) {
+      // Why: the main window starts the agent; its tab shows here once that window answers.
+      void launchTerminalAgentThroughMainWindow(workspaceId, agent).then((tabId) => {
+        if (tabId) {
+          show(tabId)
+        }
+      })
+      return
+    }
     const started = launchResearchTerminalAgent(workspaceId, agent)
     if (started === null) {
       toast.error(
@@ -156,7 +168,7 @@ export function ResearchTerminalPanel(): React.JSX.Element {
       return
     }
     const next = terminals.find((entry) => entry.tab.id !== shownTab.id)?.tab.id ?? null
-    closeTerminalTab(shownTab.id, { onClosed: () => show(next) })
+    closeResearchTerminal(shownTab.id, { onClosed: () => show(next) })
   }
 
   const menu: ResearchPanelMenuItem[] = [
@@ -241,7 +253,7 @@ export function ResearchTerminalPanel(): React.JSX.Element {
   }
   const commitRename = (value: string): void => {
     if (shownTab) {
-      useAppStore.getState().setTabCustomTitle(shownTab.id, value.trim() || null)
+      renameResearchTerminal(shownTab.id, value.trim() || null)
     }
     setRenaming(null)
   }

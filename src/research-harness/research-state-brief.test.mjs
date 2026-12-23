@@ -223,7 +223,7 @@ test('state brief stays under --max-chars, dropping the oldest finished Runs fir
     assert.match(body.markdown, /older Runs left out/u)
     assert.match(body.markdown, /Full state: `aster research state brief --json`/u)
     assert.ok(body.brief.trimmed.olderItemsLeftOut > 0)
-    // The JSON keeps every Run; only the Markdown is trimmed.
+    // The JSON keeps every Run up to BRIEF_RUNS_PER_EXPERIMENT (30); only the Markdown is trimmed.
     assert.equal(body.brief.experiments[0].runs.length, 24)
   })
 })

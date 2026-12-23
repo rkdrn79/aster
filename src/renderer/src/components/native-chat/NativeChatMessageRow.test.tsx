@@ -281,6 +281,14 @@ describe('what a user message says about its delivery', () => {
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull()
   })
 
+  it('puts a send its chat closed on back in the composer, to send again', () => {
+    const onResend = vi.fn()
+    renderUser({ text: 'The chat closed before Claude took this message.', onResend })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Put back in composer' }))
+    expect(onResend).toHaveBeenCalledWith('Message text')
+  })
+
   it('says nothing when it went through', () => {
     renderUser()
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull()

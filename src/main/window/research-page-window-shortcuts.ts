@@ -16,10 +16,10 @@ const ZOOM_SHORTCUTS: readonly [KeybindingActionId, UIZoomDirection][] = [
 ]
 
 /**
- * A project window's own window shortcuts. Close tab (Cmd+W) closes the window: it has no tabs,
- * and a key pressed here never reaches the main window, so without this it did nothing. Cmd+V
- * goes to the window's paste handling first, and the zoom keys to its zoom handling (chat text,
- * editor text or the whole UI, by focus), as in the main window.
+ * A project window's own window shortcuts. Cmd+V goes to the window's paste handling first, and
+ * the zoom keys to its zoom handling (chat text, editor text or the whole UI, by focus), as in the
+ * main window. Close tab (Cmd+W) is the page's: the hub closes its chat tab or panel, and the
+ * window closes itself once nothing is left to close.
  */
 export function attachResearchWindowShortcuts(
   window: BrowserWindow,
@@ -39,16 +39,10 @@ export function attachResearchWindowShortcuts(
     if (input.type !== 'keyDown') {
       return
     }
-    const keybindings = options.getKeybindings?.()
-    const zoom = zoomShortcutDirection(input, platform, keybindings)
+    const zoom = zoomShortcutDirection(input, platform, options.getKeybindings?.())
     if (zoom) {
       event.preventDefault()
       window.webContents.send('terminal:zoom', zoom)
-      return
-    }
-    if (!input.isAutoRepeat && isCloseWindowShortcut(input, platform, keybindings)) {
-      event.preventDefault()
-      window.close()
     }
   })
   window.webContents.on('zoom-changed', (event, direction) => {

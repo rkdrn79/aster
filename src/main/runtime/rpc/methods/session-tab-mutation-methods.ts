@@ -20,12 +20,19 @@ export const SESSION_TAB_MUTATION_METHODS = [
     params: ActivateTab,
     handler: async (params, { runtime, clientKind, pairedDeviceId, clientCapabilities }) => {
       if (clientKind) {
-        const visible = projectSessionTabsForClient(
-          await runtime.listMobileSessionTabs(params.worktree, pairedDeviceId),
-          clientKind,
-          clientCapabilities
+        // The caller's own close tombstone does not hide the tab it activates (activating lifts it).
+        const listed = await runtime.listMobileSessionTabs(params.worktree, pairedDeviceId)
+        const visible = runtime.liftClientCloseTombstone(
+          listed.worktree,
+          params.tabId,
+          pairedDeviceId
         )
-        assertProjectedSessionTabVisible(visible, params.tabId)
+          ? await runtime.listMobileSessionTabs(params.worktree, pairedDeviceId)
+          : listed
+        assertProjectedSessionTabVisible(
+          projectSessionTabsForClient(visible, clientKind, clientCapabilities),
+          params.tabId
+        )
       }
       const result = await runtime.activateMobileSessionTab(
         params.worktree,

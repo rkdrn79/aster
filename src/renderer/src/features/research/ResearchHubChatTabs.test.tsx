@@ -59,7 +59,6 @@ vi.mock('./research-hub-chat-tab-state', async (importOriginal) => ({
 }))
 // Why: closing on the host and settling 1.4.1 projects go through the runtime; here they answer.
 vi.mock('./research-window-tab-actions', () => ({ closeResearchChatTab: host.closeChat }))
-vi.mock('./research-hub-chat-reconcile', () => ({ reconcileResearchHubChats: vi.fn() }))
 // Why: the 1.4.3 terminal adoption reads the project from the store; its own test covers it.
 vi.mock('./research-hub-terminal-adoption', () => ({
   useResearchHubTerminalAdoptionOnce: () => undefined
@@ -71,7 +70,8 @@ vi.mock('@/runtime/local-structured-session-tabs-sync/inventory-refresh', () => 
   refreshLocalStructuredSessionWorktreeTabs: vi.fn(async () => null)
 }))
 vi.mock('@/runtime/structured-agent-session-tab-retirement', () => ({
-  structuredAgentSessionRetirementSettled: async () => undefined
+  structuredAgentSessionRetirementSettled: async () => undefined,
+  structuredAgentSessionRetirementPending: () => false
 }))
 vi.mock('./research-watch-owner-client', () => ({
   researchChatWaitingCount: async () => ({ jobs: 0, runs: 0 })

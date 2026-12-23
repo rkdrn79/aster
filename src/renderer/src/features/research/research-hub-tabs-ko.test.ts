@@ -26,7 +26,6 @@ const KEYS = [
   'research.hub.tabs.closeChatHint',
   'research.hub.tabs.closeTerminalHint',
   'research.hub.tabs.closeTabHint',
-  'research.hub.tabs.movedToClosed',
   'research.hub.closed.gone',
   'research.hub.closed.cannotOpen',
   'research.hub.closed.unavailable',

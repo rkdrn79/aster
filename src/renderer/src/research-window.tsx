@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ConfirmationDialogProvider } from './components/confirmation-dialog'
 import EditorAutosaveController from './components/editor/EditorAutosaveController'
+import RunningTerminalCloseDialog from './components/terminal-pane/RunningTerminalCloseDialog'
 import { RecoverableRenderErrorBoundary } from './components/error-boundaries/RecoverableRenderErrorBoundary'
 import { applyDocumentAccentColor } from './lib/document-accent-color'
 import { applyDocumentTheme } from './lib/document-theme'
@@ -47,7 +48,12 @@ import { useResearchProjectSwitcherShortcut } from './features/research/use-rese
 import { ResearchWindowHostBanner } from './features/research/ResearchWindowHostBanner'
 import { ResearchWindowRemoteServices } from './features/research/ResearchWindowRemoteServices'
 import { ResearchWindowPalette } from './features/research/ResearchWindowPalette'
-import { ResearchWindowTopBar } from './features/research/ResearchWindowTopBar'
+import {
+  ResearchWindowHub,
+  showResearchWindowPageInHub
+} from './features/research/ResearchWindowHub'
+import { hydrateResearchPanelDock } from './features/research/research-panel-dock-store'
+import { hydrateResearchHubChat } from './features/research/research-hub-chat'
 import { selectResearchWorkspaceContext } from './features/research/research-workspace-context'
 import { replaceRuntimeEnvironmentRevisions } from './runtime/runtime-environment-revision'
 import { disableStructuredAgentLaunchPersistence } from './lib/structured-agent-session-launch-persistence'
@@ -82,13 +88,14 @@ function ResearchWindowRoot({
   const [section, setSection] = useState<ResearchWindowPage>(target.page)
   const showSection = useCallback(
     (page: ResearchWindowPage): void => {
-      setSection(page)
-      if (page !== 'research-chats') {
-        useAppStore.setState({ activeView: page })
-      } else if (sideId) {
-        // Why: a side's Chats are its Workbench, as its sidebar names them.
-        useAppStore.setState({ activeView: 'terminal' })
+      if (!sideId) {
+        // Why: a project window is its project's hub, where a page is a panel beside the chat.
+        showResearchWindowPageInHub(page)
+        return
       }
+      setSection(page)
+      // Why: a side's Chats are its Workbench, as its sidebar names them.
+      useAppStore.setState({ activeView: page !== 'research-chats' ? page : 'terminal' })
     },
     [sideId]
   )
@@ -118,11 +125,12 @@ function ResearchWindowRoot({
     }
     useAppStore.setState({
       ...pinned,
-      ...(target.page !== 'research-chats'
-        ? { activeView: target.page }
-        : sideId
-          ? { activeView: 'terminal' as const }
-          : {})
+      // Why the hub: a project window opens on its chat; it shows the asked page once it is ready.
+      activeView: !sideId
+        ? 'research-hub'
+        : target.page !== 'research-chats'
+          ? target.page
+          : 'terminal'
     })
     const offState = api.onState((value) => {
       if (!isResearchWindowState(value)) {
@@ -166,16 +174,13 @@ function ResearchWindowRoot({
     return () => media.removeEventListener('change', handleChange)
   }, [settings?.theme, settings?.appFontFamily, settings?.accentColor])
 
-  // An Experiment opened inside the window keeps the Experiments section current.
+  // A side's page, an Experiment opened inside keeping Experiments current; a project window is
+  // its project's hub, which the main window opens as its Chats.
   const currentPage: ResearchWindowPage = sideId
     ? researchSidePageForView(activeView, section)
-    : section === 'research-chats'
-      ? section
-      : isResearchWindowPage(activeView)
-        ? activeView
-        : section
+    : 'research-chats'
   // A side's sidebar opens its Workbench (its chats) as the main window's does: by the view.
-  const showChats = sideId ? activeView === 'terminal' : section === 'research-chats'
+  const showChats = activeView === 'terminal'
   const pageLabel = researchWindowPageLabel(currentPage)
   const openInMain = useCallback(
     () => void window.api.researchWindow.revealInMain({ ...target, page: currentPage }),
@@ -215,50 +220,41 @@ function ResearchWindowRoot({
           </Suspense>
         ) : null}
         <ConfirmationDialogProvider>
-          {/* Why the shell: like the main window, the page is an inset panel under a title bar.
-              A side shows its project's sidebar panel beside its page panel instead. */}
-          <div
-            className={
-              sideId
-                ? 'flex h-screen min-h-0 gap-2 bg-shell text-foreground'
-                : 'flex h-screen min-h-0 flex-col bg-shell text-foreground'
-            }
-          >
-            {sideId && ready ? <ResearchSideSidebar /> : null}
-            {sideId ? null : (
-              <ResearchWindowTopBar
-                title={projectName ?? pageLabel}
-                currentPage={currentPage}
-                onShowSection={showSection}
-                onOpenInMain={openInMain}
-              />
-            )}
-            <main
-              className={
-                sideId
-                  ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] bg-background'
-                  : 'mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] bg-background'
-              }
-            >
-              {ready ? <ResearchWindowHostBanner /> : null}
-              {!ready ? (
-                <p role="status" className="p-6 text-sm text-muted-foreground">
-                  {waitingForMain
-                    ? t('research.window.waitingForMain', 'Waiting for the main window…')
-                    : t('research.window.loading', 'Loading…')}
-                </p>
-              ) : showChats ? (
-                <ResearchWindowChats target={target} />
-              ) : isResearchPage(activeView) ? (
-                <ResearchPreviewPage page={activeView} />
-              ) : section === 'research-chats' ? (
-                <ResearchWindowChats target={target} />
-              ) : (
-                <ResearchPreviewPage page={section} />
-              )}
-            </main>
-          </div>
+          {/* Why the shell: a side shows its project's sidebar panel beside its page panel; a
+              project window is its project's hub on the inset shell, its header the title bar. */}
+          {sideId ? (
+            <div className="flex h-screen min-h-0 gap-2 bg-shell text-foreground">
+              {ready ? <ResearchSideSidebar /> : null}
+              <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] bg-background">
+                {ready ? <ResearchWindowHostBanner /> : null}
+                {!ready ? (
+                  <p role="status" className="p-6 text-sm text-muted-foreground">
+                    {waitingForMain
+                      ? t('research.window.waitingForMain', 'Waiting for the main window…')
+                      : t('research.window.loading', 'Loading…')}
+                  </p>
+                ) : showChats ? (
+                  <ResearchWindowChats target={target} />
+                ) : isResearchPage(activeView) ? (
+                  <ResearchPreviewPage page={activeView} />
+                ) : section === 'research-chats' ? (
+                  <ResearchWindowChats target={target} />
+                ) : (
+                  <ResearchPreviewPage page={section} />
+                )}
+              </main>
+            </div>
+          ) : (
+            <ResearchWindowHub
+              target={target}
+              ready={ready}
+              waitingForMain={waitingForMain}
+              onOpenInMain={openInMain}
+            />
+          )}
           <ResearchSubtaskInspectDialog />
+          {/* Why: closing a terminal here asks first while a process runs, as the main window does. */}
+          <RunningTerminalCloseDialog />
         </ConfirmationDialogProvider>
         {ready ? (
           <ResearchWindowPalette
@@ -266,6 +262,7 @@ function ResearchWindowRoot({
             hostId={hostId}
             onShowSection={showSection}
             onOpenInMain={sideId ? undefined : openInMain}
+            hub={!sideId}
           />
         ) : null}
         <Toaster closeButton toastOptions={{ className: 'font-sans text-sm' }} />
@@ -286,6 +283,9 @@ markResearchWindowSurface(target)
 const windowSideId = researchSideIdFromSearch(window.location.search)
 markResearchWindowSide(windowSideId)
 hydrateResearchSideSidebar()
+// Why after marking: a project window keeps its own dock and shown chat, apart from the main window's.
+hydrateResearchPanelDock()
+hydrateResearchHubChat()
 // Why: launches started here go through the main window, whose records would read as stale here.
 disableStructuredAgentLaunchPersistence()
 document.title = `${RESEARCH_WINDOW_PAGE_LABELS[target.page]} — ${PRODUCT_NAME}`

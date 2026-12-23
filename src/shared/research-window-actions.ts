@@ -73,6 +73,44 @@ const actionSchema = z.discriminatedUnion('kind', [
       label: id(512)
     })
     .strict(),
+  // Terminals: the main window owns them and their processes; a project window shows them.
+  z
+    .object({
+      kind: z.literal('create-terminal'),
+      workspaceId: id(WORKSPACE_ID_MAX),
+      /** The id the window gave the new tab, so it can show it before the next copy of the tabs. */
+      tabId: id(TAB_ID_MAX).optional(),
+      cwd: id(WORKSPACE_ID_MAX).optional()
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('start-terminal'),
+      workspaceId: id(WORKSPACE_ID_MAX),
+      tabId: id(TAB_ID_MAX)
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('launch-terminal-agent'),
+      workspaceId: id(WORKSPACE_ID_MAX),
+      agent: z.custom<TuiAgent>((value) => isTuiAgent(value))
+    })
+    .strict(),
+  /** Closes a terminal everywhere; the window already asked about a running process. */
+  z
+    .object({
+      kind: z.literal('close-terminal'),
+      tabId: id(TAB_ID_MAX)
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('rename-terminal'),
+      tabId: id(TAB_ID_MAX),
+      title: z.string().max(512).nullable()
+    })
+    .strict(),
   z
     .object({
       kind: z.literal('open-in-editor'),
@@ -91,11 +129,18 @@ export type ResearchWindowAction = z.infer<typeof actionSchema>
 
 /** How an action went; a background launch that failed says whether it never started or was not recorded. */
 export type ResearchWindowActionResult =
-  | { ok: true; delegationId?: string }
+  | { ok: true; delegationId?: string; tabId?: string }
   | { ok: false; error: string; stage?: 'launch' | 'record' }
 
 const resultSchema = z.union([
-  z.object({ ok: z.literal(true), delegationId: z.string().optional() }).strict(),
+  z
+    .object({
+      ok: z.literal(true),
+      delegationId: z.string().optional(),
+      /** The tab a terminal action made, when the main window knows it now. */
+      tabId: z.string().max(TAB_ID_MAX).optional()
+    })
+    .strict(),
   z
     .object({
       ok: z.literal(false),

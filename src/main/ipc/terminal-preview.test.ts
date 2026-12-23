@@ -1,20 +1,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { handlers, ipcMainMock, isDashboardPopoutRendererMock, isTrustedUIRendererMock } =
-  vi.hoisted(() => {
-    const map = new Map<string, (...args: unknown[]) => unknown>()
-    return {
-      handlers: map,
-      ipcMainMock: {
-        removeHandler: vi.fn(),
-        handle: (channel: string, fn: (...args: unknown[]) => unknown) => map.set(channel, fn)
-      },
-      isDashboardPopoutRendererMock: vi.fn(() => true),
-      isTrustedUIRendererMock: vi.fn(() => false)
-    }
-  })
+const {
+  handlers,
+  ipcMainMock,
+  isDashboardPopoutRendererMock,
+  isTrustedUIRendererMock,
+  isResearchPageWindowRendererMock
+} = vi.hoisted(() => {
+  const map = new Map<string, (...args: unknown[]) => unknown>()
+  return {
+    handlers: map,
+    ipcMainMock: {
+      removeHandler: vi.fn(),
+      handle: (channel: string, fn: (...args: unknown[]) => unknown) => map.set(channel, fn)
+    },
+    isDashboardPopoutRendererMock: vi.fn(() => true),
+    isTrustedUIRendererMock: vi.fn(() => false),
+    isResearchPageWindowRendererMock: vi.fn(() => false)
+  }
+})
 
 vi.mock('electron', () => ({ ipcMain: ipcMainMock }))
+vi.mock('../window/research-page-window', () => ({
+  isResearchPageWindowRenderer: isResearchPageWindowRendererMock
+}))
 vi.mock('../window/dashboard-popout-window', () => ({
   isDashboardPopoutRenderer: isDashboardPopoutRendererMock
 }))
@@ -88,6 +97,7 @@ describe('registerTerminalPreviewHandlers', () => {
     handlers.clear()
     isDashboardPopoutRendererMock.mockReturnValue(true)
     isTrustedUIRendererMock.mockReturnValue(false)
+    isResearchPageWindowRendererMock.mockReturnValue(false)
   })
   afterEach(() => {
     vi.clearAllMocks()
@@ -366,6 +376,25 @@ describe('registerTerminalPreviewHandlers', () => {
       handlers.get('terminalPreview:input')!(eventFor(sender), { ptyId: 'p1', data: 'x' })
     ).resolves.toBe(true)
     expect(runtime.writeTerminalPreviewInput).toHaveBeenCalledWith('p1', 'x')
+  })
+
+  // A project window or side owns no PTY; the preview stream is how it shows its terminals.
+  it('admits a project window or side renderer', async () => {
+    const runtime = makeRuntime()
+    registerTerminalPreviewHandlers(runtime as never)
+    const sender = makeSender()
+    isDashboardPopoutRendererMock.mockReturnValue(false)
+    isResearchPageWindowRendererMock.mockReturnValue(true)
+
+    await expect(
+      handlers.get('terminalPreview:connect')!(eventFor(sender), { ptyId: 'p1' })
+    ).resolves.toEqual({
+      snapshot: { data: 'screen', cols: 80, rows: 20, seq: 5 },
+      replay: []
+    })
+    await expect(
+      handlers.get('terminalPreview:input')!(eventFor(sender), { ptyId: 'p1', data: 'x' })
+    ).resolves.toBe(true)
   })
 
   it('pushes a resync only when the PTY grid dimensions change', async () => {

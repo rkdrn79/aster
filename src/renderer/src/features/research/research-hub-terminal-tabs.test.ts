@@ -38,7 +38,12 @@ vi.mock('@/lib/terminal-worktree-route', () => ({
 vi.mock('@/runtime/web-runtime-terminal-creation', () => ({
   createWebRuntimeSessionTerminal: mocks.createRemote
 }))
-vi.mock('./research-terminal-launch', () => ({ createResearchShellTerminal: mocks.createShell }))
+vi.mock('./research-terminal-launch', () => ({
+  createResearchShellTerminal: mocks.createShell,
+  // Why the real close's shape: the main window closes its own terminals with closeTerminalTab.
+  closeResearchTerminal: (tabId: string, options?: Record<string, unknown>) =>
+    mocks.closeTerminalTab(tabId, options)
+}))
 
 const { closeResearchHubTerminal, openResearchHubTerminal, withResearchHubTerminalTab } =
   await import('./research-hub-terminal-tabs')

@@ -1,7 +1,7 @@
 import { mkdir, realpath, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { agentIdentityFromEnvironment } from './research-agent-identity.mjs'
-import { readCatalog } from './research-catalog.mjs'
+import { readCatalogView } from './research-catalog.mjs'
 import { readClaimsLedger } from './research-claims.mjs'
 import { withFileLock, writeJsonAtomically } from './research-file-transactions.mjs'
 import { HarnessError } from './research-harness-error.mjs'
@@ -268,7 +268,7 @@ async function curate(paths, now) {
 /** The curator pass: short records not refreshed for 30 days, and candidates left that long, go to history. */
 export async function sweepMemory(projectPath, { now = new Date() } = {}) {
   const project = await realpath(projectPath)
-  await readCatalog(project)
+  await readCatalogView(project)
   return withMemoryLock(project, (paths) => curate(paths, now))
 }
 
@@ -282,7 +282,7 @@ export async function proposeMemory(
   { now = new Date(), env = process.env } = {}
 ) {
   const project = await realpath(projectPath)
-  await readCatalog(project)
+  await readCatalogView(project)
   const type = oneOf(input.type, MEMORY_TYPES, 'Type')
   const summary = typeof input.summary === 'string' ? input.summary.trim() : ''
   refuseUnfitSummary(summary, type)
@@ -359,7 +359,7 @@ export async function decideMemory(
   { now = new Date() } = {}
 ) {
   const project = await realpath(projectPath)
-  await readCatalog(project)
+  await readCatalogView(project)
   memoryId(id)
   oneOf(decision, ['approved', 'rejected', 'deferred'], 'Decision')
   if (decision !== 'approved') {
@@ -420,7 +420,7 @@ export async function editMemory(
   { now = new Date() } = {}
 ) {
   const project = await realpath(projectPath)
-  await readCatalog(project)
+  await readCatalogView(project)
   memoryId(id)
   if (summary === undefined && tags === undefined && pinned === undefined && !keep) {
     throw new HarnessError('usage', 'Pass a new summary, tags, pin or keep')
@@ -471,7 +471,7 @@ export async function retireMemory(
   { now = new Date() } = {}
 ) {
   const project = await realpath(projectPath)
-  await readCatalog(project)
+  await readCatalogView(project)
   memoryId(id)
   oneOf(reason, MEMORY_DECISION_REASONS, 'Reason')
   return withMemoryLock(project, async (paths) => {
@@ -492,7 +492,7 @@ export async function retireMemory(
  */
 export async function restoreMemory(projectPath, { id }) {
   const project = await realpath(projectPath)
-  await readCatalog(project)
+  await readCatalogView(project)
   memoryId(id)
   return withMemoryLock(project, async (paths) => {
     const folders = await readMemoryFolders(project)

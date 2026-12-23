@@ -128,18 +128,25 @@ export function experimentPaths(projectPath, slug) {
 }
 
 export function runPaths(projectPath, experiment, runId) {
-  const run = path.join(
-    experimentPaths(projectPath, experiment).runs,
-    safeIdentifier(runId, 'Run ID')
-  )
+  return runPathsIn(experimentPaths(projectPath, experiment).runs, runId)
+}
+
+/**
+ * `runPaths` under an Experiment's `runs` folder (experimentPaths(...).runs, already normalized),
+ * for a loop over thousands of Runs: the layout is found once per Experiment, not per Run, and a
+ * checked Run ID needs no path normalizing.
+ */
+export function runPathsIn(runsFolder, runId) {
+  const run = `${runsFolder}${path.sep}${safeIdentifier(runId, 'Run ID')}`
+  const file = (name) => `${run}${path.sep}${name}`
   return {
     run,
-    manifest: path.join(run, 'run.json'),
-    metrics: path.join(run, 'metrics.jsonl'),
-    log: path.join(run, 'train.log'),
-    digest: path.join(run, 'digest.json'),
-    config: path.join(run, 'config.json'),
-    artifacts: path.join(run, 'artifacts')
+    manifest: file('run.json'),
+    metrics: file('metrics.jsonl'),
+    log: file('train.log'),
+    digest: file('digest.json'),
+    config: file('config.json'),
+    artifacts: file('artifacts')
   }
 }
 

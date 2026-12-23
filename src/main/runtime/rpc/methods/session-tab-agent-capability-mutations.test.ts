@@ -182,6 +182,7 @@ function createFixture(
   const runtime = {
     getRuntimeId: () => 'test-runtime',
     listMobileSessionTabs: vi.fn().mockResolvedValue(snapshot),
+    liftClientCloseTombstone: () => false,
     getClientSettings: () => ({
       // Why: defaults on, so a fixture that says nothing about the setting exercises capability
       // gating alone; callers opt into the off case explicitly.

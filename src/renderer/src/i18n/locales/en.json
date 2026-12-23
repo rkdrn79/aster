@@ -19626,6 +19626,8 @@
         "orcaSessionIdCopyFailed": "Unable to copy Aster session ID",
         "orcaSessionIdTooltip": "Aster's ID for this chat, separate from the agent CLI's own session ID. Agents use it to refer to each other through Aster."
       },
+      "closedBeforeTaken": "The chat closed before {{agent}} took this message, so it may not have been sent.",
+      "putBackInComposer": "Put back in composer",
       "dismissDeliveryNotice": "Dismiss",
       "addSelectionToChat": "Add to chat",
       "messageNotSent": "Message not sent",
@@ -21415,7 +21417,6 @@
       "errorDescription": "Close it and open the project again.",
       "waitingForMain": "Waiting for the main window…",
       "loading": "Loading…",
-      "sections": "Project sections",
       "pages": {
         "chats": "Chats",
         "experiments": "Experiments",
@@ -21431,7 +21432,11 @@
         "empty": "Nothing matches",
         "sections": "Sections",
         "experiments": "Experiments",
-        "window": "Window"
+        "window": "Window",
+        "descriptionHub": "A chat, panel or Experiment of this project",
+        "placeholderHub": "Go to a chat, panel or Experiment…",
+        "chats": "Chats",
+        "panels": "Panels"
       },
       "chats": {
         "list": "Chats",
@@ -21442,7 +21447,9 @@
         "emptyList": "No chats in this project yet. Start one with New chat.",
         "emptySide": "No chats in this project yet. Start one with New conversation.",
         "newConversation": "New conversation"
-      }
+      },
+      "backToChat": "Back to chat",
+      "terminalAgentFailed": "The agent could not start in a terminal."
     },
     "chatCards": {
       "claim": {
@@ -21672,10 +21679,7 @@
         "closeOtherChats": "Close other chats",
         "closeChatHint": "Close the chat. Open it again from Closed in the sidebar.",
         "closeTerminalHint": "Close the terminal",
-        "closeTabHint": "Close the tab",
-        "movedToClosed": "{{count}} older chats moved to Closed in the sidebar",
-        "movedToClosed_one": "{{count}} older chat moved to Closed in the sidebar",
-        "movedToClosed_other": "{{count}} older chats moved to Closed in the sidebar"
+        "closeTabHint": "Close the tab"
       },
       "closed": {
         "gone": "This chat is no longer on its host, so it can’t be opened again.",

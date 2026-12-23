@@ -221,7 +221,7 @@
     {
       "name": "aster-core",
       "sourcePath": "skills/aster-core",
-      "packageDigest": "323f7a7cfe97e5370b6ab6cde5ff9e7df5db1d5f5f274d9f4d08fb2a33af3896",
+      "packageDigest": "eaed0c4097d49476c6fea02d062cac9e4ff0cd4e5b329380c26803cd2fc6f604",
       "files": [
         {
           "path": "SKILL.md",
@@ -297,12 +297,12 @@
         },
         {
           "path": "references/state-brief-and-notes.md",
-          "size": 3798,
+          "size": 4039,
           "executable": false,
           "classification": "text",
-          "exactSha256": "907782d6252d8cf2b85e3cf4f67a7b5fa4ed408c592ede6a4d1af7517c3c328f",
-          "textNormalizedSha256": "907782d6252d8cf2b85e3cf4f67a7b5fa4ed408c592ede6a4d1af7517c3c328f",
-          "identitySha256": "907782d6252d8cf2b85e3cf4f67a7b5fa4ed408c592ede6a4d1af7517c3c328f"
+          "exactSha256": "9dd747b28d5a8037497ffecc8b8a8211d49c3d9ecb5fc11c481b1ff7d54e856f",
+          "textNormalizedSha256": "9dd747b28d5a8037497ffecc8b8a8211d49c3d9ecb5fc11c481b1ff7d54e856f",
+          "identitySha256": "9dd747b28d5a8037497ffecc8b8a8211d49c3d9ecb5fc11c481b1ff7d54e856f"
         },
         {
           "path": "references/token-discipline.md",

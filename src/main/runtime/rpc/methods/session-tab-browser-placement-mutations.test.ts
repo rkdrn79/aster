@@ -15,9 +15,11 @@ const caller: RpcDispatchStreamingOptions = {
 describe('session tab browser placement mutations', () => {
   it('projects an old-client activation response and refuses hidden activation', async () => {
     const snapshot = mixedPlacementSnapshot()
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Dispatcher uses only the methods supplied by this test double.
     const runtime = {
       getRuntimeId: () => 'test-runtime',
       listMobileSessionTabs: vi.fn().mockResolvedValue(snapshot),
+      liftClientCloseTombstone: () => false,
       activateMobileSessionTab: vi.fn().mockResolvedValue(snapshot)
     } as unknown as OrcaRuntimeService
     const dispatcher = new RpcDispatcher({ runtime, methods: SESSION_TAB_METHODS })

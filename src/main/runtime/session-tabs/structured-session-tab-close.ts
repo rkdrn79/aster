@@ -10,6 +10,7 @@ import type {
   RuntimeMobileSessionTerminalTab
 } from '../../../shared/runtime-types'
 import type { RuntimePtyWorktreeRecord } from '../runtime-terminal-state-records'
+import type { OpenedChatTab } from '../client-session-tab-selection'
 import { getMobileSessionSnapshotTabIdentityKeys } from '../mobile-session-tab-merge'
 import type { BrowserSessionTabSelectionOptions } from '../browser-tab-create-publication'
 import { getRuntimeBrowserPageRegistry } from '../runtime-browser-page-registry'
@@ -91,6 +92,18 @@ export abstract class OrcaRuntimeWithCloseStructuredAgentSessionTab extends Orca
       return true
     }
     return false
+  }
+
+  /**
+   * An open (a reveal, a create) outranks a client's close tombstone: left in place, it hides a chat
+   * this host lists from the client that closed it, and no reveal or activate lifts it. A quiet open
+   * of a chat still listed emits nothing itself, so those clients get a frame here.
+   */
+  protected showOpenedChatTabToEveryClient(chat: OpenedChatTab): void {
+    const hidden = this.clientSessionTabSelections.reopenChatTab(chat.workspaceId, chat.sessionId)
+    if (hidden && !chat.activate && chat.notify !== false) {
+      this.republishMobileSessionTabsSnapshot(chat.workspaceId)
+    }
   }
 
   // Why: a refused echoed close means the echoing client already pruned its

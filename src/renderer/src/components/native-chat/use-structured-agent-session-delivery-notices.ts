@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type {
   AgentJournalRenderItem,
   AgentJournalSubmission
@@ -7,10 +7,14 @@ import { dispatchWasWithdrawn } from '../../../../shared/structured-agent-sessio
 import { structuredAgentSessionCommandItemIds } from '../../../../shared/structured-agent-session-message-projection'
 import { agentJournalSubmissionKey } from '../../../../shared/agent-session-journal-item-key'
 import { isQueuedAgentJournalSubmission } from '../../../../shared/agent-session-queued-submission'
-import { structuredAgentSessionDeliveryNotices } from './structured-agent-session-delivery-notices'
+import {
+  structuredAgentSessionDeliveryNotices,
+  structuredAgentSessionSendCutByClose
+} from './structured-agent-session-delivery-notices'
 import type { StructuredAgentSessionPendingSend } from './structured-agent-session-pending-sends'
 import { useStructuredAgentSessionStartFailureFacts } from './use-structured-agent-session-start-failure-facts'
 import type { NativeChatDeliveryNotice } from './NativeChatMessageRow'
+import type { NativeChatComposerHandle } from './native-chat-composer-types'
 import type { AgentSessionFailureFact } from '../../../../shared/agent-session-failure'
 
 const NO_SUBMISSIONS: readonly AgentJournalSubmission[] = []
@@ -24,6 +28,8 @@ export function useStructuredAgentSessionDeliveryNotices(args: {
   startFailures?: readonly AgentSessionFailureFact[]
   /** The agent is working, so a message the host holds waits for its current step. */
   isWorking?: boolean
+  /** Puts a message's text back in the composer, for a send a close cut off. */
+  resend?: (text: string) => void
 }): ReadonlyMap<string, NativeChatDeliveryNotice> {
   const { agentName, pending, submissions } = args
   const heldItemIds = useHeldItemIds(submissions, args.isWorking === true)
@@ -32,7 +38,8 @@ export function useStructuredAgentSessionDeliveryNotices(args: {
   const hasRejected = submissions.some(
     (submission) => submission.dispatchState === 'rejected' && !dispatchWasWithdrawn(submission)
   )
-  const journalRows = hasRejected ? submissions : NO_SUBMISSIONS
+  const hasCutByClose = submissions.some(structuredAgentSessionSendCutByClose)
+  const journalRows = hasRejected || hasCutByClose ? submissions : NO_SUBMISSIONS
   const loadedFailures = useStructuredAgentSessionStartFailureFacts(
     args.journalItems,
     hasRejected && args.startFailures === undefined
@@ -47,9 +54,10 @@ export function useStructuredAgentSessionDeliveryNotices(args: {
         agentName,
         startFailures,
         commandItemIds,
-        heldItemIds
+        heldItemIds,
+        ...(args.resend ? { resend: args.resend } : {})
       }),
-    [pending, journalRows, agentName, startFailures, commandItemIds, heldItemIds]
+    [pending, journalRows, agentName, startFailures, commandItemIds, heldItemIds, args.resend]
   )
   // A submission batch rebuilds the map; one that says the same keeps the old, so no row re-renders.
   const previousRef = useRef(notices)
@@ -133,6 +141,8 @@ export function useStructuredAgentSessionDeliveryFacts(args: {
   /** A queued message came back to its card. */
   hasReturnedCard: boolean
   isWorking?: boolean
+  /** The chat's composer, where a send a close cut off goes back to be sent again. */
+  composer?: { readonly current: NativeChatComposerHandle | null }
 }): {
   startFailures: readonly AgentSessionFailureFact[]
   deliveryNotices: ReadonlyMap<string, NativeChatDeliveryNotice>
@@ -146,13 +156,22 @@ export function useStructuredAgentSessionDeliveryFacts(args: {
     args.journalItems,
     needsFailureFacts || args.agent === 'claude'
   )
+  const composer = args.composer
+  const resend = useCallback(
+    (text: string) => {
+      composer?.current?.appendText(text)
+      composer?.current?.focus()
+    },
+    [composer]
+  )
   const deliveryNotices = useStructuredAgentSessionDeliveryNotices({
     pending: args.pending,
     submissions: args.submissions,
     journalItems: args.journalItems,
     startFailures,
     agentName: args.agentName,
-    isWorking: args.isWorking === true
+    isWorking: args.isWorking === true,
+    ...(composer ? { resend } : {})
   })
   return { startFailures, deliveryNotices }
 }

@@ -6,7 +6,7 @@ import { activateAndRevealWorkspace } from '@/lib/worktree-activation'
 import type { ResearchHomeWorkspace } from './research-home-projects'
 import { installResearchHistory, resumeResearchLocation } from './research-history-store'
 import { restoreResearchSplitMainProject } from './research-split-persistence'
-import { researchWindowSideId } from './research-window-surface'
+import { researchWindowSideId, researchWindowSurfaceTarget } from './research-window-surface'
 
 export type ResearchPage =
   | 'research-hub'
@@ -97,6 +97,18 @@ export function enterResearchWorkspace(
       workspaceId: workspace.id,
       hostId: workspace.executionHostId ?? null
     })
+    return
+  }
+  // Why: a project window is pinned to its workspace too; another one opens in the main window.
+  const windowTarget = researchWindowSurfaceTarget()
+  if (windowTarget) {
+    if (windowTarget.workspaceId !== workspace.id) {
+      void window.api.researchWindow.revealInMain({
+        page: 'research-chats',
+        workspaceId: workspace.id,
+        hostId: workspace.executionHostId ?? null
+      })
+    }
     return
   }
   const opened = activateAndRevealWorkspace(workspace.id, {

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { Tab } from '../../../../shared/tab-types'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/resolved-worktree-execution-host'
@@ -18,7 +18,7 @@ import { useResearchGraphWorkerScopes } from './research-graph-workers'
 import { useResearchHostWorkerReads, useResearchHostWorkerScopes } from './research-host-workers'
 import { researchChatSessionTabs } from './research-chat-session-tabs'
 import { researchHubChatKey, useResearchHubChat } from './research-hub-chat'
-import { useResearchHubReconciledStore } from './research-hub-chat-reconciled'
+import { researchHubReconciled } from './research-hub-chat-reconciled'
 import { useResearchHubChatTabs } from './research-hub-chat-tabs'
 import {
   researchSidebarProjectChats,
@@ -27,6 +27,7 @@ import {
 import { selectResearchInsideProject } from './research-navigation'
 import { useResearchLibrary } from './research-library-store'
 import { useResearchRecords } from './research-records-store'
+import { followResearchHubHostReopens } from './research-hub-host-reopened'
 import { researchProjectWorkspace } from './research-sidebar-open'
 import {
   buildResearchTreeRows,
@@ -64,6 +65,8 @@ export function useResearchSidebarTreeRows(options: {
   withHome: boolean
   pinned: boolean
 }): ResearchTreeData {
+  // Chats a host lists again leave Closed for their tab, for every project, open in the tree or not.
+  useEffect(() => followResearchHubHostReopens(), [])
   const recentProjects = useResearchHomeProjects()
   const order = useResearchSidebarTreeState((state) => state.order)
   // Why by name first: a project the person never placed (a new one) lands after the placed ones
@@ -113,7 +116,6 @@ export function useResearchSidebarTreeRows(options: {
   )
 
   const closedHubTabs = useResearchHubChatTabs((state) => state.closed)
-  const reconciledScopes = useResearchHubReconciledStore((state) => state.byScope)
   const graphWorkers = useResearchGraphWorkerScopes()
   const hostWorkers = useResearchHostWorkerScopes()
   // Why each open project: its host may have started a worker (an art director) whose tab it lists.
@@ -150,7 +152,7 @@ export function useResearchSidebarTreeRows(options: {
           stored: openHubTabs,
           closed: closedHubTabs,
           saved: savedSessions,
-          reconciled: key in reconciledScopes
+          reconciled: researchHubReconciled(scope)
         })
       )
     }
@@ -163,7 +165,6 @@ export function useResearchSidebarTreeRows(options: {
     library,
     openHubTabs,
     projects,
-    reconciledScopes,
     records,
     savedSessions,
     tabsByWorkspace

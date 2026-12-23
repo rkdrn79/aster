@@ -48,9 +48,11 @@ describe('session tab RPC methods', () => {
   })
 
   it('defaults legacy paired activation to the authenticated caller identity', async () => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Dispatcher uses only the methods supplied by this test double.
     const runtime = {
       getRuntimeId: () => 'test-runtime',
       listMobileSessionTabs: vi.fn().mockResolvedValue(visibleSnapshot()),
+      liftClientCloseTombstone: () => false,
       activateMobileSessionTab: vi.fn().mockResolvedValue({ tabs: [] })
     } as unknown as OrcaRuntimeService
     const dispatcher = new RpcDispatcher({ runtime, methods: SESSION_TAB_METHODS })

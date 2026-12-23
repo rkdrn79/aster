@@ -2,8 +2,10 @@ import { useEffect } from 'react'
 import type { ResearchChatSessionTab } from './research-chat-session-tabs'
 import { researchChatDisplayTitle } from './research-chat-label'
 import { closeResearchHubChat, researchHubClosingChats } from './research-hub-chat-close'
-import { reconcileResearchHubChats } from './research-hub-chat-reconcile'
-import { followResearchHubReconciledFromOtherWindows } from './research-hub-chat-reconciled'
+import {
+  followResearchHubHostReopens,
+  RESEARCH_HUB_CLOSE_SETTLE_MS
+} from './research-hub-host-reopened'
 import { reopenResearchHubClosedChat } from './research-hub-chat-reopen'
 import {
   announceClosedResearchHubChat,
@@ -54,11 +56,14 @@ export function useResearchHubStripActions(args: {
   // Closed lets go of a chat its host opened again (the results card's Reopen, the history list).
   // Why not one the upgrade has yet to settle: it is open only because 1.4.1 hid it.
   useEffect(() => {
-    // Why not one still closing: its host may list it for a moment after the close.
+    // Why not one still closing: its host may list it for a moment after the close. Why the age
+    // too: another window may have closed it, and this one's copy of the tabs lists it a while.
     const closing = researchHubClosingChats()
+    const now = Date.now()
     for (const entry of researchHubClosedChatTabs(scope)) {
       const open = strip.includes(entry.sessionId) || (reconciled && byId.has(entry.sessionId))
-      if (!entry.hidden && open && !closing.has(entry.sessionId)) {
+      const settling = entry.at !== undefined && now - entry.at < RESEARCH_HUB_CLOSE_SETTLE_MS
+      if (!entry.hidden && open && !closing.has(entry.sessionId) && !settling) {
         forgetResearchHubClosedChat(scope, entry.sessionId)
       }
     }
@@ -66,13 +71,7 @@ export function useResearchHubStripActions(args: {
 
   useResearchHubTerminalAdoptionOnce(scope)
 
-  const chatCount = byId.size
-  useEffect(() => {
-    followResearchHubReconciledFromOtherWindows()
-    if (!reconciled) {
-      void reconcileResearchHubChats(scope)
-    }
-  }, [scope, reconciled, chatCount])
+  useEffect(() => followResearchHubHostReopens(), [])
 
   function show(entry: string | null): void {
     const terminal = entry ? researchHubTerminalTabId(entry) : null

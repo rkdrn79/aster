@@ -19,7 +19,15 @@ import {
   researchPanelDockLayout
 } from './research-panel-dock-store'
 import { MAX_RESEARCH_PANEL_COLUMNS } from './research-panel-dock-layout'
-import { researchWindowSurfaceTarget } from './research-window-surface'
+import { isResearchPopOutWindow, researchWindowSurfaceTarget } from './research-window-surface'
+
+/**
+ * Whether this window opens files in its own hub: the main window, and a project window, which has
+ * its own editor and dock. A side still opens them in the main window's editor.
+ */
+function researchWindowOpensFilesHere(): boolean {
+  return researchWindowSurfaceTarget() === null || isResearchPopOutWindow()
+}
 
 /**
  * Shows an open file (or diff) as an editor panel in the project's hub. It joins the column that
@@ -48,14 +56,14 @@ export function openResearchEditorPanel(fileId: string): void {
   )
 }
 
-/** The hub is on screen in the main window, so files open beside its chat instead of in tabs. */
+/** The hub is on screen here, so files open beside its chat instead of in tabs. */
 function researchHubShowsFiles(state: AppState): boolean {
   return (
     state.settings?.researchUiEnabled === true &&
     isResearchPage(state.activeView) &&
     state.activeWorktreeId !== null &&
     !isWebClientLocation() &&
-    researchWindowSurfaceTarget() === null
+    researchWindowOpensFilesHere()
   )
 }
 
@@ -193,7 +201,7 @@ function routeToHub(
 /**
  * Opens a project file as an editor panel in the hub of the workspace that is open now, for a
  * research page's "Open in editor". False when the hub cannot show it (Research layout off, a
- * project window, a phone, another workspace); the caller then opens it its own way.
+ * side, a phone, another workspace); the caller then opens it its own way.
  */
 export function openFileInResearchHub(
   workspaceId: string,
@@ -204,7 +212,7 @@ export function openFileInResearchHub(
     state.settings?.researchUiEnabled !== true ||
     state.activeWorktreeId !== workspaceId ||
     isWebClientLocation() ||
-    researchWindowSurfaceTarget() !== null
+    !researchWindowOpensFilesHere()
   ) {
     return false
   }

@@ -1,6 +1,6 @@
 import { mkdir, realpath, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { readCatalog, resolveProjectRoot } from './research-catalog.mjs'
+import { readCatalogView, resolveProjectRoot, withCatalogSnapshot } from './research-catalog.mjs'
 import { writeJsonAtomically } from './research-file-transactions.mjs'
 import { layoutRelativePaths, localStatePaths } from './research-layout.mjs'
 import { activeExperimentSlugs, recallBriefLines, recallMemory } from './research-memory-recall.mjs'
@@ -17,12 +17,16 @@ import {
 } from './research-state-records.mjs'
 import { lastUserRequestFromTranscript } from './research-state-transcript.mjs'
 import { evidenceLabel } from './research-evidence-stages.mjs'
+import { timeBudget } from './research-time-budget.mjs'
 
 export { STATE_NOTE_SECTIONS, readStateNotes, writeStateNote } from './research-state-notes.mjs'
 export { lastUserRequestFromTranscript } from './research-state-transcript.mjs'
 export { researchStateChanges, researchStateFingerprint } from './research-state-fingerprint.mjs'
 
 export const DEFAULT_STATE_BRIEF_MAX_CHARS = 9000
+/** Wall time the brief may take: hooks wait on it before the agent's turn goes on. */
+export const DEFAULT_STATE_BRIEF_TIME_BUDGET_MS = 2000
+const MAX_BRIEF_WATCHES = 20
 const MIN_STATE_BRIEF_MAX_CHARS = 1500
 const REQUEST_CHARS = 1500
 const NOTE_CHARS_WHEN_SQUEEZED = 600
@@ -50,12 +54,21 @@ function runLine(run) {
 }
 
 /** One list item per Run group, so the oldest finished Runs go first when the brief is trimmed. */
+function stateCountText(states) {
+  return Object.entries(states)
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+    .map(([state, count]) => `${count} ${state}`)
+    .join(' · ')
+}
+
 function experimentItems(experiments) {
   const items = []
   for (const experiment of experiments) {
-    const header = `- **${experiment.name}** (\`${experiment.slug}\`, ${experiment.status}, ${experiment.runs.length} Run${
-      experiment.runs.length === 1 ? '' : 's'
-    })${experiment.question ? `: ${experiment.question}` : ''}`
+    const count = experiment.runCount ?? experiment.runs.length
+    const counts = experiment.runsLeftOut > 0 ? `: ${stateCountText(experiment.states)}` : ''
+    const header = `- **${experiment.name}** (\`${experiment.slug}\`, ${experiment.status}, ${count} Run${
+      count === 1 ? '' : 's'
+    }${counts})${experiment.question ? `: ${experiment.question}` : ''}`
     items.push({ section: 'experiments', group: experiment.slug, header: true, text: header })
     for (const run of experiment.runs) {
       items.push({
@@ -102,7 +115,11 @@ function renderBrief(data, dropped, squeeze) {
     (item) => item.section === 'experiments' && !dropped.has(item)
   )
   if (!data.experiments.length) {
-    lines.push('- No Experiments recorded yet.')
+    lines.push(
+      data.truncated.includes('Runs') || data.truncated.includes('the catalog')
+        ? '- Not read in time (`aster research run list`).'
+        : '- No Experiments recorded yet.'
+    )
   }
   const droppedByGroup = new Map()
   for (const item of dropped) {
@@ -110,11 +127,20 @@ function renderBrief(data, dropped, squeeze) {
       droppedByGroup.set(item.group, (droppedByGroup.get(item.group) ?? 0) + 1)
     }
   }
+  const notListed = new Map(data.experiments.map((item) => [item.slug, item.runsLeftOut ?? 0]))
   for (const item of shownExperiments) {
     lines.push(item.text)
-    if (item.header && droppedByGroup.get(item.group)) {
-      const count = droppedByGroup.get(item.group)
-      lines.push(`  - … ${count} older Run${count === 1 ? '' : 's'} left out`)
+    const count = item.header
+      ? (droppedByGroup.get(item.group) ?? 0) + notListed.get(item.group)
+      : 0
+    if (count) {
+      lines.push(
+        `  - … ${count} older Run${count === 1 ? '' : 's'} left out${
+          notListed.get(item.group)
+            ? ` (all: \`aster research run list --experiment ${item.group}\`)`
+            : ''
+        }`
+      )
     }
   }
 
@@ -132,11 +158,16 @@ function renderBrief(data, dropped, squeeze) {
       }${run.recordedOn ? ` · recorded on ${run.recordedOn}` : ''}`
     )
   }
-  for (const watch of data.watches ?? []) {
+  for (const watch of (data.watches ?? []).slice(0, MAX_BRIEF_WATCHES)) {
     lines.push(
       `- watch ${watch.id}: ${watch.target} (${watch.host}) on ${watch.conditions.join(', ')}${
         watch.owner ? ` · wakes ${watch.owner}` : ''
       }`
+    )
+  }
+  if ((data.watches?.length ?? 0) > MAX_BRIEF_WATCHES) {
+    lines.push(
+      `- … ${data.watches.length - MAX_BRIEF_WATCHES} more watches (\`aster research watch list\`)`
     )
   }
   if (data.watches === null) {
@@ -145,7 +176,9 @@ function renderBrief(data, dropped, squeeze) {
 
   lines.push('', '## Claims')
   const claimItems = data.items.filter((item) => item.section === 'claims')
-  if (!claimItems.length) {
+  if (!data.claims) {
+    lines.push('- Not read in time (`aster research claim audit`).')
+  } else if (!claimItems.length) {
     lines.push(data.claims.exists ? '- No claims yet.' : '- No claims ledger yet.')
   } else {
     lines.push('| id | value | source | status | stage |', '| --- | --- | --- | --- | --- |')
@@ -178,6 +211,13 @@ function renderBrief(data, dropped, squeeze) {
 
   if (data.openPanels?.length) {
     lines.push('', '## Open panels', ...data.openPanels.map((panel) => `- ${oneLine(panel, 120)}`))
+  }
+
+  if (data.truncated.length) {
+    lines.push(
+      '',
+      `Truncated: the brief stopped at its ${data.timeBudgetMs} ms budget before reading ${data.truncated.join(', ')}; read those directly (\`aster research run list\`, \`aster research claim audit\`).`
+    )
   }
 
   if (notes) {
@@ -264,23 +304,39 @@ async function readMemoryPack(project, { experiments, lastUserRequest, maxChars,
  * it, claims, recent decisions and the last request, from the records; the agent's own notes from
  * the sidecar. Trimmed to `maxChars`, oldest items first.
  */
-export async function buildResearchStateBrief(projectPath, options = {}) {
+export function buildResearchStateBrief(projectPath, options = {}) {
+  return withCatalogSnapshot(() => briefOf(projectPath, options))
+}
+
+async function briefOf(projectPath, options) {
   const project = await realpath(projectPath)
-  const catalog = await readCatalog(project)
+  const timeBudgetMs = Number.isFinite(options.timeBudgetMs)
+    ? Math.max(0, Math.floor(options.timeBudgetMs))
+    : DEFAULT_STATE_BRIEF_TIME_BUDGET_MS
+  // Why a budget: hooks wait on this before the agent goes on; past it, the brief says what it
+  // left out instead of reading on (each step is bounded, so this is the backstop).
+  const budget = timeBudget(timeBudgetMs)
+  const catalog = await budget.step('the catalog', () => readCatalogView(project), {})
   const maxChars = Math.max(
     MIN_STATE_BRIEF_MAX_CHARS,
     Number.isFinite(options.maxChars) ? Math.floor(options.maxChars) : DEFAULT_STATE_BRIEF_MAX_CHARS
   )
   const includeNotes = options.notes !== false
-  const experiments = await readExperiments(project, catalog)
-  const claims = await readClaims(project)
-  const decisions = await readDecisions(project, experiments)
-  const notes = includeNotes ? await readStateNotes(project) : null
+  const experiments = await budget.step('Runs', () => readExperiments(project, catalog), [])
+  const claims = await budget.step('claims', () => readClaims(project), null)
+  const decisions = await budget.step('decisions', () => readDecisions(project, experiments), [])
+  const notes = includeNotes
+    ? await budget.step('notes', () => readStateNotes(project), null)
+    : null
   const lastUserRequest =
     typeof options.lastUserRequest === 'string' && options.lastUserRequest.trim()
       ? { text: options.lastUserRequest.trim(), source: 'chat' }
       : options.sessionId
-        ? await lastUserRequestFromTranscript(options.sessionId, { env: options.env })
+        ? await budget.step(
+            'the last request',
+            () => lastUserRequestFromTranscript(options.sessionId, { env: options.env }),
+            null
+          )
         : null
   const runningJobs = experiments
     .flatMap((experiment) => experiment.runs)
@@ -291,11 +347,15 @@ export async function buildResearchStateBrief(projectPath, options = {}) {
   const memory =
     options.memory === false
       ? null
-      : await readMemoryPack(project, { experiments, lastUserRequest, maxChars, now })
+      : await budget.step(
+          'memory',
+          () => readMemoryPack(project, { experiments, lastUserRequest, maxChars, now }),
+          null
+        )
   const memoryLines = memory ? recallBriefLines(memory) : null
   const items = [
     ...experimentItems(experiments),
-    ...claims.rows.map((claim) => ({
+    ...(claims?.rows ?? []).map((claim) => ({
       section: 'claims',
       text: `| ${tableCell(claim.id)} | ${tableCell(claim.value ?? '')} | ${tableCell(
         claim.source ?? ''
@@ -320,6 +380,8 @@ export async function buildResearchStateBrief(projectPath, options = {}) {
     notes,
     memoryLines,
     openPanels: Array.isArray(options.openPanels) ? options.openPanels.map(String) : null,
+    truncated: budget.skipped,
+    timeBudgetMs,
     items
   }
   const fit = fitted(data, maxChars)
@@ -333,16 +395,29 @@ export async function buildResearchStateBrief(projectPath, options = {}) {
       maxChars,
       chars: fit.markdown.length,
       codeFactsOnly: !includeNotes,
-      trimmed: { olderItemsLeftOut: fit.dropped, notesShortened: fit.squeezed, cut: fit.clipped },
+      trimmed: {
+        olderItemsLeftOut: fit.dropped,
+        notesShortened: fit.squeezed,
+        cut: fit.clipped,
+        // What the time budget left unread; the Markdown names it too.
+        timeBudgetMs,
+        unread: budget.skipped
+      },
+      // `runs`: the running and latest Runs (BRIEF_RUNS_PER_EXPERIMENT); counts cover them all.
       experiments: experiments.map((experiment) => ({
         slug: experiment.slug,
         name: experiment.name,
         status: experiment.status,
+        runCount: experiment.runCount,
+        states: experiment.states,
+        runsLeftOut: experiment.runsLeftOut,
         runs: experiment.runs
       })),
       runningJobs,
       watches,
-      claims: { exists: claims.exists, summary: claims.summary, rows: claims.rows },
+      claims: claims
+        ? { exists: claims.exists, summary: claims.summary, rows: claims.rows }
+        : { exists: null, summary: null, rows: [] },
       decisions,
       lastUserRequest,
       notes: notes?.sections ?? null,
@@ -381,7 +456,7 @@ export async function researchStateProjectRoot(directory) {
     return null
   }
   const project = await resolveProjectRoot(undefined, directory)
-  return (await readCatalog(project).then(
+  return (await readCatalogView(project).then(
     () => true,
     () => false
   ))

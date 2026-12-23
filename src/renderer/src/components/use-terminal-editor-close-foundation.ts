@@ -8,8 +8,9 @@ import type { TerminalWorkspaceProjectionController } from './use-terminal-works
 import { runWithWindowCloseCheckpointScope } from './window-close-request-coordinator'
 import { showShutdownCheckpointFailureToast } from '@/lib/shutdown-checkpoint-failure-toast'
 
+// Why a Pick: a project window hosts the same unsaved-file prompt without the Workbench around it.
 export function useTerminalEditorCloseFoundation(
-  controller: TerminalWorkspaceProjectionController
+  controller: Pick<TerminalWorkspaceProjectionController, 'openFiles'>
 ) {
   const { openFiles } = controller
   const [saveDialogFileId, setSaveDialogFileId] = useState<string | null>(null)

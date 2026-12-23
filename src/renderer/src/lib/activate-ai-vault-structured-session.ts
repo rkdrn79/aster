@@ -13,6 +13,7 @@ import { refreshLocalStructuredSessionWorktreeTabs } from '@/runtime/local-struc
 import { STRUCTURED_AGENT_SESSION_REVEAL_RUNTIME_CAPABILITY } from '../../../shared/protocol-version'
 import { isRuntimeCompatBlockError } from '@/runtime/runtime-protocol-compat'
 import { executionHostIdForStructuredTarget } from '@/runtime/structured-agent-session-owner'
+import { clearStructuredSessionClosedMarks } from './structured-session-closed-marks'
 
 const STRUCTURED_SESSION_RESTORE_TIMEOUT_MS = 5_000
 
@@ -198,6 +199,12 @@ export async function revealStructuredSession(target: {
     runtimeTargetForOwnerEnvironment(
       runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), target.worktreeId)
     )
+  // An open on purpose outranks this window's own marks that the chat was closed.
+  clearStructuredSessionClosedMarks({
+    worktreeId: target.worktreeId,
+    sessionId: target.sessionId,
+    host
+  })
   // Negotiated against the host that will answer this call, not the local one: a paired host runs
   // its own build, and its method-not-found is indistinguishable from a refusal we should surface.
   // A local host is this build, so it always has the method and needs no round trip to prove it.

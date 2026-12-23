@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import os from 'node:os'
 import { readFile } from 'node:fs/promises'
-import { readCatalog } from './research-catalog.mjs'
+import { readCatalogView } from './research-catalog.mjs'
 import { withFileLock, writeJsonAtomically } from './research-file-transactions.mjs'
 import { HarnessError } from './research-harness-error.mjs'
 import {
@@ -41,7 +41,7 @@ export async function resolveRunReference(project, reference) {
   if (slug !== null) {
     safeExperimentSlug(slug)
   }
-  const catalog = await readCatalog(project)
+  const catalog = await readCatalogView(project)
   const matches = []
   for (const experiment of catalog.experiments) {
     if (slug !== null && experiment.slug !== slug) {

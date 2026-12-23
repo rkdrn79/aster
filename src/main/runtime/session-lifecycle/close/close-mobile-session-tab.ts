@@ -119,7 +119,8 @@ export abstract class OrcaRuntimeWithCloseMobileSessionTab extends OrcaRuntimeWi
       committedMobileSessionTabClose(
         this.clientSessionTabSelections,
         worktreeId,
-        closedSelectionTabIds
+        closedSelectionTabIds,
+        this.mobileSessionTabsByWorktree.get(worktreeId)
       )
     if (tab.type === 'terminal') {
       // Why: the wire id carries the intent — `parent::leaf` names a pane, `parent` its tab.

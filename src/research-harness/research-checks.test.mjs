@@ -241,3 +241,90 @@ test('check reports each rule with file evidence and stays quiet on a clean Run'
     )
   })
 })
+
+const cacheFile = (project) => path.join(project, '.aster', 'local', 'check-cache', 'main.json')
+const ids = (findings) => findings.map((item) => item.id).sort()
+
+test('a repeated check serves unchanged Runs from its cache and reads changed ones again', async () => {
+  await fixtureProject(async (project) => {
+    const first = await check(project, ['--experiment', 'main'])
+    const stored = JSON.parse(await readFile(cacheFile(project), 'utf8'))
+    assert.ok(stored.entries.base.own && stored.entries.drift.compare && stored.entries.clean.seed)
+    // The running Runs depend on the clock and their process, so they are never cached.
+    assert.equal(stored.entries.quiet.own, undefined)
+    const second = await check(project, ['--experiment', 'main'])
+    assert.deepEqual(ids(second.body.findings), ids(first.body.findings))
+
+    // A planted result under the current key is what the next check reports for that Run.
+    const planted = {
+      ...first.body.findings[0],
+      id: 'rule:planted:main/clean',
+      runs: ['main/clean']
+    }
+    stored.entries.clean.own.value = [planted]
+    await writeFile(cacheFile(project), JSON.stringify(stored))
+    const served = await check(project, ['--experiment', 'main'])
+    assert.ok(served.body.findings.some((item) => item.id === 'rule:planted:main/clean'))
+
+    // Any change to the Run's files makes the check read it again.
+    const metrics = path.join(
+      project,
+      '.aster',
+      'experiments',
+      'main',
+      'runs',
+      'clean',
+      'metrics.jsonl'
+    )
+    await writeFile(metrics, `${await readFile(metrics, 'utf8')}not json\n`)
+    const reread = await check(project, ['--experiment', 'main'])
+    const clean = reread.body.findings.filter((item) => item.runs.includes('main/clean'))
+    assert.deepEqual(ids(clean), ['rule:run.non-finite:main/clean'])
+  })
+})
+
+test('a cache written by other rules or on another host is not used', async () => {
+  await fixtureProject(async (project) => {
+    await check(project, ['--experiment', 'main'])
+    const stored = JSON.parse(await readFile(cacheFile(project), 'utf8'))
+    const planted = { id: 'rule:planted:main/clean', runs: ['main/clean'], severity: 'info' }
+    stored.entries.clean.own.value = [planted]
+    for (const change of [{ rules: 'older-rules' }, { host: 'another-host' }]) {
+      await writeFile(cacheFile(project), JSON.stringify({ ...stored, ...change }))
+      const { body } = await check(project, ['--experiment', 'main'])
+      assert.ok(!body.findings.some((item) => item.id === planted.id))
+    }
+  })
+})
+
+test('a check of one Run finds what the full check finds for it', async () => {
+  await fixtureProject(async (project) => {
+    // A failed attempt and the later one that succeeded: the earlier one's finding names both.
+    for (const [id, state, startedAt] of [
+      ['retry-1', 'failed', '2026-10-01T00:00:00.000Z'],
+      ['retry-2', 'succeeded', '2026-10-02T00:00:00.000Z']
+    ]) {
+      await addRun(project, 'main', id, {
+        edit: (manifest) => {
+          manifest.name = 'retry'
+          manifest.execution = {
+            ...manifest.execution,
+            state,
+            exitCode: state === 'failed' ? 1 : 0
+          }
+          manifest.launch = { ...manifest.launch, startedAt }
+        }
+      })
+    }
+    const full = (await check(project, ['--experiment', 'main'])).body.findings
+    assert.ok(full.some((item) => item.id === 'rule:run.superseded:main/retry-1'))
+    for (const run of ['base', 'drift', 'crashed', 'clean', 'retry-2', 'gone']) {
+      const { body } = await check(project, ['--run', `main/${run}`])
+      assert.deepEqual(
+        ids(body.findings),
+        ids(full.filter((item) => item.runs.includes(`main/${run}`))),
+        run
+      )
+    }
+  })
+})

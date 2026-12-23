@@ -4,6 +4,7 @@
 import type { AgentSessionFailureFact } from '../../../../shared/agent-session-failure'
 import { agentJournalSubmissionKey } from '../../../../shared/agent-session-journal-item-key'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session-journal-types'
+import { translate } from '@/i18n/i18n'
 import { structuredAgentSessionRecordedRejectionParts } from '../../../../shared/structured-agent-session-rejection-words'
 import { structuredAgentSessionRejectedShownInPlace } from '../../../../shared/structured-agent-session-message-projection'
 import { agentSessionWriteNoticeText } from './agent-session-write-notice-text'
@@ -18,6 +19,9 @@ const STRUCTURED_AGENT_SESSION_DELIVERY_CONFIRMING: NativeChatDeliveryNotice = {
 }
 const STRUCTURED_AGENT_SESSION_DELIVERY_QUEUED: NativeChatDeliveryNotice = { queued: true }
 const NO_COMMANDS: ReadonlySet<string> = new Set()
+/** The doubt marker a host writes on a send its chat's close cut off before the agent took it. */
+const STRUCTURED_AGENT_SESSION_CLOSED_BEFORE_ACKNOWLEDGEMENT =
+  'provider_closed_before_acknowledgement'
 
 export {
   agentSessionVisibleFailureFacts as structuredAgentSessionStartFailureFacts,
@@ -30,6 +34,8 @@ export {
  * agent, for the words. A message on its way says so quietly, and one the host rejected is worded
  * from the host's fact. A message whose delivery nobody can confirm says nothing on its row, as in
  * the common pattern: one this window could not confirm went back to its composer with the reason.
+ * The exception is one the chat's close cut off before the agent took it: that send outlived its
+ * window, so its row says so and offers it again.
  */
 export function structuredAgentSessionDeliveryNotices(args: {
   pending: readonly StructuredAgentSessionPendingSend[]
@@ -41,6 +47,8 @@ export function structuredAgentSessionDeliveryNotices(args: {
   commandItemIds?: ReadonlySet<string>
   /** Rows the host accepted and holds for after the agent's current step, read while it works. */
   heldItemIds?: ReadonlySet<string>
+  /** Puts a message's text back in the composer; absent while the composer is not on screen. */
+  resend?: (text: string) => void
 }): ReadonlyMap<string, NativeChatDeliveryNotice> {
   const { agentName, submissions } = args
   const notices = new Map<string, NativeChatDeliveryNotice>()
@@ -65,7 +73,16 @@ export function structuredAgentSessionDeliveryNotices(args: {
   )
   for (const submission of submissions) {
     const id = agentJournalSubmissionKey(submission.clientMessageId)
-    if (submission.dispatchState === 'rejected' && shown.has(id)) {
+    if (structuredAgentSessionSendCutByClose(submission)) {
+      notices.set(id, {
+        text: translate(
+          'components.native-chat.closedBeforeTaken',
+          'The chat closed before {{agent}} took this message, so it may not have been sent.',
+          { agent: agentName }
+        ),
+        ...(args.resend ? { onResend: args.resend } : {})
+      })
+    } else if (submission.dispatchState === 'rejected' && shown.has(id)) {
       notices.set(id, {
         text: agentSessionWriteNoticeText(
           structuredAgentSessionRecordedRejectionParts(
@@ -78,4 +95,14 @@ export function structuredAgentSessionDeliveryNotices(args: {
     }
   }
   return notices
+}
+
+/** A send the chat's close cut off before the agent acknowledged it: its delivery stays in doubt
+ *  and no window still holds it, so nothing else offers it again. */
+export function structuredAgentSessionSendCutByClose(submission: AgentJournalSubmission): boolean {
+  return (
+    submission.dispatchState === 'unknown' &&
+    submission.recovered !== true &&
+    submission.reason === STRUCTURED_AGENT_SESSION_CLOSED_BEFORE_ACKNOWLEDGEMENT
+  )
 }

@@ -19251,6 +19251,8 @@
         "estimated": "마지막 응답 기준 추정치입니다.",
         "autoCompactAt": "{{tokens}}에서 자동 요약"
       },
+      "closedBeforeTaken": "{{agent}}가 이 메시지를 받기 전에 채팅이 닫혀서, 전달되지 않았을 수 있어요.",
+      "putBackInComposer": "입력창에 다시 넣기",
       "dismissDeliveryNotice": "닫기",
       "addSelectionToChat": "채팅에 추가",
       "messageNotSent": "메시지가 전송되지 않음",
@@ -21321,10 +21323,7 @@
         "closeOtherChats": "다른 대화 닫기",
         "closeChatHint": "대화를 닫아요. 사이드바의 닫은 대화에서 다시 열 수 있어요.",
         "closeTerminalHint": "Terminal을 닫아요",
-        "closeTabHint": "탭을 닫아요",
-        "movedToClosed": "이전 대화 {{count}}개를 사이드바의 닫은 대화로 옮겼어요",
-        "movedToClosed_one": "이전 대화 {{count}}개를 사이드바의 닫은 대화로 옮겼어요",
-        "movedToClosed_other": "이전 대화 {{count}}개를 사이드바의 닫은 대화로 옮겼어요"
+        "closeTabHint": "탭을 닫아요"
       },
       "closed": {
         "gone": "이 대화는 호스트에 더 이상 없어서 다시 열 수 없어요.",
@@ -22996,7 +22995,6 @@
       "retry": "다시 시도"
     },
     "window": {
-      "sections": "프로젝트 구역",
       "pages": {
         "chats": "Chats",
         "experiments": "Experiments",
@@ -23012,7 +23010,11 @@
         "empty": "일치하는 항목이 없습니다",
         "sections": "구역",
         "experiments": "Experiments",
-        "window": "창"
+        "window": "창",
+        "descriptionHub": "이 프로젝트의 대화, 패널, Experiment",
+        "placeholderHub": "대화, 패널, Experiment로 이동…",
+        "chats": "Chats",
+        "panels": "패널"
       },
       "chats": {
         "list": "Chats",
@@ -23028,7 +23030,9 @@
       "errorTitle": "이 창에서 오류가 났습니다.",
       "errorDescription": "창을 닫고 프로젝트를 다시 여세요.",
       "waitingForMain": "메인 창을 기다리는 중…",
-      "loading": "불러오는 중…"
+      "loading": "불러오는 중…",
+      "backToChat": "대화로 돌아가기",
+      "terminalAgentFailed": "Terminal에서 에이전트를 시작하지 못했어요."
     },
     "workbench": {
       "backgroundTasks": "백그라운드 작업",

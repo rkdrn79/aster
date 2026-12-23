@@ -33,7 +33,7 @@ export type ResearchHubStripInput = {
   existing: ReadonlySet<string>
   /** Terminal tabs that are still there. */
   terminals: ReadonlySet<string>
-  /** The project was settled with 1.4.2 (see research-hub-chat-reconcile). */
+  /** The project is past the 1.4.1 upgrade, which every project now is (research-hub-chat-reconciled). */
   reconciled: boolean
   /** Chats being closed now, which their host may list for a moment longer. */
   closing: ReadonlySet<string>

@@ -48,14 +48,16 @@ vi.mock('./research-home-projects', () => ({
 import { closeResearchPanelTabs } from './research-panel-close'
 import { useClosedResearchPanels } from './research-panel-closed-stack'
 import {
-  closeOtherResearchPanels,
   closeResearchPanel,
-  closeResearchPanelsToTheRight,
   openResearchPanel,
   reopenClosedResearchPanel,
   retargetResearchPanel,
   useResearchPanelDock
 } from './research-panel-dock-store'
+import {
+  closeOtherResearchPanels,
+  closeResearchPanelsToTheRight
+} from './research-panel-dock-close-many'
 
 const closeFile = vi.fn<(fileId: string) => void>()
 

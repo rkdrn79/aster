@@ -1,4 +1,7 @@
-import type { RuntimeMobileSessionTabCloseResult } from '../../shared/runtime-types'
+import type {
+  RuntimeMobileSessionTabCloseResult,
+  RuntimeMobileSessionTabsSnapshot
+} from '../../shared/runtime-types'
 import type { ClientSessionTabSelectionStore } from './client-session-tab-selection'
 
 // Why: a selection tombstone (ClientSessionTabSelectionStore.forgetTabs) is not a
@@ -26,12 +29,23 @@ type MobileSessionTabCloseRefusalReason = NonNullable<
 // Why: the host tore the tab down (or verified its teardown) itself, so it may
 // tombstone the client's selection. The tombstone is written here, not by the
 // caller, so this outcome's name and its effect cannot drift apart.
+// A chat tab is the exception once `listed` (the snapshot after the close) still
+// carries it: the close retires a chat from the snapshot before it returns, so one
+// listed again was published while the close ran (a reopen, or a create racing
+// it). It is open on this host, and a tombstone would hide it with no way back.
 export function committedMobileSessionTabClose(
   selections: Pick<ClientSessionTabSelectionStore, 'forgetTabs'>,
   worktreeId: string,
-  closedTabIds: readonly string[]
+  closedTabIds: readonly string[],
+  listed?: Pick<RuntimeMobileSessionTabsSnapshot, 'tabs'>
 ): MobileSessionTabCloseOutcome {
-  selections.forgetTabs(worktreeId, closedTabIds)
+  const reopenedChatTabIds = new Set(
+    (listed?.tabs ?? []).filter((tab) => tab.type === 'agent-session').map((tab) => tab.id)
+  )
+  selections.forgetTabs(
+    worktreeId,
+    closedTabIds.filter((tabId) => !reopenedChatTabIds.has(tabId))
+  )
   return { closed: true } as MobileSessionTabCloseOutcome
 }
 

@@ -100,3 +100,30 @@ export function forgetClosedClientSessionTabsByWorktree(
   }
   return persistedSelectionChanged
 }
+
+/**
+ * Lifts every client's tombstone for these tabs: the host published them again (a reopen, a
+ * create), so they are open, and a tombstone would hide them from that client with no way back.
+ * True when a client held one.
+ */
+export function reopenClosedClientSessionTabsByWorktree(
+  statesByClient: ReadonlyMap<string, Map<string, StoredClientSessionTabSelection>>,
+  worktreeId: string,
+  tabIds: readonly string[]
+): boolean {
+  let reopened = false
+  for (const statesByWorktree of statesByClient.values()) {
+    const state = statesByWorktree.get(worktreeId)
+    if (!state || !tabIds.some((tabId) => state.closedTabIds.has(tabId))) {
+      continue
+    }
+    statesByWorktree.set(worktreeId, {
+      ...state,
+      // Why a new revision: the client's next frame must not read as one it already applied.
+      revision: state.revision + 1,
+      closedTabIds: new Set([...state.closedTabIds].filter((tabId) => !tabIds.includes(tabId)))
+    })
+    reopened = true
+  }
+  return reopened
+}

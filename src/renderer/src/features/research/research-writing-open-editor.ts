@@ -20,8 +20,13 @@ export function openManuscriptInEditor(
   if (!host) {
     return 'The Experiment host is unavailable.'
   }
+  const files = besidePdf ? [editorFile(besidePdf), editorFile(file)] : [editorFile(file)]
   if (researchWindowSurfaceTarget()) {
-    // Why: the Workbench editor is the main window's; this window asks it to open the files there.
+    // Why: a project window opens its own workspace's files as its own panels.
+    if (openFileInResearchHub(experiment.workspaceId, files)) {
+      return null
+    }
+    // Why: a side, or another workspace: the main window's editor opens them.
     openInMainWindowEditor(
       { workspaceId: experiment.workspaceId, hostId: host.id },
       editorFile(file),
@@ -33,12 +38,7 @@ export function openManuscriptInEditor(
   if (!state.setActiveWorktree(experiment.workspaceId, host.id)) {
     return 'Could not open the linked workspace.'
   }
-  if (
-    openFileInResearchHub(
-      experiment.workspaceId,
-      besidePdf ? [editorFile(besidePdf), editorFile(file)] : [editorFile(file)]
-    )
-  ) {
+  if (openFileInResearchHub(experiment.workspaceId, files)) {
     return null
   }
   const existingTabs = state.unifiedTabsByWorktree[experiment.workspaceId] ?? []

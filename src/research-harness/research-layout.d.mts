@@ -35,11 +35,7 @@ export function experimentPaths(
   slug: string
 ): { experiment: string; runs: string }
 
-export function runPaths(
-  projectPath: string,
-  experiment: string,
-  runId: string
-): {
+export type RunPaths = {
   run: string
   manifest: string
   metrics: string
@@ -48,6 +44,11 @@ export function runPaths(
   config: string
   artifacts: string
 }
+
+export function runPaths(projectPath: string, experiment: string, runId: string): RunPaths
+
+/** `runPaths` under an Experiment's `runs` folder, without finding the layout again. */
+export function runPathsIn(runsFolder: string, runId: string): RunPaths
 
 export function claimsLedgerPath(projectPath: string): string
 

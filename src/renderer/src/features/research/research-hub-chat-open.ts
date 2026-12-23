@@ -6,12 +6,13 @@ import { isWebClientLocation } from '@/lib/web-client-location'
 import { bindResearchHubChat } from './research-hub-chat'
 import { enterResearchWorkspace, openResearchView } from './research-navigation'
 import { openResearchPanel } from './research-panel-dock-store'
-import { researchWindowSurfaceTarget } from './research-window-surface'
+import { isResearchPopOutWindow, researchWindowSurfaceTarget } from './research-window-surface'
 
 /**
  * Shows a chat or terminal agent of a workspace in that project's hub: a chat becomes the hub's
- * chat, a terminal opens as a Terminal panel. False when the Research layout is off, this is a
- * project window or a phone, or the tab is not here (yet); the caller then opens it its own way.
+ * chat, a terminal opens as a Terminal panel. False when the Research layout is off, this is a side
+ * or a phone, or the tab is not here (yet); the caller then opens it its own way. A project window
+ * shows only its own workspace's chats and terminals.
  */
 export function showResearchTabInHub(
   workspaceId: string,
@@ -19,11 +20,13 @@ export function showResearchTabInHub(
   hostId?: string | null
 ): boolean {
   const state = useAppStore.getState()
+  const windowTarget = researchWindowSurfaceTarget()
   if (
     state.settings?.researchUiEnabled !== true ||
     // Why: the floating terminal has its own panel over every view.
     workspaceId === FLOATING_TERMINAL_WORKTREE_ID ||
-    researchWindowSurfaceTarget() !== null ||
+    (windowTarget !== null &&
+      (!isResearchPopOutWindow() || windowTarget.workspaceId !== workspaceId)) ||
     isWebClientLocation()
   ) {
     return false

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { withFileLock, writeJsonAtomically } from './research-file-transactions.mjs'
@@ -155,14 +156,17 @@ export const catalogFileReader = { subdirectories, readRecord, isRegularFile }
 
 async function scanRuns(experimentRoot, relative, skipped, reader) {
   const runs = []
-  for (const id of await reader.subdirectories(path.join(experimentRoot, 'runs'))) {
+  const runsRoot = path.join(experimentRoot, 'runs')
+  for (const id of await reader.subdirectories(runsRoot)) {
     const runRelative = `${relative}/runs/${id}`
     if (!passes(() => safeIdentifier(id, 'Run ID'))) {
       skipped.push({ path: runRelative, reason: 'folder name is not a Run ID' })
       continue
     }
-    const runDirectory = path.join(experimentRoot, 'runs', id)
-    const manifest = await reader.readRecord(path.join(runDirectory, 'run.json'))
+    // Why not path.join: a Run ID has no separator or dot, and joining thousands of paths per scan
+    // was a third of a cached pass.
+    const runDirectory = `${runsRoot}${path.sep}${id}`
+    const manifest = await reader.readRecord(`${runDirectory}${path.sep}run.json`)
     if (manifest.error || manifest.value.externalRunId !== id) {
       skipped.push({
         path: `${runRelative}/run.json`,
@@ -182,7 +186,7 @@ async function scanRuns(experimentRoot, relative, skipped, reader) {
         manifest: `${runRelative}/run.json`,
         metrics: `${runRelative}/metrics.jsonl`,
         log: `${runRelative}/train.log`,
-        config: (await reader.isRegularFile(path.join(runDirectory, 'config.json')))
+        config: (await reader.isRegularFile(`${runDirectory}${path.sep}config.json`))
           ? `${runRelative}/config.json`
           : null
       }
@@ -230,14 +234,16 @@ export async function scanCatalogExperiments(project, reader = catalogFileReader
 // Why on globalThis: the host imports these modules from disk at run time as well as through its
 // bundle, two copies of this file that must see one setting.
 const SHARED_CATALOG_READ = Symbol.for('aster.research.sharedCatalogRead')
+const SHARED_CATALOG_VIEW = Symbol.for('aster.research.sharedCatalogView')
 
 /**
- * Lets a long-lived host (the desktop's main process, orcad) answer every reader-less
- * `readCatalog` from its Run index, so harness code it runs in-process stops rescanning each
- * run.json. The CLI never sets it. `read` must return a copy the caller may change.
+ * Lets a host (the desktop's main process, orcad, the CLI) answer every reader-less `readCatalog`
+ * from its Run index (research-run-index.mjs), so harness code stops rescanning each run.json.
+ * `read` must return a copy the caller may change; `view` may return the index's own object.
  */
-export function setSharedCatalogRead(read) {
+export function setSharedCatalogRead(read, view) {
   globalThis[SHARED_CATALOG_READ] = read ?? undefined
+  globalThis[SHARED_CATALOG_VIEW] = read ? (view ?? undefined) : undefined
 }
 
 /**
@@ -260,6 +266,40 @@ export async function readCatalog(project, reader) {
     ...((await isRegularFile(path.join(project, claims))) ? { claims } : {}),
     experiments: (await scanCatalogExperiments(project, reader)).experiments
   }
+}
+
+const snapshots = new AsyncLocalStorage()
+
+/**
+ * Runs `task` with one catalog read per project for every `readCatalogView` inside it (nested
+ * calls join the outer one). For read-only work: checking or organizing a Run resolved the
+ * catalog five times, and while a sweep keeps changing the runs folder each read is a pass.
+ */
+export function withCatalogSnapshot(task) {
+  return snapshots.getStore() ? task() : snapshots.run(new Map(), task)
+}
+
+/**
+ * `readCatalog` for callers that only read it: with a Run index installed this is the index's own
+ * object, no copy, so a loop that resolves a Run per claim costs a few stats per call. Never
+ * change what it returns.
+ */
+export function readCatalogView(project) {
+  const snapshot = snapshots.getStore()
+  if (snapshot?.has(project)) {
+    return snapshot.get(project)
+  }
+  const view = globalThis[SHARED_CATALOG_VIEW]
+  const read = typeof view === 'function' ? view(project) : readCatalog(project)
+  // Why forget a failed read: the next caller should see the error afresh, not a cached one.
+  snapshot?.set(
+    project,
+    read.catch((error) => {
+      snapshot.delete(project)
+      throw error
+    })
+  )
+  return snapshot?.get(project) ?? read
 }
 
 // Why: parallel loop workers create Runs at once, so a busy lock waits briefly instead of failing.

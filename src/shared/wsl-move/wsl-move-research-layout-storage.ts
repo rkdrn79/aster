@@ -27,7 +27,7 @@ export const RESEARCH_LAYOUT_STORAGE_MODULES: readonly string[] = [
   'src/renderer/src/features/research/research-library-pane-widths.ts',
   'src/renderer/src/features/research/research-location.ts',
   'src/renderer/src/features/research/research-notebook-draft.ts',
-  'src/renderer/src/features/research/research-panel-dock-store.ts',
+  'src/renderer/src/features/research/research-panel-dock-storage.ts',
   'src/renderer/src/features/research/research-reading-language.ts',
   'src/renderer/src/features/research/research-rebuttal-store.ts',
   'src/renderer/src/features/research/research-rebuttal-translation-view.ts',

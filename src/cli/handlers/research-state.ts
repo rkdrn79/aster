@@ -29,8 +29,12 @@ export function stringFlag(flags: HandlerContext['flags'], name: string): string
 }
 
 /** Runs this CLI's bundled harness with the args, mirroring its output and exit code. */
-export function runHarness(args: string[], cwd: string, stdin: string | null): Promise<number> {
-  const cli = resolveBundledResearchHarnessCli()
+export function runHarness(
+  args: string[],
+  cwd: string,
+  stdin: string | null,
+  cli = resolveBundledResearchHarnessCli()
+): Promise<number> {
   if (!cli) {
     throw new RuntimeClientError(
       'invalid_environment',
@@ -49,8 +53,28 @@ export function runHarness(args: string[], cwd: string, stdin: string | null): P
       env,
       stdio: [stdin === null ? 'ignore' : 'pipe', 'inherit', 'inherit']
     })
-    child.on('error', reject)
-    child.on('close', (code) => resolve(code ?? 1))
+    // Why: whoever ends this CLI (a hook that gave up, a closed terminal) must end the harness
+    // too; left alone it ran on as an orphan at full CPU.
+    const forward = (signal: NodeJS.Signals): void => {
+      child.kill(signal)
+    }
+    const signals: NodeJS.Signals[] = ['SIGTERM', 'SIGINT', 'SIGHUP']
+    for (const signal of signals) {
+      process.on(signal, forward)
+    }
+    const stopForwarding = (): void => {
+      for (const signal of signals) {
+        process.off(signal, forward)
+      }
+    }
+    child.on('error', (error) => {
+      stopForwarding()
+      reject(error)
+    })
+    child.on('close', (code) => {
+      stopForwarding()
+      resolve(code ?? 1)
+    })
     if (stdin !== null) {
       child.stdin?.end(stdin)
     }

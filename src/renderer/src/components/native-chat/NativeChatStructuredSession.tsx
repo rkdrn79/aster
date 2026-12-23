@@ -139,7 +139,8 @@ export function NativeChatStructuredSession(
     ...controller,
     agent: props.agent,
     agentName: agentLabel,
-    hasReturnedCard: submits.queuedMessages.cards.some((card) => card.state === 'returned')
+    hasReturnedCard: submits.queuedMessages.cards.some((card) => card.state === 'returned'),
+    composer: composerRef
   })
   // Nothing reads an unread history, so its pane stays blank beside the Retry line.
   const loadingPane = historyPhase === 'unread' ? null : <NativeChatLoadingCue />

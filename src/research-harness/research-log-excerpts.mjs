@@ -1,5 +1,5 @@
 import { lstat, realpath } from 'node:fs/promises'
-import { readCatalog } from './research-catalog.mjs'
+import { readCatalogView } from './research-catalog.mjs'
 import { HarnessError } from './research-harness-error.mjs'
 import { runPaths, runReference } from './research-layout.mjs'
 import { digestForRun } from './research-log-digest.mjs'
@@ -214,7 +214,7 @@ export async function showRunLog(projectPath, reference, options = {}) {
 }
 
 async function catalogRuns(project) {
-  const catalog = await readCatalog(project)
+  const catalog = await readCatalogView(project)
   return catalog.experiments.flatMap((experiment) =>
     (experiment.runs ?? []).map((entry) => ({
       ref: runReference(experiment.slug, entry.id),

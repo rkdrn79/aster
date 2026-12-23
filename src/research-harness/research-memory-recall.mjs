@@ -1,5 +1,5 @@
 import { realpath } from 'node:fs/promises'
-import { readCatalog } from './research-catalog.mjs'
+import { readCatalogView } from './research-catalog.mjs'
 import { buildIndex, isStrongMatch, rankIndex } from './research-memory-bm25.mjs'
 import { scopeLabel } from './research-memory-model.mjs'
 import { listMemory } from './research-memory-read.mjs'
@@ -96,7 +96,12 @@ async function activeFor(project, records, given) {
   try {
     const { readExperiments } = await import('./research-state-records.mjs')
     return new Set(
-      activeExperimentSlugs(await readExperiments(project, await readCatalog(project)))
+      activeExperimentSlugs(
+        await readExperiments(project, await readCatalogView(project), {
+          runsPerExperiment: Infinity,
+          stages: false
+        })
+      )
     )
   } catch {
     return new Set()

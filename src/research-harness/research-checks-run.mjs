@@ -20,11 +20,27 @@ const STALE_AFTER_MS = 10 * 60_000
 // `seed42`, `seed-1`, `seed_0`: a seed recorded where a data split belongs.
 const SEED_SPLIT = /^seed[-_ ]?\d+$/iu
 
+/** A project's git answers are kept this long, across the checks one process runs. */
+const CODE_ORIGIN_REUSE_MS = 60_000
+const codeOriginLookups = new Map()
+
+// Why shared across checks: each lookup starts with `git rev-parse`, and a host organizing every
+// Run of a sweep as it ends ran one check, so one git process, per Run end.
+function codeOriginLookup(project, now = Date.now()) {
+  const kept = codeOriginLookups.get(project)
+  if (kept && now - kept.at < CODE_ORIGIN_REUSE_MS) {
+    return kept.lookup
+  }
+  const lookup = createCodeOriginLookup(project)
+  codeOriginLookups.set(project, { lookup, at: now })
+  return lookup
+}
+
 /** What every Run check of one Experiment shares: attempts by name and a cached git lookup. */
 export function createRunCheckContext(project, runs) {
   return {
     attempts: runAttempts(runs),
-    codeOrigin: createCodeOriginLookup(project),
+    codeOrigin: codeOriginLookup(project),
     codeOrigins: new Map()
   }
 }
@@ -83,6 +99,25 @@ async function codeOrigin(context, manifest) {
   return (await context.codeOrigin.commitInProject(code.commit)) === false ? { nested: null } : null
 }
 
+/**
+ * Adds the Run to its `repro.code-not-project` group, when its recorded commit is not the
+ * project's; codeOriginFindings turns the groups into findings once every Run was seen.
+ */
+export async function noteCodeOrigin(context, run) {
+  const origin = await codeOrigin(context, run.manifest)
+  if (origin) {
+    // Why grouped: one copied project had 72 such Runs; one finding per cause is enough to act on.
+    const key = origin.nested ?? ''
+    const group = context.codeOrigins.get(key) ?? { nested: origin.nested, runs: [] }
+    group.runs.push(run)
+    context.codeOrigins.set(key, group)
+  }
+}
+
+/**
+ * The findings of one Run on its own records: its state, metrics, log, config and code record.
+ * Reads `run.metrics` (readMetricSeries's result); the code-origin groups are noteCodeOrigin's.
+ */
 export async function runFindings(project, run, brief, context) {
   const { manifest, state, ref } = run
   const findings = []
@@ -215,14 +250,6 @@ export async function runFindings(project, run, brief, context) {
   }
 
   const code = manifest.code
-  const origin = await codeOrigin(context, manifest)
-  if (origin) {
-    // Why grouped: one copied project had 72 such Runs; one finding per cause is enough to act on.
-    const key = origin.nested ?? ''
-    const group = context.codeOrigins.get(key) ?? { nested: origin.nested, runs: [] }
-    group.runs.push(run)
-    context.codeOrigins.set(key, group)
-  }
   if (!code?.commit) {
     add('repro.commit-unknown', {
       text: 'No git commit is recorded for this Run',

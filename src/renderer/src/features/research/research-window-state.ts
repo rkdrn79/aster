@@ -31,6 +31,8 @@ export function pickResearchWindowState(state: AppState) {
     unifiedTabsByWorktree: state.unifiedTabsByWorktree,
     groupsByWorktree: state.groupsByWorktree,
     tabsByWorktree: state.tabsByWorktree,
+    // Why: closing a terminal here asks first while a process runs, and that check reads its PTYs.
+    ptyIdsByTabId: state.ptyIdsByTabId,
     agentStatusByPaneKey: state.agentStatusByPaneKey
   }
 }

@@ -6,7 +6,21 @@ import { isPinnedActiveEditorTab } from './terminal-workspace-model'
 import { selectWorkspaceSurface } from '@/lib/workspace-surface-reveal'
 import type { TerminalEditorCloseFoundation } from './use-terminal-editor-close-foundation'
 
-export function useTerminalEditorCloseQueue(controller: TerminalEditorCloseFoundation) {
+export function useTerminalEditorCloseQueue(
+  controller: Pick<
+    TerminalEditorCloseFoundation,
+    | 'activeWorktreeId'
+    | 'closeFile'
+    | 'closedReactionsRef'
+    | 'inFlightSaveFileIdRef'
+    | 'pendingEditorCloseQueueRef'
+    | 'proceedToNativeWindowClose'
+    | 'setActiveFile'
+    | 'setActiveTabType'
+    | 'setSaveDialogFileId'
+    | 'windowCloseAfterDirtyRef'
+  >
+) {
   const {
     activeWorktreeId,
     closeFile,

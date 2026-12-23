@@ -27,9 +27,31 @@ import { useNativeChatRowNavigation } from './use-native-chat-row-navigation'
  *  it for after the agent's current step; or that it did not go through, with its own Retry when
  *  the surface can send it again. */
 export type NativeChatDeliveryNotice =
-  | { sending: true; confirming?: true; queued?: never; text?: never; onDismiss?: never }
-  | { queued: true; sending?: never; confirming?: never; text?: never; onDismiss?: never }
-  | { sending?: never; confirming?: never; queued?: never; text: string; onDismiss?: () => void }
+  | {
+      sending: true
+      confirming?: true
+      queued?: never
+      text?: never
+      onDismiss?: never
+      onResend?: never
+    }
+  | {
+      queued: true
+      sending?: never
+      confirming?: never
+      text?: never
+      onDismiss?: never
+      onResend?: never
+    }
+  | {
+      sending?: never
+      confirming?: never
+      queued?: never
+      text: string
+      onDismiss?: () => void
+      /** Puts the message's own text back in the composer, to send again. */
+      onResend?: (text: string) => void
+    }
 
 export type MessageRowProps = {
   message: NativeChatMessage

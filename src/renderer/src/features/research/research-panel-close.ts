@@ -1,8 +1,8 @@
+import { closeResearchPanel } from './research-panel-dock-store'
 import {
   closeOtherResearchPanels,
-  closeResearchPanel,
   closeResearchPanelsToTheRight
-} from './research-panel-dock-store'
+} from './research-panel-dock-close-many'
 
 export type ResearchPanelClose = 'panel' | 'others' | 'right'
 

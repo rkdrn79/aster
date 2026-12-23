@@ -5,10 +5,12 @@ import {
 import type { PersistedMobileClientTabSelections } from '../../shared/persisted-state-types'
 import {
   forgetClosedClientSessionTabsByWorktree,
-  projectWithoutClosedClientSessionTabs
+  projectWithoutClosedClientSessionTabs,
+  reopenClosedClientSessionTabsByWorktree
 } from './client-session-tab-closed-selection'
 import type { StoredClientSessionTabSelection } from './client-session-tab-closed-selection'
 import { normalizePersistedMobileClientTabSelections } from './client-session-tab-selection-persistence'
+import { structuredAgentSessionTabId } from '../../shared/structured-agent-session-projection'
 import {
   deriveClientSessionTabSelection,
   emptyClientSessionTabSelection,
@@ -17,6 +19,14 @@ import {
   topLevelTabId,
   type ClientSessionTabSelection
 } from './client-session-tab-selection-projection'
+
+/** A chat tab being opened (a reveal, a create); a quiet one has `activate` false. */
+export type OpenedChatTab = {
+  workspaceId: string
+  sessionId: string
+  activate: boolean
+  notify?: boolean
+}
 
 export class ClientSessionTabSelectionStore {
   private statesByClient = new Map<string, Map<string, StoredClientSessionTabSelection>>()
@@ -172,6 +182,36 @@ export class ClientSessionTabSelectionStore {
     if (forgetClosedClientSessionTabsByWorktree(this.statesByClient, worktreeId, tabIds)) {
       this.persistNow()
     }
+  }
+
+  /**
+   * The host opened this chat again; true when a client had it hidden. Both ids a snapshot can list
+   * a chat under count: the host's own, and a window's publication.
+   */
+  reopenChatTab(worktreeId: string, sessionId: string): boolean {
+    return reopenClosedClientSessionTabsByWorktree(this.statesByClient, worktreeId, [
+      `agent-session:${sessionId}`,
+      structuredAgentSessionTabId(sessionId)
+    ])
+  }
+
+  /**
+   * This client asked for a tab (an activate): its own close tombstone no longer hides it, as
+   * activating is what lifts one. Other clients keep theirs. True when one was lifted.
+   */
+  reopenTabsForClient(
+    clientNavigationId: string,
+    worktreeId: string,
+    tabIds: readonly string[]
+  ): boolean {
+    const statesByWorktree = this.statesByClient.get(clientNavigationId)
+    return statesByWorktree
+      ? reopenClosedClientSessionTabsByWorktree(
+          new Map([[clientNavigationId, statesByWorktree]]),
+          worktreeId,
+          tabIds
+        )
+      : false
   }
 
   forgetClient(clientNavigationId: string): void {

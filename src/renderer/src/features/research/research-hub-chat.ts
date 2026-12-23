@@ -4,15 +4,29 @@ import { openResearchHubChatTab } from './research-hub-chat-tabs'
 import type { ResearchHubChatTabList } from './research-hub-chat-tabs-model'
 import { researchHubChatKey, type ResearchHubScope } from './research-hub-scope'
 import { showResearchHubTerminal } from './research-hub-shown-terminal'
+import { isResearchPopOutWindow } from './research-window-surface'
 
 export { researchHubChatKey, type ResearchHubScope }
 
 const STORAGE_KEY = 'aster.research-hub-chat.v1'
+/** A project window's own picks: a chat shown there leaves the main window's pick alone. */
+const WINDOW_STORAGE_KEY = 'aster.research-window-hub-chat.v1'
 const MAX_WORKSPACES = 200
 
+function storageKey(): string {
+  return isResearchPopOutWindow() ? WINDOW_STORAGE_KEY : STORAGE_KEY
+}
+
+/** The picks this window starts with; a project window starts from the main window's. */
 function readSaved(): Record<string, string> {
+  return isResearchPopOutWindow()
+    ? { ...readRecord(STORAGE_KEY), ...readRecord(WINDOW_STORAGE_KEY) }
+    : readRecord(STORAGE_KEY)
+}
+
+function readRecord(key: string): Record<string, string> {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '{}')
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return {}
     }
@@ -30,6 +44,11 @@ function readSaved(): Record<string, string> {
 export const useResearchHubChat = create<{ sessions: Record<string, string> }>(() => ({
   sessions: readSaved()
 }))
+
+/** Called by a project window's entry once it knows its window, before the first render. */
+export function hydrateResearchHubChat(): void {
+  useResearchHubChat.setState({ sessions: readSaved() })
+}
 
 /** Shows a chat in the hub and opens (or keeps) its tab; null shows none. */
 export function bindResearchHubChat(scope: ResearchHubScope, sessionId: string | null): void {
@@ -50,7 +69,7 @@ export function bindResearchHubChat(scope: ResearchHubScope, sessionId: string |
   }
   useResearchHubChat.setState({ sessions })
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions))
+    localStorage.setItem(storageKey(), JSON.stringify(sessions))
   } catch {
     // Why: a full storage only means the hub reopens on the most recent chat.
   }

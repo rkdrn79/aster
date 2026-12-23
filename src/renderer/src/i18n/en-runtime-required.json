@@ -3639,9 +3639,7 @@
       "pageChats": "From pages",
       "tabs": {
         "closedMany_one": "Closed {{count}} chat",
-        "closedMany_other": "Closed {{count}} chats",
-        "movedToClosed_one": "{{count}} older chat moved to Closed in the sidebar",
-        "movedToClosed_other": "{{count}} older chats moved to Closed in the sidebar"
+        "closedMany_other": "Closed {{count}} chats"
       }
     },
     "library": {

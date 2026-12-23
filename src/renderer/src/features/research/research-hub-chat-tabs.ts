@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import {
+  keepUndrawnResearchHubChatTabs,
   moveResearchHubChatTabIn,
   parseResearchHubChatTabs,
   parseResearchHubClosedChatTabs,
@@ -19,6 +20,7 @@ import {
   type SavedRecord
 } from './research-hub-chat-tabs-storage'
 import { researchHubChatKey, type ResearchHubScope } from './research-hub-scope'
+import { isResearchWindowSurface } from './research-window-surface'
 
 export const RESEARCH_HUB_CHAT_TABS_STORAGE_KEY = 'aster.research-hub-chat-tabs.v1'
 export const RESEARCH_HUB_CLOSED_CHAT_TABS_STORAGE_KEY = 'aster.research-hub-closed-chat-tabs.v1'
@@ -66,7 +68,9 @@ function update(
 ): void {
   const key = researchHubChatKey(scope)
   const { tabs } = useResearchHubChatTabs.getState()
-  const current = tabs[key]
+  // Why storage first: another window may have saved this project's strip a moment ago, before
+  // its storage event reached this one; a change applied to the older copy would undo it.
+  const current = readResearchHubChatTabs()[key] ?? tabs[key]
   const next = change(current)
   if (next === undefined || (current !== undefined && sameList(current, next))) {
     return
@@ -155,7 +159,13 @@ export function closeResearchHubChatTab(
   details: ResearchHubClosedChatDetails = {}
 ): ResearchHubClosedChatTab | null {
   const index = live.indexOf(sessionId)
-  update(scope, () => live.filter((id) => id !== sessionId))
+  update(scope, (list) =>
+    // Why only the main window drops tabs whose chats are gone: it owns the tabs. A project window
+    // or side draws from a copy that can lag behind, so a chat just opened would read as gone.
+    isResearchWindowSurface()
+      ? (list ?? live).filter((id) => id !== sessionId)
+      : live.filter((id) => id !== sessionId)
+  )
   if (index === -1) {
     return null
   }
@@ -212,7 +222,7 @@ export function reopenResearchHubChatTab(
   entry: ResearchHubClosedChatTab,
   live: ResearchHubChatTabList
 ): void {
-  update(scope, () => reopenResearchHubChatTabIn(live, entry))
+  update(scope, (list) => reopenResearchHubChatTabIn(list ?? live, entry))
   updateClosed(scope, (stack) => withoutClosedResearchHubChatTab(stack, entry.sessionId))
 }
 
@@ -223,7 +233,11 @@ export function moveResearchHubChatTab(
   slot: number,
   live: ResearchHubChatTabList
 ): void {
-  update(scope, () => moveResearchHubChatTabIn(live, sessionId, slot))
+  update(scope, (list) => {
+    const moved = moveResearchHubChatTabIn(live, sessionId, slot)
+    // Why: a project window or side may not draw every tab yet (see closeResearchHubChatTab).
+    return isResearchWindowSurface() ? keepUndrawnResearchHubChatTabs(list ?? live, moved) : moved
+  })
 }
 
 /** A deleted chat leaves the strip, and the closed tabs, of the workspace it lived in. */

@@ -30,6 +30,18 @@ export function isResearchWindowSurface(): boolean {
   return surfaceTarget !== null
 }
 
+/** A project opened in a window of its own (not a side of the main window). */
+export function isResearchPopOutWindow(): boolean {
+  return surfaceTarget !== null && surfaceSideId === null
+}
+
+/** ⌘W with nothing left to close: a project window closes, as a browser does on its last tab. */
+export function closeEmptyResearchWindow(): void {
+  if (isResearchPopOutWindow()) {
+    window.close()
+  }
+}
+
 /** The chat a research window's Chats section should show next; `seq` repeats a request. */
 export const useResearchWindowChatRequest = create<{ tabId: string | null; seq: number }>(() => ({
   tabId: null,

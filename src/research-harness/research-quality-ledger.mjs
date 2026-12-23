@@ -1,8 +1,9 @@
 import { realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { agentIdentityFromEnvironment } from './research-agent-identity.mjs'
-import { readCatalog } from './research-catalog.mjs'
+import { readCatalogView } from './research-catalog.mjs'
 import { runChecks } from './research-checks.mjs'
+import { CHECK_INPUTS_RECHECK_MS } from './research-checks-cache.mjs'
 import { withFileLock } from './research-file-transactions.mjs'
 import { HarnessError } from './research-harness-error.mjs'
 import { appendLedgerEntry, nextLedgerId, readLedgerEntries } from './research-jsonl-ledger.mjs'
@@ -57,7 +58,7 @@ function checkedText(value, label, max) {
 
 async function catalogExperiment(project, experiment, catalog = null) {
   const slug = experimentSlug(experiment)
-  const experiments = (catalog ?? (await readCatalog(project))).experiments
+  const experiments = (catalog ?? (await readCatalogView(project))).experiments
   if (!experiments.some((entry) => entry.slug === slug)) {
     throw new HarnessError(
       'experiment_not_found',
@@ -193,7 +194,7 @@ async function findingExperiment(project, id) {
     }
     return catalogExperiment(project, target.split('/')[0])
   }
-  const catalog = await readCatalog(project)
+  const catalog = await readCatalogView(project)
   const matches = []
   for (const { slug } of catalog.experiments) {
     const entries = await readLedgerEntries(qualityLedgerPath(project, slug))
@@ -291,7 +292,7 @@ export async function listFindings(
   if (status !== 'all') {
     oneOf(status, FINDING_STATUSES, 'Status')
   }
-  const catalog = await readCatalog(project)
+  const catalog = await readCatalogView(project)
   const slug = experiment ? await catalogExperiment(project, experiment, catalog) : null
   const runRef = run ? (await resolveRunReference(project, run)).ref : null
   const slugs = slug ? [slug] : catalog.experiments.map((entry) => entry.slug)
@@ -299,7 +300,9 @@ export async function listFindings(
     ? (
         await runChecks(project, {
           ...(slug ? { experiment: slug } : {}),
-          ...(runRef ? { run: runRef } : {})
+          ...(runRef ? { run: runRef } : {}),
+          // Why: the notebook polls this; a finished Run's files checked a minute ago stand.
+          reuseInputsWithinMs: CHECK_INPUTS_RECHECK_MS
         })
       ).findings
     : []

@@ -69,6 +69,23 @@ export abstract class OrcaRuntimeWithScheduleMobileSessionTabsChanged extends Or
     }
   }
 
+  /**
+   * Lets a client see past its own close tombstone for a tab it asks for: activating is what lifts
+   * that tombstone, so a visibility check that still applied it would refuse the only way back to a
+   * chat the host lists. True when one was lifted, so the caller reads the client's view again.
+   */
+  liftClientCloseTombstone(
+    worktreeId: string,
+    tabId: string,
+    clientNavigationId: string | undefined
+  ): boolean {
+    // A terminal pane (`parent::leaf`) is hidden under its parent tab's id too.
+    const tabIds = [tabId, tabId.split('::')[0] ?? tabId]
+    return clientNavigationId
+      ? this.clientSessionTabSelections.reopenTabsForClient(clientNavigationId, worktreeId, tabIds)
+      : false
+  }
+
   protected getMobileSessionTabsForWorktree(
     worktreeId: string,
     clientNavigationId?: string,

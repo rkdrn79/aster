@@ -132,11 +132,20 @@ export const commands = {
   },
   check: {
     spec: { values: ['--experiment', '--run'] },
-    run: ({ project, options }) =>
-      runChecks(project, {
+    run: ({ project, options, io }) => {
+      // Why on stderr, at most once a second: a first check of thousands of Runs takes a while.
+      let shownAt = 0
+      return runChecks(project, {
         experiment: options['--experiment'] ?? null,
-        run: options['--run'] ?? null
-      }),
+        run: options['--run'] ?? null,
+        onProgress: ({ experiment, done, total }) => {
+          if (Date.now() - shownAt >= 1000) {
+            shownAt = Date.now()
+            io?.notice(`checking ${experiment}: ${done}/${total} Runs`)
+          }
+        }
+      })
+    },
     failed: (result) => result.findings.some((finding) => finding.severity === 'fail')
   }
 }

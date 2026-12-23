@@ -89,6 +89,11 @@ export function structuredAgentSessionRetirementSettled(sessionId: string): Prom
   return Promise.all(pending).then(() => undefined)
 }
 
+/** A close of this chat is still waiting for its host's answer. */
+export function structuredAgentSessionRetirementPending(sessionId: string): boolean {
+  return [...inFlightRetirements.keys()].some((key) => key.endsWith(`:${sessionId}`))
+}
+
 /** Re-reads one worktree from the host, including the version already applied, which the window's
  *  early removal left out of date. */
 function reacceptHostSessionTabs(

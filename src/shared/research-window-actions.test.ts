@@ -57,6 +57,26 @@ describe('research window actions', () => {
     ).not.toBeNull()
   })
 
+  it('accepts the terminal actions a project window sends', () => {
+    for (const action of [
+      { kind: 'create-terminal', workspaceId: 'wt-1', tabId: 't-1', cwd: '/p/runs' },
+      { kind: 'create-terminal', workspaceId: 'wt-1' },
+      { kind: 'start-terminal', workspaceId: 'wt-1', tabId: 't-1' },
+      { kind: 'launch-terminal-agent', workspaceId: 'wt-1', agent: 'claude' },
+      { kind: 'close-terminal', tabId: 't-1' },
+      { kind: 'rename-terminal', tabId: 't-1', title: 'train' },
+      { kind: 'rename-terminal', tabId: 't-1', title: null }
+    ]) {
+      expect(parseResearchWindowAction(action)).toEqual(action)
+    }
+    expect(
+      parseResearchWindowAction({ kind: 'launch-terminal-agent', workspaceId: 'wt-1', agent: 'sh' })
+    ).toBeNull()
+    expect(
+      parseResearchWindowAction({ kind: 'close-terminal', tabId: 't-1', force: true })
+    ).toBeNull()
+  })
+
   it.each([
     ['an unknown kind', { kind: 'run-shell', command: 'rm -rf /' }],
     [
@@ -97,6 +117,10 @@ describe('research window actions', () => {
       ok: false,
       error: 'no',
       stage: 'record'
+    })
+    expect(parseResearchWindowActionResult({ ok: true, tabId: 't-1' })).toEqual({
+      ok: true,
+      tabId: 't-1'
     })
     expect(parseResearchWindowActionResult({ ok: false })).toBeNull()
   })

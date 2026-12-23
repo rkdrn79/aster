@@ -371,6 +371,15 @@ export function AgentTerminalPreview({
     settings?.terminalLigatures
   ])
 
+  // Why: a PTY has one grid. The window the person comes back to takes it for its own box (another
+  // window's view of the same terminal may have claimed it meanwhile), so the size follows the
+  // window in use; a hidden view measures no box and claims nothing.
+  useEffect(() => {
+    const onFocus = (): void => claimRef.current?.claimNow()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [])
+
   // Why: appearance settings must land on the open terminal, and the OS input
   // source can flip Option-as-Alt with no settings change at all. A remount
   // would reconnect the pty and repaint the agent's screen from a new snapshot.

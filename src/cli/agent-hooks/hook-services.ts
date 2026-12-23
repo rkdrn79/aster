@@ -14,15 +14,9 @@ import {
 import { dirname, isAbsolute, join } from 'node:path'
 import { AGENT_HOOK_NOTICE_PATHNAME } from '../../shared/agent-hook-notice'
 import { parseAgentRules, parseRouting } from './hook-data'
-import type {
-  AgentHookNotice,
-  AgentHookServices,
-  AgentRule,
-  AsterCommandResult,
-  RoutingEntry
-} from './hook-types'
+import { createRunAster } from './hook-run-aster'
+import type { AgentHookNotice, AgentHookServices, AgentRule, RoutingEntry } from './hook-types'
 
-const MAX_CLI_OUTPUT_BYTES = 256 * 1024
 const NOTICE_TIMEOUT_MS = 800
 
 declare const __ASTER_AGENT_HOOK_ROUTING__: unknown
@@ -44,34 +38,6 @@ export function resolveAsterCommand(env: Env): string {
     return join(env.ORCA_CLI_BIN_DIR, 'aster')
   }
   return 'aster'
-}
-
-// Why lazy imports: child_process and http load on every hook otherwise, and most hooks need neither.
-function runAster(env: Env) {
-  return async (args: string[], options: { cwd?: string; timeoutMs: number }) => {
-    const { execFile } = await import('node:child_process')
-    return new Promise<AsterCommandResult>((resolve) => {
-      try {
-        execFile(
-          resolveAsterCommand(env),
-          args,
-          {
-            cwd: options.cwd && existsSync(options.cwd) ? options.cwd : undefined,
-            timeout: options.timeoutMs,
-            maxBuffer: MAX_CLI_OUTPUT_BYTES,
-            encoding: 'utf8',
-            windowsHide: true
-          },
-          (error, stdout) => {
-            const code = error ? (typeof error.code === 'number' ? error.code : null) : 0
-            resolve({ code, stdout: typeof stdout === 'string' ? stdout : '' })
-          }
-        )
-      } catch {
-        resolve({ code: null, stdout: '' })
-      }
-    })
-  }
 }
 
 /** The endpoint file a long-lived pane refreshes when Aster restarts on a new port. */
@@ -209,7 +175,7 @@ export function createDefaultServices(env: Env): AgentHookServices {
   let rules: readonly AgentRule[] | null = null
   let references: Record<string, string> | null = null
   return {
-    runAster: runAster(env),
+    runAster: createRunAster(() => resolveAsterCommand(env)),
     notify: notify(env),
     statFile(path) {
       try {

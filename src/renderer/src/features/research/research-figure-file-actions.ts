@@ -299,7 +299,11 @@ export function revealFigure(owner: ProjectFileOwner, files: FigureFiles): Promi
 export function openProjectFileInEditor(owner: ProjectFileOwner, relativePath: string): void {
   const filePath = projectAbsolutePath(owner, relativePath)
   if (researchWindowSurfaceTarget()) {
-    // Why: the editor is the main window's; this window asks it to open the file there.
+    // Why: a project window opens its own workspace's file as its own panel; a side asks the main
+    // window's editor.
+    if (openFileInResearchHub(owner.workspaceId, [{ absolutePath: filePath, relativePath }])) {
+      return
+    }
     openInMainWindowEditor(
       { workspaceId: owner.workspaceId, hostId: owner.hostId },
       { absolutePath: filePath, relativePath }

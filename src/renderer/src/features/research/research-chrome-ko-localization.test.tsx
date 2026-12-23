@@ -17,7 +17,6 @@ vi.mock('@/features/research/research-navigation', () => ({
 vi.mock('@/lib/shortcut-platform', () => ({ getShortcutPlatform: () => 'linux' }))
 
 import { SidebarLayoutSwitcher } from '@/components/sidebar/SidebarLayoutSwitcher'
-import { ResearchWindowTopBar } from './ResearchWindowTopBar'
 import { researchWindowPageLabel } from './research-window-page-labels'
 
 function flatten(tree: unknown, prefix = ''): Record<string, string> {
@@ -65,20 +64,6 @@ describe('research chrome in Korean', () => {
       'Rebuttal',
       'Library'
     ])
-  })
-
-  it('shows the project window top bar in Korean', () => {
-    render(
-      <ResearchWindowTopBar
-        title="denoiser"
-        currentPage="research-writing"
-        onShowSection={vi.fn()}
-        onOpenInMain={vi.fn()}
-      />
-    )
-    expect(screen.getByRole('navigation', { name: '프로젝트 구역' })).toBeTruthy()
-    expect(screen.getByText('Figures')).toBeTruthy()
-    expect(screen.getByText('메인 창에서 열기')).toBeTruthy()
   })
 
   it('has a Korean string for every chrome key the English catalog has', () => {

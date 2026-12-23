@@ -1,8 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { integerOption } from './research-cli-arguments.mjs'
+import { exitAfter, exitWithParent } from './research-cli-deadline.mjs'
 import { HarnessError } from './research-harness-error.mjs'
 import {
   buildResearchStateBrief,
+  DEFAULT_STATE_BRIEF_TIME_BUDGET_MS,
   STATE_NOTE_SECTIONS,
   writeResearchStateBrief,
   writeStateNote
@@ -35,16 +37,26 @@ async function watchesOption(options) {
   return watches
 }
 
+/** Past its budget plus this, a brief process ends itself even mid-read. */
+const BRIEF_HARD_GRACE_MS = 6000
+
 export const commands = {
   'state brief': {
     spec: {
-      values: ['--session', '--max-chars', '--watches'],
+      values: ['--session', '--max-chars', '--watches', '--time-budget-ms'],
       repeatable: ['--panel'],
       booleans: ['--code-facts-only']
     },
+    // Why: a step the budget gave up on may still be reading; nobody needs its result.
+    exitWhenDone: true,
     run: async ({ project, options }) => {
+      const timeBudgetMs =
+        integerOption(options, '--time-budget-ms') ?? DEFAULT_STATE_BRIEF_TIME_BUDGET_MS
+      exitAfter(timeBudgetMs + BRIEF_HARD_GRACE_MS, 'state brief')
+      exitWithParent()
       const brief = await buildResearchStateBrief(project, {
         sessionId: options['--session'],
+        timeBudgetMs,
         maxChars: integerOption(options, '--max-chars'),
         watches: await watchesOption(options),
         openPanels: options['--panel'],
@@ -77,11 +89,13 @@ export const textOutput = {
 export const usage = `
 State brief (for a fresh agent session; latest copy in the git-ignored local state folder)
   state brief [--session ID|TRANSCRIPT] [--max-chars N] [--watches FILE|-] [--panel TEXT]...
-              [--code-facts-only]
-                                         Experiments and Runs, running jobs and watches, claims,
-                                         recent decisions, the last user request (from the
-                                         session's transcript) and the agent's notes, trimmed
-                                         to N characters (default 9000) oldest items first
+              [--code-facts-only] [--time-budget-ms MS]
+                                         Experiments (counts and the latest Runs), running jobs
+                                         and watches, claims, recent decisions, the last user
+                                         request (from the session's transcript) and the
+                                         agent's notes, trimmed to N characters (default 9000)
+                                         oldest items first; what is not read within MS
+                                         (default 2000) is named as left out
   state note --section ${STATE_NOTE_SECTIONS.join('|')} (--text TEXT | --clear)
                                          Fill one agent-written section of the brief. Write
                                          each assumption as one line:

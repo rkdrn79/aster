@@ -203,6 +203,16 @@ export function NativeChatUserMessageRow({
       {deliveryNotice?.text !== undefined ? (
         <div className="flex max-w-[85%] items-center gap-2 text-2xs text-destructive/80">
           <span className="min-w-0 break-words">{deliveryNotice.text}</span>
+          {deliveryNotice.onResend ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => deliveryNotice.onResend?.(visible)}
+            >
+              {translate('components.native-chat.putBackInComposer', 'Put back in composer')}
+            </Button>
+          ) : null}
           {deliveryNotice.onDismiss ? (
             <Button type="button" variant="ghost" size="xs" onClick={deliveryNotice.onDismiss}>
               {translate('components.native-chat.dismissDeliveryNotice', 'Dismiss')}

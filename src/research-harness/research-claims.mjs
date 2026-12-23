@@ -1,6 +1,6 @@
 import { readFile, realpath } from 'node:fs/promises'
 import { agentIdentityFromEnvironment } from './research-agent-identity.mjs'
-import { readCatalog, updateCatalog } from './research-catalog.mjs'
+import { readCatalogView, updateCatalog } from './research-catalog.mjs'
 import { sha256OfFile, withFileLock, writeJsonAtomically } from './research-file-transactions.mjs'
 import { HarnessError } from './research-harness-error.mjs'
 import {
@@ -66,7 +66,7 @@ async function updateClaimsLedger(project, transform) {
   // Why legacy only: an .aster catalog finds the claims ledger by its fixed path.
   if (projectLayout(project).kind === 'legacy') {
     const relative = layoutRelativePaths(project).claims
-    const catalog = await readCatalog(project)
+    const catalog = await readCatalogView(project)
     if (catalog.claims !== relative) {
       await updateCatalog(project, (current) => ({ ...current, claims: relative }))
     }
@@ -186,7 +186,7 @@ async function recordedEvidence(project, input, cache) {
 }
 
 async function manuscriptLocation(project, input) {
-  const catalog = await readCatalog(project)
+  const catalog = await readCatalogView(project)
   const file = input.file ?? catalog.manuscript?.source ?? null
   if (input.line !== undefined && input.line !== null) {
     if (!Number.isInteger(input.line) || input.line < 1) {
@@ -480,10 +480,15 @@ async function auditClaim(project, claim, cache, files) {
   return { id: claim.id, text: claim.text, status, reasons, evidence, manuscript }
 }
 
-export async function auditClaims(projectPath, { id = null } = {}) {
+export async function auditClaims(projectPath, { id = null, citing = null } = {}) {
   const project = await realpath(projectPath)
   const ledger = await readClaimsLedger(project)
-  const claims = id ? [claimById(ledger, id)] : (ledger?.claims ?? [])
+  // `citing`: only the claims whose evidence names that Run (`<experiment>/<run>`).
+  const claims = id
+    ? [claimById(ledger, id)]
+    : (ledger?.claims ?? []).filter(
+        (claim) => !citing || (claim.evidence ?? []).some((item) => item.run === citing)
+      )
   const cache = metricsCache()
   const files = new Map()
   const results = []
@@ -501,7 +506,7 @@ export async function auditClaims(projectPath, { id = null } = {}) {
 /** Result-like numbers in the manuscript that no claim's evidence value accounts for. */
 export async function scanUnbackedNumbers(projectPath, { file = null } = {}) {
   const project = await realpath(projectPath)
-  const catalog = await readCatalog(project)
+  const catalog = await readCatalogView(project)
   const main = file ?? catalog.manuscript?.source
   if (!main) {
     throw new HarnessError('invalid_argument', 'No manuscript source; pass --file')

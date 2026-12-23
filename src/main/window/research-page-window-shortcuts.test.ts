@@ -37,32 +37,23 @@ function attach(window: ReturnType<typeof fakeWindow>, overrides?: Record<string
 }
 
 describe('project window shortcuts', () => {
-  it('closes the window on Close tab, and keeps the key from the page', () => {
+  it('leaves Close tab to the page: the hub closes its tab or panel, else the window', () => {
     const window = fakeWindow()
     attach(window)
 
-    expect(press(window, CMD_W)).toBe(true)
-    expect(window.close).toHaveBeenCalledOnce()
+    expect(press(window, CMD_W)).toBe(false)
+    expect(press(window, { ...CMD_W, isAutoRepeat: true })).toBe(false)
+    expect(window.close).not.toHaveBeenCalled()
   })
 
-  it('leaves other keys, key repeats and key-ups to the page', () => {
+  it('leaves other keys and key-ups to the page', () => {
     const window = fakeWindow()
     attach(window)
 
     expect(press(window, { ...CMD_W, code: 'KeyC', key: 'c' })).toBe(false)
-    expect(press(window, { ...CMD_W, isAutoRepeat: true })).toBe(false)
     expect(press(window, { ...CMD_W, type: 'keyUp' })).toBe(false)
     expect(press(window, { ...CMD_W, alt: true, key: '∑' })).toBe(false)
-    expect(window.close).not.toHaveBeenCalled()
-  })
-
-  it('follows a rebound Close tab', () => {
-    const window = fakeWindow()
-    attach(window, { 'tab.close': ['Mod+Shift+K'] })
-
-    expect(press(window, CMD_W)).toBe(false)
-    expect(press(window, { ...CMD_W, key: 'K', code: 'KeyK', shift: true })).toBe(true)
-    expect(window.close).toHaveBeenCalledOnce()
+    expect(window.webContents.send).not.toHaveBeenCalled()
   })
 
   it.skipIf(process.platform !== 'darwin')(

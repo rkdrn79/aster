@@ -9,7 +9,9 @@ const TemplateTargetSchema = z
       .string()
       .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/u)
       .optional(),
-    browserSha256: Sha256Schema.optional()
+    browserSha256: Sha256Schema.optional(),
+    /** What the slot does without its release stamps; absent from templates before 1.4.8. */
+    fingerprint: Sha256Schema.optional()
   })
   .refine((target) => Boolean(target.browserName) === Boolean(target.browserSha256), {
     message: 'browserName and browserSha256 must either both be present or both be absent'

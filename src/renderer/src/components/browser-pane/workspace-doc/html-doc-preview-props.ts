@@ -33,4 +33,6 @@ export type HtmlDocPreviewProps = {
    * these actions in its panel's tab menu instead.
    */
   renderChrome?: (controls: HtmlDocPreviewChromeControls) => React.ReactNode
+  /** "Open in editor" for a document too large to preview; a source tab when not given. */
+  openSource?: () => void
 }

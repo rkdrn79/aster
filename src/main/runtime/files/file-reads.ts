@@ -7,6 +7,7 @@ import type {
   RuntimeFilePreviewResult,
   RuntimeFileReadChunkResult
 } from '../../../shared/runtime-types'
+import type { RuntimeDocPreviewChunkResult } from '../../../shared/runtime-file-contracts'
 import { isMobileBinaryPath, isSafeMobileRelativePath } from './mobile-file-kind'
 import { joinWorktreeRelativePath } from '../runtime-relative-paths'
 import { truncateMobileFilePreview } from '../terminal/artifacts/artifact-integrity'
@@ -31,11 +32,18 @@ import {
 } from '../../../shared/node-bounded-file-reader'
 import { isBinaryBuffer } from '../../../shared/binary-buffer'
 import type {
-  DocPreviewFileAccessRequest,
-  DocPreviewFileAccessResult
+  DocPreviewFileAccessResult,
+  DocPreviewFileAuthority
 } from '../../../shared/doc-preview-file-access'
 
 type RuntimeFileReadHost = Pick<RuntimeFileCommandHost, 'requireStore' | 'resolveRuntimeFileTarget'>
+
+/** The worktree-relative paths a preview grant names, as the desktop sends them. */
+export type DocPreviewRelativeAuthority = {
+  entryRelativePath: string
+  implicitRootRelativePath: string | null
+  authorizedRootRelativePaths: string[]
+}
 
 export class RuntimeFileReads {
   constructor(private readonly host: RuntimeFileReadHost) {}
@@ -122,6 +130,67 @@ export class RuntimeFileReads {
     authorizedRootRelativePaths: string[],
     maxContentBytes?: number
   ): Promise<DocPreviewFileAccessResult> {
+    const { authority, provider } = await this.resolveDocPreviewAuthority(
+      worktreeSelector,
+      relativePath,
+      { entryRelativePath, implicitRootRelativePath, authorizedRootRelativePaths }
+    )
+    const binaryMaxBytes =
+      maxContentBytes === undefined
+        ? LOCAL_PREVIEWABLE_BINARY_MAX_BYTES
+        : previewableBinaryByteLimit(maxContentBytes)
+    if (!provider.readDocPreviewFile) {
+      throw new Error('Secure document previews require a newer SSH relay')
+    }
+    // Why still one reply here: desktops from before ranged reads ask this way, and their reply
+    // must stay inside the link's budget. Newer desktops read large files with the chunk method.
+    return assertPreviewWithinTransportBudget(
+      await provider.readDocPreviewFile({
+        ...authority,
+        maxTextBytes: MOBILE_FILE_READ_MAX_BYTES,
+        maxBinaryBytes: binaryMaxBytes
+      }),
+      maxContentBytes
+    )
+  }
+
+  /** One range of a preview's file, under the same authority as a whole read. */
+  async readDocPreviewChunk(
+    worktreeSelector: string,
+    relativePath: string,
+    grant: DocPreviewRelativeAuthority,
+    offset: number,
+    length: number
+  ): Promise<RuntimeDocPreviewChunkResult> {
+    const { authority, provider } = await this.resolveDocPreviewAuthority(
+      worktreeSelector,
+      relativePath,
+      grant
+    )
+    if (!provider.readDocPreviewChunk) {
+      throw new Error('Secure document previews require a newer SSH relay')
+    }
+    const chunk = await provider.readDocPreviewChunk({ ...authority, offset, length })
+    return {
+      contentBase64: chunk.bytes.toString('base64'),
+      bytesRead: chunk.bytes.length,
+      eof: chunk.eof,
+      size: chunk.size,
+      mtimeMs: chunk.mtimeMs,
+      ctimeMs: chunk.ctimeMs,
+      ...(chunk.mimeType ? { mimeType: chunk.mimeType } : {})
+    }
+  }
+
+  private async resolveDocPreviewAuthority(
+    worktreeSelector: string,
+    relativePath: string,
+    grant: DocPreviewRelativeAuthority
+  ): Promise<{
+    authority: DocPreviewFileAuthority
+    provider: ReturnType<typeof requireRuntimeFileProvider>
+  }> {
+    const { entryRelativePath, implicitRootRelativePath, authorizedRootRelativePaths } = grant
     const relativePaths = [
       '',
       entryRelativePath,
@@ -136,27 +205,16 @@ export class RuntimeFileReads {
     )
     const implicitRoot = implicitRootRelativePath === null ? null : authorityRoots[0]
     const authorizedRoots = authorityRoots.slice(implicitRoot === null ? 0 : 1)
-    const binaryMaxBytes =
-      maxContentBytes === undefined
-        ? LOCAL_PREVIEWABLE_BINARY_MAX_BYTES
-        : previewableBinaryByteLimit(maxContentBytes)
-    const request: DocPreviewFileAccessRequest = {
-      boundaryPath: boundary.path,
-      entryPath: entry.path,
-      implicitRootPath: implicitRoot?.path ?? null,
-      authorizedRootPaths: authorizedRoots.map((root) => root.path),
-      targetPath: target.path,
-      maxTextBytes: MOBILE_FILE_READ_MAX_BYTES,
-      maxBinaryBytes: binaryMaxBytes
+    return {
+      authority: {
+        boundaryPath: boundary.path,
+        entryPath: entry.path,
+        implicitRootPath: implicitRoot?.path ?? null,
+        authorizedRootPaths: authorizedRoots.map((root) => root.path),
+        targetPath: target.path
+      },
+      provider: requireRuntimeFileProvider(target, this.host)
     }
-    const provider = requireRuntimeFileProvider(target, this.host)
-    if (!provider.readDocPreviewFile) {
-      throw new Error('Secure document previews require a newer SSH relay')
-    }
-    return assertPreviewWithinTransportBudget(
-      await provider.readDocPreviewFile(request),
-      maxContentBytes
-    )
   }
 
   async readFileExplorerChunk(

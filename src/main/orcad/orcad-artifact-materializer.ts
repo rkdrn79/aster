@@ -30,6 +30,7 @@ import {
   type ExpectedSha256
 } from './orcad-artifact-source-verification'
 import { OrcadTemplateManifestSchema, type OrcadTemplateManifest } from './orcad-template-manifest'
+import { writeOrcadSlotFingerprint } from './orcad-slot-fingerprint'
 import { OrcadArtifactsUnavailableError, OrcadHostUnsupportedError } from './orcad-host-unavailable'
 
 type MaterializeOptions = PinnedRuntimeMaterializeOptions & {
@@ -108,7 +109,10 @@ export async function assembleOrcadArtifact(args: {
   )
   const targetDir = cached.path
   materializedVersions.add(fullVersion)
+  const fingerprint = manifest.targets[args.target]?.fingerprint
   if (cached.verified) {
+    // Why here too: a slot an earlier session filled from the same template may predate the file.
+    await writeOrcadSlotFingerprint(targetDir, fingerprint)
     // Retention evicts by recency, so a reused slot counts as recently used.
     const now = new Date()
     await utimes(targetDir, now, now).catch(() => undefined)
@@ -130,6 +134,7 @@ export async function assembleOrcadArtifact(args: {
       }
     }
     await writeFile(join(stagingDir, ORCAD_VERSION_FILENAME), `${fullVersion}\n`, { mode: 0o600 })
+    await writeOrcadSlotFingerprint(stagingDir, fingerprint)
     if (!(await isCompleteArtifact(stagingDir, fullVersion, sources, sourceHashes))) {
       throw new Error('Orcad artifact sources changed while copying')
     }

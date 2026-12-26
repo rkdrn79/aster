@@ -21,6 +21,7 @@ export const MANAGED_SERVER_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'force'],
     notes: [
       'Without --force, an update that would restart over running terminals is deferred and reported, not applied.',
+      'Runs even when the server already has the same server code as this build; automatic updates skip that case and leave the server running.',
       SELECTOR_NOTE,
       DESKTOP_NOTE
     ],

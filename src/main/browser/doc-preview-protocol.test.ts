@@ -55,7 +55,8 @@ import {
 } from './doc-preview-grant-registry'
 import {
   buildDocPreviewUrl,
-  DOC_PREVIEW_LOAD_FAILURE_CHANNEL
+  DOC_PREVIEW_LOAD_FAILURE_CHANNEL,
+  DOC_PREVIEW_LOAD_PROGRESS_CHANNEL
 } from '../../shared/doc-preview-scheme'
 import { setDocPreviewFailureSink } from './doc-preview-failure-notice'
 
@@ -91,7 +92,9 @@ describe('handleDocPreviewRequest', () => {
     expect(response.headers.get('Content-Type')).toBe('text/html; charset=utf-8')
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(await response.text()).toBe('<h1>hi</h1>')
-    expect(mocks.readDocPreviewFile).toHaveBeenCalledWith(grant, 'index.html')
+    expect(mocks.readDocPreviewFile).toHaveBeenCalledWith(grant, 'index.html', {
+      onProgress: expect.any(Function)
+    })
   })
 
   it('falls back to the granted entry document for a root request', async () => {
@@ -99,7 +102,9 @@ describe('handleDocPreviewRequest', () => {
 
     await handleDocPreviewRequest(new Request(`orca-preview://${grant.id}/`))
 
-    expect(mocks.readDocPreviewFile).toHaveBeenCalledWith(grant, 'index.html')
+    expect(mocks.readDocPreviewFile).toHaveBeenCalledWith(grant, 'index.html', {
+      onProgress: expect.any(Function)
+    })
   })
 
   it('decodes percent-encoded segments before resolving', async () => {
@@ -107,7 +112,9 @@ describe('handleDocPreviewRequest', () => {
 
     await handleDocPreviewRequest(new Request(buildDocPreviewUrl(grant.id, 'a b/c#d.html')))
 
-    expect(mocks.readDocPreviewFile).toHaveBeenCalledWith(grant, 'a b/c#d.html')
+    expect(mocks.readDocPreviewFile).toHaveBeenCalledWith(grant, 'a b/c#d.html', {
+      onProgress: expect.any(Function)
+    })
   })
 
   it('404s an unknown grant without reading anything', async () => {
@@ -231,6 +238,57 @@ describe('handleDocPreviewRequest', () => {
       grantId: grant.id,
       relativePath: 'index.html',
       reason: 'too-large'
+    })
+  })
+
+  it('pushes the size and cap of a document past the cap, so the shell can offer Open anyway', async () => {
+    const send = vi.fn()
+    setDocPreviewFailureSink({ send })
+    const grant = mintGrant()
+    mocks.readDocPreviewFile.mockResolvedValue({
+      ok: false,
+      status: 413,
+      reason: 'too-large',
+      message: 'too large',
+      sizeBytes: 120,
+      limitBytes: 100
+    })
+
+    await handleDocPreviewRequest(new Request(buildDocPreviewUrl(grant.id, 'index.html')))
+
+    expect(send).toHaveBeenCalledWith(DOC_PREVIEW_LOAD_FAILURE_CHANNEL, {
+      grantId: grant.id,
+      relativePath: 'index.html',
+      reason: 'too-large',
+      sizeBytes: 120,
+      limitBytes: 100
+    })
+  })
+
+  it('pushes how much of a large document has arrived while it loads', async () => {
+    const send = vi.fn()
+    setDocPreviewFailureSink({ send })
+    const grant = mintGrant()
+    const total = 48 * 1024 * 1024
+    mocks.readDocPreviewFile.mockImplementation(
+      (_grant: unknown, _path: string, options: { onProgress: (a: number, b: number) => void }) => {
+        options.onProgress(12 * 1024 * 1024, total)
+        options.onProgress(total, total)
+        return Promise.resolve({ ok: true, bytes: Buffer.from('ok'), contentType: 'text/html' })
+      }
+    )
+
+    await handleDocPreviewRequest(new Request(buildDocPreviewUrl(grant.id, 'index.html')))
+
+    expect(send.mock.calls.map((call) => call[0])).toEqual([
+      DOC_PREVIEW_LOAD_PROGRESS_CHANNEL,
+      DOC_PREVIEW_LOAD_PROGRESS_CHANNEL
+    ])
+    expect(send).toHaveBeenLastCalledWith(DOC_PREVIEW_LOAD_PROGRESS_CHANNEL, {
+      grantId: grant.id,
+      relativePath: 'index.html',
+      loadedBytes: total,
+      totalBytes: total
     })
   })
 

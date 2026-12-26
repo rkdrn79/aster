@@ -1,9 +1,7 @@
 import { extname } from 'node:path'
-import type { RuntimeFilePreviewResult } from '../../shared/runtime-file-contracts'
 import type { DocPreviewFileFailureReason } from '../../shared/doc-preview-scheme'
 import { FONT_FILE_MIME_TYPES } from '../../shared/font-file-extensions'
-import { callRuntimeEnvironment } from '../ipc/runtime-environments/runtime-environment-transport-routing'
-import { getCanonicalUserDataPath } from '../persistence'
+import { PRODUCT_NAME } from '../../shared/product-brand'
 import { SSH_HOST_NOT_SERVED_MESSAGE } from '../providers/ssh-host-not-served-error'
 import {
   resolveDocPreviewAuthorityPaths,
@@ -13,14 +11,16 @@ import {
   toRuntimeWorktreeRelativePath,
   type DocPreviewGrant
 } from './doc-preview-grant-registry'
-import { PRODUCT_NAME } from '../../shared/product-brand'
-import { readAuthorizedDocPreviewFile } from '../../shared/doc-preview-file-access'
-
-const DOC_PREVIEW_READ_TIMEOUT_MS = 15_000
-
-/** The shared reader clamps to these anyway; a report with an inlined plotly bundle fits. */
-const LOCAL_DOC_PREVIEW_MAX_TEXT_BYTES = 10 * 1024 * 1024
-const LOCAL_DOC_PREVIEW_MAX_BINARY_BYTES = 50 * 1024 * 1024
+import {
+  DocPreviewFileTooLargeError,
+  readAuthorizedDocPreviewFile
+} from '../../shared/doc-preview-file-access'
+import {
+  docPreviewByteLimit,
+  DOC_PREVIEW_OPEN_ANYWAY_MAX_BYTES
+} from '../../shared/doc-preview-limits'
+import type { DocPreviewProgressListener } from './doc-preview-load-progress'
+import { readRuntimeDocPreview, type RuntimeDocPreviewRead } from './doc-preview-runtime-reader'
 
 /** Older hosts may refuse a binary format, so report the file type they cannot send. */
 const UNSERVABLE_ASSET_PREVIEW_MESSAGE = 'This workspace cannot send this file type to a preview.'
@@ -29,19 +29,44 @@ const UNSERVABLE_ASSET_PREVIEW_MESSAGE = 'This workspace cannot send this file t
  *  render a silently half-finished document. */
 const TRUNCATED_PREVIEW_MESSAGE = 'This document is too large for the server to send in full.'
 
-/** The paired host rejects an over-cap asset outright instead of clamping it. */
-const RUNTIME_TOO_LARGE_ERROR = 'file_too_large'
+const TOO_LARGE_MESSAGE = 'This file is larger than a preview loads.'
 
-/** Previews fail closed on a host without scoped reads. */
-const RUNTIME_DOC_PREVIEW_UPDATE_REQUIRED_MESSAGE = `Secure document previews require a newer ${PRODUCT_NAME} on the paired machine. Update it and try again.`
-
-function isTooLargeReadError(error: unknown): boolean {
-  return error instanceof Error && error.message === RUNTIME_TOO_LARGE_ERROR
-}
+const SERVER_OUTDATED_MESSAGE = `This server runs an older ${PRODUCT_NAME} that cannot send large files to a preview.`
 
 export type DocPreviewReadOutcome =
   | { ok: true; bytes: Buffer; contentType: string }
-  | { ok: false; status: number; reason: DocPreviewFileFailureReason; message: string }
+  | {
+      ok: false
+      status: number
+      reason: DocPreviewFileFailureReason
+      message: string
+      /** For 'too-large': what the file weighs and the cap it passed. */
+      sizeBytes?: number
+      limitBytes?: number
+    }
+
+export type DocPreviewReadOptions = {
+  onProgress?: DocPreviewProgressListener
+}
+
+function tooLargeOutcome(sizeBytes: number, limitBytes: number): DocPreviewReadOutcome {
+  return {
+    ok: false,
+    status: 413,
+    reason: 'too-large',
+    message: TOO_LARGE_MESSAGE,
+    sizeBytes,
+    limitBytes
+  }
+}
+
+/** The cap for this file of this grant: "Open anyway" lifts the entry document's, to a ceiling. */
+export function docPreviewReadLimit(grant: DocPreviewGrant, relativePath: string): number {
+  const isEntry = relativePath === grant.entryRelativePath
+  return isEntry && grant.oversizeEntryAllowed === true
+    ? DOC_PREVIEW_OPEN_ANYWAY_MAX_BYTES
+    : docPreviewByteLimit(relativePath, isEntry)
+}
 
 const DOC_PREVIEW_CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -102,42 +127,23 @@ function toOutcome(source: PreviewFileBytes, contentType: string): DocPreviewRea
       }
 }
 
-async function readRuntimeDocPreviewFile(
-  environmentId: string,
-  worktreeSelector: string,
-  relativePath: string,
-  entryRelativePath: string,
-  implicitRootRelativePath: string | null,
-  authorizedRootRelativePaths: string[]
-): Promise<PreviewFileBytes> {
-  const userDataPath = getCanonicalUserDataPath()
-  const response = await callRuntimeEnvironment(
-    userDataPath,
-    environmentId,
-    'files.readDocPreview',
-    {
-      worktree: worktreeSelector,
-      relativePath,
-      entryRelativePath,
-      implicitRootRelativePath,
-      authorizedRootRelativePaths
-    },
-    DOC_PREVIEW_READ_TIMEOUT_MS
-  )
-  if (!response.ok) {
-    // Why the rewrite: fail-closed on an old host is deliberate, so tell the reader what to do —
-    // the raw method_not_found wording reads as a broken preview, not an out-of-date machine.
-    throw new Error(
-      response.error.code === 'method_not_found'
-        ? RUNTIME_DOC_PREVIEW_UPDATE_REQUIRED_MESSAGE
-        : response.error.message
-    )
-  }
-  const preview = response.result as RuntimeFilePreviewResult
-  return {
-    content: preview.content,
-    isBinary: preview.isBinary,
-    ...(preview.mimeType ? { mimeType: preview.mimeType } : {})
+/** A paired server's answer, as the bytes and status the guest gets. */
+function runtimeOutcome(
+  read: RuntimeDocPreviewRead,
+  contentType: string,
+  limitBytes: number
+): DocPreviewReadOutcome {
+  switch (read.kind) {
+    case 'bytes':
+      return { ok: true, bytes: read.bytes, contentType }
+    case 'legacy':
+      return toOutcome(read.file, contentType)
+    case 'too-large':
+      return tooLargeOutcome(read.size, limitBytes)
+    case 'refused':
+      return toOutcome({ content: '', isBinary: true }, contentType)
+    case 'server-outdated':
+      return { ok: false, status: 413, reason: 'server-outdated', message: SERVER_OUTDATED_MESSAGE }
   }
 }
 
@@ -153,7 +159,9 @@ function notFoundOutcome(message = 'Not found'): DocPreviewReadOutcome {
 async function readLocalDocPreviewFile(
   grant: DocPreviewGrant,
   absolutePath: string,
-  contentType: string
+  contentType: string,
+  limitBytes: number,
+  onProgress: DocPreviewProgressListener | undefined
 ): Promise<DocPreviewReadOutcome> {
   const authority = resolveDocPreviewAuthorityPaths(grant)
   if (!authority.entryPath) {
@@ -166,13 +174,19 @@ async function readLocalDocPreviewFile(
       implicitRootPath: authority.implicitRootPath,
       authorizedRootPaths: authority.authorizedRootPaths,
       targetPath: absolutePath,
-      maxTextBytes: LOCAL_DOC_PREVIEW_MAX_TEXT_BYTES,
-      maxBinaryBytes: LOCAL_DOC_PREVIEW_MAX_BINARY_BYTES
+      maxTextBytes: limitBytes,
+      maxBinaryBytes: limitBytes
     })
-    return toOutcome(file, contentType)
+    const outcome = toOutcome(file, contentType)
+    // Why after the read: this disk answers at once, but the page can take a while to paint a
+    // large document, and the shell shows what it weighs meanwhile.
+    if (outcome.ok) {
+      onProgress?.(outcome.bytes.length, outcome.bytes.length)
+    }
+    return outcome
   } catch (error) {
-    return isTooLargeReadError(error)
-      ? { ok: false, status: 413, reason: 'too-large', message: TRUNCATED_PREVIEW_MESSAGE }
+    return error instanceof DocPreviewFileTooLargeError
+      ? tooLargeOutcome(error.size, limitBytes)
       : notFoundOutcome()
   }
 }
@@ -180,7 +194,8 @@ async function readLocalDocPreviewFile(
 /** Reads one in-grant path over the same channel the editor uses for that owner. */
 export async function readDocPreviewFile(
   grant: DocPreviewGrant,
-  relativePath: string
+  relativePath: string,
+  options: DocPreviewReadOptions = {}
 ): Promise<DocPreviewReadOutcome> {
   const candidatePath = resolveDocPreviewCandidatePath(grant, relativePath)
   if (!candidatePath) {
@@ -196,8 +211,9 @@ export async function readDocPreviewFile(
     }
   }
   const contentType = docPreviewContentType(relativePath)
+  const limitBytes = docPreviewReadLimit(grant, relativePath)
   if (grant.owner.kind === 'local') {
-    return readLocalDocPreviewFile(grant, absolutePath, contentType)
+    return readLocalDocPreviewFile(grant, absolutePath, contentType, limitBytes, options.onProgress)
   }
   try {
     if (grant.owner.kind === 'ssh') {
@@ -225,20 +241,19 @@ export async function readDocPreviewFile(
       // Why: files.read is worktree-scoped, so a doc outside the worktree has no client-side channel.
       return notFoundOutcome()
     }
-    return toOutcome(
-      await readRuntimeDocPreviewFile(
-        runtimeOwner.environmentId,
-        runtimeOwner.worktreeSelector,
-        worktreeRelativePath,
+    const read = await readRuntimeDocPreview(
+      {
+        environmentId: runtimeOwner.environmentId,
+        worktree: runtimeOwner.worktreeSelector,
+        relativePath: worktreeRelativePath,
         entryRelativePath,
         implicitRootRelativePath,
         authorizedRootRelativePaths
-      ),
-      contentType
+      },
+      { maxBytes: limitBytes, onProgress: options.onProgress }
     )
+    return runtimeOutcome(read, contentType, limitBytes)
   } catch (error) {
-    return isTooLargeReadError(error)
-      ? { ok: false, status: 413, reason: 'too-large', message: TRUNCATED_PREVIEW_MESSAGE }
-      : notFoundOutcome(error instanceof Error ? error.message : undefined)
+    return notFoundOutcome(error instanceof Error ? error.message : undefined)
   }
 }

@@ -113,6 +113,10 @@ function verifyTarget(resourcesDir, templateDir, target, value, schemaVersion) {
       `[verify-packaged-orcad-template] ${target} browserName and browserSha256 must both be present`
     )
   }
+  // Optional: a template from before function fingerprints has none, and its hosts update as before.
+  if (Object.hasOwn(targetManifest, 'fingerprint')) {
+    requireSha256(targetManifest.fingerprint, `${target} fingerprint`)
+  }
   const targetDir = join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR, target)
   for (const filename of expectedFiles) {
     verifyFile(

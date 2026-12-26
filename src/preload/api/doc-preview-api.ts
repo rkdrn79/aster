@@ -1,4 +1,4 @@
-import type { DocPreviewFailure } from '../../shared/doc-preview-scheme'
+import type { DocPreviewFailure, DocPreviewLoadProgress } from '../../shared/doc-preview-scheme'
 
 export type DocPreviewGrantOwner =
   | { kind: 'local' }
@@ -26,9 +26,13 @@ export type DocPreviewApi = {
     mintGrant: (request: DocPreviewGrantRequest) => Promise<{ grantId: string; url: string }>
     revokeGrant: (grantId: string) => Promise<boolean>
     authorizeDirectory: (grantId: string, relativePath: string) => Promise<boolean>
+    /** "Open anyway": the grant's document may load past the preview cap; reload to read it. */
+    openOversize: (grantId: string) => Promise<boolean>
     /** External link the preview guest tried to open; the renderer turns it into a browser tab. */
     onExternalLink: (callback: (payload: { url: string }) => void) => () => void
     /** Why the guest is showing an error body instead of the document. */
     onLoadFailure: (callback: (payload: DocPreviewFailure) => void) => () => void
+    /** How much of a large file has arrived, while the guest waits for it. */
+    onLoadProgress: (callback: (payload: DocPreviewLoadProgress) => void) => () => void
   }
 }

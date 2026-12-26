@@ -14,6 +14,7 @@ import {
 import { FILE_TERMINAL_ARTIFACT_METHODS } from './files-terminal-artifact-methods'
 import {
   FilePathsExist,
+  DocPreviewFileChunkRead,
   DocPreviewFileRead,
   FileListAll,
   FileArchive,
@@ -109,6 +110,23 @@ export const FILE_METHODS = [
         params.implicitRootRelativePath,
         params.authorizedRootRelativePaths,
         remoteFileContentBudget(clientKind, requestId)
+      )
+  }),
+  defineMethod({
+    name: 'files.readDocPreviewChunk',
+    permission: 'workspace',
+    params: DocPreviewFileChunkRead,
+    handler: async (params, { runtime }) =>
+      runtime.readDocPreviewChunk(
+        params.worktree,
+        params.relativePath,
+        {
+          entryRelativePath: params.entryRelativePath,
+          implicitRootRelativePath: params.implicitRootRelativePath,
+          authorizedRootRelativePaths: params.authorizedRootRelativePaths
+        },
+        params.offset,
+        params.length
       )
   }),
   defineMethod({

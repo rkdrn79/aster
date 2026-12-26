@@ -12,6 +12,7 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import {
+  ORCAD_FINGERPRINT_FILENAME,
   ORCAD_NODE_PTY_DIR,
   ORCAD_NODE_RUNTIME_MARKER_FILENAME,
   ORCAD_SERVER_TARGET_FILENAME,
@@ -38,6 +39,7 @@ import {
 import { runProcessSync } from '@orca/process-host'
 import { verifyPackagedOrcadTemplate } from './verify-packaged-orcad-template.cjs'
 import { assertNotDarkBuild, darkBuildMarkers } from '../dark-build-switches.cjs'
+import { computeOrcadFunctionFingerprint } from './orcad-function-fingerprint.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 const outputDir = join(root, 'out', 'orcad-template')
@@ -189,6 +191,34 @@ function sameBytes(left, right) {
   return sha256(left) === sha256(right)
 }
 
+/**
+ * Each target's function fingerprint over the bytes the template ships for it, before any platform
+ * signer rewrites a binary: a signature is a release stamp too, not a change in what runs.
+ */
+export function templateTargetFingerprint(templateDir, target, entry, skillsDir) {
+  const targetFiles = new Set(Object.keys(entry.files))
+  return computeOrcadFunctionFingerprint({
+    target,
+    agentBrowserFilename: entry.browserName,
+    skillsDir,
+    readArtifact: (filename) => {
+      const inTarget = targetFiles.has(filename) || filename === entry.browserName
+      const path = inTarget
+        ? join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR, target, ...filename.split('/'))
+        : join(templateDir, ...filename.split('/'))
+      return existsSync(path) ? readFileSync(path) : null
+    }
+  })
+}
+
+/** A built package's own fingerprint must match the template's view of the same bytes. */
+function assertPackageFingerprint(target, packageDir, fingerprint) {
+  const written = join(packageDir, ORCAD_FINGERPRINT_FILENAME)
+  if (existsSync(written) && readFileSync(written, 'utf8').trim() !== fingerprint) {
+    throw new Error(`${target} package fingerprint differs from the template's for the same files`)
+  }
+}
+
 async function main() {
   assertTemplateBuildAllowed()
   const templateTargets = requestedTemplateTargets()
@@ -220,6 +250,13 @@ async function main() {
     const staged = stageCompatTarget(compat, packages[COMPAT_SERVER_TARGET_BASES[compat]])
     if (staged) {
       targets[compat] = staged
+    }
+  }
+  const skillsDir = join(root, 'skills')
+  for (const [target, entry] of Object.entries(targets)) {
+    entry.fingerprint = templateTargetFingerprint(outputDir, target, entry, skillsDir)
+    if (packages[target]) {
+      assertPackageFingerprint(target, packages[target], entry.fingerprint)
     }
   }
   const commonSha256 = Object.fromEntries(

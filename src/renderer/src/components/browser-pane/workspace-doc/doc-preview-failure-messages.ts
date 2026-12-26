@@ -11,6 +11,12 @@ export function docPreviewFailureDetail(reason: DocPreviewFileFailureReason | nu
       'This document is too large to preview. Open it in the editor instead.'
     )
   }
+  if (reason === 'server-outdated') {
+    return translate(
+      'auto.components.editor.HtmlDocPreview.serverOutdatedPanel',
+      "This server runs an older Aster that can't preview large files. It will open once the server updates."
+    )
+  }
   // Why no 'unsupported-asset' sentence here: the entry document is served as text by every owner
   // — only a subresource can be refused for its format, and that failure is a notice, not a panel.
   return translate(
@@ -40,6 +46,13 @@ export function docPreviewAssetNotice(failures: DocPreviewFileFailure[]): string
     return translate(
       'auto.components.editor.HtmlDocPreview.assetTooLargeNotice',
       '{{path}} is too large to load in this preview.',
+      { path: first.relativePath }
+    )
+  }
+  if (first.reason === 'server-outdated') {
+    return translate(
+      'auto.components.editor.HtmlDocPreview.assetServerOutdatedNotice',
+      "This server runs an older Aster that can't send {{path}} to a preview.",
       { path: first.relativePath }
     )
   }

@@ -12,11 +12,6 @@ import {
   type OrcadUpdateIntent
 } from './orcad-managed-update-decision'
 import type { OrcadDeployOptions } from '../../ssh/orcad-remote-deploy'
-import { materializeOrcadArtifact } from '../../orcad/orcad-artifact-materializer'
-import {
-  OrcadArtifactsUnavailableError,
-  OrcadHostUnsupportedError
-} from '../../orcad/orcad-host-unavailable'
 import { findIncompleteManagedOrcadMigration } from './orcad-managed-migration-status'
 import { ORCAD_ACTIVATION_FENCE_BUSY_CODE } from '../activation/orcad-activation-fence-hold'
 import {
@@ -28,7 +23,12 @@ import {
   withManagedOrcadLifecycle
 } from '../../ssh/orcad-runtime-maintenance'
 import type { OrcadUpdateDeferCode } from '../../ssh/orcad-update-plan'
-import { readLocalFullVersion } from '../install/remote-versioned-install'
+import {
+  bundledOrcadBuild,
+  planManagedOrcadUpdateFor,
+  resetBundledOrcadBuildsForTests,
+  updateFingerprints
+} from './orcad-managed-update-plan'
 
 /** Held back by the "Update servers automatically" setting rather than by the host. */
 export type ManagedOrcadPolicySkip = 'policy-off' | 'policy-ask' | 'scheduled'
@@ -106,12 +106,15 @@ export function autoUpdateManagedOrcadEnvironment(
       return { outcome: 'skipped', reason: 'migrating' }
     }
     const context = await resolveLinkedOrcadContext(managed.environment, managed.deployment)
-    const candidateVersion = await bundledOrcadVersion(context.serverTarget)
+    const bundled = await bundledOrcadBuild(context.serverTarget)
+    const candidateVersion = bundled?.version ?? null
     const plan = planOrcadUpdateForIntent(intent, {
       record: context.activationRecord,
       candidateVersion,
       appVersion: args.appVersion,
-      failedBefore: args.failedBefore()
+      failedBefore: args.failedBefore(),
+      // Why only on connect: an explicit update runs whatever the fingerprints say.
+      ...(intent === 'connect' ? { fingerprints: await updateFingerprints(context, bundled) } : {})
     })
     if (plan.action === 'skip' || !candidateVersion) {
       return { outcome: 'skipped', reason: plan.action === 'skip' ? plan.reason : 'no-template' }
@@ -176,43 +179,9 @@ export async function readManagedOrcadUpdatePlan(
 }> {
   const managed = requireManagedOrcadEnvironment(userDataPath, args.environmentId)
   const context = await resolveLinkedOrcadContext(managed.environment, managed.deployment)
-  const candidateVersion = await bundledOrcadVersion(context.serverTarget)
-  return {
-    activeVersion: context.activationRecord.active,
-    candidateVersion,
-    plan: planOrcadUpdateForIntent('connect', {
-      record: context.activationRecord,
-      candidateVersion,
-      appVersion: args.appVersion,
-      failedBefore: args.failedBefore
-    })
-  }
-}
-
-type OrcadTarget = Parameters<typeof materializeOrcadArtifact>[0]
-
-// Why per session: the packaged template can't change while the app runs, and hashing it costs a read.
-const bundledVersions = new Map<OrcadTarget, Promise<string | null>>()
-
-function bundledOrcadVersion(target: OrcadTarget): Promise<string | null> {
-  let version = bundledVersions.get(target)
-  if (!version) {
-    version = materializeOrcadArtifact(target).then(readLocalFullVersion, (error: unknown) => {
-      if (
-        error instanceof OrcadHostUnsupportedError ||
-        error instanceof OrcadArtifactsUnavailableError
-      ) {
-        return null
-      }
-      throw error
-    })
-    // A transient local failure must not stick for the session.
-    version.catch(() => bundledVersions.delete(target))
-    bundledVersions.set(target, version)
-  }
-  return version
+  return planManagedOrcadUpdateFor(context, args)
 }
 
 export function resetBundledOrcadVersionsForTests(): void {
-  bundledVersions.clear()
+  resetBundledOrcadBuildsForTests()
 }

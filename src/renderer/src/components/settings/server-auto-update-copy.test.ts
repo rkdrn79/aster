@@ -234,3 +234,41 @@ describe('followGlobalSettingLabel', () => {
     expect(followGlobalSettingLabel('bogus')).toBe('Follow global setting (When idle)')
   })
 })
+
+describe('a host on the same server code as this app', () => {
+  const sameCode = status({
+    activeVersion: '0.1.0+db14881a735c',
+    bundledVersion: '0.1.0+5ac1e0ffee00',
+    phase: 'up-to-date',
+    updateAvailable: false,
+    sameServerCode: true
+  })
+
+  it('says it is up to date because the code is the same, with the version it runs', () => {
+    expect(serverAutoUpdateStatusLine(sameCode, NOW)).toEqual({
+      text: 'Up to date · same server code · 0.1.0+db14881a735c',
+      tone: 'muted',
+      busy: false
+    })
+  })
+
+  it('offers no Update now, even when the person chose ask', () => {
+    expect(hasNewerBundledVersion(sameCode)).toBe(false)
+    expect(canUpdateNow({ ...sameCode, mode: 'ask' })).toBe(false)
+  })
+
+  it("takes the desktop's answer over a version order that cannot tell builds apart", () => {
+    const due = status({
+      activeVersion: '0.1.0+db14881a735c',
+      bundledVersion: '0.1.0+5ac1e0ffee00',
+      mode: 'off',
+      phase: 'off',
+      updateAvailable: true
+    })
+    expect(hasNewerBundledVersion(due)).toBe(true)
+    expect(serverAutoUpdateStatusLine(due, NOW)?.text).toBe(
+      'Automatic updates are off for this host · 0.1.0+5ac1e0ffee00 is available'
+    )
+    expect(canUpdateNow(due)).toBe(true)
+  })
+})

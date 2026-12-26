@@ -2,10 +2,13 @@ import { ipcRenderer } from 'electron'
 import {
   DOC_PREVIEW_EXTERNAL_LINK_CHANNEL,
   DOC_PREVIEW_LOAD_FAILURE_CHANNEL,
+  DOC_PREVIEW_LOAD_PROGRESS_CHANNEL,
   DOC_PREVIEW_AUTHORIZE_DIRECTORY_CHANNEL,
   DOC_PREVIEW_MINT_GRANT_CHANNEL,
+  DOC_PREVIEW_OPEN_OVERSIZE_CHANNEL,
   DOC_PREVIEW_REVOKE_GRANT_CHANNEL,
-  type DocPreviewFailure
+  type DocPreviewFailure,
+  type DocPreviewLoadProgress
 } from '../../shared/doc-preview-scheme'
 import type { DocPreviewGrantRequest } from '../api/doc-preview-api'
 import type { PreloadApi } from '../api-types'
@@ -17,6 +20,8 @@ export const docPreviewApi = {
     ipcRenderer.invoke(DOC_PREVIEW_REVOKE_GRANT_CHANNEL, grantId),
   authorizeDirectory: (grantId: string, relativePath: string): Promise<boolean> =>
     ipcRenderer.invoke(DOC_PREVIEW_AUTHORIZE_DIRECTORY_CHANNEL, grantId, relativePath),
+  openOversize: (grantId: string): Promise<boolean> =>
+    ipcRenderer.invoke(DOC_PREVIEW_OPEN_OVERSIZE_CHANNEL, grantId),
   onExternalLink: (callback: (payload: { url: string }) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: { url: string }): void =>
       callback(payload)
@@ -28,5 +33,11 @@ export const docPreviewApi = {
       callback(payload)
     ipcRenderer.on(DOC_PREVIEW_LOAD_FAILURE_CHANNEL, listener)
     return () => ipcRenderer.removeListener(DOC_PREVIEW_LOAD_FAILURE_CHANNEL, listener)
+  },
+  onLoadProgress: (callback: (payload: DocPreviewLoadProgress) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: DocPreviewLoadProgress): void =>
+      callback(payload)
+    ipcRenderer.on(DOC_PREVIEW_LOAD_PROGRESS_CHANNEL, listener)
+    return () => ipcRenderer.removeListener(DOC_PREVIEW_LOAD_PROGRESS_CHANNEL, listener)
   }
 } satisfies PreloadApi['docPreview']

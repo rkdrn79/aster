@@ -48,8 +48,28 @@ function runtimeGrant(root = '/srv/repo/docs'): ReturnType<typeof mintDocPreview
   return grant
 }
 
+const CHUNK_NOT_FOUND = {
+  ok: false,
+  error: { code: 'method_not_found', message: 'Unknown method: files.readDocPreviewChunk' }
+}
+
+/** A server from before ranged reads: the chunk method is unknown, the one-reply read answers. */
+function legacyServer(reply: unknown): void {
+  mocks.callRuntimeEnvironment.mockImplementation(
+    (_userData: string, _env: string, method: string) =>
+      Promise.resolve(method === 'files.readDocPreviewChunk' ? CHUNK_NOT_FOUND : reply)
+  )
+}
+
+function legacyCalls(): unknown[][] {
+  return mocks.callRuntimeEnvironment.mock.calls.filter(
+    (call) => call[2] === 'files.readDocPreview'
+  )
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.callRuntimeEnvironment.mockReset()
   revokeAllDocPreviewGrants()
 })
 
@@ -75,9 +95,9 @@ describe('readDocPreviewFile — ssh owner', () => {
   })
 })
 
-describe('readDocPreviewFile — paired runtime owner', () => {
+describe('readDocPreviewFile — paired runtime owner from before ranged reads', () => {
   it('reads text over the host-enforced preview method', async () => {
-    mocks.callRuntimeEnvironment.mockResolvedValue({
+    legacyServer({
       ok: true,
       result: { content: '<h1>remote</h1>', isBinary: false }
     })
@@ -106,7 +126,7 @@ describe('readDocPreviewFile — paired runtime owner', () => {
 
   it('reads a base64 asset through the same host-enforced method', async () => {
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47])
-    mocks.callRuntimeEnvironment.mockResolvedValue({
+    legacyServer({
       ok: true,
       result: {
         content: png.toString('base64'),
@@ -128,7 +148,7 @@ describe('readDocPreviewFile — paired runtime owner', () => {
   })
 
   it('fails closed when an old server does not implement the scoped method', async () => {
-    mocks.callRuntimeEnvironment.mockResolvedValue({
+    legacyServer({
       ok: false,
       error: { code: 'method_not_found', message: 'Unknown method: files.readDocPreview' }
     })
@@ -140,11 +160,11 @@ describe('readDocPreviewFile — paired runtime owner', () => {
       // Why: fail-closed is deliberate, so the reader is told the host is old, not that it broke.
       message: `Secure document previews require a newer ${PRODUCT_NAME} on the paired machine. Update it and try again.`
     })
-    expect(mocks.callRuntimeEnvironment).toHaveBeenCalledOnce()
+    expect(legacyCalls()).toHaveLength(1)
   })
 
   it('serves an empty paired asset the host typed rather than reporting a refusal', async () => {
-    mocks.callRuntimeEnvironment.mockResolvedValue({
+    legacyServer({
       ok: true,
       result: { content: '', isBinary: true, mimeType: 'image/png' }
     })
@@ -156,20 +176,22 @@ describe('readDocPreviewFile — paired runtime owner', () => {
     })
   })
 
-  it('refuses an over-cap text read instead of serving partial bytes', async () => {
-    mocks.callRuntimeEnvironment.mockResolvedValue({
+  // Why its own reason: the file is fine and a server update opens it, so the reader is told that
+  // rather than that the document is too large to ever preview.
+  it('reports an old server, not a broken preview, for a document past its one reply', async () => {
+    legacyServer({
       ok: false,
       error: { code: 'runtime_error', message: 'file_too_large' }
     })
 
     const outcome = await readDocPreviewFile(runtimeGrant(), 'index.html')
 
-    expect(outcome).toMatchObject({ ok: false, status: 413 })
+    expect(outcome).toMatchObject({ ok: false, status: 413, reason: 'server-outdated' })
     expect(outcome).not.toMatchObject({ ok: true })
   })
 
   it('serves a read the host reports as complete', async () => {
-    mocks.callRuntimeEnvironment.mockResolvedValue({
+    legacyServer({
       ok: true,
       result: { content: '<h1>all</h1>', isBinary: false }
     })
@@ -177,20 +199,21 @@ describe('readDocPreviewFile — paired runtime owner', () => {
     expect(await readDocPreviewFile(runtimeGrant(), 'index.html')).toMatchObject({ ok: true })
   })
 
-  it('reports the host rejecting an over-cap binary as too large', async () => {
-    mocks.callRuntimeEnvironment.mockResolvedValue({
+  it('reports an old server rejecting an over-cap asset the same way', async () => {
+    legacyServer({
       ok: false,
       error: { code: 'runtime_error', message: 'file_too_large' }
     })
 
     expect(await readDocPreviewFile(runtimeGrant(), 'assets/huge.png')).toMatchObject({
       ok: false,
-      status: 413
+      status: 413,
+      reason: 'server-outdated'
     })
   })
 
   it('does not treat an unrelated RPC failure as a binary fallback', async () => {
-    mocks.callRuntimeEnvironment.mockResolvedValue({
+    legacyServer({
       ok: false,
       error: { code: 'runtime_error', message: 'permission_denied' }
     })
@@ -199,7 +222,7 @@ describe('readDocPreviewFile — paired runtime owner', () => {
       ok: false,
       status: 404
     })
-    expect(mocks.callRuntimeEnvironment).toHaveBeenCalledOnce()
+    expect(legacyCalls()).toHaveLength(1)
   })
 
   it('404s a document outside the worktree, which files.read cannot address', async () => {
@@ -231,7 +254,7 @@ describe('readDocPreviewFile — paired runtime owner', () => {
     expect(mocks.callRuntimeEnvironment).not.toHaveBeenCalled()
 
     authorizeDocPreviewDirectory(grant.id, 'assets/app.js')
-    mocks.callRuntimeEnvironment.mockResolvedValue({
+    legacyServer({
       ok: true,
       result: { content: 'console.log(1)', isBinary: false }
     })

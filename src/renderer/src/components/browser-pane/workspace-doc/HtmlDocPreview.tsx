@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, Loader2 } from 'lucide-react'
-import type {
-  DocPreviewFileFailure,
-  DocPreviewFileFailureReason
-} from '../../../../../shared/doc-preview-scheme'
+import { AlertCircle } from 'lucide-react'
+import type { DocPreviewFileFailure } from '../../../../../shared/doc-preview-scheme'
 import type { HtmlDocPreviewProps } from './html-doc-preview-props'
 import {
   advanceAcrossBrowserPageConversion,
@@ -26,7 +23,12 @@ import {
   useDocPreviewDirectoryAccess
 } from './doc-preview-directory-access'
 import { buildDocPreviewDocumentIdentity } from './doc-preview-document-identity'
-import { docPreviewFailureDetail, docPreviewNotices } from './doc-preview-failure-messages'
+import { docPreviewNotices } from './doc-preview-failure-messages'
+import {
+  DocPreviewLoadingOverlay,
+  DocPreviewUnavailablePanel,
+  type DocPreviewProgress
+} from './doc-preview-load-panels'
 import { DocPreviewToolbar } from './doc-preview-toolbar'
 import { buildDocPreviewShareControl } from './doc-preview-artifact-share'
 import { useDocPreviewWebviewHistory } from './doc-preview-webview-history'
@@ -49,13 +51,18 @@ export function HtmlDocPreview({
   convertedFrom = null,
   convertedTo = null,
   allowLocal = false,
-  renderChrome
+  renderChrome,
+  openSource
 }: HtmlDocPreviewProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const webviewRef = useRef<Electron.WebviewTag | null>(null)
   const reloadRef = useRef<(() => void) | null>(null)
   const [state, setState] = useState<PreviewState>('loading')
-  const [failureReason, setFailureReason] = useState<DocPreviewFileFailureReason | null>(null)
+  const [entryFailure, setEntryFailure] = useState<DocPreviewFileFailure | null>(null)
+  const failureReason = entryFailure?.reason ?? null
+  const [progress, setProgress] = useState<DocPreviewProgress | null>(null)
+  // Why state and not the grant's flag alone: the overlay names the risk the reader accepted.
+  const [oversizeOpened, setOversizeOpened] = useState(false)
   const [assetFailures, setAssetFailures] = useState<DocPreviewFileFailure[]>([])
   const [downloadBlocked, setDownloadBlocked] = useState(false)
   const [remintCount, setRemintCount] = useState(0)
@@ -143,7 +150,8 @@ export function HtmlDocPreview({
     const onLoadStarted = (): void => {
       resetBrowserOverlayViewport()
       loadFailed = false
-      setFailureReason(null)
+      setEntryFailure(null)
+      setProgress(null)
       setAssetFailures([])
       setDownloadBlocked(false)
       setState('loading')
@@ -164,7 +172,9 @@ export function HtmlDocPreview({
     }
 
     setState('loading')
-    setFailureReason(null)
+    setEntryFailure(null)
+    setProgress(null)
+    setOversizeOpened(false)
     setAssetFailures([])
     resetDirectoryAccess()
     setDownloadBlocked(false)
@@ -197,7 +207,7 @@ export function HtmlDocPreview({
         return
       }
       if (payload.relativePath === request.entryRelativePath) {
-        setFailureReason(payload.reason)
+        setEntryFailure(payload)
         return
       }
       setAssetFailures((current) =>
@@ -206,6 +216,16 @@ export function HtmlDocPreview({
           ? current
           : [...current, payload]
       )
+    })
+    // Only the document's own count: assets load behind a page that is already there.
+    const unsubscribeProgress = window.api.docPreview?.onLoadProgress?.((payload) => {
+      if (
+        !disposed &&
+        payload.grantId === boundGrantId &&
+        payload.relativePath === request.entryRelativePath
+      ) {
+        setProgress({ loadedBytes: payload.loadedBytes, totalBytes: payload.totalBytes })
+      }
     })
     void ensureDocPreviewGrant(previewId, request)
       .then((handle) => {
@@ -256,6 +276,7 @@ export function HtmlDocPreview({
       reloadRef.current = null
       webviewRef.current = null
       unsubscribeFailure?.()
+      unsubscribeProgress?.()
       detach?.()
     }
   }, [
@@ -310,6 +331,26 @@ export function HtmlDocPreview({
     }
     reloadRef.current?.()
   }, [failureReason, handleHardReload, state])
+
+  // "Open anyway": main lifts the cap for this grant's document, and the guest asks for it again.
+  const handleOpenAnyway = useCallback(() => {
+    if (!grantId) {
+      return
+    }
+    void window.api.docPreview.openOversize(grantId).then((allowed) => {
+      if (allowed) {
+        setOversizeOpened(true)
+        setEntryFailure(null)
+        setState('loading')
+        reloadRef.current?.()
+      }
+    })
+  }, [grantId])
+
+  const handleOpenInEditor = useCallback(
+    () => (openSource ? openSource() : openDocPreviewSource(previewDocument)),
+    [openSource, previewDocument]
+  )
 
   const notices = docPreviewNotices(isUnavailable, downloadBlocked, assetFailures)
 
@@ -375,23 +416,14 @@ export function HtmlDocPreview({
           worktreeId={worktreeId}
         />
         {state === 'loading' && failureReason === null ? (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-editor-surface">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
-          </div>
+          <DocPreviewLoadingOverlay progress={progress} oversize={oversizeOpened} />
         ) : null}
         {isUnavailable ? (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-editor-surface px-6 text-center">
-            <AlertCircle className="size-6 text-muted-foreground" />
-            <p className="text-sm font-medium">
-              {translate(
-                'auto.components.editor.HtmlDocPreview.previewUnavailableTitle',
-                'Preview unavailable'
-              )}
-            </p>
-            <p className="max-w-sm text-xs text-muted-foreground">
-              {docPreviewFailureDetail(failureReason)}
-            </p>
-          </div>
+          <DocPreviewUnavailablePanel
+            failure={entryFailure}
+            onOpenAnyway={handleOpenAnyway}
+            onOpenInEditor={handleOpenInEditor}
+          />
         ) : null}
       </div>
     </div>

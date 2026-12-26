@@ -319,6 +319,11 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
 
 /** Written after the artifacts, so it is never an input to its own hash. */
 export const ORCAD_VERSION_FILENAME = '.version'
+/**
+ * The slot's function fingerprint: its content hash without the release stamps (version, commit).
+ * Beside `.version` and outside the artifact list, so a host that lacks it still installs whole.
+ */
+export const ORCAD_FINGERPRINT_FILENAME = '.fingerprint'
 export const ORCAD_TEMPLATE_MANIFEST_FILENAME = 'orcad-template.json'
 export const ORCAD_TEMPLATE_TARGETS_DIR = 'targets'
 

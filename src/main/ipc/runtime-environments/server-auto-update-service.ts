@@ -98,9 +98,18 @@ async function readVersions(
   if (read.plan.action === 'update') {
     return { state: 'due', ...versions }
   }
-  return read.plan.reason === 'current'
-    ? { state: 'current', ...versions }
-    : { state: 'held', ...versions, why: read.plan.reason }
+  switch (read.plan.reason) {
+    case 'current':
+      return { state: 'current', ...versions }
+    case 'same-code':
+      return { state: 'current', ...versions, sameCode: true }
+    case 'host-newer':
+    case 'rolled-back':
+    case 'failed-before':
+    case 'migrating':
+    case 'no-template':
+      return { state: 'held', ...versions, why: read.plan.reason }
+  }
 }
 
 function trace(event: string, attributes: Record<string, unknown>): void {

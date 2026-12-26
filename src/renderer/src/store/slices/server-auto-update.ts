@@ -1,6 +1,7 @@
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../types'
 import type { ServerAutoUpdateHostStatus } from '../../../../shared/server-auto-update'
+import { reconcileManagedServerUpdateEntries } from '@/runtime/managed-server-update-entry'
 
 export type ServerAutoUpdateSlice = {
   /** Each managed SSH server's automatic-update state, keyed by its runtime environment id. */
@@ -34,8 +35,16 @@ export const createServerAutoUpdateSlice: StateCreator<AppState, [], [], ServerA
     set((state) => {
       const next = indexServerAutoUpdateStatuses(statuses)
       // Why: the desktop re-broadcasts the full list on every change; an identical one repaints nothing.
-      return sameStatuses(state.serverAutoUpdateStatuses, next)
-        ? state
-        : { serverAutoUpdateStatuses: next }
+      if (sameStatuses(state.serverAutoUpdateStatuses, next)) {
+        return state
+      }
+      // Why here too: the paired-server check may have answered before this host's first look.
+      const remoteServerUpdates = reconcileManagedServerUpdateEntries(
+        state.remoteServerUpdates,
+        next
+      )
+      return remoteServerUpdates === state.remoteServerUpdates
+        ? { serverAutoUpdateStatuses: next }
+        : { serverAutoUpdateStatuses: next, remoteServerUpdates }
     })
 })

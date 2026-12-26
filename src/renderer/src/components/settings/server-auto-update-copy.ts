@@ -10,6 +10,7 @@ import {
 import { translate } from '@/i18n/i18n'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { agentsWorkingLine } from './server-auto-update-agents-copy'
+import { sameServerCodeLine } from './server-auto-update-same-code-copy'
 
 export function serverAutoUpdateModeLabel(mode: ServerAutoUpdateMode): string {
   switch (mode) {
@@ -51,6 +52,11 @@ export function agentsWorkingCount(status: ServerAutoUpdateHostStatus): number {
 
 /** True when this app bundles a build newer than the one the host runs. */
 export function hasNewerBundledVersion(status: ServerAutoUpdateHostStatus): boolean {
+  // Why the desktop's answer first: server builds share one semver (`0.1.0+<hash>`), so the
+  // version order below cannot tell an update from a relabel; the look that compared code can.
+  if (status.updateAvailable !== undefined) {
+    return status.updateAvailable
+  }
   const { activeVersion, bundledVersion } = status
   if (!activeVersion || !bundledVersion) {
     return false
@@ -151,6 +157,9 @@ export function serverAutoUpdateStatusLine(
   switch (status.phase) {
     case 'up-to-date': {
       const version = status.activeVersion ?? status.bundledVersion
+      if (status.sameServerCode) {
+        return { text: sameServerCodeLine(version), tone: 'muted', busy: false }
+      }
       return {
         text: version
           ? translate(

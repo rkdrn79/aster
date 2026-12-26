@@ -25,6 +25,7 @@ import {
 } from '../../shared/node-runtime-pin'
 import {
   ORCAD_BUILD_TARGET_FILENAME,
+  ORCAD_FINGERPRINT_FILENAME,
   ORCAD_NODE_RUNTIME_MARKER_FILENAME,
   ORCAD_SERVER_TARGET_FILENAME,
   ORCAD_TEMPLATE_MANIFEST_FILENAME,
@@ -257,6 +258,32 @@ describe('assembleOrcadArtifact', () => {
     // A Bun-era client's selector would exit 78 on this file without a Bun runtime (R5).
     expect(() => readFileSync(join(artifactDir, ORCAD_BUILD_TARGET_FILENAME))).toThrow()
     expect(readFileSync(join(artifactDir, 'agent-browser-linux-x64'), 'utf8')).toBe('browser')
+  })
+
+  it("writes the template's function fingerprint beside the version, outside the identity", async () => {
+    const fixture = createTemplate()
+    const fingerprint = 'c'.repeat(64)
+    rewriteManifest(fixture.templateDir, (manifest) => {
+      manifest.targets[TARGET] = { ...manifest.targets[TARGET]!, fingerprint }
+    })
+    const artifactDir = await assembleOrcadArtifact({ ...fixture, target: TARGET })
+    const version = readFileSync(join(artifactDir, ORCAD_VERSION_FILENAME), 'utf8').trim()
+    expect(readFileSync(join(artifactDir, ORCAD_FINGERPRINT_FILENAME), 'utf8').trim()).toBe(
+      fingerprint
+    )
+    expect(await readOrcadArtifactIdentity(artifactDir)).toBe(version)
+    // A slot an earlier session filled without one gets it when it is reused.
+    rmSync(join(artifactDir, ORCAD_FINGERPRINT_FILENAME))
+    resetOrcadArtifactMaterializationsForTests()
+    expect(await assembleOrcadArtifact({ ...fixture, target: TARGET })).toBe(artifactDir)
+    expect(readFileSync(join(artifactDir, ORCAD_FINGERPRINT_FILENAME), 'utf8').trim()).toBe(
+      fingerprint
+    )
+  })
+
+  it('leaves a slot from a template without a fingerprint without one', async () => {
+    const artifactDir = await assembleOrcadArtifact({ ...createTemplate(), target: TARGET })
+    expect(existsSync(join(artifactDir, ORCAD_FINGERPRINT_FILENAME))).toBe(false)
   })
 
   it('rejects a packaged native file that does not match its manifest', async () => {

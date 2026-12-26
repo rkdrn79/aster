@@ -9,6 +9,7 @@ import {
 import { currentManagedOrcadUpdateDeferral } from './orcad-managed-update-deferrals'
 import { findIncompleteManagedOrcadMigration } from './orcad-managed-migration-status'
 import { collectManagedTerminalCensus } from '../../ssh/orcad-terminal-census-client'
+import { readManagedOrcadUpdateState } from './orcad-managed-update-state'
 
 /** Read-only: what the host's activation record and journal say, without repairing either. */
 export async function getManagedOrcadRuntimeStatus(
@@ -36,9 +37,16 @@ export async function getManagedOrcadRuntimeStatus(
       recovery: transaction ? managedRecoveryStatus(transaction) : null,
       terminals: await collectManagedTerminalCensus(userDataPath, environment, record),
       migration: migrationStatus(userDataPath, environment.id),
-      deferredUpdate: currentManagedOrcadUpdateDeferral(environment.id, record.active)
+      deferredUpdate: currentManagedOrcadUpdateDeferral(environment.id, record.active),
+      ...withUpdateState(await readManagedOrcadUpdateState(context))
     }
   })
+}
+
+function withUpdateState(
+  update: OrcadManagedRuntimeStatus['update']
+): Pick<OrcadManagedRuntimeStatus, 'update'> {
+  return update ? { update } : {}
 }
 
 function managedRecoveryStatus(

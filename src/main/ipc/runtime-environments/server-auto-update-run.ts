@@ -159,6 +159,9 @@ function skippedOutcome(
     case 'host-newer':
     case 'no-template':
       return { outcome: 'current', activeVersion: null }
+    // Why current and not skipped: nothing would change on the host, so it has no update to wait on.
+    case 'same-code':
+      return { outcome: 'current', activeVersion: null, sameCode: true }
     case 'failed-before':
       return {
         outcome: 'failed',

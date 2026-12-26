@@ -12,6 +12,8 @@ import { PRODUCT_NAME } from '../../../shared/product-brand'
 
 export type ManagedOrcadAutoUpdateSkip =
   | 'current'
+  /** Another build, but the host's active slot runs the same server code (equal fingerprints). */
+  | 'same-code'
   | 'no-template'
   | 'rolled-back'
   | 'failed-before'
@@ -30,6 +32,17 @@ export type ManagedOrcadAutoUpdatePlan =
   | { action: 'update' }
   | { action: 'skip'; reason: ManagedOrcadAutoUpdateSkip }
 
+/**
+ * The function fingerprints of the host's active slot and of this app's build for it. Null where a
+ * slot carries none (built before 1.4.8), which never matches, so such a host updates as before.
+ */
+export type OrcadUpdateFingerprints = { active: string | null; candidate: string | null }
+
+/** True only when both slots name the same server code. */
+export function runsSameOrcadCode(fingerprints: OrcadUpdateFingerprints | undefined): boolean {
+  return Boolean(fingerprints?.active && fingerprints.active === fingerprints.candidate)
+}
+
 export function planManagedOrcadAutoUpdate(input: {
   record: OrcadActivationRecord
   /** This app's bundled build for the host's target; null when the template lacks it. */
@@ -37,6 +50,8 @@ export function planManagedOrcadAutoUpdate(input: {
   appVersion: string
   /** An update to this app version already failed on this host. */
   failedBefore: boolean
+  /** Absent when the caller did not compare them; the plan then decides on versions alone. */
+  fingerprints?: OrcadUpdateFingerprints
 }): ManagedOrcadAutoUpdatePlan {
   const { record, candidateVersion } = input
   if (!candidateVersion) {
@@ -44,6 +59,11 @@ export function planManagedOrcadAutoUpdate(input: {
   }
   if (record.active === candidateVersion) {
     return { action: 'skip', reason: 'current' }
+  }
+  // Why before the other skips: nothing would change on the host, so there is nothing to retry,
+  // refuse or wait for. A stopped host (active null) still starts.
+  if (record.active !== null && runsSameOrcadCode(input.fingerprints)) {
+    return { action: 'skip', reason: 'same-code' }
   }
   if (record.rolledBackFrom === candidateVersion) {
     return { action: 'skip', reason: 'rolled-back' }
@@ -69,8 +89,10 @@ export function planOrcadUpdateForIntent(
   if (intent === 'connect') {
     return planManagedOrcadAutoUpdate(input)
   }
+  // Why the fingerprints go too: a person asking for the update gets it, same code or not.
   const { rolledBackFrom: _retried, ...record } = input.record
-  return planManagedOrcadAutoUpdate({ ...input, record, failedBefore: false })
+  const { fingerprints: _same, ...asked } = input
+  return planManagedOrcadAutoUpdate({ ...asked, record, failedBefore: false })
 }
 
 /** The fenced activation's admission for an intent: why it refuses the record, or null. */
@@ -99,7 +121,7 @@ export function orcadUpdateSkipRefusal(
   candidateVersion: string,
   appVersion: string
 ): string | null {
-  if (plan.action !== 'skip' || plan.reason === 'current') {
+  if (plan.action !== 'skip' || plan.reason === 'current' || plan.reason === 'same-code') {
     return null
   }
   return plan.reason === 'rolled-back'

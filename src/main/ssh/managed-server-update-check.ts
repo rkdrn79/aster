@@ -56,11 +56,14 @@ export async function checkManagedServerUpdate(
       recorded: false
     }
   }
-  // Why clear on current too: a Managed servers update may have landed the build since.
-  // Why read after: an overlapping check may have recorded a failure while this one waited.
+  // Why clear on current too: a Managed servers update may have landed the build since; a host
+  // on the same server code is current too. Why read after: an overlapping check may have
+  // recorded a failure while this one waited.
   if (
     deps.recordedUpdateFailure(target) !== null &&
-    (result.outcome === 'updated' || (result.outcome === 'skipped' && result.reason === 'current'))
+    (result.outcome === 'updated' ||
+      (result.outcome === 'skipped' &&
+        (result.reason === 'current' || result.reason === 'same-code')))
   ) {
     deps.clearUpdateFailure(target)
   }
@@ -107,6 +110,7 @@ function skipped(
       return { note: { state: reason }, reason: 'connected', recorded: false }
     // The server-update scheduler reports the policy's holds on its own status line.
     case 'current':
+    case 'same-code':
     case 'policy-off':
     case 'policy-ask':
     case 'scheduled':

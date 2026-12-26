@@ -1,4 +1,4 @@
-import type { DocPreviewFailure } from '../../shared/doc-preview-scheme'
+import type { DocPreviewFailure, DocPreviewLoadProgress } from '../../shared/doc-preview-scheme'
 import {
   getDocPreviewGrant,
   listDocPreviewGrantIds,
@@ -9,7 +9,7 @@ import {
 /** The window that minted a grant: where its read failures go, and whose teardown ends it. */
 export type DocPreviewGrantHost = {
   id: number
-  send: (channel: string, payload: DocPreviewFailure) => void
+  send: (channel: string, payload: DocPreviewFailure | DocPreviewLoadProgress) => void
   isDestroyed?: () => boolean
 }
 

@@ -100,6 +100,18 @@ export type OrcadManagedCancelStopResult =
   | { outcome: 'already-stopped' }
   | OrcadManagedRefusal
 
+/**
+ * Whether this app's build would change the host's server. `current`: it runs this build.
+ * `same-code`: another build, but the same server code, so there is nothing to update (only the
+ * release stamps differ). `available`: an update would change the server. `held`: the host holds
+ * this build back for `reason` (rolled back from it, a newer app ran it, an update failed).
+ */
+export type OrcadManagedUpdateState = {
+  state: 'current' | 'same-code' | 'available' | 'held'
+  bundledVersion: string | null
+  reason?: string
+}
+
 export type OrcadManagedRuntimeStatus = {
   environmentId: string
   sshTargetId: string
@@ -142,6 +154,8 @@ export type OrcadManagedRuntimeStatus = {
   } | null
   /** The last update this client deferred for this server, cleared once one goes through. */
   deferredUpdate: (OrcadManagedDeferral & { deferredAt: string }) | null
+  /** Absent from desktops before 1.4.8, and when this desktop could not compare builds. */
+  update?: OrcadManagedUpdateState
 }
 
 export type OrcadManagedConversionResult =

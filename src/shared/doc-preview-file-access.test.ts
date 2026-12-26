@@ -6,8 +6,11 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import {
   DOC_PREVIEW_PATH_AUTHORIZATION_ERROR,
+  DocPreviewFileTooLargeError,
+  readAuthorizedDocPreviewChunk,
   readAuthorizedDocPreviewFile
 } from './doc-preview-file-access'
+import { DOC_PREVIEW_CHUNK_MAX_BYTES, DOC_PREVIEW_MAX_DOCUMENT_BYTES } from './doc-preview-limits'
 
 const fixtureRoots: string[] = []
 
@@ -198,4 +201,104 @@ describe('readAuthorizedDocPreviewFile', () => {
       ).rejects.toThrow('file_too_large')
     }
   )
+})
+
+describe('readAuthorizedDocPreviewFile limits', () => {
+  // Why: a research report with inline plot data used to stop at 10 MB.
+  it('reads a 15 MB document under the 100 MB document cap', async () => {
+    const fixture = await createFixture()
+    const report = join(fixture.docs, 'report.html')
+    await writeFile(report, Buffer.alloc(15 * 1024 * 1024, 0x61))
+
+    const file = await readAuthorizedDocPreviewFile({
+      boundaryPath: fixture.workspace,
+      entryPath: report,
+      implicitRootPath: null,
+      authorizedRootPaths: [],
+      targetPath: report,
+      maxTextBytes: DOC_PREVIEW_MAX_DOCUMENT_BYTES,
+      maxBinaryBytes: DOC_PREVIEW_MAX_DOCUMENT_BYTES
+    })
+    expect(file.content.length).toBe(15 * 1024 * 1024)
+  })
+
+  it('names the size of a file past the cap, in the error older desktops match on', async () => {
+    const fixture = await createFixture()
+    await writeFile(fixture.entry, Buffer.alloc(4096, 0x61))
+
+    const read = readAuthorizedDocPreviewFile({
+      boundaryPath: fixture.workspace,
+      entryPath: fixture.entry,
+      implicitRootPath: null,
+      authorizedRootPaths: [],
+      targetPath: fixture.entry,
+      maxTextBytes: 1024,
+      maxBinaryBytes: 1024
+    })
+    await expect(read).rejects.toBeInstanceOf(DocPreviewFileTooLargeError)
+    await expect(read).rejects.toMatchObject({ message: 'file_too_large', size: 4096 })
+  })
+})
+
+describe('readAuthorizedDocPreviewChunk', () => {
+  async function chunkFixture(): Promise<Awaited<ReturnType<typeof createFixture>>> {
+    const fixture = await createFixture()
+    await writeFile(fixture.entry, Buffer.from('0123456789'))
+    return fixture
+  }
+
+  function range(
+    fixture: Awaited<ReturnType<typeof createFixture>>,
+    offset: number,
+    length: number
+  ) {
+    return {
+      boundaryPath: fixture.workspace,
+      entryPath: fixture.entry,
+      implicitRootPath: null,
+      authorizedRootPaths: [] as string[],
+      targetPath: fixture.entry,
+      offset,
+      length
+    }
+  }
+
+  it('reads one range with the size and version of the whole file', async () => {
+    const fixture = await chunkFixture()
+
+    const head = await readAuthorizedDocPreviewChunk(range(fixture, 0, 4))
+    const tail = await readAuthorizedDocPreviewChunk(range(fixture, 8, 4))
+
+    expect(head.bytes.toString()).toBe('0123')
+    expect(head).toMatchObject({ size: 10, eof: false })
+    expect(tail.bytes.toString()).toBe('89')
+    expect(tail).toMatchObject({ size: 10, eof: true, mtimeMs: head.mtimeMs })
+    expect(head.mimeType).toBeUndefined()
+  })
+
+  it('checks the same authority as a whole read', async () => {
+    const fixture = await chunkFixture()
+    const asset = join(fixture.assets, 'rows.json')
+    await writeFile(asset, '[1,2,3]')
+
+    await expect(
+      readAuthorizedDocPreviewChunk({ ...range(fixture, 0, 4), targetPath: asset })
+    ).rejects.toThrow(DOC_PREVIEW_PATH_AUTHORIZATION_ERROR)
+    await expect(
+      readAuthorizedDocPreviewChunk({
+        ...range(fixture, 0, 4),
+        targetPath: asset,
+        authorizedRootPaths: [fixture.assets]
+      })
+    ).resolves.toMatchObject({ size: 7 })
+  })
+
+  it('refuses a range longer than one reply may carry', async () => {
+    const fixture = await chunkFixture()
+
+    await expect(
+      readAuthorizedDocPreviewChunk(range(fixture, 0, DOC_PREVIEW_CHUNK_MAX_BYTES + 1))
+    ).rejects.toThrow(RangeError)
+    await expect(readAuthorizedDocPreviewChunk(range(fixture, -1, 4))).rejects.toThrow(RangeError)
+  })
 })

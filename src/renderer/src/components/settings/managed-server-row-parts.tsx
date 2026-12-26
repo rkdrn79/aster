@@ -11,6 +11,7 @@ import {
   terminalCensusLabel
 } from './managed-server-copy'
 import type { ManagedServerLifecycle } from './use-managed-server-lifecycle'
+import { managedServerUpdateStateLabel } from './managed-server-update-state-copy'
 
 // Why: a status that never loaded is unknown, not exited; only a loaded status may say "Not running".
 export function managedServerVersionLabel(
@@ -59,6 +60,7 @@ export function ManagedServerDetailLines({
   lifecycle: ManagedServerLifecycle
 }): React.JSX.Element {
   const { status, statusError, recovery } = lifecycle
+  const updateLine = managedServerUpdateStateLabel(status?.update)
   return (
     <div className="space-y-0.5 text-xs text-muted-foreground">
       <p>
@@ -73,6 +75,11 @@ export function ManagedServerDetailLines({
       {statusError ? <p className="text-destructive">{statusError}</p> : null}
       {status ? (
         <>
+          {updateLine ? (
+            <p data-testid="managed-server-update-state" data-state={status.update?.state}>
+              {updateLine}
+            </p>
+          ) : null}
           <p>{terminalCensusLabel(status.terminals)}</p>
           {recovery ? <p>{recoveryLabel(recovery)}</p> : null}
           {status.migration ? (

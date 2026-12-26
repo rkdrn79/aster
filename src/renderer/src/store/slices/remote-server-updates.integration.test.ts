@@ -3,6 +3,7 @@ import { create, type StateCreator } from 'zustand'
 import type { RuntimeRpcResponse } from '../../../../shared/runtime-rpc-envelope'
 import type { PublicKnownRuntimeEnvironment } from '../../../../shared/runtime-environments'
 import type { RuntimeStatus } from '../../../../shared/runtime-types'
+import type { ServerAutoUpdateHostStatus } from '../../../../shared/server-auto-update'
 import {
   createRemoteServerUpdatesSlice,
   type RemoteServerUpdatesSlice
@@ -10,6 +11,8 @@ import {
 
 type TestState = RemoteServerUpdatesSlice & {
   setRuntimeEnvironments: (environments: PublicKnownRuntimeEnvironment[]) => void
+  /** The managed servers' own update looks; none of these servers is managed. */
+  serverAutoUpdateStatuses: Record<string, ServerAutoUpdateHostStatus>
 }
 
 function environment(id: string): PublicKnownRuntimeEnvironment {
@@ -97,6 +100,7 @@ describe('remote server updates mixed inventory', () => {
     const createSlice = createRemoteServerUpdatesSlice as unknown as StateCreator<TestState>
     const store = create<TestState>()((...args) => ({
       ...createSlice(...args),
+      serverAutoUpdateStatuses: {},
       setRuntimeEnvironments
     }))
 
@@ -120,6 +124,7 @@ describe('remote server updates mixed inventory', () => {
     const createSlice = createRemoteServerUpdatesSlice as unknown as StateCreator<TestState>
     const store = create<TestState>()((...args) => ({
       ...createSlice(...args),
+      serverAutoUpdateStatuses: {},
       setRuntimeEnvironments
     }))
     await store.getState().refreshRemoteServerUpdates()
@@ -168,6 +173,7 @@ describe('remote server updates mixed inventory', () => {
     const createSlice = createRemoteServerUpdatesSlice as unknown as StateCreator<TestState>
     const store = create<TestState>()((...args) => ({
       ...createSlice(...args),
+      serverAutoUpdateStatuses: {},
       setRuntimeEnvironments
     }))
     const options = { includePrerelease: false, includePerfPrerelease: true }

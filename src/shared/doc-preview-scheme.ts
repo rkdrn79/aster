@@ -20,6 +20,10 @@ export const DOC_PREVIEW_EXTERNAL_LINK_CHANNEL = 'docPreview:externalLink'
 export const DOC_PREVIEW_LINK_CLICK_CHANNEL = 'docPreview:linkClick'
 /** The one out-of-band route from the preview's main-side fences to the shell hosting it. */
 export const DOC_PREVIEW_LOAD_FAILURE_CHANNEL = 'docPreview:loadFailure'
+/** How much of a large file main has read so far, for the shell's quiet progress line. */
+export const DOC_PREVIEW_LOAD_PROGRESS_CHANNEL = 'docPreview:loadProgress'
+/** The reader chose "Open anyway" for a document past the preview cap. */
+export const DOC_PREVIEW_OPEN_OVERSIZE_CHANNEL = 'docPreview:openOversize'
 
 /** Why: an unreadable document still answers with a real HTTP status, so the guest paints the
  *  handler's plain-text body instead of failing to load. The shell needs the reason out-of-band. */
@@ -28,11 +32,24 @@ export type DocPreviewFileFailureReason =
   | 'too-large'
   | 'unsupported-asset'
   | 'unreadable'
+  /** The file's server runs an Aster from before ranged preview reads, and the file is past what
+   *  it sends in one reply. */
+  | 'server-outdated'
 
 export type DocPreviewFileFailure = {
   grantId: string
   relativePath: string
   reason: DocPreviewFileFailureReason
+  /** For 'too-large': the file's size and the cap it passed, so the shell can offer "Open anyway". */
+  sizeBytes?: number
+  limitBytes?: number
+}
+
+export type DocPreviewLoadProgress = {
+  grantId: string
+  relativePath: string
+  loadedBytes: number
+  totalBytes: number
 }
 
 /**

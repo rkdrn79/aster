@@ -11,6 +11,7 @@ const JOINABLE_READ_METHODS: ReadonlySet<string> = new Set([
   'files.readChunk',
   'files.readPreview',
   'files.readDocPreview',
+  'files.readDocPreviewChunk',
   'files.list',
   'files.listAll',
   'files.pathsExist',

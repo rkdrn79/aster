@@ -28,6 +28,7 @@ export class RuntimeFileCommands {
   readonly readMobileFile: RuntimeFileReads['readMobileFile']
   readonly readFileExplorerPreview: RuntimeFileReads['readFileExplorerPreview']
   readonly readDocPreviewFile: RuntimeFileReads['readDocPreviewFile']
+  readonly readDocPreviewChunk: RuntimeFileReads['readDocPreviewChunk']
   readonly readFileExplorerChunk: RuntimeFileReads['readFileExplorerChunk']
   readonly archiveFileExplorerFolder: RuntimeFileArchives['archiveFolder']
   readonly trashFileExplorerPath: RuntimeFileTrash['trashFileExplorerPath']
@@ -66,6 +67,7 @@ export class RuntimeFileCommands {
     this.readMobileFile = this.reads.readMobileFile.bind(this.reads)
     this.readFileExplorerPreview = this.reads.readFileExplorerPreview.bind(this.reads)
     this.readDocPreviewFile = this.reads.readDocPreviewFile.bind(this.reads)
+    this.readDocPreviewChunk = this.reads.readDocPreviewChunk.bind(this.reads)
     this.readFileExplorerChunk = this.reads.readFileExplorerChunk.bind(this.reads)
     this.archiveFileExplorerFolder = this.archives.archiveFolder.bind(this.archives)
     this.trashFileExplorerPath = this.trash.trashFileExplorerPath.bind(this.trash)

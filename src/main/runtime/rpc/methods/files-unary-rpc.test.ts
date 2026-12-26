@@ -49,6 +49,71 @@ describe('files.readDocPreview', () => {
   })
 })
 
+describe('files.readDocPreviewChunk', () => {
+  function chunkRequest(length: number): RpcRequest {
+    return {
+      id: 'req-1',
+      authToken: 'tok',
+      method: 'files.readDocPreviewChunk',
+      params: {
+        worktree: 'id:wt-1',
+        relativePath: 'reports/index.html',
+        entryRelativePath: 'reports/index.html',
+        implicitRootRelativePath: 'reports',
+        authorizedRootRelativePaths: [],
+        offset: 786_432,
+        length
+      }
+    }
+  }
+
+  it('reads one range under the document-preview authority', async () => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The explicit file registry only reads the members stubbed for this case.
+    const runtime = {
+      getRuntimeId: () => 'test-runtime',
+      readDocPreviewChunk: vi.fn().mockResolvedValue({
+        contentBase64: 'AAAA',
+        bytesRead: 3,
+        eof: false,
+        size: 50_000_000,
+        mtimeMs: 1,
+        ctimeMs: 1
+      })
+    } as unknown as OrcaRuntimeService
+    const dispatcher = new RpcDispatcher({ runtime, methods: FILE_METHODS })
+
+    const response = await dispatcher.dispatch(chunkRequest(786_432))
+
+    expect(runtime.readDocPreviewChunk).toHaveBeenCalledWith(
+      'id:wt-1',
+      'reports/index.html',
+      {
+        entryRelativePath: 'reports/index.html',
+        implicitRootRelativePath: 'reports',
+        authorizedRootRelativePaths: []
+      },
+      786_432,
+      786_432
+    )
+    expect(response).toMatchObject({ ok: true, result: { size: 50_000_000 } })
+  })
+
+  // Why: the range is what keeps a large report from crossing the link as one reply.
+  it('refuses a range longer than one chunk', async () => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The explicit file registry only reads the members stubbed for this case.
+    const runtime = {
+      getRuntimeId: () => 'test-runtime',
+      readDocPreviewChunk: vi.fn()
+    } as unknown as OrcaRuntimeService
+    const dispatcher = new RpcDispatcher({ runtime, methods: FILE_METHODS })
+
+    const response = await dispatcher.dispatch(chunkRequest(1024 * 1024 + 1))
+
+    expect(response).toMatchObject({ ok: false })
+    expect(runtime.readDocPreviewChunk).not.toHaveBeenCalled()
+  })
+})
+
 describe.each([
   ['files.writeBase64', 'writeFileExplorerFileBase64'],
   ['files.writeBase64Chunk', 'writeFileExplorerFileBase64Chunk']

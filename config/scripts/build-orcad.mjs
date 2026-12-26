@@ -53,10 +53,12 @@ import {
   ORCAD_RESEARCH_HARNESS_CLI_FILENAME,
   ORCAD_SERVER_TARGET_FILENAME,
   ORCAD_VERSION_FILENAME,
+  ORCAD_FINGERPRINT_FILENAME,
   orcadNodePtySlotFiles,
   orcadRipgrepArtifact
 } from '../../src/shared/orcad-artifacts.ts'
 import { computeOrcadFullVersion } from './orcad-artifact-version.mjs'
+import { computeOrcadSlotFingerprint } from './orcad-function-fingerprint.mjs'
 import { NODE_RUNTIME_ASSETS, NODE_RUNTIME_PIN } from '../../src/shared/node-runtime-pin.ts'
 import { findSlotProblems, readManifest } from './orcad-prebuild-slot-contents.mjs'
 import { orcadAgentBrowserNativeName } from '../../src/shared/orcad-agent-browser-name.ts'
@@ -430,8 +432,16 @@ if (process.exitCode !== 1) {
     agentBrowserFilename: AGENT_BROWSER_NAME
   })
   writeFileSync(join(OUT_DIR, ORCAD_VERSION_FILENAME), fullVersion)
+  // Why beside .version: the template carries it per target, and a desktop skips updating a host
+  // whose active slot has the same one (only the release stamps changed).
+  const fingerprint = computeOrcadSlotFingerprint(OUT_DIR, {
+    target: BUILD_TARGET,
+    agentBrowserFilename: AGENT_BROWSER_NAME,
+    skillsDir: join(ROOT, 'skills')
+  })
+  writeFileSync(join(OUT_DIR, ORCAD_FINGERPRINT_FILENAME), `${fingerprint}\n`)
   console.log(
-    `[build-orcad] ok — ${fullVersion}, ${(output.bytes / 1024 / 1024).toFixed(2)} MB, ${Object.keys(output.inputs).length} modules, zero electron and node:sqlite imports, Node ${NODE_RUNTIME_PIN.version} referenced.`
+    `[build-orcad] ok — ${fullVersion} (function ${fingerprint.slice(0, 12)}), ${(output.bytes / 1024 / 1024).toFixed(2)} MB, ${Object.keys(output.inputs).length} modules, zero electron and node:sqlite imports, Node ${NODE_RUNTIME_PIN.version} referenced.`
   )
 }
 

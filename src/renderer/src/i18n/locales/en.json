@@ -12993,7 +12993,10 @@
             "forgetDescription": "Unlinks this server here without contacting its host. If the host comes back, the server may still be running there.",
             "orcaVersion": "Aster on this host: {{version}}",
             "stopOrcaDescription": "Stops Aster on the SSH host and removes it from this list.",
-            "updateOrcaOnHost": "Update Aster on this host"
+            "updateOrcaOnHost": "Update Aster on this host",
+            "sameServerCode": "Same server code as this app, so it keeps running without an update.",
+            "updateAvailable": "Update available: {{version}}",
+            "updateAvailableShort": "Update available"
           },
           "title": "Aster on your SSH hosts",
           "description": "Aster installs itself on an empty SSH host and keeps itself up to date.",
@@ -13478,7 +13481,9 @@
           "agentsWorkingPart_other": "{{count}} agents working",
           "agentsWaitingPart": "{{count}} waiting on background work",
           "agentsWaitingPart_one": "{{count}} waiting on background work",
-          "agentsWaitingPart_other": "{{count}} waiting on background work"
+          "agentsWaitingPart_other": "{{count}} waiting on background work",
+          "upToDateSameCode": "Up to date · same server code · {{version}}",
+          "upToDateSameCodeShort": "Up to date · same server code"
         }
       },
       "right": {
@@ -16925,7 +16930,16 @@
           "directoryAccessRequestOverflow": "{{folders}}, and {{count}} more",
           "directoryAccessRequestMultiple": "This preview wants to read files in {{folders}}.",
           "allowDirectories": "Allow {{count}} folders",
-          "editAddressControl": "Edit address"
+          "editAddressControl": "Edit address",
+          "serverOutdatedPanel": "This server runs an older Aster that can't preview large files. It will open once the server updates.",
+          "assetServerOutdatedNotice": "This server runs an older Aster that can't send {{path}} to a preview.",
+          "loadingProgress": "Loading · {{loaded}} / {{total}}",
+          "largeDocumentSlowNotice": "This is a large document, so it may be slow.",
+          "openAnywayDetail": "Previews open documents up to {{limit}} right away. A bigger one may be slow to open.",
+          "overPreviewCeilingDetail": "Documents over {{limit}} can't be previewed. Open it in the editor instead.",
+          "documentSizeTitle": "This document is {{size}}",
+          "openAnywayAction": "Open anyway",
+          "openInEditorAction": "Open in editor"
         },
         "LargeDiffLoadPrompt": {
           "a0af0198aa": "Large diffs are not rendered by default.",

@@ -11,6 +11,7 @@ import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { toRuntimeExecutionHostId } from '../../../../shared/execution-host'
 import { useResearchPanelMenuItems } from './research-panel-host'
 import { researchHtmlMenuItems } from './research-html-menu'
+import { setResearchHtmlView } from './research-html-view'
 import { useResearchHtmlLiveReload } from './use-research-html-live-reload'
 import { useResearchHostOutage } from './use-research-host-outage'
 
@@ -145,6 +146,8 @@ export function ResearchHtmlPreview({
       // Why never: the chat beside it keeps the keyboard; a click into the page takes it.
       holdsGuestFocus={false}
       allowLocal
+      // Why the panel's own source view: it is the editor this panel already is, one switch away.
+      openSource={() => setResearchHtmlView(file, 'source')}
       renderChrome={(controls) => (
         <PreviewChrome
           controls={controls}

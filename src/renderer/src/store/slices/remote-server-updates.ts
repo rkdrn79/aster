@@ -14,6 +14,7 @@ import {
   type RemoteServerUpdateTransport
 } from '@/runtime/remote-server-update-coordinator'
 import { runRemoteServerUpdateBatch } from '@/runtime/remote-server-update-batch'
+import { reconcileManagedServerUpdateEntry } from '@/runtime/managed-server-update-entry'
 
 const MAX_CONCURRENT_REMOTE_SERVER_UPDATES = 2
 
@@ -121,7 +122,13 @@ export const createRemoteServerUpdatesSlice: StateCreator<
           )
           set((state) => {
             const next = new Map(state.remoteServerUpdates)
-            next.set(environment.id, entry)
+            next.set(
+              environment.id,
+              reconcileManagedServerUpdateEntry(
+                entry,
+                state.serverAutoUpdateStatuses[environment.id]
+              )
+            )
             return { remoteServerUpdates: next }
           })
         })

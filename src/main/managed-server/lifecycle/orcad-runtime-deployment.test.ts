@@ -710,7 +710,9 @@ describe('getManagedOrcadRuntimeStatus', () => {
       },
       terminals: { liveSessions: 0, startedSinceActivation: 0, daemonProtocolVersion: 39 },
       migration: null,
-      deferredUpdate: null
+      deferredUpdate: null,
+      // The host runs this app's own build, so the update line says so.
+      update: { state: 'current', bundledVersion: VERSION }
     })
     expect(mocks.recover).toHaveBeenCalledTimes(1)
   })

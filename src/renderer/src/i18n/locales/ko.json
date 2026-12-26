@@ -12727,7 +12727,10 @@
             "forgetDescription": "호스트에 연결하지 않고 여기서 이 서버의 연결을 해제합니다. 호스트가 다시 살아나면 서버가 그곳에서 계속 실행 중일 수 있습니다.",
             "orcaVersion": "이 호스트의 Aster: {{version}}",
             "stopOrcaDescription": "SSH 호스트에서 Aster를 중지하고 이 목록에서 제거합니다.",
-            "updateOrcaOnHost": "이 호스트의 Aster 업데이트"
+            "updateOrcaOnHost": "이 호스트의 Aster 업데이트",
+            "sameServerCode": "이 앱과 서버 코드가 같아서 업데이트 없이 계속 실행돼요.",
+            "updateAvailable": "업데이트할 수 있어요: {{version}}",
+            "updateAvailableShort": "업데이트할 수 있어요"
           },
           "title": "SSH 호스트의 Aster",
           "description": "Aster는 빈 SSH 호스트에 자신을 설치하고 스스로 최신 상태를 유지합니다.",
@@ -13159,7 +13162,9 @@
           "agentsWorkingPart_other": "에이전트 {{count}}개 작업 중",
           "agentsWaitingPart": "{{count}}개는 백그라운드 작업 대기 중",
           "agentsWaitingPart_one": "{{count}}개는 백그라운드 작업 대기 중",
-          "agentsWaitingPart_other": "{{count}}개는 백그라운드 작업 대기 중"
+          "agentsWaitingPart_other": "{{count}}개는 백그라운드 작업 대기 중",
+          "upToDateSameCode": "최신 상태예요 · 서버 코드가 같아요 · {{version}}",
+          "upToDateSameCodeShort": "최신 상태예요 · 서버 코드가 같아요"
         }
       },
       "right": {
@@ -16575,15 +16580,15 @@
           "empty": "복사할 항목이 없습니다."
         },
         "HtmlDocPreview": {
-          "documentTooLargePanel": "이 문서는 너무 커서 미리 볼 수 없습니다. 대신 편집기에서 열어보세요.",
-          "documentUnreadablePanel": "Aster가 워크스페이스에서 이 파일을 읽을 수 없습니다.",
+          "documentTooLargePanel": "이 문서는 너무 커서 미리 볼 수 없어요. 편집기에서 열어 보세요.",
+          "documentUnreadablePanel": "Aster가 워크스페이스에서 이 파일을 읽지 못했어요.",
           "multipleAssetsFailedNotice": "이 문서의 {{count}} 파일을 로드할 수 없습니다.",
-          "assetTooLargeNotice": "{{path}}은(는) 너무 커서 이 미리보기에 로드할 수 없습니다.",
+          "assetTooLargeNotice": "{{path}}은(는) 너무 커서 이 미리 보기에서 불러올 수 없어요.",
           "assetUnsupportedNotice": "이 워크스페이스는 {{path}}을(를) 미리보기로 보낼 수 없습니다.",
           "assetUnreadableNotice": "Aster가 워크스페이스에서 {{path}}을(를) 읽을 수 없습니다.",
           "previewAriaLabel": "HTML 미리보기",
           "reloadPreviewControl": "미리보기 새로고침",
-          "previewUnavailableTitle": "미리보기를 사용할 수 없습니다.",
+          "previewUnavailableTitle": "미리 볼 수 없어요",
           "copyDocumentPathControl": "파일 경로 복사",
           "documentPathCopied": "복사됨",
           "workspaceFileChipLabel": "워크스페이스 파일",
@@ -16600,7 +16605,16 @@
           "directoryAccessRequestOverflow": "{{folders}} 외 {{count}}",
           "directoryAccessRequestMultiple": "이 미리보기에서는 {{folders}}의 파일을 읽으려고 합니다.",
           "allowDirectories": "{{count}} 폴더 허용",
-          "editAddressControl": "주소 수정"
+          "editAddressControl": "주소 수정",
+          "serverOutdatedPanel": "이 서버의 Aster가 오래돼서 큰 파일은 미리 볼 수 없어요. 서버가 업데이트되면 열려요.",
+          "assetServerOutdatedNotice": "이 서버의 Aster가 오래돼서 {{path}}을(를) 미리 보기로 보낼 수 없어요.",
+          "loadingProgress": "불러오는 중 · {{loaded}} / {{total}}",
+          "largeDocumentSlowNotice": "큰 문서라 느릴 수 있어요.",
+          "openAnywayDetail": "미리 보기는 {{limit}}까지 바로 열려요. 더 큰 문서는 열 때 느릴 수 있어요.",
+          "overPreviewCeilingDetail": "{{limit}}가 넘는 문서는 미리 볼 수 없어요. 편집기에서 열어 보세요.",
+          "documentSizeTitle": "이 문서는 {{size}}예요",
+          "openAnywayAction": "그래도 열기",
+          "openInEditorAction": "편집기에서 열기"
         },
         "LargeDiffLoadPrompt": {
           "a0af0198aa": "큰 diff는 기본적으로 렌더링되지 않습니다.",

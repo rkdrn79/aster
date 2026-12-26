@@ -42,6 +42,11 @@ export type DocPreviewGrant = {
    * and not the grant, which a re-mint replaces underneath the same page.
    */
   browserPageId: string
+  /**
+   * The reader chose "Open anyway" for an entry document past the preview cap. Only the entry: an
+   * asset the document loads is the document's choice, not the reader's.
+   */
+  oversizeEntryAllowed?: boolean
 }
 
 const grantsById = new Map<string, DocPreviewGrant>()
@@ -93,6 +98,16 @@ export function mintDocPreviewGrant(params: {
 
 export function getDocPreviewGrant(grantId: string): DocPreviewGrant | null {
   return grantsById.get(grantId) ?? null
+}
+
+/** "Open anyway": the grant's entry document may load past the ordinary cap from now on. */
+export function allowDocPreviewOversizeEntry(grantId: string): boolean {
+  const grant = grantsById.get(grantId)
+  if (!grant) {
+    return false
+  }
+  grant.oversizeEntryAllowed = true
+  return true
 }
 
 export function listDocPreviewGrantIds(): string[] {

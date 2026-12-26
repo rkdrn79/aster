@@ -7,6 +7,7 @@ import {
 import { installBrowserSessionPartitionPolicies } from './browser-session-partition-policies'
 import { readDocPreviewFile } from './doc-preview-file-reader'
 import { publishDocPreviewFailure } from './doc-preview-failure-notice'
+import { docPreviewProgressReporter } from './doc-preview-load-progress'
 import { getDocPreviewGrant } from './doc-preview-grant-registry'
 import { DOC_PREVIEW_CDN_SOURCES, isAllowedDocPreviewCdnRequest } from './doc-preview-cdn-allowlist'
 
@@ -92,9 +93,17 @@ export async function handleDocPreviewRequest(request: Request): Promise<Respons
     return notFound('Not found')
   }
   const relativePath = target.relativePath || grant.entryRelativePath
-  const outcome = await readDocPreviewFile(grant, relativePath)
+  const outcome = await readDocPreviewFile(grant, relativePath, {
+    onProgress: docPreviewProgressReporter(target.grantId, relativePath)
+  })
   if (!outcome.ok) {
-    publishDocPreviewFailure({ grantId: target.grantId, relativePath, reason: outcome.reason })
+    publishDocPreviewFailure({
+      grantId: target.grantId,
+      relativePath,
+      reason: outcome.reason,
+      ...(outcome.sizeBytes === undefined ? {} : { sizeBytes: outcome.sizeBytes }),
+      ...(outcome.limitBytes === undefined ? {} : { limitBytes: outcome.limitBytes })
+    })
     return new Response(outcome.message, {
       status: outcome.status,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' }

@@ -1,7 +1,10 @@
 import { constants, copyFile, lstat, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { throwIfSignalAborted, waitForPromiseWithSignal } from '../../shared/abort-signal-reason'
-import { readAuthorizedDocPreviewFile } from '../../shared/doc-preview-file-access'
+import {
+  readAuthorizedDocPreviewChunk,
+  readAuthorizedDocPreviewFile
+} from '../../shared/doc-preview-file-access'
 import { renameLocalPathSerializedByDestination } from '../destination-serialized-local-rename'
 import type { resolveAuthorizedPath as ResolveAuthorizedPath } from '../ipc/filesystem-auth'
 import { isENOENT } from '../ipc/filesystem-path-containment'
@@ -35,6 +38,7 @@ export type LocalFilesystemProvider = Required<Pick<IFilesystemProvider, 'listMa
     IFilesystemProvider,
     | 'readDir'
     | 'readDocPreviewFile'
+    | 'readDocPreviewChunk'
     | 'writeFile'
     | 'writeFileBase64'
     | 'writeFileBase64Chunk'
@@ -100,6 +104,7 @@ export function createLocalFilesystemProvider(
       )
     },
     readDocPreviewFile: readAuthorizedDocPreviewFile,
+    readDocPreviewChunk: readAuthorizedDocPreviewChunk,
     writeFile: async (filePath, content) => {
       await writeTextFile(filePath, content, undefined)
     },

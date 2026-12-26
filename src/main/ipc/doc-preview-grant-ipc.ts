@@ -5,11 +5,13 @@ import {
   DOC_PREVIEW_AUTHORIZE_DIRECTORY_CHANNEL,
   DOC_PREVIEW_LINK_CLICK_CHANNEL,
   DOC_PREVIEW_MINT_GRANT_CHANNEL,
+  DOC_PREVIEW_OPEN_OVERSIZE_CHANNEL,
   DOC_PREVIEW_REVOKE_GRANT_CHANNEL
 } from '../../shared/doc-preview-scheme'
 import { browserManager } from '../browser/browser-manager'
 import { reportDocPreviewLinkClick } from '../browser/doc-preview-guest-policy'
 import {
+  allowDocPreviewOversizeEntry,
   authorizeDocPreviewDirectory,
   mintDocPreviewGrant,
   revokeDocPreviewGrant,
@@ -117,6 +119,16 @@ export function registerDocPreviewGrantHandlers(): void {
       typeof grantId === 'string' &&
       typeof relativePath === 'string' &&
       authorizeDocPreviewDirectory(grantId, relativePath)
+  )
+
+  // Why the reader's window only: lifting the cap is the reader's choice after seeing the size, and
+  // it widens nothing a guest could read — only how much of the document it opened may load.
+  ipcMain.handle(
+    DOC_PREVIEW_OPEN_OVERSIZE_CHANNEL,
+    (event, grantId: unknown): boolean =>
+      isPreviewHostRenderer(event.sender) &&
+      typeof grantId === 'string' &&
+      allowDocPreviewOversizeEntry(grantId)
   )
 
   // Why no trusted-renderer check here: the sender is a preview guest rendering a workspace

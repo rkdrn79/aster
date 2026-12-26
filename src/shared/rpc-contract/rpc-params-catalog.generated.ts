@@ -247,6 +247,7 @@ import {
   FileWriteIfUnchanged
 } from './files-mutation-params'
 import {
+  DocPreviewFileChunkRead,
   DocPreviewFileRead,
   FileArchive,
   FileListAll,
@@ -1039,6 +1040,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'files.readChunk': FileReadChunk,
   'files.readDir': FileTreePath,
   'files.readDocPreview': DocPreviewFileRead,
+  'files.readDocPreviewChunk': DocPreviewFileChunkRead,
   'files.readPreview': FileOpen,
   'files.readTerminalArtifact': TerminalArtifactFile,
   'files.readTerminalArtifactPreview': TerminalArtifactFile,

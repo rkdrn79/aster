@@ -2,7 +2,9 @@ import type { PathExistenceResult } from '../../shared/path-existence-batch'
 import type { SearchOptions, SearchResult } from '../../shared/code-search-types'
 import type {
   DocPreviewFileAccessRequest,
-  DocPreviewFileAccessResult
+  DocPreviewFileAccessResult,
+  DocPreviewFileChunk,
+  DocPreviewFileRangeRequest
 } from '../../shared/doc-preview-file-access'
 import type { DirEntry, FsChangeEvent, MarkdownDocument } from '../../shared/filesystem-entry-types'
 import type { WorkspaceSpaceDirectoryScanResult } from '../../shared/workspace-space-types'
@@ -45,6 +47,8 @@ export type IFilesystemProvider = {
   readDir(dirPath: string, options?: { followSymlinks?: boolean }): Promise<DirEntry[]>
   readFile(filePath: string, limits?: FileReadLimits): Promise<FileReadResult>
   readDocPreviewFile?(request: DocPreviewFileAccessRequest): Promise<DocPreviewFileAccessResult>
+  /** One range of a preview's file, so a large document crosses the link in pieces. */
+  readDocPreviewChunk?(request: DocPreviewFileRangeRequest): Promise<DocPreviewFileChunk>
   /** Positional read. Optional because an older remote host cannot serve one.
    *  Strict by design: it throws when unsupported rather than
    *  silently degrading, so a caller cannot accidentally pay a whole-file

@@ -1,4 +1,5 @@
 import { PATH_EXISTENCE_BATCH_MAX } from '../path-existence-batch'
+import { DOC_PREVIEW_CHUNK_MAX_BYTES } from '../doc-preview-limits'
 import { z } from 'zod'
 import { QUICK_OPEN_REMOTE_QUERY_MAX_CODE_UNITS } from '../quick-open-path-search'
 import { RUNTIME_NAVIGATION_TARGETS } from '../runtime-navigation'
@@ -66,6 +67,13 @@ export const DocPreviewFileRead = FileOpen.extend({
   entryRelativePath: z.string().min(1),
   implicitRootRelativePath: z.string().nullable(),
   authorizedRootRelativePaths: z.array(z.string())
+})
+
+// Why its own method rather than a range on `files.readDocPreview`: a host from before ranges
+// answers method_not_found, which the desktop reads as "this server is out of date".
+export const DocPreviewFileChunkRead = DocPreviewFileRead.extend({
+  offset: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  length: z.number().int().positive().max(DOC_PREVIEW_CHUNK_MAX_BYTES)
 })
 
 export const FileTreePath = WorktreeSelector.extend({

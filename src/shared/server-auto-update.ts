@@ -82,6 +82,14 @@ export type ServerAutoUpdateHostStatus = {
   modeSource: 'global' | 'host'
   activeVersion: string | null
   bundledVersion: string | null
+  /**
+   * The last look's answer to "would updating change the server": true when the host runs an
+   * older build than this app's, false when it is current. Absent before a look, or from a build
+   * before 1.4.8 (callers then compare versions).
+   */
+  updateAvailable?: boolean
+  /** Current although `activeVersion` differs from `bundledVersion`: the same server code. */
+  sameServerCode?: boolean
   phase: ServerAutoUpdatePhase
   wait?: ServerAutoUpdateWait & { since: string }
   /** When an update this launch landed, and from which version. */

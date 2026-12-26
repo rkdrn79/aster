@@ -27,7 +27,9 @@ import {
   type ServerAutoUpdateHost,
   type ServerAutoUpdateSchedulerDeps,
   type ServerUpdateHold,
-  type ServerVersionCheck
+  type ServerVersionCheck,
+  LANDED_UPDATE,
+  versionStatusPatch
 } from './server-auto-update-policy'
 import type { ServerChatActivity } from './server-chat-activity'
 
@@ -126,10 +128,7 @@ export class ServerAutoUpdateScheduler {
       })
       return
     }
-    this.set(entry, {
-      activeVersion: versions.activeVersion,
-      bundledVersion: versions.bundledVersion
-    })
+    this.set(entry, versionStatusPatch(versions))
     if (versions.state === 'held') {
       this.hold(entry, host, versions.why, trigger)
       return
@@ -212,6 +211,7 @@ export class ServerAutoUpdateScheduler {
       case 'updated': {
         this.settle(entry, {
           phase: 'updated',
+          ...LANDED_UPDATE,
           activeVersion: result.activeVersion,
           updatedAt: this.deps.now().toISOString(),
           updatedFrom: result.previousVersion,
@@ -227,7 +227,12 @@ export class ServerAutoUpdateScheduler {
       }
       case 'current': {
         const activeVersion = result.activeVersion ?? entry.status.activeVersion
-        this.settle(entry, { phase: 'up-to-date', activeVersion })
+        this.settle(entry, {
+          phase: 'up-to-date',
+          activeVersion,
+          updateAvailable: false,
+          sameServerCode: result.sameCode === true
+        })
         return { outcome: 'already-current', activeVersion: activeVersion ?? '' }
       }
       case 'waiting':

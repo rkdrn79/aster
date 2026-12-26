@@ -96,3 +96,12 @@ export type RuntimeFileReadChunkResult = {
   bytesRead: number
   eof: boolean
 }
+
+/** `files.readDocPreviewChunk`: one range of a preview's file, and the file it was cut from. */
+export type RuntimeDocPreviewChunkResult = RuntimeFileReadChunkResult & {
+  size: number
+  mtimeMs: number
+  ctimeMs: number
+  /** Set for the binary formats a preview serves as bytes. */
+  mimeType?: string
+}

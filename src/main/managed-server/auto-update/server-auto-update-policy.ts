@@ -22,7 +22,14 @@ export type ServerAutoUpdateHost = {
 export type ServerVersionCheck =
   /** Not connected now: nothing is compared, and the host's next connect checks again. */
   | { state: 'offline' }
-  | { state: 'due' | 'current'; activeVersion: string | null; bundledVersion: string | null }
+  | { state: 'due'; activeVersion: string | null; bundledVersion: string | null }
+  /** `sameCode`: another build than this app's, but the same server code, so nothing to update. */
+  | {
+      state: 'current'
+      activeVersion: string | null
+      bundledVersion: string | null
+      sameCode?: true
+    }
   /** The host's own reason not to take this build now (see `planManagedOrcadAutoUpdate`). */
   | {
       state: 'held'
@@ -30,6 +37,26 @@ export type ServerVersionCheck =
       bundledVersion: string | null
       why: HeldWhy
     }
+
+/** What one look at the host's versions puts on its status line. */
+export function versionStatusPatch(
+  versions: Exclude<ServerVersionCheck, { state: 'offline' }>
+): Partial<ServerAutoUpdateHostStatus> {
+  const { activeVersion, bundledVersion } = versions
+  // Why nothing for a held build: whether it counts as available depends on why it is held.
+  return versions.state === 'held'
+    ? { activeVersion, bundledVersion }
+    : {
+        activeVersion,
+        bundledVersion,
+        updateAvailable: versions.state === 'due',
+        sameServerCode: versions.state === 'current' && versions.sameCode === true
+      }
+}
+
+/** A landed update leaves the host on this app's own build. */
+export const LANDED_UPDATE: Pick<ServerAutoUpdateHostStatus, 'updateAvailable' | 'sameServerCode'> =
+  { updateAvailable: false, sameServerCode: false }
 
 export type HeldWhy = 'host-newer' | 'rolled-back' | 'failed-before' | 'migrating' | 'no-template'
 
@@ -77,7 +104,7 @@ export type ServerUpdateIdentity = { id: string; at: number }
 
 export type ScheduledServerUpdate =
   | { outcome: 'updated'; activeVersion: string; previousVersion: string | null }
-  | { outcome: 'current'; activeVersion: string | null }
+  | { outcome: 'current'; activeVersion: string | null; sameCode?: true }
   | { outcome: 'waiting'; wait: ServerAutoUpdateWait }
   | { outcome: 'failed'; reason: string }
 

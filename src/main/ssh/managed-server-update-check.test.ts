@@ -62,6 +62,18 @@ describe('checkManagedServerUpdate notes a server that may be behind this app', 
     expect((await check(deps({ outcome: 'skipped', reason: 'current' }))).note).toBeUndefined()
     expect((await check(deps({ outcome: 'updated', activeVersion: '1' }))).note).toBeUndefined()
   })
+
+  it('stays quiet, and forgets an old failure, when the server runs the same code', async () => {
+    const clearUpdateFailure = vi.fn()
+    const result = await check(
+      deps(
+        { outcome: 'skipped', reason: 'same-code' },
+        { recordedUpdateFailure: () => 'old', clearUpdateFailure }
+      )
+    )
+    expect(result).toEqual({ note: undefined, reason: 'connected', recorded: false })
+    expect(clearUpdateFailure).toHaveBeenCalledWith(target)
+  })
 })
 
 describe('a recorded update failure', () => {

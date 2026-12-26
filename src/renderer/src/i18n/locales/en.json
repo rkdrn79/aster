@@ -21819,7 +21819,15 @@
       },
       "collapse": "Collapse panels",
       "expand": "Expand panels",
-      "expandHidden": "Expand panels ({{hidden}} hidden)"
+      "expandHidden": "Expand panels ({{hidden}} hidden)",
+      "html": {
+        "viewSource": "View source",
+        "preview": "Preview",
+        "openInBrowser": "Open in browser",
+        "reload": "Reload",
+        "copyPath": "Copy path",
+        "offline": "The server is not connected"
+      }
     },
     "modelByWork": {
       "title": "Model by work",

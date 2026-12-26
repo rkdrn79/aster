@@ -8,6 +8,8 @@ import { isWindowsAbsolutePathLike } from '../../shared/cross-platform-path'
  * subtree requests may resolve inside. No grant, no bytes.
  */
 export type DocPreviewOwner =
+  /** This computer's own disk: the research hub previews a local project's documents here too. */
+  | { kind: 'local' }
   | { kind: 'ssh'; connectionId: string }
   | {
       kind: 'runtime'
@@ -91,6 +93,10 @@ export function mintDocPreviewGrant(params: {
 
 export function getDocPreviewGrant(grantId: string): DocPreviewGrant | null {
   return grantsById.get(grantId) ?? null
+}
+
+export function listDocPreviewGrantIds(): string[] {
+  return [...grantsById.keys()]
 }
 
 /**

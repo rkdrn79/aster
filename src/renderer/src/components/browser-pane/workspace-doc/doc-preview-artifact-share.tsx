@@ -1,6 +1,7 @@
 import type { ArtifactWriteRequest } from '../../../../../shared/artifacts'
 import {
   getConnectionExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID,
   toRuntimeExecutionHostId
 } from '../../../../../shared/execution-host'
 import type { DocPreviewGrantOwner } from '../../../../../preload/api/doc-preview-api'
@@ -19,6 +20,9 @@ import type { RuntimeFilePreviewResult } from '../../../../../shared/runtime-typ
 
 /** The host a grant reads from, spelled as the editor's route for that host. */
 export function docPreviewGrantFileOwner(owner: DocPreviewGrantOwner): FileArtifactOwner {
+  if (owner.kind === 'local') {
+    return { executionHostId: LOCAL_EXECUTION_HOST_ID, runtimeEnvironmentId: null }
+  }
   return owner.kind === 'ssh'
     ? {
         executionHostId: getConnectionExecutionHostId(owner.connectionId),
@@ -34,6 +38,10 @@ function readDocPreviewGrantFile(
   owner: DocPreviewGrantOwner,
   filePath: string
 ): Promise<RuntimeFilePreviewResult> {
+  if (owner.kind === 'local') {
+    // Why never read here: only the research hub mints local grants, and it offers no Share.
+    throw new Error('local_grant_not_shareable')
+  }
   if (owner.kind === 'ssh') {
     // Why the connection id is kept: dropping it would read this path on this machine.
     const context = { target: { kind: 'local' as const }, worktreeId: null, worktreePath: null }
@@ -80,7 +88,12 @@ export function buildDocPreviewShareControl(
   filePath: string,
   location: DocPreviewGrantLocation | null
 ): ((control: BrowserChromeShareControl) => React.ReactNode) | undefined {
-  if (!ARTIFACT_SHARING_AVAILABLE || !location || !isShareableHtmlPath(filePath)) {
+  if (
+    !ARTIFACT_SHARING_AVAILABLE ||
+    !location ||
+    location.owner.kind === 'local' ||
+    !isShareableHtmlPath(filePath)
+  ) {
     return undefined
   }
   const sourceKey = fileArtifactSourceKey(docPreviewGrantFileOwner(location.owner), filePath)

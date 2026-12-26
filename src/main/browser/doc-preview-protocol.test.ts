@@ -157,7 +157,7 @@ describe('handleDocPreviewRequest', () => {
 
   // Why: previewed documents are agent-authored, so an outbound request is an exfiltration channel
   // for everything else the grant can read.
-  it('serves documents under a self-only content security policy', async () => {
+  it('serves documents under a self-only content security policy, but for the CDN list', async () => {
     const grant = mintGrant()
 
     const response = await handleDocPreviewRequest(
@@ -169,12 +169,47 @@ describe('handleDocPreviewRequest', () => {
     expect(policy).toContain("connect-src 'self'")
     expect(policy).toContain("object-src 'none'")
     expect(policy).toContain("img-src 'self' data:")
-    expect(policy).not.toContain('https:')
+    expect(policy).not.toContain('https:*')
+    expect(policy).not.toMatch(/(^|\s)https:(\s|;|$)/)
     // Why assert an absence: `webrtc 'block'` is the obvious directive to reach for here and this
     // Chromium does not implement it — it logs "Unrecognized Content-Security-Policy directive
     // 'webrtc'" and gathers candidates regardless. Adding it back would document a fence that is
     // not there; the guest's IP-handling policy is what actually refuses.
     expect(policy).not.toContain('webrtc')
+  })
+
+  // Why exactly: each host is a way out of the preview, so one more must be a decision, not a typo.
+  it('lets scripts, styles and fonts come from exactly the listed https CDNs', async () => {
+    const response = await handleDocPreviewRequest(
+      new Request(buildDocPreviewUrl(mintGrant().id, 'index.html'))
+    )
+    const directives = new Map(
+      (response.headers.get('Content-Security-Policy') ?? '').split(';').map((directive) => {
+        const [name = '', ...sources] = directive.trim().split(/\s+/)
+        return [name, sources] as const
+      })
+    )
+    const hosts = (name: string): string[] =>
+      (directives.get(name) ?? [])
+        .filter((source) => source.includes(':') && !source.startsWith("'"))
+        .filter((source) => source !== 'data:')
+    const expected = [
+      'https://cdn.plot.ly',
+      'https://cdn.jsdelivr.net',
+      'https://unpkg.com',
+      'https://cdnjs.cloudflare.com',
+      'https://fonts.googleapis.com',
+      'https://fonts.gstatic.com'
+    ]
+
+    for (const name of ['script-src', 'style-src', 'font-src']) {
+      expect(hosts(name)).toEqual(expected)
+    }
+    expect(directives.get('default-src')).toEqual(["'self'"])
+    expect(directives.get('connect-src')).toEqual(["'self'"])
+    expect(directives.get('img-src')).toEqual(["'self'", 'data:'])
+    expect(directives.get('frame-src')).toEqual(["'self'"])
+    expect(directives.get('object-src')).toEqual(["'none'"])
   })
 
   // Why: the guest paints a 4xx body as if it were the document, so the shell only learns the
@@ -259,6 +294,19 @@ describe('installDocPreviewProtocolHandler', () => {
 
     expect(cancelled('https://cdn.example.com/tracker.js')).toBe(true)
     expect(cancelled(`orca-preview://${'a'.repeat(32)}/index.html`)).toBe(false)
+    // A listed CDN only for a script, stylesheet or font; never a fetch or an image.
+    const cdnCancelled = (url: string, resourceType: string): boolean => {
+      const details = { url, resourceType }
+      const answer: { cancel: boolean | null } = { cancel: null }
+      filter(details, (value) => {
+        answer.cancel = value.cancel
+      })
+      return answer.cancel === true
+    }
+    expect(cdnCancelled('https://cdn.plot.ly/plotly-2.35.2.min.js', 'script')).toBe(false)
+    expect(cdnCancelled('https://cdn.plot.ly/plotly-2.35.2.min.js', 'xhr')).toBe(true)
+    expect(cdnCancelled('https://fonts.gstatic.com/s/inter.woff2', 'image')).toBe(true)
+    expect(cdnCancelled('http://cdn.plot.ly/plotly.min.js', 'script')).toBe(true)
   })
 
   // Why: preview guests still use the shared installer for certificate, UA, permission and

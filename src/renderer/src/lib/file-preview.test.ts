@@ -10,6 +10,7 @@ import { TWIN_FILE_BROWSER_UNSUPPORTED_MESSAGE } from './workspace-file-browser-
 import { localAndSshTwinRows } from './workspace-twin-rows.test-fixture'
 import { folderWorkspaceKey } from '../../../shared/workspace-scope'
 import { useAppStore } from '@/store'
+import { setWorkspaceFileBrowserPreviewRouter } from './file-browser-preview-router'
 
 function browserActionState(connectionId: string | null = null): never {
   return {
@@ -738,6 +739,44 @@ describe('document previews in a paired web client', () => {
       expect(mocks.toastError).toHaveBeenCalledTimes(1)
     } finally {
       vi.unstubAllGlobals()
+    }
+  })
+})
+
+// Why: the research hub shows an HTML file rendered in its Editor panel, so a "show it rendered"
+// request from a Files row, a chat visual or the editor's own button must not open a hidden tab.
+describe('a layout that renders files itself', () => {
+  it('takes the open before any browser tab, and gives it back when it declines', () => {
+    const router = vi.fn((target: { filePath: string }) => target.filePath.endsWith('.html'))
+    setWorkspaceFileBrowserPreviewRouter(router)
+    try {
+      expect(openFileInBrowserTab({ filePath: '/repo/r.html', worktreeId: 'wt-1' })).toEqual({
+        status: 'doc-preview'
+      })
+      openFilePreviewToSide({
+        language: 'html',
+        filePath: '/repo/r.html',
+        worktreeId: 'wt-1',
+        sourceGroupId: 'group-1'
+      })
+      expect(mocks.createBrowserTab).not.toHaveBeenCalled()
+      expect(router).toHaveBeenCalledTimes(2)
+
+      openFileInBrowserTab({ filePath: '/repo/r.svg', worktreeId: 'wt-1' })
+      expect(mocks.createBrowserTab).toHaveBeenCalledOnce()
+    } finally {
+      setWorkspaceFileBrowserPreviewRouter(null)
+    }
+  })
+
+  it("never takes a client-local file, which is not the workspace owner's", () => {
+    const router = vi.fn(() => true)
+    setWorkspaceFileBrowserPreviewRouter(router)
+    try {
+      openFileInBrowserTab({ filePath: '/tmp/r.html', worktreeId: 'wt-1', clientLocal: true })
+      expect(router).not.toHaveBeenCalled()
+    } finally {
+      setWorkspaceFileBrowserPreviewRouter(null)
     }
   })
 })

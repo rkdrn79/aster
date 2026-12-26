@@ -105,7 +105,11 @@ function openRequestedPreview(
   return { surface: 'preview' }
 }
 
-function defaultPreviewTarget(
+/**
+ * The file an open shows rendered by default (an HTML file with a working-tree copy, not asked for
+ * as source or a diff), or null for one that opens in the editor.
+ */
+export function defaultPreviewTarget(
   request: Exclude<WorkspaceFileOpenRequest, { kind: 'preview' }>,
   state: Pick<AppState, 'gitStatusByWorktree'>
 ): Parameters<typeof openFileInBrowserTab>[0] | null {

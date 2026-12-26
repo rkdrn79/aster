@@ -8,6 +8,7 @@ import { installBrowserSessionPartitionPolicies } from './browser-session-partit
 import { readDocPreviewFile } from './doc-preview-file-reader'
 import { publishDocPreviewFailure } from './doc-preview-failure-notice'
 import { getDocPreviewGrant } from './doc-preview-grant-registry'
+import { DOC_PREVIEW_CDN_SOURCES, isAllowedDocPreviewCdnRequest } from './doc-preview-cdn-allowlist'
 
 /** Must run before `app.whenReady()`; Electron freezes the privileged scheme table at ready. */
 export function registerDocPreviewSchemePrivileges(
@@ -44,17 +45,19 @@ export function isDocPreviewSession(candidate: Electron.Session): boolean {
 /**
  * Product decision, not a hardening default: previewed documents are agent-authored, so any
  * outbound request they can make is an exfiltration channel for whatever else the page can read.
- * Self-contained documents — inline CSS/JS/SVG and in-grant assets — render in full; a CDN
- * stylesheet, font, script, or analytics beacon deliberately does not load. Electron 43 still
+ * Self-contained documents — inline CSS/JS/SVG and in-grant assets — render in full. The one
+ * exception is a fixed list of https CDNs for scripts, stylesheets and fonts (plotly, Chart.js,
+ * Google Fonts), which research reports load their charting from; an analytics beacon, a fetch or
+ * an image from anywhere else still does not load (`connect-src 'self'`). Electron 43 still
  * resolves explicit DNS-prefetch hints outside session hooks; the accepted residual is covered by
  * `browser-route-dns-prefetch.electron.test.ts` and can beacon grant-readable bytes in DNS labels.
  */
 const DOC_PREVIEW_CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${DOC_PREVIEW_CDN_SOURCES}`,
+  `style-src 'self' 'unsafe-inline' ${DOC_PREVIEW_CDN_SOURCES}`,
   "img-src 'self' data:",
-  "font-src 'self' data:",
+  `font-src 'self' data: ${DOC_PREVIEW_CDN_SOURCES}`,
   "connect-src 'self'",
   "frame-src 'self'",
   "object-src 'none'"
@@ -130,9 +133,14 @@ export function installDocPreviewProtocolHandler(): void {
   }
   previewSession.protocol.handle(DOC_PREVIEW_SCHEME, handleDocPreviewRequest)
   // Why: the response CSP is the document's own promise to obey; this is the session refusing to
-  // carry network requests even if an element bypasses CSP. DNS-prefetch does not reach this hook.
+  // carry network requests even if an element bypasses CSP, save a listed CDN's script, stylesheet
+  // or font. DNS-prefetch does not reach this hook.
   previewSession.webRequest.onBeforeRequest((details, callback) => {
-    callback({ cancel: !isAllowedDocPreviewRequestUrl(details.url) })
+    callback({
+      cancel:
+        !isAllowedDocPreviewRequestUrl(details.url) &&
+        !isAllowedDocPreviewCdnRequest(details.url, details.resourceType)
+    })
   })
   // Why: the shared installer still owns certificate, UA, download and permission hooks, while
   // preview content receives no ambient browser/device permissions.

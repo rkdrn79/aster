@@ -2,6 +2,7 @@ import {
   DOC_PREVIEW_LOAD_FAILURE_CHANNEL,
   type DocPreviewFailure
 } from '../../shared/doc-preview-scheme'
+import { docPreviewGrantHost } from './doc-preview-grant-hosts'
 
 type DocPreviewFailureSink = {
   send: (channel: string, payload: DocPreviewFailure) => void
@@ -20,7 +21,8 @@ export function setDocPreviewFailureSink(sink: DocPreviewFailureSink | null): vo
  * localized notice for the failure the user actually hit.
  */
 export function publishDocPreviewFailure(failure: DocPreviewFailure): void {
-  const sink = failureSink
+  // Why the grant's own window first: a project window's preview is not the main window's.
+  const sink = docPreviewGrantHost(failure.grantId) ?? failureSink
   // Why: a read can outlive the window that asked for it, and sending into torn-down
   // WebContents throws — an unreadable asset must not take the protocol handler with it.
   if (!sink || sink.isDestroyed?.()) {
@@ -29,6 +31,8 @@ export function publishDocPreviewFailure(failure: DocPreviewFailure): void {
   try {
     sink.send(DOC_PREVIEW_LOAD_FAILURE_CHANNEL, failure)
   } catch {
-    failureSink = null
+    if (sink === failureSink) {
+      failureSink = null
+    }
   }
 }

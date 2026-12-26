@@ -26,6 +26,7 @@ import { chatScratchFileAddress } from '@/runtime/runtime-chat-scratch-file-addr
 import { selectFolderWorkspaces, selectWorktreesByRepo } from '@/store/workspace-record-selectors'
 import { findWorkspaceShowingPage } from './workspace-file-preview-page'
 import { openFilePreviewTab } from './file-preview-tab'
+import { routeWorkspaceFileBrowserPreview } from './file-browser-preview-router'
 
 export type PreviewableLanguage = 'html'
 
@@ -163,6 +164,9 @@ export function openFileInBrowserTab(params: {
   targetGroupId?: string
   clientLocal?: boolean
 }): WorkspaceFilePreviewPlan {
+  if (!params.clientLocal && routeWorkspaceFileBrowserPreview(params)) {
+    return { status: 'doc-preview' }
+  }
   const state = useAppStore.getState()
   const plan = getWorkspaceFilePreviewPlan(
     state,
@@ -264,6 +268,9 @@ export function openFilePreviewToSide(params: {
   sourceGroupId: string | null
 }): void {
   if (!canPreviewLanguage(params.language)) {
+    return
+  }
+  if (routeWorkspaceFileBrowserPreview(params)) {
     return
   }
 

@@ -1,3 +1,4 @@
+import { isAbsolute } from 'node:path'
 import { ipcMain } from 'electron'
 import {
   buildDocPreviewUrl,
@@ -15,6 +16,16 @@ import {
   type DocPreviewOwner
 } from '../browser/doc-preview-grant-registry'
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
+import { recordDocPreviewGrantHost } from '../browser/doc-preview-grant-hosts'
+import { isResearchProjectWindowRenderer } from '../window/research-page-window'
+
+/**
+ * The main window, or a project window: each hosts the hub's document previews in its own panels.
+ * A project side is not one; it opens files in the main window.
+ */
+function isPreviewHostRenderer(sender: Electron.WebContents): boolean {
+  return isTrustedBrowserRenderer(sender) || isResearchProjectWindowRenderer(sender)
+}
 
 export type DocPreviewGrantRequest = {
   owner: DocPreviewOwner
@@ -36,6 +47,10 @@ function isValidGrantRequest(request: DocPreviewGrantRequest): boolean {
   }
   if (typeof request.browserPageId !== 'string' || !request.browserPageId.trim()) {
     return false
+  }
+  if (request.owner.kind === 'local') {
+    // Why absolute: main resolves every request against this base on its own disk.
+    return isAbsolute(request.requestBase) && isAbsolute(request.root)
   }
   if (request.owner.kind === 'ssh') {
     return Boolean(request.owner.connectionId.trim())
@@ -59,7 +74,7 @@ export function registerDocPreviewGrantHandlers(): void {
       // Why gate a channel guests cannot reach today: this one hands out filesystem-read
       // authority, so it holds the same sender check its sibling browser channels do rather than
       // relying on guests never gaining an ipcRenderer.
-      if (!isTrustedBrowserRenderer(event.sender)) {
+      if (!isPreviewHostRenderer(event.sender)) {
         throw new Error('Untrusted document preview grant request')
       }
       if (!isValidGrantRequest(request)) {
@@ -78,6 +93,12 @@ export function registerDocPreviewGrantHandlers(): void {
         entryRelativePath: request.entryRelativePath,
         browserPageId: request.browserPageId
       })
+      const host = event.sender
+      recordDocPreviewGrantHost(grant.id, {
+        id: host.id,
+        send: (channel, payload) => host.send(channel, payload),
+        isDestroyed: () => host.isDestroyed()
+      })
       return {
         grantId: grant.id,
         url: buildDocPreviewUrl(grant.id, grant.entryRelativePath)
@@ -86,13 +107,13 @@ export function registerDocPreviewGrantHandlers(): void {
   )
 
   ipcMain.handle(DOC_PREVIEW_REVOKE_GRANT_CHANNEL, (event, grantId: string): boolean =>
-    isTrustedBrowserRenderer(event.sender) ? revokeDocPreviewGrant(grantId) : false
+    isPreviewHostRenderer(event.sender) ? revokeDocPreviewGrant(grantId) : false
   )
 
   ipcMain.handle(
     DOC_PREVIEW_AUTHORIZE_DIRECTORY_CHANNEL,
     (event, grantId: unknown, relativePath: unknown): boolean =>
-      isTrustedBrowserRenderer(event.sender) &&
+      isPreviewHostRenderer(event.sender) &&
       typeof grantId === 'string' &&
       typeof relativePath === 'string' &&
       authorizeDocPreviewDirectory(grantId, relativePath)

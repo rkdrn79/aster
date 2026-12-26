@@ -93,6 +93,11 @@ export function isResearchPageWindowRenderer(sender: WebContents): boolean {
   )
 }
 
+/** A project window itself, not a side: the one research page that hosts document previews. */
+export function isResearchProjectWindowRenderer(sender: WebContents): boolean {
+  return liveWindows().some((window) => window.webContents === sender)
+}
+
 /** Places the window's title bar under the point where the page was dropped, kept on that display. */
 function boundsAt(point: Electron.Point | undefined): Electron.Rectangle | undefined {
   if (!point) {
@@ -107,6 +112,18 @@ function boundsAt(point: Electron.Point | undefined): Electron.Rectangle | undef
     x: Math.min(Math.max(point.x - Math.round(width / 3), area.x), area.x + area.width - width),
     y: Math.min(Math.max(point.y - 16, area.y), area.y + area.height - height)
   }
+}
+
+/**
+ * Admits a project window's HTML previews. Set by the main window's webview security, so this
+ * module stays clear of the browser manager; until it is set a project window gets no tag at all.
+ */
+let installPreviewWebviews: ((window: BrowserWindow) => void) | null = null
+
+export function setResearchWindowPreviewWebviews(
+  installer: ((window: BrowserWindow) => void) | null
+): void {
+  installPreviewWebviews = installer
 }
 
 export function openResearchPageWindow(
@@ -129,6 +146,7 @@ export function openResearchPageWindow(
   }
 
   const bounds = boundsAt(point)
+  const installWebviews = installPreviewWebviews
   const window = new BrowserWindow({
     width: WIDTH,
     height: HEIGHT,
@@ -154,11 +172,13 @@ export function openResearchPageWindow(
       sandbox: true,
       // Why the main window's session: the page keeps its sidebar, reader and draft state in
       // localStorage, which a separate partition would not see.
-      webviewTag: false
+      // Why the tag at all: its hub previews HTML documents; admission takes previews only.
+      webviewTag: installWebviews !== null
     }
   })
   windows.set(key, window)
   installPrivilegedWindowNavigationPolicy(window.webContents)
+  installWebviews?.(window)
   attachEditableContextMenu(window)
   attachResearchWindowShortcuts(window, { getKeybindings })
   window.webContents.on('dom-ready', () => {

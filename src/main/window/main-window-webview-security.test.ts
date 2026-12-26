@@ -8,14 +8,18 @@ const mocks = vi.hoisted(() => ({
   attachRouteGuest: vi.fn(),
   registerPluginGuard: vi.fn(),
   admitResearchSide: vi.fn((_preferences: unknown, _src: string) => false),
-  claimResearchSide: vi.fn((_guest: unknown) => false)
+  claimResearchSide: vi.fn((_guest: unknown) => false),
+  setResearchWindowPreviewWebviews: vi.fn()
 }))
 
 vi.mock('./research-side-guests', () => ({
   admitResearchSideAttach: mocks.admitResearchSide,
   claimResearchSideGuest: mocks.claimResearchSide
 }))
-vi.mock('./research-page-window', () => ({ notifyIfNoResearchSurfaces: vi.fn() }))
+vi.mock('./research-page-window', () => ({
+  notifyIfNoResearchSurfaces: vi.fn(),
+  setResearchWindowPreviewWebviews: mocks.setResearchWindowPreviewWebviews
+}))
 vi.mock('../ipc/ui', () => ({ getTrustedUIRendererWebContents: () => null }))
 
 vi.mock('../browser/browser-manager', () => ({
@@ -42,6 +46,7 @@ vi.mock('../browser/doc-preview-protocol', () => ({
   isDocPreviewSession: (candidate: unknown) => candidate === 'doc-preview-session'
 }))
 
+import { installDocPreviewOnlyWebviews } from './doc-preview-webview-admission'
 import { installMainWindowWebviewSecurity } from './main-window-webview-security'
 import {
   getDocPreviewGrant,
@@ -81,6 +86,15 @@ describe('main window webview security', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     revokeAllDocPreviewGrants()
+  })
+
+  // Why: a project window gets the <webview> tag only from here, so it never runs without fences.
+  it('hands project windows the preview-only admission', () => {
+    installOnFakeWindow()
+
+    expect(mocks.setResearchWindowPreviewWebviews).toHaveBeenCalledWith(
+      installDocPreviewOnlyWebviews
+    )
   })
 
   it('fails closed before applying hardened guest preferences', () => {

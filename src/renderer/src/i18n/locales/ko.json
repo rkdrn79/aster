@@ -18336,7 +18336,7 @@
       },
       "browserPane": {
         "workspaceDoc": {
-          "externalLinkTitle": "{{host}}에 대한 링크를 여시겠습니까?",
+          "externalLinkTitle": "{{host}} 링크를 열까요?",
           "externalLinkConfirm": "링크 열기",
           "externalLinkCancel": "취소"
         }
@@ -21463,7 +21463,15 @@
       },
       "collapse": "패널 접기",
       "expand": "패널 펴기",
-      "expandHidden": "패널 펴기 (접어 둔 패널 {{hidden}}개)"
+      "expandHidden": "패널 펴기 (접어 둔 패널 {{hidden}}개)",
+      "html": {
+        "viewSource": "소스 보기",
+        "preview": "미리보기",
+        "openInBrowser": "브라우저로 열기",
+        "reload": "새로고침",
+        "copyPath": "경로 복사",
+        "offline": "서버가 연결되어 있지 않아요"
+      }
     },
     "settings": {
       "watchWakeTitle": "작업이 끝나면",

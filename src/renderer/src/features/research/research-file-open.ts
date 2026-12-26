@@ -4,11 +4,17 @@ import type { AppState } from '@/store/types'
 import { openLinkedFileInEditor } from '@/lib/editor-file-link-open'
 import { isWebClientLocation } from '@/lib/web-client-location'
 import {
+  defaultPreviewTarget,
   setWorkspaceFileOpenRouter,
   type WorkspaceFileOpenRequest,
   type WorkspaceFileOpenResult
 } from '@/lib/workspace-file-open'
+import { setWorkspaceFileBrowserPreviewRouter } from '@/lib/file-browser-preview-router'
+import { setDocPreviewExternalLinkOpener } from '@/components/browser-pane/workspace-doc/doc-preview-external-link-confirmation'
 import { detectLanguage } from '@/lib/language-detect'
+import { basename, getRelativePathInsideRoot, joinPath } from '@/lib/path'
+import { isHtmlFilePath } from '../../../../shared/html-file-url'
+import { setResearchHtmlView } from './research-html-view'
 import { toWorktreeRelativePath } from '@/lib/terminal-links'
 import type { GitStatusEntry } from '../../../../shared/git-status-types'
 import { isResearchPage, openResearchView } from './research-navigation'
@@ -81,7 +87,7 @@ function requestWorkspaceId(request: WorkspaceFileOpenRequest): string | null {
     case 'link':
       return request.file.worktreeId
     case 'preview':
-      return null
+      return request.worktreeId
     case 'uncommitted':
     case 'branch':
       return request.worktreeId
@@ -124,11 +130,71 @@ function changedEntryOf(
  */
 export function researchHubOpensFileAsDiff(workspaceId: string, filePath: string): boolean {
   const state = useAppStore.getState()
-  if (!researchHubShowsFiles(state) || state.activeWorktreeId !== workspaceId) {
+  if (
+    !researchHubShowsFiles(state) ||
+    state.activeWorktreeId !== workspaceId ||
+    isHtmlFilePath(filePath)
+  ) {
     return false
   }
   const workspacePath = state.getKnownWorktreeById(workspaceId)?.path
   return Boolean(workspacePath && changedEntryOf(state, workspaceId, workspacePath, filePath))
+}
+
+/** An HTML file as the file it is: the hub's Editor panel renders it. */
+function htmlFileRequest(
+  state: AppState,
+  worktreeId: string,
+  filePath: string
+): WorkspaceFileOpenRequest {
+  const worktreePath = state.getKnownWorktreeById(worktreeId)?.path ?? null
+  return {
+    kind: 'file',
+    file: {
+      filePath,
+      relativePath: getRelativePathInsideRoot(filePath, worktreePath) ?? basename(filePath),
+      worktreeId,
+      language: detectLanguage(filePath),
+      mode: 'edit'
+    }
+  }
+}
+
+/**
+ * How the hub opens an HTML file: rendered in an Editor panel. A changed one from Changes too,
+ * because a report says more rendered than as its diff ("View source" is one menu away). Asking
+ * for the source, or for a line in it, shows the source and is remembered for the file.
+ */
+function htmlRequestInHub(
+  request: WorkspaceFileOpenRequest,
+  state: AppState
+): WorkspaceFileOpenRequest | null {
+  switch (request.kind) {
+    case 'preview':
+      if (!isHtmlFilePath(request.filePath)) {
+        return null
+      }
+      setResearchHtmlView(request, 'preview')
+      return htmlFileRequest(state, request.worktreeId, request.filePath)
+    case 'uncommitted':
+    case 'branch':
+      return isHtmlFilePath(request.entry.path) && defaultPreviewTarget(request, state)
+        ? htmlFileRequest(
+            state,
+            request.worktreeId,
+            joinPath(request.worktreePath, request.entry.path)
+          )
+        : null
+    case 'file':
+    case 'link': {
+      const asksForSource =
+        request.intent === 'source' || (request.kind === 'link' && request.position.line !== null)
+      if (isHtmlFilePath(request.file.filePath) && asksForSource) {
+        setResearchHtmlView(request.file, 'source')
+      }
+      return null
+    }
+  }
 }
 
 function routeToHub(
@@ -139,6 +205,10 @@ function routeToHub(
   // Why the same workspace only: a file of another workspace belongs to that workspace's hub.
   if (!researchHubShowsFiles(state) || requestWorkspaceId(request) !== state.activeWorktreeId) {
     return null
+  }
+  const html = htmlRequestInHub(request, state)
+  if (html) {
+    return routeToHub(html, openInTabs)
   }
   if (request.kind === 'file') {
     // Why not a preview: the next open would replace it and empty the panel showing it.
@@ -152,7 +222,13 @@ function routeToHub(
     return { surface: 'editor', fileId }
   }
   if (request.kind === 'link') {
-    if (request.intent === 'diff' && !request.clientLocal && request.isCurrentRequest()) {
+    if (
+      request.intent === 'diff' &&
+      !request.clientLocal &&
+      // Why: an agent's report or dashboard is shown rendered, not as its diff.
+      !isHtmlFilePath(request.file.filePath) &&
+      request.isCurrentRequest()
+    ) {
       // Why: a chat's changed-file chip is about what changed, so it shows the diff when git
       // still lists one; a file with no change left opens as the file.
       const workspacePath = state.getKnownWorktreeById(request.file.worktreeId)?.path
@@ -254,6 +330,25 @@ export function useResearchFileOpenRouting(enabled: boolean): void {
       return
     }
     setWorkspaceFileOpenRouter(routeToHub)
-    return () => setWorkspaceFileOpenRouter(null)
+    // "Open in browser" on a Files row, a chat's visual, the editor's preview button: the hub's panel.
+    setWorkspaceFileBrowserPreviewRouter(
+      (target) =>
+        isHtmlFilePath(target.filePath) &&
+        routeToHub({ kind: 'preview', ...target }, () => ({ surface: 'refused' })) !== null
+    )
+    // A link pressed in a preview the hub shows opens in the system browser, never in this frame.
+    setDocPreviewExternalLinkOpener((url) => {
+      const state = useAppStore.getState()
+      if (!isResearchPopOutWindow() && !researchHubShowsFiles(state)) {
+        return false
+      }
+      void window.api.shell.openUrl(url)
+      return true
+    })
+    return () => {
+      setWorkspaceFileOpenRouter(null)
+      setWorkspaceFileBrowserPreviewRouter(null)
+      setDocPreviewExternalLinkOpener(null)
+    }
   }, [enabled])
 }

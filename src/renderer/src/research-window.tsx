@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { ConfirmationDialogProvider } from './components/confirmation-dialog'
 import EditorAutosaveController from './components/editor/EditorAutosaveController'
 import RunningTerminalCloseDialog from './components/terminal-pane/RunningTerminalCloseDialog'
+import { DocPreviewExternalLinkConfirmation } from './components/browser-pane/workspace-doc/doc-preview-external-link-confirmation'
 import { RecoverableRenderErrorBoundary } from './components/error-boundaries/RecoverableRenderErrorBoundary'
 import { applyDocumentAccentColor } from './lib/document-accent-color'
 import { applyDocumentTheme } from './lib/document-theme'
@@ -253,6 +254,8 @@ function ResearchWindowRoot({
             />
           )}
           <ResearchSubtaskInspectDialog />
+          {/* Why: a link pressed in an HTML preview here asks first, then opens the system browser. */}
+          {sideId ? null : <DocPreviewExternalLinkConfirmation />}
           {/* Why: closing a terminal here asks first while a process runs, as the main window does. */}
           <RunningTerminalCloseDialog />
         </ConfirmationDialogProvider>

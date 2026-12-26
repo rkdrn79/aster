@@ -14,8 +14,13 @@ import {
   type DocPreviewGrant
 } from './doc-preview-grant-registry'
 import { PRODUCT_NAME } from '../../shared/product-brand'
+import { readAuthorizedDocPreviewFile } from '../../shared/doc-preview-file-access'
 
 const DOC_PREVIEW_READ_TIMEOUT_MS = 15_000
+
+/** The shared reader clamps to these anyway; a report with an inlined plotly bundle fits. */
+const LOCAL_DOC_PREVIEW_MAX_TEXT_BYTES = 10 * 1024 * 1024
+const LOCAL_DOC_PREVIEW_MAX_BINARY_BYTES = 50 * 1024 * 1024
 
 /** Older hosts may refuse a binary format, so report the file type they cannot send. */
 const UNSERVABLE_ASSET_PREVIEW_MESSAGE = 'This workspace cannot send this file type to a preview.'
@@ -140,6 +145,38 @@ function notFoundOutcome(message = 'Not found'): DocPreviewReadOutcome {
   return { ok: false, status: 404, reason: 'unreadable', message }
 }
 
+/**
+ * A document on this computer: the same canonical, symlink-proof authorization a paired host runs,
+ * here on this machine's disk. Why no error text in the body: the guest renders it, and a local
+ * errno message names absolute paths the document has no business learning.
+ */
+async function readLocalDocPreviewFile(
+  grant: DocPreviewGrant,
+  absolutePath: string,
+  contentType: string
+): Promise<DocPreviewReadOutcome> {
+  const authority = resolveDocPreviewAuthorityPaths(grant)
+  if (!authority.entryPath) {
+    return notFoundOutcome()
+  }
+  try {
+    const file = await readAuthorizedDocPreviewFile({
+      boundaryPath: grant.requestBase,
+      entryPath: authority.entryPath,
+      implicitRootPath: authority.implicitRootPath,
+      authorizedRootPaths: authority.authorizedRootPaths,
+      targetPath: absolutePath,
+      maxTextBytes: LOCAL_DOC_PREVIEW_MAX_TEXT_BYTES,
+      maxBinaryBytes: LOCAL_DOC_PREVIEW_MAX_BINARY_BYTES
+    })
+    return toOutcome(file, contentType)
+  } catch (error) {
+    return isTooLargeReadError(error)
+      ? { ok: false, status: 413, reason: 'too-large', message: TRUNCATED_PREVIEW_MESSAGE }
+      : notFoundOutcome()
+  }
+}
+
 /** Reads one in-grant path over the same channel the editor uses for that owner. */
 export async function readDocPreviewFile(
   grant: DocPreviewGrant,
@@ -159,6 +196,9 @@ export async function readDocPreviewFile(
     }
   }
   const contentType = docPreviewContentType(relativePath)
+  if (grant.owner.kind === 'local') {
+    return readLocalDocPreviewFile(grant, absolutePath, contentType)
+  }
   try {
     if (grant.owner.kind === 'ssh') {
       return notFoundOutcome(SSH_HOST_NOT_SERVED_MESSAGE)

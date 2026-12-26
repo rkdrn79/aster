@@ -1,6 +1,5 @@
 import type { BrowserWindow } from 'electron'
 import { join } from 'node:path'
-import { ORCA_BROWSER_GUEST_WEB_PREFERENCES } from '../../shared/browser-guest-web-preferences'
 import { normalizeBrowserNavigationUrl } from '../../shared/browser-url'
 import { browserManager } from '../browser/browser-manager'
 import { browserSessionRegistry } from '../browser/browser-session-registry'
@@ -13,34 +12,24 @@ import {
   browserRouteWebContentsRegistry
 } from '../browser/browser-route-session-runtime'
 import { ORCA_BROWSER_BLANK_URL } from '../../shared/constants'
-import { DOC_PREVIEW_PARTITION, parseDocPreviewUrl } from '../../shared/doc-preview-scheme'
 import { setDocPreviewFailureSink } from '../browser/doc-preview-failure-notice'
+import { revokeDocPreviewGrantsHostedBy } from '../browser/doc-preview-grant-hosts'
 import {
-  getDocPreviewGrant,
-  revokeAllDocPreviewGrants
-} from '../browser/doc-preview-grant-registry'
+  hardenWebviewGuestPreferences,
+  installDocPreviewOnlyWebviews,
+  isAdmissibleDocPreviewAttach
+} from './doc-preview-webview-admission'
 import { isDocPreviewSession } from '../browser/doc-preview-protocol'
 import { registerHostFrameNavigationGuard } from './host-frame-navigation-guard'
 import { installPrivilegedWindowNavigationPolicy } from './privileged-window-navigation'
 import { admitResearchSideAttach, claimResearchSideGuest } from './research-side-guests'
-import { notifyIfNoResearchSurfaces } from './research-page-window'
+import {
+  notifyIfNoResearchSurfaces,
+  setResearchWindowPreviewWebviews
+} from './research-page-window'
 import { getTrustedUIRendererWebContents } from '../ipc/ui'
 import type { Store } from '../persistence'
 import type { KeybindingOverrides } from '../../shared/keybindings'
-
-/**
- * Why a separate admission rule: `normalizeBrowserNavigationUrl` answers only for
- * http(s) and `file:`, so `orca-preview://` can only ever attach here — and only
- * on the doc-preview partition, carrying a grant the main process minted for a
- * deliberate user preview action. Web content has no way to reach either.
- */
-function isAdmissibleDocPreviewAttach(partition: string, src: string): boolean {
-  if (partition !== DOC_PREVIEW_PARTITION) {
-    return false
-  }
-  const target = parseDocPreviewUrl(src)
-  return target !== null && getDocPreviewGrant(target.grantId) !== null
-}
 
 export function installMainWindowWebviewSecurity(
   mainWindow: BrowserWindow,
@@ -50,20 +39,23 @@ export function installMainWindowWebviewSecurity(
   } = { store: null }
 ): void {
   installPrivilegedWindowNavigationPolicy(mainWindow.webContents)
+  // Project windows open from this one, and host its hub's HTML previews under the same fences.
+  setResearchWindowPreviewWebviews(installDocPreviewOnlyWebviews)
+  const hostId = mainWindow.webContents.id
   // Why here and on every fresh shell document: the renderer holds the only record of which
   // preview owns which grant, and a reload throws that record away. Grants it can no longer
   // release would stay live read authorities for the rest of the process.
-  revokeAllDocPreviewGrants()
+  revokeDocPreviewGrantsHostedBy(hostId)
   mainWindow.webContents.on('did-start-navigation', (details) => {
     if (details.isMainFrame && !details.isSameDocument) {
-      revokeAllDocPreviewGrants()
+      revokeDocPreviewGrantsHostedBy(hostId)
     }
   })
   // Why these contents and not the window: every live preview is a guest of this WebContents, and
   // it is also the failure sink itself — once it is destroyed no grant it minted has a reader left.
   mainWindow.webContents.on('destroyed', () => {
     setDocPreviewFailureSink(null)
-    revokeAllDocPreviewGrants()
+    revokeDocPreviewGrantsHostedBy(hostId)
   })
   // Why: containment must be listening before any plugin panel or chat visual frame is
   // created, so register it with the window's other navigation policy.
@@ -102,27 +94,13 @@ export function installMainWindowWebviewSecurity(
       return
     }
 
-    delete params.preload
     // Why: preload runs in the page's main world before inline scripts can call window.close().
-    webPreferences.preload = isDocPreviewAttach ? docPreviewLinkPreload : browserWindowClosePreload
-    // Why: older Electron builds expose preloadURL alongside preload; delete both so the guest can't inherit the main preload bridge.
-    delete (webPreferences as Record<string, unknown>).preloadURL
-    // Why delete something Electron does not set: 43 does not pass the embedder's
-    // additionalArguments down to a guest, so this clears a key that is absent today. Kept as
-    // insurance — if that ever changes, the guest would read this app's browser-host id.
-    delete webPreferences.additionalArguments
-    webPreferences.nodeIntegration = false
-    webPreferences.nodeIntegrationInSubFrames = false
-    webPreferences.enableBlinkFeatures = ''
-    webPreferences.disableBlinkFeatures = ''
-    webPreferences.webSecurity = true
-    webPreferences.allowRunningInsecureContent = false
-    webPreferences.contextIsolation = true
-    webPreferences.sandbox = true
-    // Why: force the browser guest policy even if host markup omits or misspells a preference.
-    Object.assign(webPreferences, ORCA_BROWSER_GUEST_WEB_PREFERENCES)
-    // Why: keep the registry-validated partition so isolated session profiles use their own storage while other hardening stays intact.
-    webPreferences.partition = partition
+    hardenWebviewGuestPreferences(
+      webPreferences,
+      params,
+      isDocPreviewAttach ? docPreviewLinkPreload : browserWindowClosePreload,
+      partition
+    )
   })
 
   mainWindow.webContents.on('did-attach-webview', (_event, guest) => {

@@ -47,7 +47,9 @@ export function HtmlDocPreview({
   runtimeEnvironmentId = null,
   externalSshTargetId = null,
   convertedFrom = null,
-  convertedTo = null
+  convertedTo = null,
+  allowLocal = false,
+  renderChrome
 }: HtmlDocPreviewProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const webviewRef = useRef<Electron.WebviewTag | null>(null)
@@ -168,7 +170,9 @@ export function HtmlDocPreview({
     setDownloadBlocked(false)
     setGrant(null)
     resetHistory()
-    const request = buildDocPreviewGrantRequest(useAppStore.getState(), worktreeId, filePath)
+    const request = buildDocPreviewGrantRequest(useAppStore.getState(), worktreeId, filePath, {
+      allowLocal
+    })
     if (!request) {
       setState('unavailable')
       return () => {
@@ -255,6 +259,7 @@ export function HtmlDocPreview({
       detach?.()
     }
   }, [
+    allowLocal,
     filePath,
     offerDirectoryAccess,
     previewId,
@@ -310,24 +315,34 @@ export function HtmlDocPreview({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-editor-surface">
-      <DocPreviewToolbar
-        identity={identity}
-        previewId={previewId}
-        worktreeId={worktreeId}
-        history={historyWithConversionCrossings}
-        onReload={handleReload}
-        onHardReload={handleHardReload}
-        onCopyPath={() => void window.api.ui.writeClipboardText(identity.absolutePath)}
-        onCopyRelativePath={() => void window.api.ui.writeClipboardText(relativePath)}
-        onOpenSource={() => openDocPreviewSource(previewDocument)}
-        onOpenExternally={() => openDocPreviewExternally(previewDocument)}
-        elementTools={elementTools}
-        markupActive={markup.isActive}
-        onToggleMarkup={() => (markup.isActive ? markup.cancel() : void markup.start())}
-        // Nothing has painted yet on a loading or failed preview, so there is nothing to draw on.
-        markupDisabled={isUnavailable || state !== 'ready' || grab.state !== 'idle'}
-        shareControl={buildDocPreviewShareControl(filePath, grant?.location ?? null)}
-      />
+      {renderChrome ? (
+        renderChrome({
+          identity,
+          ready: state === 'ready' && !isUnavailable,
+          reload: handleReload,
+          hardReload: handleHardReload,
+          openExternally: () => openDocPreviewExternally(previewDocument)
+        })
+      ) : (
+        <DocPreviewToolbar
+          identity={identity}
+          previewId={previewId}
+          worktreeId={worktreeId}
+          history={historyWithConversionCrossings}
+          onReload={handleReload}
+          onHardReload={handleHardReload}
+          onCopyPath={() => void window.api.ui.writeClipboardText(identity.absolutePath)}
+          onCopyRelativePath={() => void window.api.ui.writeClipboardText(relativePath)}
+          onOpenSource={() => openDocPreviewSource(previewDocument)}
+          onOpenExternally={() => openDocPreviewExternally(previewDocument)}
+          elementTools={elementTools}
+          markupActive={markup.isActive}
+          onToggleMarkup={() => (markup.isActive ? markup.cancel() : void markup.start())}
+          // Nothing has painted yet on a loading or failed preview, so there is nothing to draw on.
+          markupDisabled={isUnavailable || state !== 'ready' || grab.state !== 'idle'}
+          shareControl={buildDocPreviewShareControl(filePath, grant?.location ?? null)}
+        />
+      )}
       {notices.map((notice) => (
         <div
           key={notice}

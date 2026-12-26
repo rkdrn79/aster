@@ -2,6 +2,7 @@ import type { DocPreviewGrantRequest } from '../../../preload/api/doc-preview-ap
 import { basename, dirname, getRelativePathInsideRoot } from '@/lib/path'
 import { getConnectionIdForFileFromState } from '@/lib/connection-owner-resolution'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/worktree-runtime-owner'
+import { isTwinWorkspace } from '@/lib/resolve-owner'
 import { toRuntimeWorktreeSelector } from '@/runtime/runtime-worktree-selector'
 import { chatScratchFileAddress } from '@/runtime/runtime-chat-scratch-file-address'
 import type { AppState } from '@/store/types'
@@ -26,7 +27,9 @@ export type DocPreviewGrantLocation = Omit<DocPreviewGrantRequest, 'browserPageI
 export function buildDocPreviewGrantRequest(
   state: AppState,
   worktreeId: string,
-  filePath: string
+  filePath: string,
+  /** The research hub previews this computer's documents too; the Code layout opens a browser tab. */
+  options: { allowLocal?: boolean } = {}
 ): DocPreviewGrantLocation | null {
   const worktreeRoot = state.getKnownWorktreeById(worktreeId)?.path ?? null
   const worktreeRelativePath = getRelativePathInsideRoot(filePath, worktreeRoot)
@@ -45,6 +48,15 @@ export function buildDocPreviewGrantRequest(
   }
   // Why: a twin names no server to mint against, so it gets no grant.
   const environmentId = runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)
+  // Why `null` and not just falsy: an owner that has not resolved must never read this disk.
+  if (
+    options.allowLocal === true &&
+    connectionId === null &&
+    !environmentId &&
+    !isTwinWorkspace(state, worktreeId)
+  ) {
+    return { owner: { kind: 'local' }, requestBase, root, entryRelativePath }
+  }
   // Outside the workspace, a chat's scratch folder stands in for it: its host serves it as a root.
   const base =
     worktreeRoot && worktreeRelativePath

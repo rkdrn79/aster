@@ -8,11 +8,16 @@ import { basename, joinPath } from '@/lib/path'
 import {
   useResearchPanelHost,
   usePublishResearchPanelContext,
-  usePublishResearchPanelSubject
+  usePublishResearchPanelSubject,
+  useResearchPanelMenuItems
 } from './research-panel-host'
 import { ResearchPanelToolbar } from './ResearchPanelToolbar'
 import { retargetResearchPanel } from './research-panel-dock-store'
 import { isResearchEditorTabId, researchEditorFileOfId } from './research-editor-file-id'
+import { researchHtmlPreviewable, useResearchHtmlView } from './research-html-view'
+import { researchHtmlMenuItems } from './research-html-menu'
+import { ResearchHtmlPreview } from './ResearchHtmlPreview'
+import type { OpenFile } from '@/store/slices/editor/types/open-file'
 
 /**
  * The file a panel's target names: an edit tab's id (a window that does not have the file open yet,
@@ -47,9 +52,16 @@ function workspaceFile(
   return { filePath: joinPath(workspacePath, trimmed), relativePath: trimmed }
 }
 
+/** An HTML file's source in the editor: its tab menus offer the rendered page back. */
+function HtmlSourceMenu({ file }: { file: OpenFile }): null {
+  useResearchPanelMenuItems(researchHtmlMenuItems('source', file))
+  return null
+}
+
 /**
  * A file or diff beside the chat, in the same editor the Code layout uses: edits, saves (⌘S) and
- * diffs behave the same, and the Code layout shows the same buffer.
+ * diffs behave the same, and the Code layout shows the same buffer. An HTML file opens rendered;
+ * "View source" in its tab menu turns the same panel into the editor.
  */
 export function ResearchEditorPanel(): React.JSX.Element {
   const host = useResearchPanelHost()
@@ -66,6 +78,10 @@ export function ResearchEditorPanel(): React.JSX.Element {
         )?.id
       : undefined
   )
+  const htmlPreviewable = useAppStore((state) =>
+    file ? researchHtmlPreviewable(state, file) : false
+  )
+  const htmlView = useResearchHtmlView(htmlPreviewable ? file : null)
   // Why state: the editor portals its view toggle and menu into this node once it exists.
   const [tools, setTools] = useState<HTMLSpanElement | null>(null)
   const label = file ? file.relativePath || basename(file.filePath) : null
@@ -110,8 +126,16 @@ export function ResearchEditorPanel(): React.JSX.Element {
       </div>
     )
   }
+  if (htmlPreviewable && htmlView === 'preview') {
+    return (
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <ResearchHtmlPreview key={file.id} file={file} visible={host?.visible ?? true} />
+      </section>
+    )
+  }
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {htmlPreviewable ? <HtmlSourceMenu file={file} /> : null}
       {host?.visible ? (
         <ResearchPanelToolbar order={0}>
           <span ref={setTools} className="flex items-center" />

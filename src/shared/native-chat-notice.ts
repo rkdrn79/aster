@@ -8,6 +8,11 @@ import {
 } from './agent-session-host-status-rows'
 import { AGENT_SESSION_ORCA_STOP_PRESENTATION } from './agent-session-orca-stop'
 import { AGENT_SESSION_HANDED_OFF_PRESENTATION } from './agent-session-handoff'
+import {
+  AGENT_SESSION_AUTO_COMPACTION_PRESENTATION,
+  readAgentSessionAutoCompactMark,
+  type AgentSessionAutoCompactMark
+} from './agent-session-auto-compact'
 import { NATIVE_CHAT_STOPPED_BEFORE_START_PRESENTATION } from './native-chat-stopped-before-start'
 import type { NativeChatBlock, NativeChatTextBlock } from './native-chat-types'
 
@@ -27,6 +32,8 @@ export type NativeChatNoticeLook =
   | { kind: 'command-output' }
   /** The host's line in the reader's words, drawn faint. */
   | { kind: 'host-status'; presentation: AgentSessionHostStatusPresentation }
+  /** Aster asked the agent to summarize a long chat: faint, with the context share it acted at. */
+  | { kind: 'auto-compaction'; mark: AgentSessionAutoCompactMark }
   | { kind: 'plan' }
   /** Faint, as a system row with no notice of its own is. */
   | { kind: 'aside' }
@@ -53,6 +60,13 @@ export function nativeChatNoticeLook(block: NativeChatTextBlock): NativeChatNoti
   }
   if (presentation === AGENT_SESSION_HANDED_OFF_PRESENTATION) {
     return { kind: 'divider', label: 'handedOff' }
+  }
+  const autoCompaction =
+    presentation === AGENT_SESSION_AUTO_COMPACTION_PRESENTATION
+      ? readAgentSessionAutoCompactMark(block.autoCompaction)
+      : null
+  if (autoCompaction) {
+    return { kind: 'auto-compaction', mark: autoCompaction }
   }
   if (presentation === 'command-output') {
     return { kind: 'command-output' }

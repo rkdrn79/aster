@@ -30,6 +30,10 @@ import { AgentSessionContextUsageSchema } from './agent-session-context-usage-sc
 import { AgentJournalThreadGoalStateSchema } from './agent-session-journal-thread-goal-schema'
 import { AgentSessionFailureFactSchema } from './agent-session-failure-fact-schema'
 import { AgentSessionHandoffRowSchema } from './agent-session-handoff'
+import {
+  AGENT_SESSION_COMPACT_INSTRUCTIONS_MAX_CHARS,
+  AgentSessionAutoCompactMarkSchema
+} from './agent-session-auto-compact'
 import { knownTags, openDiscriminatedUnion } from './agent-session-journal-open-union'
 import type {
   AgentJournalItemBody,
@@ -199,7 +203,13 @@ const MessageBody = z.object({
   blocks: z.array(Block),
   // Open like roles: a send mode a newer build writes must not turn the row malformed.
   sentAs: z.string().min(1).optional(),
-  command: z.object({ name: z.string().min(1) }).optional(),
+  command: z
+    .object({
+      name: z.string().min(1),
+      instructions: z.string().max(AGENT_SESSION_COMPACT_INSTRUCTIONS_MAX_CHARS).optional(),
+      auto: AgentSessionAutoCompactMarkSchema.optional()
+    })
+    .optional(),
   skills: z.array(z.object({ name: z.string().min(1), path: z.string().min(1) })).optional(),
   // Open like `sentAs`: a state a newer host writes reads as completed, never malformed.
   state: z.string().min(1).optional(),

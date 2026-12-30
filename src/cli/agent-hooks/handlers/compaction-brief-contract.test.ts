@@ -3,6 +3,7 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { LONG_CHAT_COMPACT_FOCUS } from '../../../shared/agent-session-auto-compact'
 import { readRecord, readString } from '../hook-types'
 import {
   capturedInput,
@@ -54,6 +55,21 @@ describe('state brief output through the compaction handlers', () => {
     expect(briefPath?.startsWith(project)).toBe(true)
     expect(result.stdout).toContain(`where the research state brief lives: ${briefPath}`)
     // The brief names an Experiment by its slug.
+    expect(result.stdout).toContain('IDs in the current state: lora-rank')
+  })
+
+  it("still adds the brief when Aster's long-chat summary sent its own focus", async () => {
+    // `/compact <focus>` reaches PreCompact as a manual compaction with the focus as its words.
+    const result = await harness.run(
+      capturedInput('PreCompact', undefined, {
+        cwd: project,
+        transcript_path: '',
+        trigger: 'manual',
+        custom_instructions: LONG_CHAT_COMPACT_FOCUS
+      })
+    )
+    expect(result.stdout).toContain('Aster summary rules')
+    expect(result.stdout).toContain('where the research state brief lives:')
     expect(result.stdout).toContain('IDs in the current state: lora-rank')
   })
 

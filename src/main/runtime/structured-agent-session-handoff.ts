@@ -53,15 +53,21 @@ export type StructuredAgentSessionHandoffRequest = {
   request?: string
 }
 
-function operationId(now: number): string {
+/** A host-made operation id, time-ordered like a client's. */
+export function chatPolicyOperationId(now: number): string {
   return `${String(Math.max(0, Math.trunc(now))).padStart(13, '0')}-${randomBytes(16).toString('hex')}`
 }
 
-function refusalResult(refusal: AgentSessionWireRefusal): AgentSessionHandOffResult {
+/** A refused clear or compaction: `busy` while work the person can see is in flight. */
+export function chatCommandRefusal(refusal: AgentSessionWireRefusal): {
+  reason: 'busy' | 'refused'
+  detail: string
+} {
   const reason: unknown = refusal.details ? Reflect.get(refusal.details, 'reason') : undefined
-  return typeof reason === 'string' && BUSY_REASONS.has(reason)
-    ? { handedOff: false, reason: 'busy', detail: refusal.message }
-    : { handedOff: false, reason: 'refused', detail: refusal.message }
+  return {
+    reason: typeof reason === 'string' && BUSY_REASONS.has(reason) ? 'busy' : 'refused',
+    detail: refusal.message
+  }
 }
 
 /** The folder the chat's agent runs in, on this host; null when it cannot be resolved here. */
@@ -123,7 +129,7 @@ export async function handOffStructuredAgentSession(
     handoff: mark,
     envelope: {
       sessionId,
-      clientOperationId: operationId(now()),
+      clientOperationId: chatPolicyOperationId(now()),
       expectedRuntimeFence: record.lease.runtimeFence,
       payloadFingerprint: computeAgentSessionPayloadFingerprint({
         method: 'agentSession.conversationCommand',
@@ -133,7 +139,7 @@ export async function handOffStructuredAgentSession(
     }
   })
   if (!cleared.ok) {
-    return refusalResult(cleared.refusal)
+    return { handedOff: false, ...chatCommandRefusal(cleared.refusal) }
   }
   const fence = host.deps.store.getRecord(sessionId)?.lease.runtimeFence ?? cleared.fence
   const sent = await sendAgentTurn({
@@ -143,7 +149,7 @@ export async function handOffStructuredAgentSession(
     callerKey: caller.callerKey,
     turn: {
       body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text: seed }] },
-      operationId: operationId(now()),
+      operationId: chatPolicyOperationId(now()),
       expectedRuntimeFence: fence,
       delivery: 'now'
     }

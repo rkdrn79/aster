@@ -23,6 +23,7 @@ import {
   type AgentSessionFailureWordsContext
 } from '../../../shared/agent-session-failure-words'
 import type { AgentSessionHandoffMark } from '../../../shared/agent-session-handoff'
+import type { AgentSessionCompactRequest } from '../../../shared/agent-session-auto-compact'
 import {
   providerContextBoundaryForClear,
   type AgentSessionConversationClear
@@ -51,6 +52,8 @@ export type ConversationCommandParams = {
   userSend?: true
   /** Host-local: a /clear that hands the chat off, so its divider keeps the transcript. */
   handoff?: AgentSessionHandoffMark
+  /** Host-local: a /compact the host sends with a focus, and Aster's long-chat mark. */
+  compaction?: AgentSessionCompactRequest
 }
 /** Stop the provider and record a fresh-context boundary in the same conversation. */
 export function runStructuredConversationCommand(

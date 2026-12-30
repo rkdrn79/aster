@@ -47,14 +47,26 @@ export function getClaudeTokenSavingCopy() {
       'Stops agents from looping on sleep or squeue while a job runs. They set a watch and Aster wakes them when it ends.'
     ),
     agentHooks: getAgentHookSwitchCopy(),
-    handOffTitle: translate('settings.agents.tokenSaving.handOffTitle', 'Hand off long chats'),
-    handOffDescription: translate(
-      'settings.agents.tokenSaving.handOffDescription',
-      "When a task step ends, such as a Run starting or finishing or a claim being added, and the chat's context is past the point below, Aster continues the chat in a fresh session in the same tab, starting from a short state brief."
+    longChatsTitle: translate('settings.agents.tokenSaving.longChatsTitle', 'Long chats'),
+    longChatsDescription: translate(
+      'settings.agents.tokenSaving.longChatsDescription',
+      "What Aster does when a task step ends, such as a Run starting or finishing or a claim being added, and the chat's context is past the point below. A summary keeps the chat and its instructions, decisions and promises; a fresh session starts from a short state brief."
     ),
-    handOffAtTitle: translate('settings.agents.tokenSaving.handOffAtTitle', 'Hand off at'),
-    handOffAtDescription: translate(
-      'settings.agents.tokenSaving.handOffAtDescription',
+    longChatsCompact: translate(
+      'settings.agents.tokenSaving.longChatsCompact',
+      'Summarize and continue'
+    ),
+    longChatsHandoff: translate(
+      'settings.agents.tokenSaving.longChatsHandoff',
+      'Continue in a fresh session'
+    ),
+    longChatsAgent: translate(
+      'settings.agents.tokenSaving.longChatsAgent',
+      'Leave it to the agent'
+    ),
+    longChatsAtTitle: translate('settings.agents.tokenSaving.longChatsAtTitle', 'Act at'),
+    longChatsAtDescription: translate(
+      'settings.agents.tokenSaving.longChatsAtDescription',
       "Share of the model's context window the chat uses."
     ),
     percent75: translate('settings.agents.tokenSaving.percent75', '75%'),
@@ -125,7 +137,7 @@ export function getClaudeTokenSavingSearchKeywords(): string[] {
     copy.outputCapTitle,
     copy.pollGuardTitle,
     ...Object.values(copy.agentHooks).map((entry) => entry.title),
-    copy.handOffTitle,
+    copy.longChatsTitle,
     ...translateSearchKeyword('settings.agents.tokenSaving.search.tokens', 'tokens'),
     ...translateSearchKeyword('settings.agents.tokenSaving.search.context', 'context'),
     ...translateSearchKeyword('settings.agents.tokenSaving.search.compact', 'compact'),

@@ -351,6 +351,32 @@ describe('Pi RPC session ownership and delivery', () => {
     ).toBe(true)
   })
 
+  it("asks Pi to summarize for a host compaction's focus, and for nothing without one", async () => {
+    const h = await setup()
+    const command = (clientMessageId: string, instructions?: string) => ({
+      clientMessageId,
+      turnId: `turn-${clientMessageId}`,
+      identity: { provider: 'orca' as const, clientMessageId },
+      resultIdentity: { provider: 'orca' as const, clientMessageId: `${clientMessageId}-result` },
+      running: {
+        kind: 'turn' as const,
+        turnId: `turn-${clientMessageId}`,
+        state: 'running' as const
+      },
+      ...(instructions ? { instructions } : {})
+    })
+    await h.adapter.compact({
+      sessionId,
+      fence: 7,
+      command: command('auto', 'Keep the decisions.')
+    })
+    await h.adapter.compact({ sessionId, fence: 7, command: command('typed') })
+    expect(h.connection.requestParams.filter((entry) => entry.command === 'compact')).toEqual([
+      { command: 'compact', params: { customInstructions: 'Keep the decisions.' } },
+      { command: 'compact', params: {} }
+    ])
+  })
+
   it('answers a live dialog once after commit and does not claim it after dismissal', async () => {
     const h = await setup()
     h.connection.receive({

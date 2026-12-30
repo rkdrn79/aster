@@ -14,7 +14,7 @@ import { SearchableSetting } from './SearchableSetting'
 import { SettingsRow, SettingsSubsectionHeader, SettingsSwitchRow } from './SettingsFormControls'
 
 type ClaudeTokenSavingSectionProps = {
-  settings: GlobalSettings
+  settings: Pick<GlobalSettings, 'claudeTokenSaving'>
   updateSettings: (updates: Partial<GlobalSettings>) => void | Promise<void>
 }
 
@@ -61,7 +61,8 @@ export function ClaudeTokenSavingSection({
   const copy = getClaudeTokenSavingCopy()
   const current = normalizeClaudeTokenSaving(settings.claudeTokenSaving)
   const update = (patch: Partial<ClaudeTokenSavingSettings>): void => {
-    void updateSettings({ claudeTokenSaving: { ...current, ...patch } })
+    // Normalized, so the switch older servers read follows the Long chats choice.
+    void updateSettings({ claudeTokenSaving: normalizeClaudeTokenSaving({ ...current, ...patch }) })
   }
   return (
     <section className="space-y-2">
@@ -139,19 +140,29 @@ export function ClaudeTokenSavingSection({
             }
           />
         ))}
-        <SettingsSwitchRow
-          label={copy.handOffTitle}
-          description={copy.handOffDescription}
-          checked={current.handOffLongChats}
-          onChange={() => update({ handOffLongChats: !current.handOffLongChats })}
+        <SettingsRow
+          label={copy.longChatsTitle}
+          description={copy.longChatsDescription}
+          control={
+            <TokenSavingSelect
+              label={copy.longChatsTitle}
+              value={current.longChats}
+              onChange={(longChats) => update({ longChats })}
+              options={[
+                { value: 'compact', label: copy.longChatsCompact },
+                { value: 'handoff', label: copy.longChatsHandoff },
+                { value: 'agent', label: copy.longChatsAgent }
+              ]}
+            />
+          }
         />
-        {current.handOffLongChats ? (
+        {current.longChats === 'agent' ? null : (
           <SettingsRow
-            label={copy.handOffAtTitle}
-            description={copy.handOffAtDescription}
+            label={copy.longChatsAtTitle}
+            description={copy.longChatsAtDescription}
             control={
               <TokenSavingSelect
-                label={copy.handOffAtTitle}
+                label={copy.longChatsAtTitle}
                 value={current.handOffAt}
                 onChange={(handOffAt) => update({ handOffAt })}
                 options={[
@@ -162,7 +173,7 @@ export function ClaudeTokenSavingSection({
               />
             }
           />
-        ) : null}
+        )}
       </SearchableSetting>
     </section>
   )

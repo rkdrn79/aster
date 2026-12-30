@@ -13,6 +13,15 @@ describe('nativeChatNoticeLook', () => {
     [{ presentation: 'compaction' }, { kind: 'divider', label: 'compaction' }],
     [{ presentation: 'context-cleared' }, { kind: 'divider', label: 'contextCleared' }],
     [{ presentation: 'handed-off' }, { kind: 'divider', label: 'handedOff' }],
+    [
+      {
+        presentation: 'auto-compaction',
+        autoCompaction: { contextPercent: 80, thresholdPercent: 78 }
+      },
+      { kind: 'auto-compaction', mark: { contextPercent: 80, thresholdPercent: 78 } }
+    ],
+    // A row that lost its mark reads as its own words.
+    [{ presentation: 'auto-compaction' }, { kind: 'line', tone: null }],
     [{ presentation: 'command-output' }, { kind: 'command-output' }],
     [
       { presentation: 'history-repaired' },

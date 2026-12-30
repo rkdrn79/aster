@@ -1,5 +1,6 @@
 import type { AgentSessionProviderContextBoundary } from './agent-session-provider-context'
 import type { AgentSessionHandoffRow } from './agent-session-handoff'
+import type { AgentSessionAutoCompactMark } from './agent-session-auto-compact'
 // ─── Native chat conversation model (cross-process, IPC-serializable) ────────
 // The single renderer-facing conversation contract for the native chat view.
 // Assembled from layered sources in priority order: on-disk JSONL transcripts,
@@ -55,6 +56,8 @@ export type NativeChatTextBlock = {
   contextClear?: AgentSessionProviderContextBoundary
   /** On a handoff's divider: the sizes it shows. */
   handoff?: AgentSessionHandoffRow
+  /** On the row of a summary Aster asked for on its own: the context share it shows. */
+  autoCompaction?: AgentSessionAutoCompactMark
   tone?: string
   /** Optional structured detail for an otherwise ordinary fallback line. */
   providerFrame?: {

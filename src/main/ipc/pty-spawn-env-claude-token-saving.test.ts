@@ -70,6 +70,7 @@ const ALL_OFF: ClaudeTokenSavingSettings = {
     hints: false,
     rules: false
   },
+  longChats: 'agent',
   handOffLongChats: false,
   handOffAt: '78'
 }

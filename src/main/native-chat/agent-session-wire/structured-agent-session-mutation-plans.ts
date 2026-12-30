@@ -23,6 +23,7 @@ import type {
   AgentSessionSendResult
 } from '../../../shared/agent-session-wire'
 import type { AgentSessionConversationCommandResult } from '../../../shared/agent-session-conversation-command'
+import type { AgentSessionCompactRequest } from '../../../shared/agent-session-auto-compact'
 import { DISPATCH_DOUBT_SUBMISSION_MISSING } from '../agent-session-journal/journal-dispatch-doubt-reasons'
 import type { StructuredAgentSessionBackgroundStopInput } from './structured-agent-session-background-stop'
 import {
@@ -226,6 +227,8 @@ export type ConversationCommandAcceptance =
 export function conversationCommandPlan(params: {
   envelope: AgentSessionMutationEnvelope
   delivery?: 'queue-if-active'
+  /** Host-local: the focus and mark of a /compact the host sends. */
+  compaction?: AgentSessionCompactRequest
   priorRecord: () => AgentSessionConversationCommandResult | null
 }): MutationPlan<ConversationCommandAcceptance> {
   const clientMessageId = params.envelope.clientOperationId
@@ -246,7 +249,7 @@ export function conversationCommandPlan(params: {
         origin: 'client',
         source: USER_MESSAGE_SOURCE,
         payloadFingerprint: params.envelope.payloadFingerprint,
-        body: structuredAgentSessionCompactBody()
+        body: structuredAgentSessionCompactBody(params.compaction)
       })
       return sent.ok ? { ok: true, value: { clientMessageId } } : sent
     },

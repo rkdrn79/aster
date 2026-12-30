@@ -118,7 +118,8 @@ export type AgentJournalMessageItem = {
    *  goal's objective, and the provider pursues it without a turn of its own. */
   sentAs?: AgentJournalMessageSendMode
   /** Present on a conversation command the user sent, such as `/compact`. The text is what the
-   *  user typed; this names the command so no reader parses it. Open like `sentAs`. */
+   *  user typed; this names the command so no reader parses it. Open like `sentAs`. A `/compact`
+   *  the host sent may carry more (`readAgentSessionCompactCommand`). */
   command?: { name: string }
   /** The skills the user picked from the menu for this message, by the file the agent selects
    *  each by. The text still carries each `$name`; agents that select by name ignore this. */

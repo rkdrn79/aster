@@ -155,6 +155,7 @@ export function registerHostAccountLaunchEnvTests(): void {
           subagentModel: 'haiku',
           commandOutputCap: 'default',
           blockJobPolling: false,
+          longChats: 'handoff',
           handOffLongChats: true,
           handOffAt: '78'
         } as const

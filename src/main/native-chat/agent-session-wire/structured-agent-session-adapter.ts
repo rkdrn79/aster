@@ -325,11 +325,12 @@ export type StructuredAgentSessionAdapter = StructuredAgentSessionAdapterStop & 
   }): Promise<AgentSessionBranchCopy>
   /** Sends a conversation compaction and answers with the provider's receipt of it, as a dispatch
    *  does. The command's turn is the child's journal translator's to end, from the provider's own
-   *  frames; a child that ends first leaves it to the host's settlement of that child. */
+   *  frames; a child that ends first leaves it to the host's settlement of that child. An agent
+   *  whose compaction takes a focus summarizes for `instructions`; the others ignore it. */
   compact?(input: {
     sessionId: string
     fence: number
-    command: StructuredAgentSessionCommandRun
+    command: StructuredAgentSessionCommandRun & { instructions?: string }
   }): Promise<AgentSessionCommandAdmission>
   /** Cancels one turn, not the session: a session-wide interrupt would also kill
    *  a turn the client never asked to stop. With no `turnId` the conversation asked to stop

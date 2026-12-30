@@ -148,6 +148,7 @@ function acceptStructuredConversationCommand(
   const plan = conversationCommandPlan({
     envelope: params.envelope,
     ...(params.delivery ? { delivery: params.delivery } : {}),
+    ...(params.compaction ? { compaction: params.compaction } : {}),
     priorRecord
   })
   return runAfterRewindStart(context, caller.callerKey, params.envelope, plan, (selection) =>
@@ -174,7 +175,7 @@ function acceptUnderSerialize(
         // command waits behind too, so admission below never sees work in flight for it.
         const queued = await maybeQueueStructuredAgentSessionSend(context, ctx, {
           envelope: params.envelope,
-          body: structuredAgentSessionCompactBody(),
+          body: structuredAgentSessionCompactBody(params.compaction),
           ...(params.userSend ? { userSend: params.userSend } : {}),
           ...(params.delivery ? { delivery: params.delivery } : {})
         })

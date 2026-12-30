@@ -82,9 +82,36 @@ describe('claude token saving', () => {
     ).not.toHaveProperty('BASH_MAX_OUTPUT_LENGTH')
   })
 
+  it('turns the old Hand off switch into the Long chats choice', () => {
+    // On was the default, never a choice of a fresh session: it becomes the summary.
+    for (const saved of [{}, { handOffLongChats: true }, { longChats: 'later' }]) {
+      expect(normalizeClaudeTokenSaving(saved)).toMatchObject({
+        longChats: 'compact',
+        handOffLongChats: false
+      })
+    }
+    expect(normalizeClaudeTokenSaving({ handOffLongChats: false, handOffAt: '80' })).toMatchObject({
+      longChats: 'agent',
+      handOffLongChats: false,
+      handOffAt: '80'
+    })
+    // A saved choice wins over the switch, which always follows it for older servers.
+    expect(
+      normalizeClaudeTokenSaving({ longChats: 'handoff', handOffLongChats: false })
+    ).toMatchObject({ longChats: 'handoff', handOffLongChats: true })
+    expect(
+      normalizeClaudeTokenSaving({ longChats: 'agent', handOffLongChats: true })
+    ).toMatchObject({ longChats: 'agent', handOffLongChats: false })
+    expect(DEFAULT_CLAUDE_TOKEN_SAVING).toMatchObject({ longChats: 'compact', handOffAt: '78' })
+  })
+
   it('travels in a settings.update push, normalized', () => {
     expect(
       SettingsUpdate.parse({ claudeTokenSaving: { subagentModel: 'haiku', bogus: true } })
     ).toEqual({ claudeTokenSaving: { ...DEFAULT_CLAUDE_TOKEN_SAVING, subagentModel: 'haiku' } })
+    // A server reads the desktop's choice, and an older one the switch beside it.
+    expect(
+      SettingsUpdate.parse({ claudeTokenSaving: { longChats: 'handoff' } }).claudeTokenSaving
+    ).toMatchObject({ longChats: 'handoff', handOffLongChats: true })
   })
 })

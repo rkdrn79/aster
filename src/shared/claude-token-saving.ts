@@ -3,8 +3,12 @@
 export const CLAUDE_AUTO_COMPACT_WINDOWS = ['off', '200k', '300k', '500k'] as const
 export const CLAUDE_SUBAGENT_MODELS = ['same', 'sonnet', 'haiku'] as const
 export const CLAUDE_COMMAND_OUTPUT_CAPS = ['default', '15k'] as const
-/** Context fractions, in percent, at which a long chat hands off to a fresh session. */
+/** Context fractions, in percent, at which Aster acts on a long chat (summary or handoff). */
 export const CHAT_HANDOFF_THRESHOLDS = ['75', '78', '80'] as const
+/** What Aster does with a long chat at a task boundary: `compact` runs the agent's own summary in
+ *  the same chat, `handoff` continues in a fresh session, `agent` leaves it to the agent's own
+ *  auto-summary. */
+export const LONG_CHAT_ACTIONS = ['compact', 'handoff', 'agent'] as const
 
 /** Aster's agent hook families (src/cli/agent-hooks): one Token saving switch each. */
 export const CLAUDE_AGENT_HOOK_FAMILIES = [
@@ -23,6 +27,7 @@ export type ClaudeAutoCompactWindow = (typeof CLAUDE_AUTO_COMPACT_WINDOWS)[numbe
 export type ClaudeSubagentModel = (typeof CLAUDE_SUBAGENT_MODELS)[number]
 export type ClaudeCommandOutputCap = (typeof CLAUDE_COMMAND_OUTPUT_CAPS)[number]
 export type ChatHandoffThreshold = (typeof CHAT_HANDOFF_THRESHOLDS)[number]
+export type LongChatAction = (typeof LONG_CHAT_ACTIONS)[number]
 
 export type ClaudeTokenSavingSettings = {
   autoCompactWindow: ClaudeAutoCompactWindow
@@ -32,8 +37,11 @@ export type ClaudeTokenSavingSettings = {
   blockJobPolling: boolean
   /** Read by Aster's agent hook runtime through ASTER_AGENT_HOOKS. */
   agentHooks: ClaudeAgentHookSwitches
-  /** Aster's own policy, not Claude env: a long chat continues in a fresh session at a task
-   *  boundary; see shared/chat-handoff-policy. */
+  /** Aster's own policy, not Claude env: what a long chat does at a task boundary once its context
+   *  passes `handOffAt`; see shared/chat-handoff-policy. */
+  longChats: LongChatAction
+  /** Always `longChats === 'handoff'`, written for desktops and servers from before 1.4.9, which
+   *  read only this switch (absent meant on). Never read by this build. */
   handOffLongChats: boolean
   handOffAt: ChatHandoffThreshold
   /** Model by work: the model Claude Code subagents start on, taken from the Analysis row of Model by
@@ -59,7 +67,8 @@ export const DEFAULT_CLAUDE_TOKEN_SAVING: ClaudeTokenSavingSettings = {
     hints: true,
     rules: true
   },
-  handOffLongChats: true,
+  longChats: 'compact',
+  handOffLongChats: false,
   handOffAt: '78'
 }
 
@@ -80,11 +89,12 @@ export const CLAUDE_TOKEN_SAVING_ENV_KEYS = [
 
 /**
  * Context-window policy as fractions of the model's window, so 200k and 1M models share it. This is
- * the one place the numbers live: the hook runtime and the chat handoff (shared/chat-handoff-policy)
- * both read them. Aster computes the fraction from stream-json usage (hooks never see it): trim
- * harder from `trimHarder`, hand off at a task boundary between `handoffFrom` and `handoffBy` (the
- * choices of the "Hand off at" setting; `handoffDefault` is its default), and treat `hard` as the
- * line where Claude's own compaction (and the PreCompact instructions) takes over.
+ * the one place the numbers live: the hook runtime and the long-chat policy
+ * (shared/chat-handoff-policy) both read them. Aster computes the fraction from stream-json usage
+ * (hooks never see it): trim harder from `trimHarder`, summarize or hand off at a task boundary
+ * between `handoffFrom` and `handoffBy` (the choices of the Long chats point; `handoffDefault` is
+ * its default), and treat `hard` as the line where Claude's own compaction (and the PreCompact
+ * instructions) takes over.
  */
 export const CLAUDE_CONTEXT_POLICY = {
   trimHarder: 0.6,
@@ -131,16 +141,27 @@ export function normalizeClaudeTokenSaving(value: unknown): ClaudeTokenSavingSet
         ? source.blockJobPolling
         : fallback.blockJobPolling,
     agentHooks: normalizeAgentHookSwitches(source.agentHooks),
-    handOffLongChats:
-      typeof source.handOffLongChats === 'boolean'
-        ? source.handOffLongChats
-        : fallback.handOffLongChats,
+    ...longChatSettings(source.longChats, source.handOffLongChats),
     handOffAt: oneOf(CHAT_HANDOFF_THRESHOLDS, source.handOffAt, fallback.handOffAt),
     ...(typeof source.subagentModelByWork === 'string' &&
     SUBAGENT_MODEL_ID.test(source.subagentModelByWork)
       ? { subagentModelByWork: source.subagentModelByWork }
       : {})
   }
+}
+
+/** Saved before 1.4.9 there was only the switch, on by default: on was never an explicit choice of
+ *  a fresh session, so it becomes the summary; off leaves long chats to the agent. */
+function longChatSettings(
+  saved: unknown,
+  legacySwitch: unknown
+): Pick<ClaudeTokenSavingSettings, 'longChats' | 'handOffLongChats'> {
+  const longChats = oneOf(
+    LONG_CHAT_ACTIONS,
+    saved,
+    legacySwitch === false ? 'agent' : DEFAULT_CLAUDE_TOKEN_SAVING.longChats
+  )
+  return { longChats, handOffLongChats: longChats === 'handoff' }
 }
 
 function normalizeAgentHookSwitches(value: unknown): ClaudeAgentHookSwitches {

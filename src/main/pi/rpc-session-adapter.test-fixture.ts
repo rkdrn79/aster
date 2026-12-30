@@ -41,12 +41,15 @@ export class FakeConnection implements PiRpcConnection {
   closeResult: Awaited<ReturnType<PiRpcConnection['close']>> = { root: 'exited', tree: 'exited' }
   readonly sent: JsonlRpcRecord[] = []
   readonly requests: string[] = []
+  /** Each request with what it carried beside its command. */
+  readonly requestParams: { command: string; params: Record<string, unknown> }[] = []
   private readonly exitListeners: (() => void)[] = []
   requestOverride?: (command: string) => Promise<unknown> | undefined
   abortRequest?: () => void
   constructor(readonly handlers: JsonlRpcAgentConnectionOptions) {}
-  async request(command: string): Promise<unknown> {
+  async request(command: string, params: Record<string, unknown> = {}): Promise<unknown> {
     this.requests.push(command)
+    this.requestParams.push({ command, params })
     const override = this.requestOverride?.(command)
     if (override) {
       return override

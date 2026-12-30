@@ -3247,6 +3247,7 @@
         "writeFailed": "Aster couldn't hand this message to the agent, so it was not sent."
       },
       "notices": {
+        "autoCompaction": "The chat got long, so Aster started a summary",
         "compaction": "Context compacted",
         "contextCleared": "Context cleared",
         "continuedOutside": "Continued outside this chat.",

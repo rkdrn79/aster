@@ -9,11 +9,16 @@ import type { PiRpcSession } from './rpc-session'
 
 export async function compactPiRpcSession(
   session: PiRpcSession,
-  command: StructuredAgentSessionCommandRun
+  command: StructuredAgentSessionCommandRun & { instructions?: string }
 ): Promise<AgentSessionCommandAdmission> {
   session.turns.beginCommand(command)
   try {
-    await session.connection.request('compact', {}, { timeoutMs: null })
+    // Pi summarizes for `customInstructions` when given them, as its own `/compact <focus>` does.
+    await session.connection.request(
+      'compact',
+      command.instructions ? { customInstructions: command.instructions } : {},
+      { timeoutMs: null }
+    )
     session.turns.commandCompleted()
     return { state: 'accepted', providerIdentity: null }
   } catch (error) {

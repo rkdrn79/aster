@@ -31,6 +31,10 @@ import { sayAgentSessionFailureTranslated } from './agent-session-failure-words-
 import { nativeChatAntigravitySignInContent } from './native-chat-antigravity-settings'
 import { formatUsageLimitResetClock } from '../../../../shared/agent-session-usage-limit'
 import { nativeChatHandoffSizes } from './native-chat-handoff-sizes'
+import {
+  AGENT_SESSION_AUTO_COMPACTION_COPY as AUTO_COMPACTION_COPY,
+  agentSessionAutoCompactionText
+} from '../../../../shared/agent-session-auto-compact'
 
 const HOST_STATUS_WORDS: Record<AgentSessionHostStatusPresentation, () => string> = {
   'history-repaired': () =>
@@ -122,6 +126,17 @@ export function NativeChatNoticeRow({
     return (
       <p className="min-w-0 max-w-full select-text text-sm text-chat-foreground-faint [overflow-wrap:anywhere]">
         {HOST_STATUS_WORDS[look.presentation]()}
+      </p>
+    )
+  }
+  if (look.kind === 'auto-compaction') {
+    // One quiet line per summary Aster asked for; the agent's own divider follows it.
+    return (
+      <p className="min-w-0 max-w-full select-text text-sm text-chat-foreground-faint [overflow-wrap:anywhere]">
+        {agentSessionAutoCompactionText(
+          look.mark,
+          translate('components.native-chat.notices.autoCompaction', AUTO_COMPACTION_COPY)
+        )}
       </p>
     )
   }

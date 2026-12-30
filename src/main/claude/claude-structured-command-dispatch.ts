@@ -6,11 +6,18 @@ import type {
 import { dispatchClaudeTurn } from './claude-structured-dispatch'
 import type { ClaudeSession } from './claude-structured-session-state'
 
+/** `/compact`, with the focus Claude summarizes for as its argument: one line, so the whole of it
+ *  reaches the command. */
+export function claudeCompactCommandText(instructions?: string): string {
+  const focus = instructions?.replace(/\s+/gu, ' ').trim()
+  return focus ? `/compact ${focus}` : '/compact'
+}
+
 /** Sent like any message, so the slash-command waiter settles it on its result. The translator
  *  makes the command's turn the open one before the send, and that same result ends it. */
 export async function dispatchClaudeCommand(
   session: ClaudeSession,
-  command: StructuredAgentSessionCommandRun
+  command: StructuredAgentSessionCommandRun & { instructions?: string }
 ): Promise<AgentSessionCommandAdmission> {
   const sentUuid = randomUUID()
   session.translator?.beginCommand({
@@ -21,7 +28,11 @@ export async function dispatchClaudeCommand(
   try {
     const admission = await dispatchClaudeTurn(session, {
       clientMessageId: command.clientMessageId,
-      body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text: '/compact' }] },
+      body: {
+        kind: 'message',
+        role: 'user',
+        blocks: [{ type: 'text', text: claudeCompactCommandText(command.instructions) }]
+      },
       ...(command.running.requestedAt === undefined
         ? {}
         : { requestedAt: command.running.requestedAt }),

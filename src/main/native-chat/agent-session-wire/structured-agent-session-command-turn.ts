@@ -27,6 +27,11 @@ import {
   type AgentJournalSubmission
 } from '../../../shared/agent-session-journal-types'
 import type { AgentSessionConversationCommand } from '../../../shared/agent-session-conversation-command'
+import {
+  agentSessionCompactCommand,
+  readAgentSessionCompactCommand,
+  type AgentSessionCompactRequest
+} from '../../../shared/agent-session-auto-compact'
 import type { AgentSessionRecord } from '../../../shared/agent-session-record'
 import type { AgentChildWorkView } from '../../../shared/agent-status-child-work-view'
 import { agentSessionRefusalReference } from '../../../shared/agent-session-wire-refusals'
@@ -59,13 +64,16 @@ export {
 
 export const STRUCTURED_AGENT_SESSION_COMPACT_COMMAND = 'compact'
 
-/** What the user sent for `/compact`: the text they typed, and the command it names. */
-export function structuredAgentSessionCompactBody(): AgentJournalMessageItem {
+/** What the user sent for `/compact`: the text they typed, and the command it names. A `/compact`
+ *  the host sends for them also carries its focus and, from Aster's long-chat policy, `auto`. */
+export function structuredAgentSessionCompactBody(
+  request: AgentSessionCompactRequest = {}
+): AgentJournalMessageItem {
   return {
     kind: 'message',
     role: 'user',
     blocks: [{ type: 'text', text: '/compact' }],
-    command: { name: STRUCTURED_AGENT_SESSION_COMPACT_COMMAND }
+    command: agentSessionCompactCommand(request)
   }
 }
 
@@ -191,12 +199,13 @@ export async function handOverStructuredAgentSessionCommand(
     return
   }
   const { turn, running } = await openCommandTurn(ctx, submission)
+  const { instructions } = readAgentSessionCompactCommand(body.command)
   let admission: AgentSessionCommandAdmission
   try {
     admission = await ctx.adapter.compact!({
       sessionId: ctx.sessionId,
       fence: ctx.fence,
-      command: { clientMessageId, ...turn, running }
+      command: { clientMessageId, ...turn, running, ...(instructions ? { instructions } : {}) }
     })
   } catch (error) {
     // Handed over only to a child that proved its start, so a throw is a lost reply: it may have run.
